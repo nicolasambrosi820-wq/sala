@@ -56,7 +56,8 @@ enum Sim {
             g.index[g.id(i, j, k)] = Int32(g.cells.count); g.cells.append(g.id(i, j, k))
         } } }
         let M = g.cells.count, L = 1 / 3.0.squareRoot(), step = [1, -1, X, -X, X * Y, -X * Y]
-        let wall = r.poly.indices.map { admittance((r.walls.indices.contains($0) ? r.walls[$0] : .muro).alpha) }, pads = (r.pads(\.low) + r.holes).map { ($0.wall, $0.s0, $0.s1, $0.z0, $0.z1, admittance($0.a)) }, bf = admittance(r.floor.alpha), bc = admittance(r.top.alpha)
+        func soak(_ a: Double) -> Double { admittance(a >= 0.6 ? a : min(0.6, a * r.damp)) }
+        let wall = r.poly.indices.map { soak((r.walls.indices.contains($0) ? r.walls[$0] : .muro).alpha) }, pads = (r.pads(\.low) + r.holes).map { ($0.wall, $0.s0, $0.s1, $0.z0, $0.z1, admittance($0.a)) }, bf = soak(r.floor.alpha), bc = soak(r.top.alpha)
         g.nb = [Int32](repeating: Int32(M), count: M * 6); g.K = [Float](repeating: 0, count: M); g.loss = [Float](repeating: 0, count: M)
         for m in 0..<M {
             let q = g.cells[m], k = q / (X * Y), j = (q / X) % Y, i = q % X, p = g.pos(i, j, k); var n = 0, l = 0.0
@@ -130,8 +131,8 @@ enum Audio {
 static func panels(_ b: Box) -> [(String, Double, Double)] { Build.pieces(b).map { ($0.name, $0.w, $0.h) } }
 
     /// Come cala una cassa in basso: 12 dB per ottava se è chiusa, 24 se ha il tubo reflex. Al limite dichiarato è a -3 dB.
-    static func rolloff(_ m: SpeakerModel, _ f: Double) -> Cx {
-        let w = 2 * Double.pi * f, c = 2 * Double.pi * m.f3; func two(_ q: Double) -> Cx { Cx(-w * w) / poly([c * c, c / q, 1], w) }
+    static func rolloff(_ m: SpeakerModel, _ f: Double, _ k: Double = 1) -> Cx {
+        let w = 2 * Double.pi * f, c = 2 * Double.pi * m.f3 * k; func two(_ q: Double) -> Cx { Cx(-w * w) / poly([c * c, c / q, 1], w) }
         return m.order == 4 ? two(0.5412) * two(1.3066) : two(0.7071)
     }
     static func filter(_ s: Slope, high: Bool, _ fc: Double, _ f: Double) -> Cx {
@@ -228,7 +229,7 @@ extension Project {
         var main: [Cx] = [], gain: [Cx] = [], eqv: [Double] = []
         for (i, f) in Sim.freqs.enumerated() {
             let w = 2 * Double.pi * f; var m = cells.reduce(Cx(0)) { $0 + s.value($1, i) } * 0.5.squareRoot()
-            m = m * Audio.rolloff(speaker, f); if cut { m = m * Audio.filter(x.slope, high: true, x.fc, f) }
+            m = m * Audio.rolloff(speaker, f, low); if cut { m = m * Audio.filter(x.slope, high: true, x.fc, f) }
             var g = sr[i]; if cut { g = g * Audio.filter(x.slope, high: false, x.fc, f) }
             if subModel == nil { g = g * Reach.gain(woofer, box, f) }
             let k = pow(10, x.gain / 20) * (x.invert ? -1 : 1), ph = -w * x.delay / 1000; g = g * Cx(k * cos(ph), k * sin(ph))

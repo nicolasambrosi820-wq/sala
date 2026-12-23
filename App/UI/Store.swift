@@ -10,7 +10,27 @@ import SwiftUI
     private(set) var undoStack: [Project] = []
     var selected: Item?
     var top = false
-    var measured: [Double]?
+    /// Tutte le misure fatte in questa stanza, ognuna col suo punto.
+    private(set) var takes: [Take] = []
+    /// Quella fatta dove sei adesso. Altrove non vale: la curva cambia da un punto all'altro.
+    var measured: [Double]? { takes.first { hypot($0.ear.x - project.ear.x, $0.ear.y - project.ear.y) < 0.35 }?.data }
+    func forget() { let e = project.ear; takes.removeAll { hypot($0.ear.x - e.x, $0.ear.y - e.y) < 0.35 }; save() }
+    func remember(_ d: [Double]) { forget(); takes.append(Take(ear: project.ear, z: project.earZ, data: d)); if takes.count > 6 { takes.removeFirst() }; learned = nil; save() }
+    /// Avanzamento e risultato dell'apprendimento.
+    private(set) var learning: Double?
+    private(set) var learned: String?
+    func learn() {
+        guard learning == nil, !takes.isEmpty else { return }; learning = 0; learned = nil; let p = project, t = Array(takes.suffix(3)), id = current
+        DispatchQueue.global(qos: .userInitiated).async {
+            let r = Learn.fit(p, t) { v in DispatchQueue.main.async { if self.learning != nil { self.learning = v } } }
+            DispatchQueue.main.async {
+                self.learning = nil; guard self.current == id, let r else { return }
+                if r.after < r.before - 0.4 { self.edit { $0.room.damp = r.damp; $0.low = r.low }; self.learned = "Prima sbagliavo di \(num(r.before)) dB, adesso di \(num(r.after)). I consigli usano già la tua stanza vera." }
+                else { self.learned = "Non riesco ad avvicinarmi alla misura. Controlla le misure della stanza, le casse scelte e il punto in cui hai messo il microfono." }
+            }
+        }
+    }
+    func unlearn() { edit { $0.room.damp = 1; $0.low = 1 }; learned = nil }
     var reference: Project?
     private(set) var referenceCurve: Curve?
     private(set) var heat: Project.Heat?
@@ -20,8 +40,8 @@ import SwiftUI
     @ObservationIgnored private var solvedKey: Key?
     @ObservationIgnored private var saveTask: DispatchWorkItem?
     @ObservationIgnored private let stop = UnsafeMutablePointer<Int32>.allocate(capacity: 1)
-    private struct Saved: Codable { var name: String? = nil; var project: Project; var measured: [Double]? = nil; var reference: Project? = nil }
-    private struct Key: Equatable { var poly: [Pt]; var ceiling: Ceiling; var mats: [Mat]; var solid: [Furniture]; var pads: [AcousticPanel]; var ear: Pt; var z: [Double]; var holes: [Opening] }
+    private struct Saved: Codable { var name: String? = nil; var project: Project; var measured: [Double]? = nil; var reference: Project? = nil; var takes: [Take]? = nil }
+    private struct Key: Equatable { var poly: [Pt]; var ceiling: Ceiling; var mats: [Mat]; var solid: [Furniture]; var pads: [AcousticPanel]; var ear: Pt; var z: [Double]; var holes: [Opening]; var damp: Double }
     struct Entry: Identifiable, Equatable { var id: String; var name: String; var car = false }
     private static let folder = URL.documentsDirectory.appending(path: "progetti")
     private static func file(_ id: String) -> URL { folder.appending(path: id + ".json") }
@@ -43,7 +63,7 @@ import SwiftUI
         project.tidy(); solve()
     }
     private func load() {
-        let s = (try? Data(contentsOf: Self.file(current))).flatMap(Self.read); project = s?.project ?? Project(); measured = s?.measured; reference = s?.reference
+        let s = (try? Data(contentsOf: Self.file(current))).flatMap(Self.read); project = s?.project ?? Project(); takes = s?.takes ?? s?.measured.map { [Take(ear: project.ear, z: project.earZ, data: $0)] } ?? []; learned = nil; learning = nil; reference = s?.reference
         if !Room.valid(project.room.poly) { project.room = Room() }
     }
     private func show(_ id: String) {
@@ -55,13 +75,13 @@ import SwiftUI
     private func free(_ n: String) -> String { var k = 2, r = n; while entries.contains(where: { $0.name == r }) { r = "\(n) \(k)"; k += 1 }; return r }
     func newProject() { add(Saved(name: free("Nuova stanza"), project: Project())) }
     func newCar() { var p = Project(); p.car = Car(); p.box = Build.sized(p.box, litres: 30); p.box.back = .vaschetta; p.box.watt = 300; panel = nil; add(Saved(name: free("La mia auto"), project: p)) }
-    func duplicate() { flush(); add(Saved(name: free(name + " copia"), project: project, measured: measured, reference: reference)) }
+    func duplicate() { flush(); add(Saved(name: free(name + " copia"), project: project, reference: reference, takes: takes)) }
     func rename(_ n: String) { let t = n.trimmingCharacters(in: .whitespacesAndNewlines); guard !t.isEmpty, let k = entries.firstIndex(where: { $0.id == current }) else { return }; entries[k].name = t; save() }
     func deleteCurrent() { guard entries.count > 1 else { return }; saveTask?.cancel(); saveTask = nil; let id = current; entries.removeAll { $0.id == id }; current = ""; show(entries[0].id); try? FileManager.default.removeItem(at: Self.file(id)) }
     /// File da mandare a un amico.
     func export() -> URL? {
         let safe = name.map { $0.isLetter || $0.isNumber || $0 == " " ? $0 : "-" }, u = URL.temporaryDirectory.appending(path: String(safe) + ".sala")
-        guard let d = try? JSONEncoder().encode(Saved(name: name, project: project, measured: measured, reference: reference)) else { return nil }; do { try d.write(to: u, options: .atomic); return u } catch { return nil }
+        guard let d = try? JSONEncoder().encode(Saved(name: name, project: project, reference: reference, takes: takes)) else { return nil }; do { try d.write(to: u, options: .atomic); return u } catch { return nil }
     }
     var problem: String?
     func receive(_ u: URL) {
@@ -97,7 +117,7 @@ import SwiftUI
         guard let s = solution, !fixing else { return }; fixing = true; fixes = nil; let p = project
         DispatchQueue.global(qos: .userInitiated).async { let f = p.fixes(s); DispatchQueue.main.async { self.fixing = false; if self.project == p { withAnimation { self.fixes = f } } } }
     }
-    private var key: Key { let p = project; return Key(poly: p.room.poly, ceiling: p.room.ceiling, mats: p.room.walls + [p.room.floor, p.room.top], solid: p.room.furniture.filter { $0.kind.solid }, pads: p.room.panels, ear: p.ear, z: [p.earZ, p.speaker.h, p.subLook.h] + p.heights, holes: p.room.openings) }
+    private var key: Key { let p = project; return Key(poly: p.room.poly, ceiling: p.room.ceiling, mats: p.room.walls + [p.room.floor, p.room.top], solid: p.room.furniture.filter { $0.kind.solid }, pads: p.room.panels, ear: p.ear, z: [p.earZ, p.speaker.h, p.subLook.h] + p.heights, holes: p.room.openings, damp: p.room.damp) }
 
     /// Unico punto da cui cambia il progetto: annulla, salvataggio e calcolo partono da qui.
     func edit(_ k: AnyHashable = UUID(), _ f: (inout Project) -> Void) {
@@ -123,7 +143,7 @@ import SwiftUI
         }
     }
     func save() { saveTask?.cancel(); guard !demo, !current.isEmpty else { return }; let w = DispatchWorkItem { [weak self] in self?.write() }; saveTask = w; DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: w) }
-    private func write() { saveTask = nil; let s = Saved(name: name, project: project, measured: measured, reference: reference), u = Self.file(current); DispatchQueue.global(qos: .utility).sync { if let d = try? JSONEncoder().encode(s) { try? d.write(to: u, options: .atomic) } } }
+    private func write() { saveTask = nil; let s = Saved(name: name, project: project, reference: reference, takes: takes), u = Self.file(current); DispatchQueue.global(qos: .utility).sync { if let d = try? JSONEncoder().encode(s) { try? d.write(to: u, options: .atomic) } } }
     /// Prima di cambiare progetto o uscire dall'app: niente modifiche perse.
     func flush() { if saveTask != nil { saveTask?.cancel(); write() } }
 
@@ -196,7 +216,7 @@ import SwiftUI
             while i + w < r.count { var q: Float = 0; for k in i..<(i + w) { q += r[k] * r[k]; pk = max(pk, abs(r[k])) }; q = (q / Float(w)).squareRoot(); mx = max(mx, q); mn = min(mn, q); i += w }
             let bad = mx < mn * 4 || mx < 1e-5 ? "Segnale troppo debole. Alza un po' il volume e riprova." : pk > 0.98 ? "Troppo forte: il microfono distorce. Abbassa il volume e riprova." : nil
             let c = bad == nil ? Audio.analyse(r, x, fs) : []
-            DispatchQueue.main.async { if let bad { self.phase = .failed(bad) } else { Store.shared.measured = c; Store.shared.save(); self.phase = .done } }
+            DispatchQueue.main.async { if let bad { self.phase = .failed(bad) } else { Store.shared.remember(c); self.phase = .done } }
         }
     }
     private final class Tape { var data: [Float]; private(set) var count = 0; init(_ n: Int) { data = [Float](repeating: 0, count: n) }; func add(_ p: UnsafePointer<Float>, _ n: Int) -> Bool { for i in 0..<n where count < data.count { data[count] = p[i]; count += 1 }; return count >= data.count } }

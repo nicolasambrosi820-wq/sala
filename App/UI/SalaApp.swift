@@ -191,7 +191,7 @@ struct HomeView: View {
                 if CommandLine.arguments[k + 1] == "longfix" { store.panel = .room }
             case "size": store.selected = store.project.room.furniture.first.map { .furniture($0.id) }; if let f = store.project.room.furniture.first { store.panel = .furniture(f.id) }
             case "choose": store.openShop(.sub)
-            case "car": store.edit { $0.car = Car(); $0.box = Build.sized(Box(), litres: 30) }
+            case "car", "carpick": store.edit { var c = Car(); if let s = CarSpec.byID["Volkswagen Golf VII"] { c.pick(s) }; $0.car = c; $0.box = Build.sized(Box(), litres: 30) }; if CommandLine.arguments[k + 1] == "carpick" { store.panel = .room }
             case "cardoors": store.edit { $0.car = Car(kind: .suv); $0.box = Build.sized(Box(), litres: 30) }; store.panel = .improve
             case "reflex": store.edit { p in _ = Template.all[1].apply(&p, Drivers.all) }; store.openShop(.sub); DispatchQueue.main.asyncAfter(deadline: .now() + 2) { store.open = true }
             case "film": store.edit { $0.phantom = true; $0.apply(.s51) }; store.panel = .system

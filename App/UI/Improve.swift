@@ -5,9 +5,9 @@ struct ImprovePanel: View {
     var body: some View {
         let p = store.project
         PanelForm {
-            Section { CurveView(full: true) }
+            Section { CurveView(full: true); if let c = store.curve { Text(Sound(c.sum).meaning).foregroundStyle(Color.secondary) } }
             if store.fixes == nil, let n = store.note { Section { Label(n, systemImage: "checkmark.circle.fill").foregroundStyle(Color.green) } }
-            if let f = store.fixes, let now = store.curve?.flat { Section { ForEach(f) { FixRow(fix: $0, now: now) } } footer: { Text("Meno dB, bassi più regolari. Tocca un rimedio per usarlo, puoi sempre annullare.") } }
+            if let f = store.fixes, let now = store.curve?.flat { Section { ForEach(ranked(f)) { q in FixRow(fix: q, now: now, best: q.id == ranked(f).first?.id) } } header: { Text("Cosa puoi fare") } footer: { Text("Tocca un rimedio per provarlo nella stanza, puoi sempre annullare. I dB dicono di quanto i bassi si scostano dal piatto: meno è meglio.") } }
             else { Section { MainButton(title: store.fixing ? "Provo tutto sulla tua stanza" : "Trova come migliorare", icon: "wand.and.sparkles", busy: store.fixing) { store.compare() }.disabled(store.solution == nil) } footer: { Text(p.subs.isEmpty ? "Prova un sub, pannelli e DSP e ti dice quanto guadagni con ognuno." : "Prova posizione, secondo sub, pannelli e DSP e ti dice quanto guadagni con ognuno.") } }
             Section {
                 NavigationLink { ListenPage() } label: { IconRow(title: "Ascolta la differenza", detail: "In cuffia, con un tuo brano", icon: "headphones") }
@@ -18,6 +18,8 @@ struct ImprovePanel: View {
         }
     }
 }
+/// Prima chi rende di più per la fatica che chiede: "tutto insieme" resta in fondo.
+private func ranked(_ f: [Project.Fix]) -> [Project.Fix] { f.sorted { a, b in (a.id == "tutto" ? 1 : 0, a.flat) < (b.id == "tutto" ? 1 : 0, b.flat) } }
 struct PadsPage: View {
     @Environment(Store.self) private var store
     var body: some View {
@@ -35,21 +37,26 @@ struct PadsPage: View {
     private func add(_ k: PanelKind) { store.edit { p in if k == .trappola { if let i = p.room.poly.indices.first(where: { p.room.trapFits($0) }) { p.room.panels.append(.init(kind: k, wall: i)) } } else { let i = p.room.poly.indices.max { p.room.length($0) < p.room.length($1) } ?? 0; p.room.panels.append(.init(kind: k, wall: i, s: p.room.length(i) / 2)) } } }
 }
 struct FixRow: View {
-    var fix: Project.Fix, now: Double
+    var fix: Project.Fix, now: Double, best = false
     @Environment(Store.self) private var store
     var body: some View {
-        let good = fix.flat < now - 0.2
+        let gain = now - fix.flat, good = gain > 0.3
         Button { withAnimation { store.use(fix) } } label: {
-            HStack(spacing: 11) {
-                ZStack { Circle().stroke(Color.primary.opacity(0.08), lineWidth: 5); Circle().trim(from: 0, to: min(1, max(0.02, 1 - fix.flat / 9))).stroke(good ? Color.green : Color.gray, style: StrokeStyle(lineWidth: 5, lineCap: .round)).rotationEffect(.degrees(-90)); Text(num(fix.flat)).font(.footnote.weight(.semibold)).monospacedDigit() }.frame(width: 44, height: 44)
-                VStack(alignment: .leading, spacing: 2) { Text(fix.name).fontWeight(.medium); Text(fix.detail).font(.footnote).foregroundStyle(Color.secondary).fixedSize(horizontal: false, vertical: true) }
+            HStack(alignment: .top, spacing: 13) {
+                Image(systemName: icon).font(.system(size: 16, weight: .semibold)).foregroundStyle(.white).frame(width: 34, height: 34).background(RoundedRectangle(cornerRadius: 9).fill(good ? Color.green : Color.gray))
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 8) { Text(fix.name).fontWeight(.semibold); if best, good { Text("Il migliore").font(.caption.weight(.semibold)).foregroundStyle(Color.green).padding(.horizontal, 8).padding(.vertical, 3).background(Capsule().fill(Color.green.opacity(0.14))) } }
+                    if !fix.act.isEmpty { Text(fix.act).fixedSize(horizontal: false, vertical: true) }
+                    Text(fix.say).font(.subheadline).foregroundStyle(Color.secondary).fixedSize(horizontal: false, vertical: true)
+                    Text("Scarto da \(num(now)) a \(num(fix.flat)) dB").font(.footnote).monospacedDigit().foregroundStyle(good ? Color.green : Color.secondary)
+                }
                 Spacer(minLength: 0)
-                Text(good ? "−\(num(now - fix.flat))" : "0").font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(good ? Color.green : Color.secondary)
             }
-            .foregroundStyle(Color.primary).contentShape(.rect).padding(.vertical, 3)
+            .foregroundStyle(Color.primary).contentShape(.rect).padding(.vertical, 4)
         }
         .buttonStyle(.plain).accessibilityHint(Text("Applica questo rimedio"))
     }
+    private var icon: String { switch fix.id { case "posto": "hifispeaker.fill"; case "due": "hifispeaker.2.fill"; case "dsp": "slider.vertical.3"; case "trappole": "square.stack.3d.up.fill"; case "pannelli": "square.grid.2x2.fill"; default: "sparkles" } }
 }
 struct PadEditor: View {
     let id: UUID

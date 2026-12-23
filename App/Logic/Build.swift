@@ -301,7 +301,9 @@ extension Project {
             room.panels.append(AcousticPanel(kind: kind, wall: i, s: v, z: min(h - 0.62, max(0.75, z))))
         } }
     }
-    struct Fix: Identifiable { var curve: [Double] = []; var id: String; var name: String; var detail: String; var flat: Double; var reverb: Double; var project: Project }
+    struct Fix: Identifiable { var curve: [Double] = []; var id: String; var name: String; var detail: String; var flat: Double; var reverb: Double; var project: Project
+        /// Cosa fare e cosa cambia, in parole.
+        var act = ""; var say = "" }
     /// Prova ogni rimedio sulla stanza vera e dice quanto migliora.
     func fixes(_ s: Solution) -> [Fix] {
         func fix(_ id: String, _ n: String, _ d: String, _ p: Project, _ q: Solution) -> Fix { { let c = p.curve(q); return Fix(curve: c.sum.map { $0 - c.mean }, id: id, name: n, detail: d, flat: c.flat, reverb: p.room.reverb, project: p) }() }
@@ -315,7 +317,17 @@ extension Project {
         var soft = self; soft.addTraps(); if soft.room.panels != room.panels, let q = Sim.solve(soft) { soft.filter = soft.aligned(q); out.append(fix("trappole", "Trappole negli angoli", "\(soft.room.panels.count - room.panels.count) trappole di lana da 35 cm.", soft, q)) }
         var mid = self; mid.addReflections(); if mid.room.panels != room.panels { out.append(fix("pannelli", "Pannelli sui rimbalzi", "\(mid.room.panels.count - room.panels.count) pannelli da 10 cm: per il rimbombo, non per i bassi.", mid, s)) }
         var all = moved; all.addTraps(); all.addReflections(); if let q = Sim.solve(all) { all = dsp(all.optimized(q, moving: 0), q); out.append(fix("tutto", "Tutto insieme", none ? "Un sub, trappole, pannelli e DSP." : "Posto, trappole, pannelli e DSP.", all, q)) }
-        return out
+        let now = curve(s).sum, sound = Sound(now)
+        return out.map { f in
+            var f = f; f.say = f.id == "pannelli" ? "Meno eco sulle voci e sugli alti. Sui bassi cambia poco." : sound.change(now, f.curve); let q = f.project
+            switch f.id {
+            case "posto": f.act = q.subs.first.map { "Metti il sub \(q.whereIs(Pt(x: $0.x, y: $0.y)))." } ?? ""
+            case "due": f.act = "Uno " + q.subs.map { q.whereIs(Pt(x: $0.x, y: $0.y)) }.joined(separator: ", uno ") + "."
+            case "dsp": f.act = "Abbassa \(q.eq.count == 1 ? "una frequenza" : "\(q.eq.count) frequenze") col DSP o con l'equalizzatore."
+            default: f.act = f.detail
+            }
+            return f
+        }
     }
 }
 

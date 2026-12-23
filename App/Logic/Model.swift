@@ -108,6 +108,8 @@ struct Room: Codable, Equatable {
     /// Colori scelti da te, al posto di quello del materiale.
     var wallColor: UInt32?
     var floorColor: UInt32?
+    /// Quanto assorbono i muri veri rispetto al manuale. Lo decide la misura.
+    var damp = 1.0
 
     var bounds: (x0: Double, y0: Double, x1: Double, y1: Double) {
         let xs = poly.map(\.x), ys = poly.map(\.y); return (xs.min() ?? 0, ys.min() ?? 0, xs.max() ?? 1, ys.max() ?? 1)
@@ -247,6 +249,8 @@ struct Project: Codable, Equatable {
     var mainWoofer = Woofer(name: "Woofer da 6,5 pollici", fs: 45, qts: 0.38, qes: 0.42, vas: 25, re: 5.8, sd: 135, xmax: 5, pe: 60)
     var tweeter = "Tweeter da 1 pollice"
     var lowCut = 18.0
+    /// Limite basso delle casse rispetto a quello dichiarato. Lo decide la misura.
+    var low = 1.0
     var stepSub = 0
     var car: Car?
     var stepMain = 0

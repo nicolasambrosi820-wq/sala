@@ -21,15 +21,12 @@ struct CurveView: View {
     private var title: String {
         guard let c = store.curve else { return "Calcolo i bassi…" }
         if let k = cursor { let d = soft(c.sum)[k] - c.mean; return "\(num(Sim.freqs[k])) Hz: \(d >= 0 ? "+" : "")\(num(d)) dB" }
-        // Senza sub il calo sotto il limite delle casse non è un difetto della stanza.
-        if store.project.subs.isEmpty, store.project.speaker.f3 > 35, c.flat >= 4.5 { return "Mancano i bassi sotto \(num(store.project.speaker.f3, 0)) Hz" }
-        return "Bassi " + verdict(c.flat)
+        return Sound(c.sum).title
     }
     /// Media su 1/8 d'ottava: toglie i denti di sega che non si sentono.
     private func soft(_ d: [Double], _ n: Int = 3) -> [Double] { var o = d; for _ in 0..<n { let q = o; for i in 1..<(q.count - 1) { o[i] = (q[i - 1] + 2 * q[i] + q[i + 1]) / 4 } }; return o }
     private var legend: some View { HStack(spacing: 14) { if store.measured != nil { Label("Misura", systemImage: "circle.fill").foregroundStyle(.orange); Label(store.project.eqOn ? "Calcolo, già corretto" : "Calcolo", systemImage: "circle.fill").foregroundStyle(.blue) }; if let r = store.referenceCurve { Label("A, \(num(r.flat)) dB", systemImage: "circle.fill").foregroundStyle(.gray) } }.font(.footnote).labelStyle(Dot()) }
     private struct Dot: LabelStyle { func makeBody(configuration c: Configuration) -> some View { HStack(spacing: 5) { c.icon.font(.system(size: 7)); c.title } } }
-    private func verdict(_ v: Double) -> String { v < 3 ? "molto regolari" : v < 4.5 ? "regolari" : v < 6.5 ? "da sistemare" : "irregolari" }
     private func tone(_ v: Double) -> Color { v < 3 ? .green : v < 4.5 ? .secondary : .orange }
     private var chart: some View {
         GeometryReader { g in

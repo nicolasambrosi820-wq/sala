@@ -131,6 +131,17 @@ for (yaw, pitch, known) in [(0.25, 0.12, true), (0.25, 0.12, false), (0.0, 0.05,
     let q = r?.floor(shot(1.2, 1.1, 0)), v = r?.wall(shot(3, 0, 1)), b = r?.project(1.2, 1.1, 0), t = shot(1.2, 1.1, 0); print("  foto", r?.width ?? 0, r?.camera ?? (0, 0, 0), q ?? Pt(x: 0, y: 0)); check("foto \(yaw) \(known)", r != nil && abs(r!.width - W) < 0.02 && abs(r!.camera.y - 3.9) < 0.03 && abs(q!.x - 1.2) < 0.02 && abs(q!.y - 1.1) < 0.02 && abs(v!.x - 3) < 0.02 && abs(v!.y - 1) < 0.02 && hypot(b!.x - t.x, b!.y - t.y) < 3)
 }
 do { let m = Catalog.speakers[0], c = dB(Audio.rolloff(m, m.f3).abs), o = dB(Audio.rolloff(m, m.f3 / 2).abs); check("reflex cala di 24 dB", abs(c + 3) < 0.1 && abs(o + 24) < 1 && dB(Audio.rolloff(m, 200).abs) > -0.1, (c, o)) }
+// Auto vere: tabella completa e abitacolo sensato.
+do {
+    check("catalogo auto", CarSpec.all.count == 56 && Set(CarSpec.all.map(\.id)).count == 56 && CarSpec.all.allSatisfy { $0.size.l > 3.4 && $0.size.l < 5 && $0.size.base > 2.2 && $0.front >= 130 }, CarSpec.all.count)
+    var ok = true; for s in CarSpec.all { var c = Car(); c.pick(s); let q = c.curve(Woofer(), Build.sized(Box(), litres: 30)); if !q.sum.allSatisfy(\.isFinite) || c.boost(25) < 5 || c.boost(25) > 20 { ok = false; print("  strana", s.id, c.boost(25)) }; c.sub = false; if !c.curve(Woofer(), Box()).sum.allSatisfy(\.isFinite) { ok = false } }; check("tutte le auto si calcolano", ok)
+}
+// Impara da un punto e prevede meglio un altro punto.
+do {
+    var t = Project(); t.subs = []; t.room.poly = [Pt(x: 0, y: 0), Pt(x: 4.36, y: 0), Pt(x: 4.36, y: 7.15), Pt(x: 0, y: 7.15)]; t.room.furniture = []; t.speakers = [Pt(x: 0.4, y: 0.4), Pt(x: 2.2, y: 0.4)]
+    func take(_ e: Pt, _ k: Double) -> Take { var q = t; q.room.damp = 6; q.low = 1.15; q.ear = e; let c = q.curve(Sim.solve(q)!).sum; return Take(ear: e, z: t.earZ, data: Audio.mf.map { f in c[min(95, Sim.freqs.firstIndex { $0 >= f } ?? 95)] + 1.2 * sin(log(f) * 9 + k) + 20 }) }
+    let a = take(Pt(x: 1.2, y: 1.8), 0.3), b = take(Pt(x: 1.4, y: 3.6), 1.7), r = Learn.fit(t, [a])!; var q = t; q.ear = b.ear; let e0 = Learn.error(q, Sim.solve(q)!, b); q.room.damp = r.damp; q.low = r.low; let e1 = Learn.error(q, Sim.solve(q)!, b); check("impara e vale altrove", r.after < r.before && e1 < e0 * 0.6, (e0, e1))
+}
 // Misura con ritardo di AirPlay e un po' di rumore: un picco a 60 Hz deve uscire giusto.
 do {
     let fs = 48000.0, x = Audio.sweep(fs), A = pow(10, 12.0 / 40), w = 2 * Double.pi * 60 / fs, al = sin(w) / 8, a0 = 1 + al / A, c = -2 * cos(w) / a0; var z1 = 0.0, z2 = 0.0, rec = [Float](repeating: 0, count: Int(fs * 10)); let d = Int(2.8 * fs)
