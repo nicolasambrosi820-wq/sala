@@ -1,5 +1,6 @@
 import Foundation
 var bad = 0
+func num1(_ v: Double) -> Double { (v * 100).rounded() / 100 }
 func check(_ n: String, _ ok: Bool, _ v: Any = "") { print(ok ? "ok  " : "ERR ", n, v); if !ok { bad += 1 } }
 
 // Stanza vuota 4x3x3: i primi picchi devono cadere sui modi teorici.
@@ -130,6 +131,9 @@ for (yaw, pitch, known) in [(0.25, 0.12, true), (0.25, 0.12, false), (0.0, 0.05,
     let r = PhotoRoom(corners: [shot(0, 0, HH), shot(W, 0, HH), shot(W, 0, 0), shot(0, 0, 0)], size: (4032, 3024), focal: known ? f : nil, height: HH)
     let q = r?.floor(shot(1.2, 1.1, 0)), v = r?.wall(shot(3, 0, 1)), b = r?.project(1.2, 1.1, 0), t = shot(1.2, 1.1, 0); print("  foto", r?.width ?? 0, r?.camera ?? (0, 0, 0), q ?? Pt(x: 0, y: 0)); check("foto \(yaw) \(known)", r != nil && abs(r!.width - W) < 0.02 && abs(r!.camera.y - 3.9) < 0.03 && abs(q!.x - 1.2) < 0.02 && abs(q!.y - 1.1) < 0.02 && abs(v!.x - 3) < 0.02 && abs(v!.y - 1) < 0.02 && hypot(b!.x - t.x, b!.y - t.y) < 3)
 }
+do { let p = Project.start; print("  inizio", p.room.furniture.map { "\($0.kind) \(num1($0.x)) \(num1($0.y)) \($0.turns)" }, p.speakers, p.subs, p.ear); check("stanza di partenza", abs(p.ear.x - 2.2) < 0.05 && abs(p.speakers[0].x - 0.75) < 0.1 && p.room.furniture.count == 6 && p.room.furniture[3].turns == 2) }
+do { var a = Project(); a.tidy(); var b = a; b.subs[0].x = 2; b.subs[0].y = 3; b.tidy(); b.filter.gain = -4; b.filter.delay = 6; let s = b.steps(from: a); print("  passi:", s.map { $0.what + ": " + $0.how }); check("passi da fare", s.count == 2 && s[0].how.contains("cm dal muro") && a.steps(from: a).isEmpty) }
+do { let t = try! String(contentsOfFile: "App/casse.txt", encoding: .utf8), m = Catalog.parse(t); var bad = 0; for q in m { for c in q.cones { let r = min(c.mm, min(q.w, q.h) * 0.95 / 1.13) / 2, x = (c.x ?? 0.5) * q.w, y = c.y * q.h; if x - r < -2 || x + r > q.w + 2 || y - r < -2 || y + r > q.h + 2 { bad += 1; print("  fuori:", q.full) } }; for i in q.cones.indices { for j in q.cones.indices where j > i { let a = q.cones[i], b = q.cones[j], d = hypot(((a.x ?? 0.5) - (b.x ?? 0.5)) * q.w, (a.y - b.y) * q.h); if d < (min(a.mm, q.w) + min(b.mm, q.w)) / 2 - 1 { bad += 1; print("  sovrapposti:", q.full) } } } }; check("catalogo casse", m.count > 450 && bad == 0 && Set(m.map(\.id)).count == m.count, "\(m.count)") }
 do { let m = Catalog.speakers[0], c = dB(Audio.rolloff(m, m.f3).abs), o = dB(Audio.rolloff(m, m.f3 / 2).abs); check("reflex cala di 24 dB", abs(c + 3) < 0.1 && abs(o + 24) < 1 && dB(Audio.rolloff(m, 200).abs) > -0.1, (c, o)) }
 // L'onda viaggia alla velocità del suono, i rimbalzi toccano davvero i muri.
 do {
@@ -195,3 +199,4 @@ if let d = try? Data(contentsOf: URL(fileURLWithPath: "App/drivers.json")) {
     print("  casse provate", total, "fuori", out, "sovrapposti", hit, "condotti impossibili", port); check("fori di tutto il catalogo", out == 0 && hit == 0 && port < total / 200)
 }
 print(bad == 0 ? "TUTTO BENE" : "\(bad) ERRORI"); exit(bad == 0 ? 0 : 1)
+

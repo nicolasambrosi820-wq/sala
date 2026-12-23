@@ -8,7 +8,7 @@ jobs:
   build:
     strategy:
       fail-fast: false
-      matrix: { os: [macos-15-intel, macos-15, macos-26, macos-26-intel] }
+      matrix: { os: [macos-26, macos-15, macos-latest] }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     env: { GH_TOKEN: "${{ github.token }}" }

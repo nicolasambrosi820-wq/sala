@@ -7,3 +7,6 @@ int sala_run(int M, const int32_t *nb, const float *K, const float *loss, double
 double sala_movie(int M, const int32_t *nb, const float *K, const float *loss, double dx, int nsrc, const int32_t *src, int nrec, const int32_t *rec, int every, int frames, float *out);
 void sala_fft(double *re, double *im, int n, int inverse);
 #endif
+
+/// Luce su un piano: `box` ha 7 numeri per blocco (minimo xyz, massimo xyz, quanto è pieno). `lamp` è centro xyz, lato, forza da 0 a 1.
+void sala_light(const float *origin, const float *du, const float *dv, const float *normal, int nu, int nv, const float *box, int boxes, const float *lamp, int rays, int air, float *out);

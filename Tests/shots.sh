@@ -12,10 +12,10 @@ run() { d=$1; n=$2; shift 2
   xcrun simctl boot $d; xcrun simctl bootstatus $d -b > /dev/null; xcrun simctl install $d $APP
   xcrun simctl launch $d $B -demo -shot home; sleep 20
   for s in "$@"; do
-    xcrun simctl terminate $d $B 2>/dev/null; xcrun simctl launch $d $B -demo -shot $s; sleep 45
+    xcrun simctl terminate $d $B 2>/dev/null; xcrun simctl launch $d $B -demo -shot $s; sleep 20
     xcrun simctl io $d screenshot --type=jpeg shots/$n-$s.jpg
     xcrun simctl spawn $d launchctl list | grep -q "$B" || echo "$n $s: app chiusa" >> shots/errori.txt
   done
   find ~/Library/Logs/DiagnosticReports -name 'Sala*.ips' -exec cp {} shots/ \; 2>/dev/null; xcrun simctl shutdown $d; }
-run $P iphone home improve room system choose car nota
-run $T ipad improve
+run $P iphone home card arrange torri atmos improve choose nota car
+run $T ipad home improve

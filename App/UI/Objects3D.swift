@@ -3,31 +3,52 @@ import UIKit
 
 /// Casse, mobili e crossover in 3D.
 enum Objects3D {
-    enum Membrane { case kevlar, white, dark }
-    static func driver(_ dia: Double, tweeter: Bool, _ mem: Membrane) -> SCNNode {
+    /// Un altoparlante visto da davanti: anello, sospensione, cono e parapolvere hanno i colori della marca.
+    static func driver(_ dia: Double, _ kind: Cone.Kind?, _ b: Brand) -> SCNNode {
         let R = dia / 2, g = SCNNode()
-        func add(_ p: [(Double, Double)], _ m: SCNMaterial, _ tile: (Double, Double) = (1, 1)) { let n = SCNNode(Mesh.lathe(p, m, tile: tile)); n.eulerAngles.x = .pi / 2; g.addChildNode(n) }
+        func add(_ p: [(Double, Double)], _ m: SCNMaterial) { let n = SCNNode(Mesh.lathe(p, m, sides: 72)); n.eulerAngles.x = .pi / 2; g.addChildNode(n) }
         let arc: (Int, (Double) -> (Double, Double)) -> [(Double, Double)] = { n, f in (0...n).map { f(Double($0) / Double(n)) } }
-        if tweeter {
-            add([(R * 2.1, -0.002), (R * 2.05, 0.0025), (R * 1.3, 0.003), (R * 1.05, -0.0015), (R, -0.0015)], Surf.pbr(0x2A2B2F, 0.32, metal: 0.6))
-            add(arc(14) { (R * cos($0 * .pi / 2), R * 0.55 * sin($0 * .pi / 2) - 0.0015) }, Surf.pbr(0xB9BDC3, 0.22, metal: 0.95)); return g
+        let plate = Surf.pbr(0x232428, 0.42, metal: 0.3), silver = Surf.pbr(0xC2C6CC, 0.2, metal: 0.95)
+        switch kind ?? (dia < 0.04 ? .dome : nil) {
+        case .dome:
+            let big = dia > 0.04, F = big ? 1.3 : 2.05
+            add([(R * F, -0.003), (R * F * 0.985, 0.0018), (R * F * 0.94, 0.0024), (R * 1.35, 0.0016), (R * 1.08, -0.0024), (R * 0.98, -0.0024)], plate)
+            add(arc(16) { (R * cos($0 * .pi / 2), R * 0.5 * sin($0 * .pi / 2) - 0.0024) }, b.softDome || big ? Surf.pbr(0x2B2C2F, 0.75) : silver); return g
+        case .horn:
+            let big = dia > 0.03, w = big ? min(0.3, dia * 4.6) : min(0.13, dia * 4.4), h = big ? w * 0.42 : w * 0.8
+            g.addChildNode(.box(w, h, 0.006, 0.0028, plate, 0, 0, 0.0005)); var m = Mesh(); let N = 40, mouth = 0.9
+            func ring(_ t: Double, _ z: Double, _ k: Double) -> [SCNVector3] { (0...N).map { i in let a = Double(i) / Double(N) * 2 * .pi, c = cos(a), s = sin(a), q = pow(pow(abs(c), 5) + pow(abs(s), 5), -0.2), e = 1 + (q - 1) * t; return SCNVector3(c * e * w / 2 * k * (1 - t * 0) * (t * 1 + (1 - t) * h / w), s * e * h / 2 * k, z) } }
+            let r0 = ring(1, 0.0036, mouth), r1 = ring(0.7, -0.012, 0.52), r2 = ring(0, -0.026, 0.24)
+            for (a, c) in [(r0, r1), (r1, r2)] { for i in 0..<N { let n = SCNVector3(-(a[i].x) * 6, -(a[i].y) * 6, 0.6), l = (n.x * n.x + n.y * n.y + n.z * n.z).squareRoot(); m.quad(a[i], a[i + 1], c[i + 1], c[i], SCNVector3(n.x / l, n.y / l, n.z / l), [.zero, .zero, .zero, .zero]) } }
+            let skin = Surf.pbr(0x1A1B1D, 0.5); skin.isDoubleSided = true; let flare = SCNNode(m.geometry(skin)); flare.position.z = 0.004; flare.renderingOrder = 1; g.addChildNode(flare)
+            let t = SCNNode(Mesh.lathe(arc(10) { (R * 0.8 * cos($0 * .pi / 2), R * 0.35 * sin($0 * .pi / 2)) }, b.horn), 0, 0, 0.0045); t.eulerAngles.x = .pi / 2; g.addChildNode(t); return g
+        case .ribbon:
+            let h = max(0.044, dia * 1.45), w = h * 0.62; g.addChildNode(.box(w * 1.5, h * 1.22, 0.006, 0.0028, plate, 0, 0, 0)); let gold = Surf.pbr(b.ribbon, 0.35, metal: 0.7)
+            for i in 0..<9 { let r = SCNNode(SCNCapsule(capRadius: w * 0.042, height: h * 0.86), (Double(i) - 4) * w * 0.092, 0, 0.0032); r.geometry?.materials = [gold]; g.addChildNode(r) }; return g
+        case .panel:
+            return g
+        default: break
         }
-        let q = R * 0.22
-        add([(R * 1.13, -q), (R * 1.12, 0), (R * 1.09, 0.003), (R * 1.01, 0.003), (R * 0.985, -0.001)], Surf.pbr(0x3B3C41, 0.3, metal: 0.75))
-        add(arc(14) { (R * (0.9 + 0.088 * cos($0 * .pi)), -0.001 + R * 0.08 * sin($0 * .pi)) }, Surf.pbr(0x141416, 0.6))
-        let cone: SCNMaterial
-        switch mem { case .white: cone = Surf.pbr(0xF4F4F1, 0.5); case .dark: cone = Surf.pbr(0x4C4F55, 0.45); case .kevlar: cone = Surf.pbr(0xFFFFFF, 0.45); cone.diffuse.contents = Surf.weave; cone.diffuse.wrapS = .repeat; cone.diffuse.wrapT = .repeat; cone.diffuse.mipFilter = .linear }
-        add([(R * 0.815, -0.001), (R * 0.62, -q * 0.3), (R * 0.42, -q * 0.65), (R * 0.27, -q * 0.94)], cone, mem == .kevlar ? (26, 5) : (1, 1))
-        add(arc(12) { (R * 0.31 * cos($0 * .pi / 2), -q * 0.86 + R * 0.17 * sin($0 * .pi / 2)) }, Surf.pbr(0x1B1C1E, 0.32, metal: 0.4))
-        g.childNodes.forEach { $0.position.z = Float(q) }; return g
+        // Il cono scende verso il centro: la profondità è vera, le ombre la fanno leggere.
+        let q = R * 0.2, coax = kind == .coax, cone = Surf.pbr(b.cone, b.metal ? 0.3 : 0.55, metal: b.metal ? 0.75 : 0), rubber = Surf.pbr(0x121315, 0.72)
+        add([(R * 1.13, -q), (R * 1.125, 0.001), (R * 1.105, 0.0034), (R * 1.03, 0.0034), (R * 1.0, 0.0005)], b.bright ? silver : plate)
+        add(arc(16) { (R * (0.905 + 0.095 * cos($0 * .pi)), R * 0.075 * sin($0 * .pi) + 0.0005) }, rubber)
+        add(arc(12) { let r = 0.815 - 0.545 * $0; return (R * r, -q * 0.98 * pow($0, 0.8)) }, cone)
+        if coax { add([(R * 0.3, -q * 0.94), (R * 0.285, -q * 0.72), (R * 0.2, -q * 0.95)], plate); add(arc(12) { (R * 0.19 * cos($0 * .pi / 2), -q * 0.95 + R * 0.09 * sin($0 * .pi / 2)) }, silver) }
+        else if b.bullet { add([(R * 0.27, -q * 0.98), (R * 0.2, -q * 0.55), (R * 0.1, R * 0.1), (R * 0.02, R * 0.16), (0.0001, R * 0.162)], b.bright ? silver : plate) }
+        else { add(arc(12) { (R * 0.3 * cos($0 * .pi / 2), -q * 0.9 + R * 0.14 * sin($0 * .pi / 2)) }, b.sameCap ? cone : Surf.pbr(0x1B1C1E, 0.4)) }
+        g.childNodes.forEach { $0.position.z = Float(q) }; let all = SCNNode(); all.addChildNode(g); g.position.z = Float(-q * 0.02); return all
     }
     static func speaker(_ m: SpeakerModel, _ f: Finish, sub: Bool, port: Double = 0) -> SCNNode {
-        let g = SCNNode(), w = m.w / 1000, h = m.h / 1000, d = m.d / 1000; g.addChildNode(.box(w, h, d, sub ? 0.014 : 0.008, Surf.finish(f), 0, h / 2, 0))
-        let z = d / 2 + 0.0006
-        if f != .nero, !sub { g.addChildNode(.box(w - 0.012, h - 0.012, 0.004, 0.002, Surf.pbr(0x1C1D20, 0.42), 0, h / 2, z)) }
-        for c in m.cones {
-            let D = min(c.mm / 1000, w * 0.93 / 1.13), n = driver(D, tweeter: c.mm < 40, m.brand == "B&W" && !sub ? .kevlar : m.brand == "Yamaha" ? .white : .dark); n.position = SCNVector3(0, c.y * h, z + 0.002); g.addChildNode(n)
+        let g = SCNNode(), w = m.w / 1000, h = m.h / 1000, d = m.d / 1000, b = Brand.of(m), z = d / 2 + 0.0006, soft = min(b.round, min(w, h) * 0.12), body = Surf.finish(f)
+        if m.cones.contains(where: { $0.kind == .panel }) { // pannello planare: telaio sottile e tela
+            g.add(.box(w, h, max(0.03, min(d, 0.05)), 0.008, body, 0, h / 2, 0), .box(w * 0.86, h * 0.9, 0.006, 0.002, Surf.cloth(f == .bianco ? 0xD9DADC : 0x3A3C40), 0, h * 0.52, max(0.03, min(d, 0.05)) / 2), .box(w * 1.05, 0.03, 0.36, 0.01, Surf.pbr(0x232428, 0.4, metal: 0.4), 0, 0.015, 0)); return g
         }
+        g.addChildNode(.box(w, h, d, sub ? max(soft, 0.012) : soft, body, 0, h / 2, 0))
+        if f != .nero, !sub, !b.whole { g.addChildNode(.box(w - soft * 1.2 - 0.006, h - soft * 1.2 - 0.006, 0.004, 0.0018, Surf.coat(Surf.pbr(0x1C1D20, 0.42), 0.5, 0.2), 0, h / 2, z)) }
+        for c in m.cones { let D = min(c.mm / 1000, min(w, h) * 0.95 / 1.13), n = driver(D, c.kind, b); n.position = SCNVector3((c.x ?? 0.5) * w - w / 2, c.y * h, z + 0.002); g.addChildNode(n) }
+        // Le torri poggiano su uno zoccolo.
+        if m.form == "f" { g.addChildNode(.box(w + 0.05, 0.018, d + 0.04, 0.007, Surf.pbr(0x1B1C1F, 0.4), 0, 0.009, 0)) }
         if port > 0 {
             let r = port / 2, t = SCNTorus(ringRadius: r, pipeRadius: 0.006); t.materials = [Surf.pbr(0x161618, 0.45)]; let a = SCNNode(t, w / 2 - r - 0.035, r + 0.04, z); a.eulerAngles.x = .pi / 2
             let k = SCNMaterial(); k.lightingModel = .constant; k.diffuse.contents = UIColor(white: 0.02, alpha: 1); let hole = SCNNode(Mesh.lathe([(0.0001, 0), (r, 0)], k), w / 2 - r - 0.035, r + 0.04, z + 0.001); hole.eulerAngles.x = .pi / 2; g.add(a, hole)
@@ -36,26 +57,26 @@ enum Objects3D {
     }
     /// Cassa da parete, da soffitto o centrale.
     static func extra(_ e: Extra, _ f: Finish, _ u: Surround) -> SCNNode {
-        let g = SCNNode(), m = Surf.finish(f)
+        let g = SCNNode()
         if e.ch.top {
-            g.add(.rod(0.115, 0.018, Surf.pbr(0xFBFBFA, 0.5), 0, e.z - 0.009, 0)); let d = driver(0.15, tweeter: false, .dark); d.eulerAngles.x = .pi / 2; d.position = SCNVector3(0, e.z - 0.02, 0); g.addChildNode(d)
+            g.add(.rod(0.115, 0.018, Surf.pbr(0xFBFBFA, 0.5), 0, e.z - 0.009, 0)); g.add(.rod(0.1, 0.004, Surf.pbr(0xE3E5E8, 0.8), 0, e.z - 0.02, 0))
             let line = SCNMaterial(); line.lightingModel = .constant; line.diffuse.contents = UIColor(hex: 0x0A84FF); line.transparency = 0.35; let r = SCNNode.rod(0.004, e.z, line, 0, e.z / 2, 0), q = SCNNode(Mesh.lathe([(0.1, 0), (0.115, 0)], line), 0, 0.022, 0); r.castsShadow = false; q.castsShadow = false; g.add(r, q); g.enumerateChildNodes { n, _ in n.castsShadow = false }; return g
         }
         if e.ch != .c, let q = u.model { // modello scelto, col suo piedistallo se serve
-            let n = speaker(q, f, sub: false), low = e.z - q.h / 2000; n.position.y = Float(max(0, low)); g.addChildNode(n); if low > 0.12, u.mount == .piedistallo { g.addChildNode(stand(low, q)) }; if u.mount == .piedistallo { g.addChildNode(blob(q.w / 1000, q.d / 1000, 0.09, 0.3)) }; return g
+            let n = speaker(q, f, sub: false), low = e.z - q.h / 2000; n.position.y = Float(max(0, low)); g.addChildNode(n); if low > 0.12, u.mount == .piedistallo { g.addChildNode(stand(low, q)) }; return g
         }
-        let c = e.ch == .c, w = c ? 0.46 : 0.17, h = c ? 0.17 : 0.28, d = c ? 0.24 : 0.16; g.addChildNode(.box(w, h, d, 0.008, m, 0, e.z, 0)); let z = d / 2 + 0.001
-        for (x, y, s) in c ? [(-0.14, 0.0, 0.12), (0.14, 0, 0.12)] : [(0.0, -0.05, 0.13)] { let n = driver(s, tweeter: false, .dark); n.position = SCNVector3(x, e.z + y, z); g.addChildNode(n) }
-        let t = driver(0.025, tweeter: true, .dark); t.position = SCNVector3(0, e.z + (c ? 0 : 0.085), z); g.addChildNode(t)
-        if !c, u.mount == .piedistallo { let k = Surf.pbr(0x26272A, 0.4, metal: 0.5), low = e.z - h / 2; g.add(.rod(0.013, low, k, 0, low / 2, 0), .rod(0.12, 0.014, k, 0, 0.008, 0), blob(0.2, 0.2, 0.07, 0.3)) }
-        if c { g.addChildNode(blob(w, d, 0.08, 0.3)); if abs(e.z - 0.6) < 0.001 { g.add(.rod(0.02, e.z - 0.1, Surf.pbr(0x26272A, 0.4, metal: 0.5), 0, (e.z - 0.1) / 2, 0), .box(0.32, 0.018, 0.24, 0.008, Surf.pbr(0x26272A, 0.4, metal: 0.5), 0, 0.009, 0)) } }
+        // Il centrale è basso e largo, coi coni ai lati: non una cassa normale messa in mezzo.
+        let c = e.ch == .c, q = c ? u.centre ?? SpeakerModel(brand: "", name: "", h: 170, w: 460, d: 240, f3: 65, cones: Catalog.lay(["130", "t25", "130"], 170, 460, "c"), form: "c") : SpeakerModel(brand: "", name: "", h: 280, w: 170, d: 160, f3: 70, cones: Catalog.lay(["t25", "130"], 280, 170, "s"), form: "s")
+        let n = speaker(q, f, sub: false), low = e.z - q.h / 2000; n.position.y = Float(max(0, low)); g.addChildNode(n)
+        if low > 0.12, c ? abs(e.z - 0.6) < 0.001 : u.mount == .piedistallo { g.addChildNode(stand(low, q)) }
         return g
     }
     static func stand(_ z: Double, _ m: SpeakerModel) -> SCNNode {
         let g = SCNNode(), k = Surf.pbr(0x26272A, 0.38, metal: 0.5), w = m.w / 1000, d = m.d / 1000
-        g.add(.box(max(0.18, w), 0.016, d * 0.85, 0.006, k, 0, z - 0.008, 0), .rod(0.026, z - 0.03, k, 0, z / 2, 0), .box(w + 0.08, 0.018, d, 0.008, k, 0, 0.009, 0)); return g
+        g.add(.box(max(0.15, w - 0.02), 0.01, d * 0.8, 0.004, k, 0, z - 0.005, 0), .rod(0.017, z - 0.02, k, 0, z / 2, 0), SCNNode(Mesh.lathe([(0.001, 0), (0.148, 0), (0.15, 0.004), (0.148, 0.018), (0.14, 0.022), (0.001, 0.022)], k))); return g
     }
     static func furniture(_ f: Furniture, busy: Set<Int> = []) -> SCNNode {
+        if let n = Stock.node(f) { return n }
         let g = SCNNode(), k = f.kind, w = f.w, d = f.d, h = f.h, own = f.color.map { Surf.coat(Surf.pbr($0, 0.5), 0.25, 0.3) }, wood = own ?? Surf.finish(.legno), white = k == .armadio ? own ?? Surf.pbr(0xFAFAF8, 0.4) : Surf.pbr(0xFAFAF8, 0.4)
         func legs(_ a: Double, _ b: Double, _ H: Double, _ r: Double) { for x in [-1.0, 1] { for z in [-1.0, 1] { g.addChildNode(.rod(r, H, wood, x * (w / 2 - a), H / 2, z * (d / 2 - b), bottom: r * 0.7)) } } }
         switch k {
@@ -70,9 +91,11 @@ enum Objects3D {
             g.addChildNode(.box(w, h, d, 0.012, white, 0, h / 2, 0))
             for i in [-0.5, 0.5] { g.add(.box(w / 2 - 0.008, h - 0.08, 0.018, 0.006, white, i * w / 2, h / 2 + 0.02, d / 2 + 0.009), .box(0.012, 0.3, 0.018, 0.006, Surf.pbr(0xB0B3B8, 0.25, metal: 0.9), i * 0.07, h / 2, d / 2 + 0.027)) }
         case .divano:
-            let c = Surf.cloth(f.color ?? 0xC6CACF), wood = Surf.finish(.legno); _ = wood; g.add(.box(w, 0.22, d, 0.06, c, 0, 0.24, 0), .box(w, 0.55, 0.2, 0.09, c, 0, 0.5, -d / 2 + 0.1)); for x in [-1.0, 1] { g.addChildNode(.box(0.18, 0.42, d, 0.08, c, x * (w / 2 - 0.09), 0.34, 0)) }
-            let W = (w - 0.38) / 2; for i in [-0.5, 0.5] { g.addChildNode(.box(W - 0.01, 0.17, d - 0.22, 0.06, Surf.cloth(f.color ?? 0xD1D5DA), i * W, 0.42, 0.09)); let b = SCNNode.box(W - 0.03, 0.38, 0.16, 0.075, Surf.cloth(f.color ?? 0xDADDE1), i * W, 0.64, -d / 2 + 0.25); b.eulerAngles.x = -0.16; g.addChildNode(b) }
-            legs(0.1, 0.1, 0.13, 0.02)
+            let c = Surf.cloth(f.color ?? 0xAEB7C0), pad = Surf.cloth(f.color.map { shade($0, 1.12) } ?? 0xC4CBD2), arm = 0.21, back = 0.23
+            g.add(.box(w - 0.02, 0.2, d - 0.02, 0.05, c, 0, 0.2, 0), .box(w - 0.03, h - 0.06, back, 0.1, c, 0, 0.1 + (h - 0.06) / 2, -d / 2 + back / 2)); for x in [-1.0, 1] { g.addChildNode(.box(arm, 0.5, d, 0.095, c, x * (w / 2 - arm / 2), 0.35, 0)) }
+            let n = w > 2.3 ? 3 : 2, W = (w - arm * 2) / Double(n)
+            for i in 0..<n { let x = (Double(i) - Double(n - 1) / 2) * W; g.addChildNode(.box(W - 0.008, 0.18, d - back + 0.05, 0.078, pad, x, 0.38, back / 2 + 0.005)); let b = SCNNode.box(W - 0.04, 0.42, 0.21, 0.1, pad, x, 0.64, -d / 2 + back + 0.07); b.eulerAngles.x = -0.17; g.addChildNode(b) }
+            let k = SCNNode.box(0.42, 0.38, 0.15, 0.072, Surf.cloth(0x8FA9C4), -w / 2 + arm + 0.24, 0.64, -d / 2 + back + 0.24); k.eulerAngles = SCNVector3(-0.34, 0.22, 0); g.addChildNode(k); legs(0.12, 0.1, 0.11, 0.018)
         case .libreria:
             for x in [-1.0, 1] { g.addChildNode(.box(0.025, h, d, 0.006, wood, x * (w / 2 - 0.0125), h / 2, 0)) }; g.addChildNode(.box(w - 0.03, h, 0.012, 0.003, wood, 0, h / 2, -d / 2 + 0.006))
             var r = Surf.RNG(); let cs = [0xD9DDE2, 0x8FA3B8, 0xE8D9C0, 0x5B6B7C, 0xC98F74, 0xF4F4F2, 0xA8B5A0].map { Surf.pbr(UInt32($0), 0.8) }
@@ -81,13 +104,16 @@ enum Objects3D {
                 let y = bay.y - f.z; g.addChildNode(.box(w - 0.03, 0.022, d, 0.005, wood, 0, y - 0.011, 0)); if busy.contains(i) { continue }
                 var x = -w / 2 + 0.04; let end = w / 2 - 0.05 - r.next() * 0.3; while x < end { let t = 0.018 + r.next() * 0.028, H = min(bay.free - 0.03, 0.2 + r.next() * 0.09); if H < 0.08 { break }; g.addChildNode(.box(t, H, min(0.19, d - 0.05), 0.003, cs[min(6, Int(r.next() * 7))], x + t / 2, y + H / 2, 0.02)); x += t + 0.002 }
             }
-        case .mobileTV: g.addChildNode(.box(w, h - 0.12, d, 0.012, wood, 0, 0.12 + (h - 0.12) / 2, 0)); for i in [-1.0, 0, 1] { g.addChildNode(.box(w / 3 - 0.012, h - 0.15, 0.014, 0.006, white, i * w / 3, 0.12 + (h - 0.12) / 2, d / 2 + 0.005)) }; legs(0.1, 0.08, 0.12, 0.018)
+        case .mobileTV:
+            let t = min(0.14, h * 0.3), n = max(2, Int((w / 0.6).rounded())), W = w / Double(n), iron = Surf.pbr(0x232528, 0.4, metal: 0.5); g.addChildNode(.box(w, h - t, d - 0.02, 0.014, wood, 0, t + (h - t) / 2, -0.01))
+            for i in 0..<n { g.addChildNode(.box(W - 0.014, h - t - 0.03, 0.018, 0.007, white, (Double(i) - Double(n - 1) / 2) * W, t + (h - t) / 2, d / 2 - 0.012)) }
+            for x in [-1.0, 1] { for z in [-1.0, 1] { g.addChildNode(.rod(0.013, t, iron, x * (w / 2 - 0.14), t / 2, z * (d / 2 - 0.07))) } }
         case .comodino:
             g.add(.box(w, h - 0.1, d, 0.012, wood, 0, 0.1 + (h - 0.1) / 2, 0)); for i in [0.0, 1] { let H = (h - 0.13) / 2; g.add(.box(w - 0.03, H - 0.008, 0.014, 0.005, white, 0, 0.115 + H * (i + 0.5), d / 2 + 0.005), .box(0.1, 0.012, 0.016, 0.005, Surf.pbr(0xB0B3B8, 0.25, metal: 0.9), 0, 0.115 + H * (i + 0.5), d / 2 + 0.018)) }; legs(0.06, 0.06, 0.1, 0.014)
         case .tavolo: g.addChildNode(.box(w, 0.04, d, 0.014, wood, 0, h - 0.02, 0)); legs(0.09, 0.09, h - 0.04, 0.028)
         case .poltrona:
-            let c = Surf.cloth(f.color ?? 0xB9A58E); g.add(.box(w, 0.24, d, 0.07, c, 0, 0.26, 0), .box(w - 0.3, 0.16, d - 0.2, 0.06, c, 0, 0.42, 0.06), .box(0.16, 0.4, d, 0.075, c, w / 2 - 0.08, 0.38, 0), .box(0.16, 0.4, d, 0.075, c, -w / 2 + 0.08, 0.38, 0)); let b = SCNNode.box(w - 0.06, h - 0.25, 0.2, 0.09, c, 0, h / 2 + 0.12, -d / 2 + 0.12); b.eulerAngles.x = -0.12; g.addChildNode(b); legs(0.12, 0.12, 0.15, 0.018)
-        case .tv: g.add(.box(w, h, d * 0.6, 0.012, Surf.pbr(0x17181A, 0.35), 0, h / 2, 0), .box(w - 0.02, h - 0.02, 0.004, 0.002, Surf.coat(Surf.pbr(0x05070A, 0.12), 1, 0.03), 0, h / 2, d * 0.3 + 0.001))
+            let c = Surf.cloth(f.color ?? 0xB9A58E), pad = Surf.cloth(f.color.map { shade($0, 1.1) } ?? 0xC9B8A4); g.add(.box(w - 0.02, 0.2, d - 0.02, 0.06, c, 0, 0.23, 0), .box(w - 0.3, 0.17, d - 0.2, 0.075, pad, 0, 0.4, 0.07), .box(0.16, 0.44, d, 0.076, c, w / 2 - 0.08, 0.35, 0), .box(0.16, 0.44, d, 0.076, c, -w / 2 + 0.08, 0.35, 0)); let b = SCNNode.box(w - 0.05, h - 0.18, 0.21, 0.1, c, 0, h / 2 + 0.09, -d / 2 + 0.12); b.eulerAngles.x = -0.1; g.addChildNode(b); legs(0.12, 0.12, 0.13, 0.016)
+        case .tv: g.add(.box(w, h, d * 0.6, 0.012, Surf.pbr(0x17181A, 0.35), 0, h / 2, 0), .box(w - 0.02, h - 0.02, 0.004, 0.002, Surf.pbr(0x030405, 0.1), 0, h / 2, d * 0.3 + 0.001))
         case .pianta:
             let r = min(w, d) / 2; g.addChildNode(SCNNode(Mesh.lathe([(0.001, 0), (r * 0.62, 0), (r * 0.8, 0.28), (r * 0.74, 0.28), (r * 0.7, 0.24), (0.001, 0.24)], Surf.pbr(f.color ?? 0xF1EEE8, 0.6)))); let leaf = Surf.pbr(0x4E8054, 0.55); leaf.isDoubleSided = true; var q = Surf.RNG()
             for i in 0..<16 { let a = Double(i) * 2.4, L = (h - 0.3) * (0.55 + q.next() * 0.45), out = r * (0.5 + q.next() * 0.9), p: [SIMD3<Double>] = [SIMD3(0, 0.24, 0), SIMD3(cos(a) * out * 0.35, 0.24 + L * 0.6, sin(a) * out * 0.35), SIMD3(cos(a) * out, 0.24 + L, sin(a) * out)]; g.addChildNode(SCNNode(Mesh.tube(Mesh.smooth(p), 0.006, leaf, sides: 6))); let s = SCNSphere(radius: 1); s.segmentCount = 20; s.materials = [leaf]; let n = SCNNode(s, cos(a) * out, 0.24 + L, sin(a) * out); n.scale = SCNVector3(0.045, 0.012, 0.13); n.eulerAngles = SCNVector3(Float(0.5), Float(.pi / 2 - a), 0); g.addChildNode(n) }
@@ -142,7 +168,7 @@ enum Objects3D {
         g.add(.box(o.w + 2 * t, t, deep, 0.006, white, 0, o.z + o.h + t / 2, 0), .box(t, o.h, deep, 0.006, white, -o.w / 2 - t / 2, o.z + o.h / 2, 0), .box(t, o.h, deep, 0.006, white, o.w / 2 + t / 2, o.z + o.h / 2, 0))
         let void = SCNMaterial(); void.lightingModel = .constant; void.diffuse.contents = UIColor(hex: Surf.night ? (o.kind == .porta ? 0x23262B : 0x1B2738) : o.kind == .porta ? 0xC9CDD3 : 0xDCEBF6); if o.open || o.kind == .finestra { g.addChildNode(.box(o.w, o.h, 0.085, 0.001, void, 0, o.z + o.h / 2, 0)) }
         if o.kind == .finestra { g.addChildNode(.box(o.w + 2 * t + 0.06, 0.04, deep + 0.05, 0.008, white, 0, o.z - 0.02, 0)) }
-        let leaf = SCNNode(), glass = Surf.coat(Surf.pbr(Surf.night ? 0x22344A : 0xBFD9EA, 0.05), 1, 0.02)
+        let leaf = SCNNode(), glass = Surf.coat(Surf.pbr(Surf.night ? 0x22344A : 0xDCEAF6, 0.05), 1, 0.02)
         func wing(_ w: Double, _ hinge: Double) { // hinge -1 a sinistra, 1 a destra
             let n = SCNNode(), c = -hinge * w / 2
             if o.kind == .porta { n.add(.box(w - 0.006, o.h - 0.006, 0.04, 0.006, white, c, o.z + o.h / 2, 0), .box(w * 0.66, o.h * 0.34, 0.05, 0.01, white, c, o.z + o.h * 0.73, 0), .box(w * 0.66, o.h * 0.34, 0.05, 0.01, white, c, o.z + o.h * 0.27, 0), .box(0.11, 0.02, 0.1, 0.008, Surf.pbr(0xB0B3B8, 0.25, metal: 0.9), -hinge * (w - 0.1), o.z + 1.0, 0)) }
@@ -255,5 +281,47 @@ enum Objects3D {
         G.add(.box(W, 0.055, D, 0.02, Surf.pbr(0x15392C, 0.5), 0, 0.0275, 0), fn)
         for a in [-1.0, 1] { for b in [-1.0, 1] { G.add(.rod(0.045, 0.02, tin, a * (W / 2 - 0.1), 0.07, b * (D / 2 - 0.1)), .rod(0.05, 0.1, brass, a * (W / 2 - 0.1), -0.05, b * (D / 2 - 0.1))) } }
         G.position.y = 0.01; return G
+    }
+}
+
+/// Come si presentano le casse di una marca: colori dei coni, bordi, cupole. Niente loghi e niente copie esatte.
+struct Brand {
+    var cone: UInt32 = 0x3A3C41, metal = false, bright = false, bullet = false, sameCap = false, softDome = false, whole = false, round = 0.006, ribbon: UInt32 = 0xB9BDC4, copper = false
+    var horn: SCNMaterial { Surf.pbr(copper ? 0xB87333 : 0xBFC3CA, 0.25, metal: 0.9) }
+    static func of(_ m: SpeakerModel) -> Brand {
+        let n = m.name
+        switch m.brand {
+        case "B&W": let new = n.contains("S3") && !n.contains("DM") || n.hasPrefix("60") || n.hasPrefix("70") || n.hasPrefix("80"); return Brand(cone: m.form == "u" ? 0x2C2D31 : new ? 0xB9BCC1 : 0xD6B03A, bright: new, bullet: n.hasPrefix("80"), round: n.hasPrefix("80") ? 0.02 : 0.004)
+        case "KEF": return Brand(cone: n.contains("Q") ? 0xB4B8BE : n.hasPrefix("LS50") ? 0xC98A5E : 0x9DA2A9, metal: true, sameCap: true, whole: true, round: n.hasPrefix("LS") || n.hasPrefix("KC") ? 0.02 : 0.004)
+        case "Klipsch": return Brand(cone: 0xB87440, metal: true, sameCap: true, copper: true)
+        case "Yamaha": return Brand(cone: 0xF2F2EF, bright: false, sameCap: true, round: 0.005)
+        case "JBL": return Brand(cone: n.hasPrefix("43") || n.hasPrefix("L") ? 0xE9E7DF : 0x34363B, bright: n.hasPrefix("43") || n.hasPrefix("L"))
+        case "Focal": return Brand(cone: n.contains("Aria") || n.contains("Alpha") || n.contains("Shape") || n.contains("Kanta") ? 0xA98F68 : 0x4A4D53, sameCap: true)
+        case "Dali": return Brand(cone: 0x6B3F2C, bright: false, softDome: true)
+        case "Dynaudio": return Brand(cone: 0x26272B, sameCap: true, softDome: true, round: 0.012)
+        case "Monitor Audio": return Brand(cone: 0xC9CCD1, metal: true, sameCap: true, ribbon: 0xC9A24B)
+        case "Elac": return Brand(cone: n.contains("BS") ? 0xBFC3C9 : 0x2B2C30, metal: n.contains("BS"), sameCap: true, softDome: true)
+        case "Wharfedale": return Brand(cone: 0x33353A, softDome: true)
+        case "Q Acoustics": return Brand(cone: 0x5A5D63, bright: true, softDome: true, whole: true, round: 0.018)
+        case "Genelec": return Brand(cone: 0x2A2C30, sameCap: true, whole: true, round: 0.028)
+        case "Neumann": return Brand(cone: 0x2F3135, sameCap: true, softDome: true, whole: true, round: 0.018)
+        case "Adam Audio": return Brand(cone: 0x3B3D42, sameCap: true, ribbon: 0xCDA349)
+        case "HEDD", "Eve Audio": return Brand(cone: 0x9A9DA2, sameCap: true, ribbon: 0xD0A84E)
+        case "KRK": return Brand(cone: 0xE2C221, softDome: true, whole: true, round: 0.02)
+        case "Kali Audio", "Mackie", "Behringer", "M-Audio", "Alesis": return Brand(cone: 0x27282C, softDome: true)
+        case "PreSonus": return Brand(cone: 0x2F6FB0, softDome: true)
+        case "SVS", "REL", "HSU", "Rythmik", "Velodyne", "JL Audio": return Brand(cone: m.brand == "REL" ? 0xA9ADB4 : 0x232428, metal: m.brand == "REL", sameCap: true, round: 0.014)
+        case "Polk", "Jamo", "Infinity": return Brand(cone: m.brand == "Infinity" ? 0xC4C8CE : 0x4C4F55, metal: m.brand == "Infinity", bright: true)
+        case "Sonus faber": return Brand(cone: 0x6E645A, bright: true, bullet: true, softDome: true, round: 0.016)
+        case "Spendor", "Harbeth", "Graham", "Rogers", "Falcon": return Brand(cone: 0x1E1F22, softDome: true, whole: true, round: 0.003)
+        case "Triangle": return Brand(cone: 0xF0EFEA, bullet: true)
+        case "Canton", "Revel": return Brand(cone: 0xD3D6DA, metal: true, bright: true)
+        case "Tannoy", "Fyne Audio": return Brand(cone: 0x8C7A66, bright: true)
+        case "Indiana Line", "Magnat", "Heco": return Brand(cone: m.brand == "Heco" ? 0xB9B0A0 : 0x3B3D42, softDome: true)
+        case "Bose", "Sonos", "Apple", "Devialet": return Brand(cone: 0x2E3034, sameCap: true, whole: true, round: 0.03)
+        case "Edifier", "Audioengine", "Avantone", "Auratone": return Brand(cone: m.brand == "Audioengine" ? 0xC79A3E : 0x2C2D31, softDome: true)
+        case "": return Brand(cone: 0x46494F)
+        default: let h = m.brand.unicodeScalars.reduce(7) { ($0 * 31 + Int($1.value)) % 997 }; return Brand(cone: [0x3A3C41, 0x55585E, 0x2B2C30, 0x7D7468, 0xB9BDC4][h % 5], metal: h % 5 == 4, bright: h % 3 == 0, sameCap: h % 2 == 0, softDome: h % 4 < 3)
+        }
     }
 }

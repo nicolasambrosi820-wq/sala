@@ -9,7 +9,7 @@ enum SightMode: String, CaseIterable, Identifiable {
     var info: String {
         switch self {
         case .colpo: "Un colpo parte dalle casse, ti raggiunge e poi torna indietro dai muri. Tutto quello che vedi dopo il primo passaggio è la stanza che suona insieme alla musica. Per sapere cosa fare guarda Bassi e Rimbalzi."
-        case .nota: "Quanto è forte quella nota in ogni punto, all'altezza delle orecchie. Trascina te stesso nella stanza e guarda la frase cambiare."
+        case .nota: "Quanto è forte quella nota in ogni punto, all'altezza delle orecchie. Dove è rosso rimbomba, dove è blu sparisce."
         case .alti: "Più sali, più il suono si stringe davanti alla cassa. Forma tipica per queste misure, non quella esatta del tuo modello."
         case .rimbalzi: "Il blu arriva diretto a te. Gli altri toccano qualcosa prima: più sono rossi, più sporcano voci e strumenti. In verde quelli che hai già calmato."
         }
@@ -25,13 +25,13 @@ enum Sight3D {
             for i in 0..<256 { let v = Double(i) / 127.5 - 1, a: Double = 0.1 + 0.82 * pow(abs(v), 0.7), hex: UInt32 = v < 0 ? 0x1E6FE0 : 0xF0432F; UIColor(hex: hex, CGFloat(a)).setFill(); x.fill(CGRect(x: Double(i), y: 0, width: 1, height: 4)) }
         }
     }()
-    /// Mappa: blu sparisce, verde giusto, rosso rimbomba.
+    /// Mappa: azzurro sparisce, bianco giusto, corallo rimbomba.
     private static let traffic: UIImage = {
         let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = false
         return UIGraphicsImageRenderer(size: CGSize(width: 256, height: 4), format: f).image { x in
             for i in 0..<256 { let v = Double(i) / 127.5 - 1; func mix(_ a: SIMD3<Double>, _ b: SIMD3<Double>, _ t: Double) -> SIMD3<Double> { a + (b - a) * max(0, min(1, t)) }
-                let blue = SIMD3<Double>(0.15, 0.42, 0.92), green = SIMD3<Double>(0.2, 0.75, 0.4), red = SIMD3<Double>(0.93, 0.25, 0.2), c = v < 0 ? mix(green, blue, (-v - 0.3) / 0.25) : mix(green, red, (v - 0.25) / 0.2)
-                UIColor(red: CGFloat(c.x), green: CGFloat(c.y), blue: CGFloat(c.z), alpha: 0.72).setFill(); x.fill(CGRect(x: Double(i), y: 0, width: 1, height: 4)) }
+                let blue = SIMD3<Double>(0.27, 0.55, 1), green = SIMD3<Double>(0.97, 0.98, 1), red = SIMD3<Double>(1, 0.45, 0.28), c = v < 0 ? mix(green, blue, (-v - 0.12) / 0.6) : mix(green, red, (v - 0.12) / 0.6)
+                UIColor(red: CGFloat(c.x), green: CGFloat(c.y), blue: CGFloat(c.z), alpha: CGFloat(0.3 + 0.5 * min(1, abs(v) * 1.4))).setFill(); x.fill(CGRect(x: Double(i), y: 0, width: 1, height: 4)) }
         }
     }()
     static func map(_ m: NoteMap, _ to: Pt?) -> SCNNode {

@@ -25,7 +25,7 @@ struct Extra: Codable, Equatable, Identifiable { var ch: Channel; var x: Double;
 struct Surround: Codable, Equatable {
     enum Mount: String, Codable, CaseIterable, Identifiable { case piedistallo, parete; var id: String { rawValue }; var name: String { rawValue.capitalized } }
     /// Dirette puntano a te, bipolari sparano di lato e riempiono di più.
-    var bipole = false; var mount = Mount.piedistallo; var raise = 0.25; var model: SpeakerModel?
+    var bipole = false; var mount = Mount.piedistallo; var raise = 0.25; var model: SpeakerModel?; var centre: SpeakerModel?
 }
 struct Amp: Codable, Equatable { var channels = 2; var watt = 80.0; var ohm = 8.0 }
 

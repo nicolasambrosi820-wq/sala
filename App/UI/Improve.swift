@@ -6,6 +6,7 @@ struct ImprovePanel: View {
     var body: some View {
         PanelForm {
             Section { CurveView(full: true); if let c = store.curve { Text(Sound(c.sum).meaning).foregroundStyle(Color.secondary) } }
+            PlanSection()
             advice
             Section {
                 NavigationLink { MeasurePanel() } label: { IconRow(title: "Misura la stanza", detail: measure, icon: "mic.fill", color: .orange) }
@@ -26,8 +27,30 @@ struct ImprovePanel: View {
             Section {
                 ForEach(top) { q in FixRow(fix: q, now: now, best: q.id == top.first?.id) }
                 NavigationLink { FixesPage() } label: { Text("Tutti i rimedi") }
-            } header: { Text("Cosa ti conviene") } footer: { Text("Toccane uno per provarlo nella stanza. Puoi sempre annullare.") }
+            } header: { Text("Cosa ti conviene") } footer: { Text("Toccane uno: la stanza cambia e ti scrivo cosa fare col metro. Puoi sempre annullare.") }
         } else { Section { MainButton(title: store.fixing ? "Provo tutto sulla tua stanza" : "Cosa posso migliorare?", icon: "wand.and.sparkles", busy: store.fixing) { store.compare() }.disabled(store.solution == nil) } }
+    }
+}
+/// Il consiglio tradotto in cose da fare col metro in mano, una alla volta.
+struct PlanSection: View {
+    @Environment(Store.self) private var store
+    var body: some View {
+        let list = store.project.plan
+        if !list.isEmpty {
+            Section {
+                ForEach(Array(list.enumerated()), id: \.element.id) { i, q in
+                    Button { withAnimation { store.tick(q.id) } } label: {
+                        HStack(alignment: .top, spacing: 13) {
+                            ZStack { Circle().fill(q.done ? Color.green : Color.blue); if q.done { Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)) } else { Text("\(i + 1)").font(.system(size: 15, weight: .semibold)) } }.foregroundStyle(Color.white).frame(width: 30, height: 30)
+                            VStack(alignment: .leading, spacing: 2) { Text(q.what).fontWeight(.semibold).foregroundStyle(q.done ? Color.secondary : Color.primary); if !q.how.isEmpty { Text(q.how).foregroundStyle(Color.secondary).fixedSize(horizontal: false, vertical: true) } }
+                            Spacer(minLength: 0)
+                        }.padding(.vertical, 3).contentShape(.rect)
+                    }.buttonStyle(.plain).accessibilityHint(Text(q.done ? "Fatto" : "Segna come fatto"))
+                }
+                if list.allSatisfy(\.done) { NavigationLink { MeasurePanel() } label: { Label("Misura e senti la differenza", systemImage: "mic.fill") } }
+                Button("Chiudi l'elenco") { withAnimation { store.dropPlan() } }.foregroundStyle(Color.secondary)
+            } header: { Text("Adesso fallo davvero") } footer: { Text("Le distanze sono dal bordo della cassa al muro. Tocca una riga quando l'hai fatta.") }
+        }
     }
 }
 struct FixesPage: View {

@@ -1,0 +1,241 @@
+import SceneKit
+import SwiftUI
+
+/// La stanza: luce calcolata, pareti che in alto diventano vetro, il pavimento che si colora con la nota.
+final class RoomView: StageView {
+    var onTapHit: (Hit) -> Void = { _ in }, onGrab: (Item) -> Void = { _ in }, onDrag: (Item, Pt) -> Pt = { $1 }, onDrop: () -> Void = {}, current: (() -> Project)?
+    private struct Side { var node: SCNNode; var n: SIMD3<Double>; var p: SIMD3<Double>; var a: Pt; var b: Pt; var skin: SCNMaterial }
+    private var nodes: [Item: (sig: String, node: SCNNode)] = [:], walls: [Side] = [], room: Room?, halo = SCNNode(), heatNode: SCNNode?, held: (Item, SIMD2<Double>, Double)?, framed = false, top = false
+    private var roof: SCNNode?, clouds: [SCNNode] = [], faded: [Bool] = [], soil: SCNMaterial?, ahead: (x: Double, y: Double) = (0, 1)
+    private var wide: [SIMD3<Double>] = []
+    var onLeaveTop: () -> Void = {}
+    override func orbited() { if top, el < 1.35 { top = false; onLeaveTop() } }
+
+    func show(_ p: Project, selected: Item?, top: Bool, night n: Bool, animated: Bool) {
+        let relit = night(n), was = room; if was == nil { ahead = p.front }
+        let same = !relit && was.map { $0.poly == p.room.poly && $0.ceiling == p.room.ceiling && $0.walls == p.room.walls && $0.floor == p.room.floor && $0.panels == p.room.panels && $0.openings == p.room.openings && $0.clouds == p.room.clouds && $0.top == p.room.top && $0.wallColor == p.room.wallColor && $0.floorColor == p.room.floorColor } ?? false
+        if !same { let shape = was.map { $0.poly != p.room.poly || $0.ceiling != p.room.ceiling } ?? true; build(p.room); if shape { if framed { reframe(wide, animated: false); frame(animated: animated) } else { hull = wide } } else if closeUp == nil { hull = wide } }
+        room = p.room; objects(p); mark(selected, p); if top != self.top { self.top = top; frame(animated: animated) }
+        if held == nil { relight(p, fast: false) }; if closeUp != nil { measure(p) }
+    }
+    /// Di tre quarti, con le casse in fondo: la vista del disegno.
+    func frame(animated: Bool) { limits = 0.5...120; azMid = atan2(-ahead.x, -ahead.y); azLimit = 1.5; go(az: top ? 0 : atan2(-ahead.x, -ahead.y) + 0.72, el: top ? 1.5 : 0.575, dist: 1, target: SIMD3(0, 0, 0), animated: animated) }
+    private var lastSize = CGSize.zero
+    override func layoutSubviews() {
+        super.layoutSubviews(); guard bounds.height > 100, room != nil, bounds.size != lastSize else { return }
+        lastSize = bounds.size; let first = !framed; framed = true; if first { frame(animated: false) } else { place() }
+    }
+
+    private func build(_ r: Room) {
+        walls.forEach { $0.node.removeFromParentNode() }; walls = []; faded = []; clouds = []; roof = nil; world.childNodes.filter { $0.name == "floor" || $0.name == "lastra" }.forEach { $0.removeFromParentNode() }; lightKey = ""
+        let b = r.bounds; func high(_ q: Pt) -> Double { r.height(min(b.x1 - 0.001, max(b.x0 + 0.001, q.x)), min(b.y1 - 0.001, max(b.y0 + 0.001, q.y))) }
+        wide = r.poly.flatMap { q in [SIMD3(q.x, -0.12, q.y), SIMD3(q.x, high(q), q.y)] }; aimSun(SIMD3((b.x0 + b.x1) / 2, 0, (b.y0 + b.y1) / 2), 6); scene?.rootNode.childNode(withName: "terra", recursively: false)?.isHidden = true
+        let skin = Surf.lit(r.floor, r.floorColor, floor: true), f = SCNNode(Mesh.floor(r.poly, y: 0, skin, scale: 0.62)); soil = skin; f.name = "floor"; world.addChildNode(f)
+        let sh = Objects3D.shade(r.poly, 1.1, Surf.night ? 0.5 : 0.2); sh.position = SCNVector3((b.x0 + b.x1) / 2 , -0.16, (b.y0 + b.y1) / 2); sh.name = "lastra"; world.addChildNode(sh)
+        let area = r.poly.indices.reduce(0.0) { let a = r.poly[$1], c = r.poly[r.next($1)]; return $0 + a.x * c.y - c.x * a.y }, sg = area > 0 ? 1.0 : -1.0, th = 0.08, up = SCNVector3(0, 1, 0), z = [CGPoint.zero, .zero, .zero, .zero]
+        func flat(_ hex: UInt32, _ dark: UInt32) -> SCNMaterial { let m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = UIColor(hex: Surf.night ? dark : hex); m.isDoubleSided = true; return m }
+        let trim = flat(0xFFFFFF, 0x4A4E56), slab = flat(0xF1F3F5, 0x33373E), lip = flat(0xD9C3A2, 0x4B4338)
+        for i in r.poly.indices {
+            let p = r.poly[i], q = r.poly[r.next(i)], L = r.length(i); if L < 0.02 { continue }
+            let ex = (q.x - p.x) / L, ey = (q.y - p.y) / L, nx = ey * sg, ny = -ex * sg, mat = r.walls.indices.contains(i) ? r.walls[i] : .muro, N = r.ceiling.kind == .flat ? 1 : 24, tall = r.ceiling.high
+            let inN = SCNVector3(-nx, 0, -ny), outN = SCNVector3(nx, 0, ny), skin = Surf.lit(mat, r.wallColor, floor: false), back = Surf.lit(mat, r.wallColor, floor: false), edge = flat(0xFFFFFF, 0x5A5F68); skin.isDoubleSided = true; back.isDoubleSided = true; if mat.look != .open { for m in [skin, back, edge] { m.shaderModifiers = [.fragment: Surf.rise(tall)] } }
+            func P(_ s: Double, _ y: Double, _ o: Double) -> SCNVector3 { SCNVector3(p.x + ex * s + nx * o, y, p.y + ey * s + ny * o) }
+            func H(_ s: Double) -> Double { let t = min(L - 0.001, max(0.001, s)); return r.height(p.x + ex * t, p.y + ey * t) }
+            var face = Mesh(), rear = Mesh(), rim = Mesh()
+            for k in 0..<N {
+                let a = L * Double(k) / Double(N), c = L * Double(k + 1) / Double(N), ha = H(a), hc = H(c), u = 0.62, uv = [CGPoint(x: a * u, y: 0), CGPoint(x: c * u, y: 0), CGPoint(x: c * u, y: -hc * u), CGPoint(x: a * u, y: -ha * u)], v2 = [CGPoint(x: a / L, y: 0), CGPoint(x: c / L, y: 0), CGPoint(x: c / L, y: hc / tall), CGPoint(x: a / L, y: ha / tall)], v3 = [v2[3], v2[2], v2[2], v2[3]]
+                face.quad(P(a, 0, 0), P(c, 0, 0), P(c, hc, 0), P(a, ha, 0), inN, uv); face.light += v2; rear.quad(P(a, -0.12, th), P(c, -0.12, th), P(c, hc, th), P(a, ha, th), outN, uv); rear.light += v2; rim.quad(P(a, ha, 0), P(c, hc, 0), P(c, hc, th), P(a, ha, th), up, uv); rim.light += v3
+            }
+            for (s, d) in [(0.0, -1.0), (L, 1)] { rim.quad(P(s, -0.12, 0), P(s, H(s), 0), P(s, H(s), th), P(s, -0.12, th), SCNVector3(ex * d, 0, ey * d), z); rim.light += [CGPoint(x: 0, y: 0), CGPoint(x: 0, y: H(s) / tall), CGPoint(x: 0, y: H(s) / tall), CGPoint(x: 0, y: 0)] }
+            let n = SCNNode(), w = SCNNode(face.geometry(skin)); w.name = "wall\(i)"; n.addChildNode(w)
+            if mat.look != .open { n.add(SCNNode(rear.geometry(back)), SCNNode(rim.geometry(edge))); let s = SCNNode.box(L, 0.07, 0.016, 0.003, trim, (p.x + q.x) / 2 - nx * 0.008, 0.035, (p.y + q.y) / 2 - ny * 0.008); s.eulerAngles.y = Float(-atan2(ey, ex)); n.addChildNode(s) }
+            for o in r.openings where o.wall == i { let d = Objects3D.opening(o); d.position = SCNVector3(p.x + ex * o.s + nx * th / 2, 0, p.y + ey * o.s + ny * th / 2); d.eulerAngles.y = Float(atan2(-nx, -ny)); n.addChildNode(d) }
+            let fabric = Surf.cloth(0xA9AFB8), wood = Surf.oak()
+            for a in r.panels where a.wall == i {
+                let k = a.kind.size
+                if a.kind == .trappola {
+                    let o = r.poly[(i + r.poly.count - 1) % r.poly.count], l2 = max(0.01, hypot(p.x - o.x, p.y - o.y)), fx = (o.x - p.x) / l2, fy = (o.y - p.y) / l2, g = 0.012, h = min(k.h, r.height(p.x - nx * 0.1 + fx * 0.02, p.y - ny * 0.1 + fy * 0.02) - 0.02); var m = Mesh()
+                    let c = Pt(x: p.x + (ex + fx) * g, y: p.y + (ey + fy) * g), u = Pt(x: c.x + ex * k.w, y: c.y + ey * k.w), v = Pt(x: c.x + fx * k.w, y: c.y + fy * k.w), q0 = hypot(ex + fx, ey + fy), nn = SCNVector3((ex + fx) / max(0.01, q0), 0, (ey + fy) / max(0.01, q0)), z = [CGPoint(x: 0, y: 0), CGPoint(x: 0.7, y: 0), CGPoint(x: 0.7, y: h), CGPoint(x: 0, y: h)]
+                    m.quad(SCNVector3(u.x, 0.02, u.y), SCNVector3(v.x, 0.02, v.y), SCNVector3(v.x, h, v.y), SCNVector3(u.x, h, u.y), nn, z); m.quad(SCNVector3(c.x, h, c.y), SCNVector3(u.x, h, u.y), SCNVector3(v.x, h, v.y), SCNVector3(c.x, h, c.y), up, z); fabric.isDoubleSided = true; n.addChildNode(SCNNode(m.geometry(fabric)))
+                } else {
+                    let s = min(max(k.w / 2, a.s), max(k.w / 2, L - k.w / 2)), x = p.x + ex * s - nx * (k.d / 2 + 0.004), y = p.y + ey * s - ny * (k.d / 2 + 0.004), b = SCNNode.box(k.w, k.h, k.d, 0.012, a.kind == .accordato ? wood : fabric, x, a.z, y); b.eulerAngles.y = Float(-atan2(ey, ex)); n.addChildNode(b)
+                }
+            }
+            n.enumerateChildNodes { c, _ in c.castsShadow = false }; world.addChildNode(n); walls.append(Side(node: n, n: SIMD3(nx, 0, ny), p: SIMD3(p.x, 0, p.y), a: p, b: q, skin: skin))
+            // Bordo del pavimento: legno sopra, soletta bianca sotto.
+            var side = Mesh(), foot = Mesh(); side.quad(P(0, -0.03, 0), P(L, -0.03, 0), P(L, 0, 0), P(0, 0, 0), outN, z); foot.quad(P(0, -0.12, 0), P(L, -0.12, 0), P(L, -0.03, 0), P(0, -0.03, 0), outN, z); for (m, g) in [(side, lip), (foot, slab)] { let s = SCNNode(m.geometry(g)); s.name = "lastra"; s.castsShadow = false; world.addChildNode(s) }
+        }
+        for c in r.clouds { let n = Objects3D.cloud(c, r.height(c.x, c.y)); n.name = "lastra"; n.childNodes.forEach { $0.castsShadow = false }; world.addChildNode(n); clouds.append(n) }
+        // Il soffitto si vede solo da seduti: da fuori coprirebbe la stanza.
+        let lid = SCNMaterial(); lid.lightingModel = .constant; lid.diffuse.contents = UIColor(hex: Surf.night ? 0x3A3D44 : r.top == .muro ? 0xFBFBFC : r.top.hex); lid.isDoubleSided = true; let g: SCNGeometry
+        if r.ceiling.kind == .flat { g = Mesh.floor(r.poly, y: r.ceiling.high, lid, scale: 0.62) } else {
+            var m = Mesh(); let N = 48, dx = (b.x1 - b.x0) / Double(N), dy = (b.y1 - b.y0) / Double(N); func at(_ x: Double, _ y: Double) -> SCNVector3 { SCNVector3(x, r.height(x, y), y) }
+            for i in 0..<N { for j in 0..<N { let x = b.x0 + Double(i) * dx, y = b.y0 + Double(j) * dy; if r.contains(x + dx / 2, y + dy / 2) { m.quad(at(x, y), at(x + dx, y), at(x + dx, y + dy), at(x, y + dy), SCNVector3(0, -1, 0), [CGPoint(x: x, y: y), CGPoint(x: x + dx, y: y), CGPoint(x: x + dx, y: y + dy), CGPoint(x: x, y: y + dy)]) } } }; g = m.geometry(lid)
+        }
+        let n = SCNNode(g); n.name = "lastra"; n.castsShadow = false; world.addChildNode(n); roof = n; moved()
+    }
+
+    // Luce
+    private var lightKey = "", lightJob = 0, lightBusy = false, waiting: (Project, Bool)?
+    /// Ricalcola le ombre. Mentre trascini bastano pochi raggi, quando lasci arriva quella buona.
+    private func relight(_ p: Project, fast: Bool) {
+        let box = Glow.blocks(p), key = "\(box)\(p.room.poly)\(p.room.ceiling)\(fast)"; guard key != lightKey else { return }; if lightBusy { waiting = (p, fast); return }
+        lightKey = key; lightBusy = true; let r = p.room, b = r.bounds, w = b.x1 - b.x0, l = b.y1 - b.y0, tall = r.ceiling.high, f = ahead, lamp = Glow.lamp(r, (-f.x * 0.75 + f.y * 0.66, -f.y * 0.75 - f.x * 0.66)), rays = fast ? 8 : 26, cell = fast ? 0.055 : 0.024, stamp = walls.count, sides = walls.map { ($0.a, $0.b, $0.n) }
+        // Le pareti tolgono aria agli angoli, ma non fermano la lampada: davanti sono aperte.
+        DispatchQueue.global(qos: .userInteractive).async {
+            func count(_ m: Double) -> Int { max(16, min(fast ? 110 : 260, Int(m / cell))) }
+            var all = box
+            for q in sides {
+                let e = 0.02, x0: Double = min(q.0.x, q.1.x) + min(0, q.2.x) * e, y0: Double = min(q.0.y, q.1.y) + min(0, q.2.z) * e, x1: Double = max(q.0.x, q.1.x) + max(0, q.2.x) * e, y1: Double = max(q.0.y, q.1.y) + max(0, q.2.z) * e
+                let w: [Double] = [x0, y0, 0, x1, y1, tall, 0]; for v in w { all.append(Float(v)) }
+            }
+            let floor = Surf.shade(Glow.corner(Glow.plane(SIMD3(b.x0, b.y0, 0), SIMD3(w, 0, 0), SIMD3(0, l, 0), SIMD3(0, 0, 1), count(w), count(l), box, lamp, rays), { u, v in let x = b.x0 + u * w, y = b.y0 + v * l; return sides.map { Sim.segment(x, y, $0.0, $0.1) }.min() ?? 1 }))
+            let skins = sides.map { s -> CGImage? in let L = hypot(s.1.x - s.0.x, s.1.y - s.0.y); return Surf.shade(Glow.corner(Glow.plane(SIMD3(s.0.x, s.0.y, 0), SIMD3(s.1.x - s.0.x, s.1.y - s.0.y, 0), SIMD3(0, 0, tall), SIMD3(-s.2.x, -s.2.z, 0), count(L), count(tall) / 2, box, lamp, rays), { u, v in min(v * tall, min(u, 1 - u) * L) }), 0.66) }
+            DispatchQueue.main.async {
+                self.lightBusy = false; if self.walls.count == stamp { SCNTransaction.begin(); SCNTransaction.disableActions = true; if let floor { self.soil?.multiply.contents = floor }; for (i, k) in skins.enumerated() where i < self.walls.count { if let k { self.walls[i].skin.multiply.contents = k } }; SCNTransaction.commit(); self.setNeedsDisplay() }
+                if let w = self.waiting { self.waiting = nil; self.relight(w.0, fast: w.1) }
+            }
+        }
+    }
+
+    // La nota sul pavimento
+    private var tintNode: SCNNode?, tintSkin: SCNMaterial?, tintKey = ""
+    func tint(_ m: NoteMap?, _ stamp: String) {
+        guard stamp != tintKey else { return }; tintKey = stamp
+        guard let m, let r = room, let c = m.image(r) else { if let n = tintNode { tintNode = nil; tintSkin = nil; n.runAction(.sequence([.fadeOut(duration: 0.25), .removeFromParentNode()])) }; setNeedsDisplay(); return }
+        if tintNode == nil || tintNode?.name != "\(r.poly)" {
+            tintNode?.removeFromParentNode(); let k = SCNMaterial(); k.lightingModel = .constant; k.blendMode = .multiply; k.writesToDepthBuffer = false; k.diffuse.mappingChannel = 1; k.diffuse.wrapS = .clamp; k.diffuse.wrapT = .clamp
+            let n = SCNNode(Mesh.floor(r.poly, y: 0.03, k, scale: 1)); n.name = "\(r.poly)"; n.castsShadow = false; n.renderingOrder = 5; world.addChildNode(n); tintNode = n; tintSkin = k
+        }
+        SCNTransaction.begin(); SCNTransaction.disableActions = true; tintSkin?.diffuse.contents = c; SCNTransaction.commit(); setNeedsDisplay()
+    }
+
+    // Primo piano di una cassa
+    private(set) var closeUp: Item?
+    private var rule = SCNNode(), tags: [(UIView, UILabel, SIMD3<Double>)] = []
+    func focus(_ i: Item?, _ p: Project, animated: Bool) {
+        guard i != closeUp else { return }; closeUp = i; rule.removeFromParentNode(); tags.forEach { $0.0.removeFromSuperview() }; tags = []
+        guard let i, let q = p.position(i) else { reframe(wide, animated: animated); frame(animated: animated); return }
+        let b = p.body(i), z = p.base(i), low = max(0, z - 0.75), high = z + b.h + 0.12, w = 0.42, c = wide.reduce(SIMD3<Double>(0, 0, 0), +) / Double(max(1, wide.count))
+        reframe(wide.map { v in SIMD3(q.x + (v.x > c.x ? w : -w), v.y > c.y ? high : low, q.y + (v.z > c.z ? w : -w)) }, animated: animated)
+        go(az: atan2(-ahead.x, -ahead.y) + 0.6, el: 0.36, dist: 1, target: SIMD3(0, 0, 0), animated: animated); measure(p)
+    }
+    /// Linee a terra fino ai due muri più vicini, con i centimetri.
+    private func measure(_ p: Project) {
+        rule.removeFromParentNode(); guard let i = closeUp, let q = nodes[i]?.node.position else { return }; let x = Double(q.x), y = Double(q.z), r = p.room; rule = SCNNode()
+        let near = r.poly.indices.compactMap { k -> (Double, Pt)? in let a = r.poly[k], b = r.poly[r.next(k)], l = r.length(k), t = ((x - a.x) * (b.x - a.x) + (y - a.y) * (b.y - a.y)) / max(1e-6, l * l); guard t > 0, t < 1 else { return nil }; let o = Pt(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t); return (hypot(o.x - x, o.y - y), o) }.sorted { $0.0 < $1.0 }.prefix(2)
+        func line(_ o: Pt, _ hex: UInt32, _ w: Double, _ h: Double) { let m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = UIColor(hex: hex); let n = SCNNode(Mesh.tube([SIMD3(x, h, y), SIMD3(o.x, h, o.y)], w, m, sides: 10)); n.castsShadow = false; rule.addChildNode(n) }
+        for (k, o) in near.enumerated() {
+            line(o.1, 0x0A7AFF, 0.007, 0.034)
+            if tags.count <= k { let v = UIVisualEffectView(effect: UIBlurEffect(style: .systemThinMaterial)), t = UILabel(); t.font = .systemFont(ofSize: 15, weight: .semibold); t.textAlignment = .center; v.contentView.addSubview(t); v.layer.cornerRadius = 15; v.clipsToBounds = true; v.isUserInteractionEnabled = false; addSubview(v); tags.append((v, t, SIMD3(0, 0, 0))) }
+            tags[k].1.text = "\(Int((o.0 * 100).rounded())) cm"; tags[k].2 = SIMD3((x + o.1.x) / 2, 0.034, (y + o.1.y) / 2)
+        }
+        while tags.count > near.count { tags.removeLast().0.removeFromSuperview() }; world.addChildNode(rule); label()
+    }
+    private func label() { for t in tags { let q = projectPoint(SCNVector3(t.2.x, t.2.y, t.2.z)); let s = t.1.intrinsicContentSize, w = s.width + 22; t.0.frame = CGRect(x: CGFloat(q.x) - w / 2, y: CGFloat(q.y) - 40, width: w, height: 30); t.1.frame = t.0.bounds; t.0.isHidden = seated } }
+
+    /// Le pareti tra te e la stanza spariscono con dolcezza.
+    override func moved() {
+        let deep = inside > 0.55; roof?.isHidden = !deep; clouds.forEach { $0.opacity = deep ? 1 : 0.55 }; nodes[.ear]?.node.isHidden = inside > 0.45 || closeUp != nil
+        let e = SIMD3(Double(rig.position.x), Double(rig.position.y), Double(rig.position.z)); if faded.count != walls.count { faded = walls.map { ((e - $0.p) * $0.n).sum() > 0 } }
+        for (i, w) in walls.enumerated() {
+            let q: Double = ((e - w.p) * w.n).sum(), edge: Double = inside > 0.4 ? 0.01 : dist * 0.03; if faded[i] ? q < -edge : q > edge { faded[i].toggle() }
+            let front = faded[i], o: CGFloat = front ? 0 : 1; if w.node.opacity != o, w.node.action(forKey: front ? "via" : "torna") == nil { w.node.removeAllActions(); if framed { w.node.runAction(.fadeOpacity(to: o, duration: 0.2), forKey: front ? "via" : "torna") } else { w.node.opacity = o } }
+        }
+        if !tags.isEmpty { label() }
+    }
+    private func objects(_ p: Project) {
+        var alive = Set<Item>()
+        func put(_ i: Item, _ sig: String, _ at: Pt, _ rot: Double, _ make: () -> SCNNode) {
+            alive.insert(i); let pos = SCNVector3(at.x, 0, at.y)
+            if let o = nodes[i], o.sig == sig { if held?.0 != i { SCNTransaction.begin(); SCNTransaction.animationDuration = 0.45; SCNTransaction.animationTimingFunction = CAMediaTimingFunction(name: .easeInEaseOut); o.node.position = pos; o.node.eulerAngles.y = Float(rot); SCNTransaction.commit() }; return }
+            nodes[i]?.node.removeFromParentNode(); let n = make(); n.position = pos; n.eulerAngles.y = Float(rot); world.addChildNode(n); nodes[i] = (sig, n)
+        }
+        for (k, s) in p.speakers.enumerated() {
+            let i = Item.speaker(k), b = p.base(i), on = p.support(i)
+            put(i, "\(p.speaker)\(p.speakerFinish)\(b)\(on == nil)", s, on.map { -Double($0.turns) * .pi / 2 } ?? atan2(p.ear.x - s.x, p.ear.y - s.y)) { let g = SCNNode(), n = Objects3D.speaker(p.speaker, p.speakerFinish, sub: false); n.position.y = Float(b); g.addChildNode(n); if b > 0.12, on == nil { g.addChildNode(Objects3D.stand(b, p.speaker)) }; return g }
+        }
+        let look = p.subLook, port = p.subModel == nil && p.box.reflex ? p.box.port / 100 : 0
+        for (k, s) in p.subs.enumerated() {
+            let i = Item.sub(k), b = p.base(i), on = p.support(i)
+            put(i, "\(look)\(p.subFinish)\(port)\(b)", Pt(x: s.x, y: s.y), on.map { -Double($0.turns) * .pi / 2 } ?? Double(s.turns) * .pi / 2) { let g = SCNNode(), n = Objects3D.speaker(look, p.subFinish, sub: true, port: port); n.position.y = Float(b + 0.02); g.addChildNode(n); for x in [-1.0, 1] { for z in [-1.0, 1] { g.addChildNode(.rod(0.018, 0.022, Surf.pbr(0x111111, 0.8), x * (look.w / 2000 - 0.04), b + 0.011, z * (look.d / 2000 - 0.04))) } }; return g }
+        }
+        for e in p.extras { put(.extra(e.id), "\(e.ch)\(e.z)\(p.speakerFinish)\(p.surround)", Pt(x: e.x, y: e.y), atan2(p.ear.x - e.x, p.ear.y - e.y)) { Objects3D.extra(e, p.speakerFinish, p.surround) } }
+        for f in p.room.furniture {
+            let busy = Set(p.rests.values.filter { $0.on == f.id && $0.level >= 0 }.map(\.level))
+            put(.furniture(f.id), "\(f.kind)\(f.w)\(f.d)\(f.h)\(f.z)\(f.shelves)\(f.low)\(f.color ?? 0)\(busy.sorted())\(f.kind == .lampada && Surf.night)", Pt(x: f.x, y: f.y), -Double(f.turns) * .pi / 2) { let g = SCNNode(), n = Objects3D.furniture(f, busy: busy); n.position.y = Float(f.z); g.addChildNode(n); return g }
+        }
+        let look2 = Pt(x: p.speakers.map(\.x).reduce(0, +) / Double(max(1, p.speakers.count)), y: p.speakers.map(\.y).reduce(0, +) / Double(max(1, p.speakers.count)))
+        put(.ear, "\(p.earZ)", p.ear, atan2(look2.x - p.ear.x, look2.y - p.ear.y)) { Objects3D.ear(p.earZ) }
+        for (i, o) in nodes where !alive.contains(i) { o.node.removeFromParentNode(); nodes[i] = nil }
+    }
+    private func mark(_ i: Item?, _ p: Project) {
+        halo.removeFromParentNode(); guard let i, i != .ear, movable != nil, let o = nodes[i]?.node else { return }
+        let m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = UIColor(hex: 0x0A84FF); var w = p.speaker.w / 1000, d = p.speaker.d / 1000
+        if case .sub = i { w = p.subLook.w / 1000; d = p.subLook.d / 1000 }; if case .extra = i { w = 0.2; d = 0.2 }; if case .furniture(let id) = i, let f = p.room.furniture.first(where: { $0.id == id }) { w = f.w; d = f.d }
+        halo = SCNNode(Mesh.tube(Mesh.outline(w + 0.12, d + 0.12, 0.07), 0.011, m, sides: 10), 0, 0.028, 0); halo.castsShadow = false; o.addChildNode(halo)
+    }
+    func heat(_ h: Project.Heat?, _ s: Solution?) {
+        let old = heatNode; heatNode = nil; old?.runAction(.sequence([.fadeOut(duration: 0.25), .removeFromParentNode()])); guard let h, let s, h.nx > 1, h.ny > 1 else { return }
+        var px = [UInt8](repeating: 0, count: h.nx * h.ny * 4)
+        for (i, v) in h.v.enumerated() { guard let v else { continue }; let lo = SIMD3<Double>(238, 129, 92), md = SIMD3<Double>(247, 206, 112), hi = SIMD3<Double>(94, 196, 130), c = v < 0.5 ? lo + (md - lo) * (v * 2) : md + (hi - md) * (v * 2 - 1); px[i * 4] = UInt8(c.x); px[i * 4 + 1] = UInt8(c.y); px[i * 4 + 2] = UInt8(c.z); px[i * 4 + 3] = 255 }
+        guard let d = CGDataProvider(data: Data(px) as CFData), let c = CGImage(width: h.nx, height: h.ny, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: h.nx * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.last.rawValue), provider: d, decode: nil, shouldInterpolate: true, intent: .defaultIntent) else { return }
+        let f = UIGraphicsImageRendererFormat(); f.scale = 1; let img = UIGraphicsImageRenderer(size: CGSize(width: h.nx * 16, height: h.ny * 16), format: f).image { x in x.cgContext.interpolationQuality = .high; UIImage(cgImage: c).draw(in: CGRect(x: 0, y: 0, width: h.nx * 16, height: h.ny * 16)) }
+        let w = Double(h.nx) * s.sx, l = Double(h.ny) * s.sy, g = SCNPlane(width: w, height: l), m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = img; m.transparency = 0.9; m.writesToDepthBuffer = false; g.materials = [m]
+        let n = SCNNode(g, s.x0 + w / 2, 0.008, s.y0 + l / 2); n.eulerAngles.x = -.pi / 2; n.castsShadow = false; let all = SCNNode(); all.addChildNode(n)
+        if let b = h.best { let k = SCNMaterial(); k.lightingModel = .constant; k.diffuse.contents = UIColor(hex: 0xFFFFFF); k.isDoubleSided = true; for (r0, r1) in [(0.0001, 0.05), (0.13, 0.165)] { let q = SCNNode(Mesh.lathe([(r1, 0), (r0, 0)], k), b.x, 0.03, b.y); q.castsShadow = false; all.addChildNode(q) } }
+        all.opacity = 0; world.addChildNode(all); all.runAction(.fadeIn(duration: 0.35)); heatNode = all
+    }
+
+    // Il suono
+    private var sightNode: SCNNode?, sightStamp = -1
+    func sound(_ s: Sight?, _ p: Project) {
+        guard let s else { if sightNode != nil { sightNode?.removeAllActions(); sightNode?.removeFromParentNode(); sightNode = nil; sightStamp = -1; run() }; return }
+        guard s.stamp != sightStamp else { return }; sightStamp = s.stamp; sightMode = s.mode; sightNode?.removeAllActions(); sightNode?.removeFromParentNode(); sightNode = nil; var n: SCNNode?
+        switch s.mode {
+        case .colpo: n = s.pulse.map(Sight3D.wave)
+        case .nota: n = s.tones.map { let m = NoteMap($0, s.tone); return Sight3D.map(m, p.fixSeat(m)?.to) }
+        case .alti: n = Sight3D.beams(p, s.tone)
+        case .rimbalzi: n = Sight3D.rays(s.echoes, p)
+        }
+        if let n { world.addChildNode(n); sightNode = n; lower() }; run()
+    }
+    private func run() { let on = sightNode != nil || filmNode != nil; rendersContinuously = on; isPlaying = on; setNeedsDisplay() }
+    /// Da seduti il telo dell'onda sta all'altezza degli occhi e non si vedrebbe: scende sotto di te.
+    private func lower() { sightNode?.position.y = seated && (sightMode == .colpo || sightMode == .nota) ? -0.6 : 0 }
+    private var sightMode: SightMode?
+    func seat(_ p: Project, _ on: Bool, animated: Bool) { let f = p.front; sit(on ? SIMD3(p.ear.x, p.earZ, p.ear.y) : nil, facing: atan2(f.x, f.y), animated: animated); lower(); guard on != watching else { return }; watching = on; if on { gyro.start { [weak self] a, b in self?.look(a, b) } } else { gyro.stop() } }
+    private let gyro = Gyro(); private var watching = false
+    override func didMoveToWindow() { super.didMoveToWindow(); if window == nil { gyro.stop(); watching = false } }
+    // La scena del film
+    private var filmNode: SCNNode?, film: Show?
+    func film(_ w: Show?, _ p: Project) { guard w != film else { return }; film = w; filmNode?.removeAllActions(); filmNode?.removeFromParentNode(); filmNode = nil; if let w { let n = Film3D.scene(w, p); world.addChildNode(n); filmNode = n }; run() }
+
+    // Tocchi
+    private func hit(_ p: CGPoint) -> (Hit, SCNVector3) {
+        let all = hitTest(p, options: [.searchMode: SCNHitTestSearchMode.all.rawValue, .ignoreHiddenNodes: true, .boundingBoxOnly: false])
+        for h in all {
+            var n: SCNNode? = h.node; while let q = n { if let i = nodes.first(where: { $0.value.node === q })?.key { return (.item(i), h.worldCoordinates) }; n = q.parent }
+            if let name = h.node.name { if name == "floor" { break }; if name == "lastra", inside > 0.5 { continue }; if name.hasPrefix("wall"), let k = Int(name.dropFirst(4)), (h.node.parent?.opacity ?? 0) > 0.5 { return (.wall(k), h.worldCoordinates) } }
+        }
+        // La sfera è piccola: basta toccarla vicino.
+        if !seated, let e = nodes[.ear]?.node { for y in [0.0, 0.5, 1.0] { let q = projectPoint(SCNVector3(e.position.x, Float(y) * (e.childNodes.first?.position.y ?? 1), e.position.z)); if hypot(Double(q.x) - p.x, Double(q.y) - p.y) < 26 { return (.item(.ear), SCNVector3(e.position.x, 0, e.position.z)) } } }
+        return (all.contains { $0.node.name == "floor" } ? .floor : .nothing, SCNVector3Zero)
+    }
+    private func ground(_ p: CGPoint, _ y: Double) -> SIMD2<Double>? {
+        let a = unprojectPoint(SCNVector3(Float(p.x), Float(p.y), 0)), b = unprojectPoint(SCNVector3(Float(p.x), Float(p.y), 1)), dy = Double(b.y - a.y); guard abs(dy) > 1e-6 else { return nil }; let t = (y - Double(a.y)) / dy; guard t > 0 else { return nil }
+        return SIMD2(Double(a.x) + Double(b.x - a.x) * t, Double(a.z) + Double(b.z - a.z) * t)
+    }
+    /// L'unico oggetto che il dito può spostare: quello scelto mentre modifichi la stanza.
+    var movable: Item?
+    override func grab(_ p: CGPoint) -> Bool {
+        guard let only = movable, case (.item(let i), let w) = hit(p), i == only, let n = nodes[i]?.node, let g = ground(p, Double(w.y)) else { return false }
+        held = (i, SIMD2(g.x - Double(n.position.x), g.y - Double(n.position.z)), Double(w.y)); onGrab(i); return true
+    }
+    override func drag(_ p: CGPoint) {
+        guard let h = held, let n = nodes[h.0]?.node, let g = ground(p, h.2) else { return }
+        let q = onDrag(h.0, Pt(x: g.x - h.1.x, y: g.y - h.1.y)); SCNTransaction.begin(); SCNTransaction.disableActions = true; n.position = SCNVector3(q.x, 0, q.y); SCNTransaction.commit(); setNeedsDisplay(); if let p = current?() { relight(p, fast: true); if closeUp != nil { measure(p) } }
+    }
+    override func drop() { held = nil; onDrop(); if let p = current?() { relight(p, fast: false) } }
+    override func tap(_ p: CGPoint) { onTapHit(hit(p).0) }
+}

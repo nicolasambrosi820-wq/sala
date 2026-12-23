@@ -1,0 +1,73 @@
+import SwiftUI
+
+/// La nota sotto il dito: si scorre la curva, la frase e il pavimento la seguono.
+struct NoteCard: View {
+    @Environment(Store.self) private var store
+    @State private var sliding = false
+    var body: some View {
+        let m = store.picked, v = value, s = NoteMap.state(v), go = m.flatMap { store.project.fixSeat($0) }
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline, spacing: 9) {
+                Text("\(num(store.hz, 0)) Hz").font(.system(size: 34, weight: .semibold)).monospacedDigit().contentTransition(.numericText())
+                Text(word(s)).font(.system(size: 20, weight: .semibold)).foregroundStyle(tone(s)).lineLimit(1)
+                Spacer(minLength: 0)
+                if let g = go, s != .good, !sliding { Button("Spostami") { withAnimation { store.edit { $0.ear = $0.placed(.ear, g.to); $0.tidy() } } }.font(.system(size: 15, weight: .semibold)).buttonStyle(.plain).foregroundStyle(Color.blue).transition(.opacity) }
+            }
+            Text(say(s, go?.say)).font(.system(size: 16)).foregroundStyle(Color.secondary).lineLimit(2, reservesSpace: true).padding(.top, 2)
+            NoteCurve(curve: line, at: spot, value: v, tone: tone(s)).frame(height: 96).padding(.top, 8).background { GeometryReader { g in Color.clear.onAppear { width = Double(g.size.width) }.onChange(of: Double(g.size.width)) { _, n in width = n } } }.contentShape(.rect).gesture(slide).accessibilityElement(children: .ignore).accessibilityLabel(Text("Nota")).accessibilityValue(Text("\(num(store.hz, 0)) Hz, \(word(s))")).accessibilityAdjustableAction { d in store.hz = min(200, max(20, store.hz * (d == .increment ? 1.06 : 0.943))) }
+            HStack { Text("Bassi profondi"); Spacer(); Text("Voce") }.font(.system(size: 13)).foregroundStyle(Color.secondary).padding(.top, 4)
+        }
+        .padding(.horizontal, 20).padding(.top, 16).padding(.bottom, 14).sensoryFeedback(.selection, trigger: s)
+    }
+    private var spot: Double { log(store.hz / 20) / log(10) }
+    private var slide: some Gesture { DragGesture(minimumDistance: 0).onChanged { g in sliding = true; let w = max(1, width), t = min(1, max(0, (Double(g.location.x) - 8) / (w - 16))); store.hz = 20 * pow(10, t) }.onEnded { _ in withAnimation { sliding = false } } }
+    @State private var width = 330.0
+    /// La curva dove ascolti, addolcita: 81 punti da 20 a 200 Hz.
+    private var line: [Double] { guard let c = store.curve else { return [] }; let d = Learn.soft(c.sum, 2); return (0...80).map { k in Self.at(d, 20 * pow(10, Double(k) / 80)) - c.mean } }
+    private static func at(_ d: [Double], _ f: Double) -> Double { let q = Sim.freqs; guard let k = q.firstIndex(where: { $0 >= f }) else { return d.last ?? 0 }; if k == 0 { return d[0] }; let t = (f - q[k - 1]) / (q[k] - q[k - 1]); return d[k - 1] + (d[k] - d[k - 1]) * t }
+    private var value: Double { guard let c = store.curve else { return 0 }; return Self.at(Learn.soft(c.sum, 2), store.hz) - c.mean }
+    private func word(_ s: NoteMap.State) -> String { store.curve == nil ? "" : s.name.replacingOccurrences(of: "si sente bene", with: "suona bene") }
+    private func tone(_ s: NoteMap.State) -> Color { switch s { case .boom: Color(uiColor: Theme.pair(0xD0451B, 0xFF8A5E)); case .gone: Color(uiColor: Theme.pair(0x1D66D6, 0x6FA8FF)); case .good: Color(uiColor: Theme.pair(0x1C8A4C, 0x5BD08A)) } }
+    private func say(_ s: NoteMap.State, _ go: String?) -> String {
+        if store.curve == nil { return "Ascolto la stanza." }; switch s { case .good: return "Qui non devi toccare niente."; case .boom: return "Sei in un punto forte. " + (go ?? "Prova a staccare casse e sub dai muri."); case .gone: return "Dove sei si cancella. " + (go ?? "Prova il sub in un altro angolo.") }
+    }
+}
+/// Una linea sola che si scalda sulle punte e si raffredda nei buchi.
+struct NoteCurve: View {
+    var curve: [Double], at: Double, value: Double, tone: Color
+    var body: some View {
+        GeometryReader { g in
+            let W = Double(g.size.width), H = Double(g.size.height)
+            Canvas { x, s in
+                func X(_ t: Double) -> Double { 8 + t * (W - 16) }; func Y(_ d: Double) -> Double { H * 0.5 - 12 * tanh(d / 12) * H / 36 }
+                if curve.count > 1 {
+                    var p = Path(); for (i, d) in curve.enumerated() { let q = CGPoint(x: X(Double(i) / Double(curve.count - 1)), y: Y(d)); if i == 0 { p.move(to: q) } else { p.addLine(to: q) } }
+                    let hot = Color(uiColor: Theme.pair(0xFF7A4D, 0xFF8A5E)), mid = Color(uiColor: Theme.pair(0x97A1AD, 0x8A93A0)), cold = Color(uiColor: Theme.pair(0x4C93FF, 0x6FA8FF))
+                    x.stroke(p, with: .linearGradient(Gradient(stops: [.init(color: hot, location: 0), .init(color: mid, location: 0.36), .init(color: mid, location: 0.56), .init(color: cold, location: 1)]), startPoint: CGPoint(x: 0, y: H * 0.04), endPoint: CGPoint(x: 0, y: H * 0.94)), style: StrokeStyle(lineWidth: 3.5, lineCap: .round, lineJoin: .round))
+                }
+                let c = CGPoint(x: X(at), y: Y(value)); func disc(_ r: Double) -> Path { Path(ellipseIn: CGRect(x: Double(c.x) - r, y: Double(c.y) - r, width: r * 2, height: r * 2)) }
+                for k in 0..<6 { x.fill(disc(15 + Double(k) * 3), with: .color(tone.opacity(0.06))) }; x.fill(disc(13), with: .color(.white)); x.fill(disc(6.5), with: .color(tone))
+            }
+        }
+    }
+}
+/// La cassa che hai toccato: quanto è lontana dal muro e due cose da fare.
+struct ItemCard: View {
+    let item: Item
+    @Environment(Store.self) private var store
+    private var sub: Bool { if case .sub = item { true } else { false } }
+    var body: some View {
+        let p = store.project
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 2) { Text(name(p)).font(.system(size: 28, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7); Text(sub ? "Vicino a un angolo spinge di più, ma rimbomba prima." : "Più la stacchi dal muro, più i bassi si puliscono.").font(.system(size: 16)).foregroundStyle(Color.secondary).fixedSize(horizontal: false, vertical: true) }
+            HStack(spacing: 4) {
+                Text("Dal muro").font(.system(size: 17)); Spacer(); key("minus", -0.05)
+                Text("\(num(store.gap(item) * 100, 0)) cm").font(.system(size: 20, weight: .semibold)).monospacedDigit().contentTransition(.numericText()).frame(width: 82); key("plus", 0.05)
+            }
+            HStack(spacing: 10) { wide("Cambia modello", false) { store.showCatalog = true; store.panel = .item(item) }; wide("Ascolta", true) { store.panel = .listen } }
+        }.padding(.horizontal, 20).padding(.top, 20).padding(.bottom, 16)
+    }
+    private func name(_ p: Project) -> String { if sub { return p.subModel?.full ?? "Il tuo sub" }; if case .extra(let c) = item { return Channel(rawValue: c)?.name ?? "Cassa" }; return p.speaker.full }
+    private func key(_ i: String, _ d: Double) -> some View { Button { withAnimation(.snappy) { store.nudge(item, d) } } label: { Image(systemName: i).font(.system(size: 17, weight: .semibold)).foregroundStyle(Color.primary).frame(width: 44, height: 44).background(Circle().fill(Theme.cell.opacity(0.8))).contentShape(.circle) }.buttonStyle(.plain).buttonRepeatBehavior(.enabled).accessibilityLabel(Text(d < 0 ? "Più vicina" : "Più lontana")) }
+    private func wide(_ t: String, _ main: Bool, _ f: @escaping () -> Void) -> some View { Button(action: f) { Text(t).font(.system(size: 17, weight: .semibold)).foregroundStyle(main ? Color.white : Color.primary).frame(maxWidth: .infinity, minHeight: 50).background(Capsule().fill(main ? Color(uiColor: UIColor(hex: 0x0A66D6)) : Theme.cell.opacity(0.8))).contentShape(.capsule) }.buttonStyle(.plain) }
+}

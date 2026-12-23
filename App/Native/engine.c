@@ -51,3 +51,28 @@ double sala_movie(int M, const int32_t *nb, const float *K, const float *loss, d
     }
     free(a); free(b); free(c); free(c0); free(c1); free(c2); return r;
 }
+
+// MARK: luce morbida
+static inline float hitbox(const float *b, float ox, float oy, float oz, float dx, float dy, float dz, float far) {
+    float ix = 1.0f / (fabsf(dx) < 1e-7f ? 1e-7f : dx), iy = 1.0f / (fabsf(dy) < 1e-7f ? 1e-7f : dy), iz = 1.0f / (fabsf(dz) < 1e-7f ? 1e-7f : dz);
+    float a = (b[0] - ox) * ix, c = (b[3] - ox) * ix, t0 = fminf(a, c), t1 = fmaxf(a, c); a = (b[1] - oy) * iy; c = (b[4] - oy) * iy; t0 = fmaxf(t0, fminf(a, c)); t1 = fminf(t1, fmaxf(a, c));
+    a = (b[2] - oz) * iz; c = (b[5] - oz) * iz; t0 = fmaxf(t0, fminf(a, c)); t1 = fminf(t1, fmaxf(a, c)); return t1 > fmaxf(t0, 0.0f) && t0 < far ? fmaxf(t0, 0.0f) : -1.0f;
+}
+void sala_light(const float *o, const float *du, const float *dv, const float *n, int nu, int nv, const float *box, int boxes, const float *lamp, int rays, int air, float *out) {
+    // Base per i raggi verso l'aria.
+    float tx = fabsf(n[2]) > 0.5f ? 1 : 0, tz = fabsf(n[2]) > 0.5f ? 0 : 1, ux = -n[1] * tz, uy = n[0] * tz - n[2] * tx, uz = n[1] * tx, l = sqrtf(ux * ux + uy * uy + uz * uz); ux /= l; uy /= l; uz /= l; float vx = n[1] * uz - n[2] * uy, vy = n[2] * ux - n[0] * uz, vz = n[0] * uy - n[1] * ux;
+    for (int j = 0; j < nv; j++) for (int i = 0; i < nu; i++) {
+        float a = (i + 0.5f) / nu, b = (j + 0.5f) / nv, x = o[0] + du[0] * a + dv[0] * b + n[0] * 0.004f, y = o[1] + du[1] * a + dv[1] * b + n[1] * 0.004f, z = o[2] + du[2] * a + dv[2] * b + n[2] * 0.004f;
+        // Rumore ordinato: cambia da punto a punto e sparisce con una sfocatura leggera.
+        float s0 = fmodf(52.9829189f * fmodf(0.06711056f * i + 0.00583715f * j, 1.0f), 1.0f), s1 = fmodf(s0 * 7.13f + 0.37f, 1.0f), key = 0, sky = 0;
+        for (int k = 0; k < rays; k++) {
+            float p = fmodf(s0 + k * 0.754877666f, 1.0f) - 0.5f, q = fmodf(s1 + k * 0.569840291f, 1.0f) - 0.5f, dx = lamp[0] + p * lamp[3] - x, dy = lamp[1] + q * lamp[3] - y, dz = lamp[2] - z, d = sqrtf(dx * dx + dy * dy + dz * dz), g = 1; dx /= d; dy /= d; dz /= d;
+            for (int m = 0; m < boxes && g > 0.01f; m++) if (hitbox(box + m * 7, x, y, z, dx, dy, dz, d) >= 0) g *= 1 - box[m * 7 + 6]; key += g;
+        }
+        for (int k = 0; k < air; k++) {
+            float p = fmodf(s1 + k * 0.618034f, 1.0f) * 6.2831853f, q = (k + s0) / air, r = sqrtf(q), h = sqrtf(1 - q), c = cosf(p) * r, e = sinf(p) * r, dx = ux * c + vx * e + n[0] * h, dy = uy * c + vy * e + n[1] * h, dz = uz * c + vz * e + n[2] * h, g = 1;
+            for (int m = 0; m < boxes; m++) { float t = hitbox(box + m * 7, x, y, z, dx, dy, dz, 2.2f); if (t >= 0) { float w = 1 - t / 2.2f; g = fminf(g, 1 - box[m * 7 + 6] * w); } } sky += g;
+        }
+        out[j * nu + i] = lamp[4] * key / rays + (1 - lamp[4]) * sky / air;
+    }
+}
