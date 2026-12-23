@@ -21,7 +21,7 @@ import SwiftUI
     @ObservationIgnored private var saveTask: DispatchWorkItem?
     @ObservationIgnored private let stop = UnsafeMutablePointer<Int32>.allocate(capacity: 1)
     private struct Saved: Codable { var name: String? = nil; var project: Project; var measured: [Double]? = nil; var reference: Project? = nil }
-    private struct Key: Equatable { var poly: [Pt]; var ceiling: Ceiling; var mats: [Mat]; var solid: [Furniture]; var pads: [AcousticPanel]; var ear: Pt; var z: [Double] }
+    private struct Key: Equatable { var poly: [Pt]; var ceiling: Ceiling; var mats: [Mat]; var solid: [Furniture]; var pads: [AcousticPanel]; var ear: Pt; var z: [Double]; var holes: [Opening] }
     struct Entry: Identifiable, Equatable { var id: String; var name: String }
     private static let folder = URL.documentsDirectory.appending(path: "progetti")
     private static func file(_ id: String) -> URL { folder.appending(path: id + ".json") }
@@ -93,7 +93,7 @@ import SwiftUI
         guard let s = solution, !fixing else { return }; fixing = true; fixes = nil; let p = project
         DispatchQueue.global(qos: .userInitiated).async { let f = p.fixes(s); DispatchQueue.main.async { self.fixing = false; if self.project == p { withAnimation { self.fixes = f } } } }
     }
-    private var key: Key { let p = project; return Key(poly: p.room.poly, ceiling: p.room.ceiling, mats: p.room.walls + [p.room.floor, p.room.top], solid: p.room.furniture.filter { $0.kind.solid }, pads: p.room.panels, ear: p.ear, z: [p.earZ, p.speakerZ, p.speaker.h, p.subLook.h]) }
+    private var key: Key { let p = project; return Key(poly: p.room.poly, ceiling: p.room.ceiling, mats: p.room.walls + [p.room.floor, p.room.top], solid: p.room.furniture.filter { $0.kind.solid }, pads: p.room.panels, ear: p.ear, z: [p.earZ, p.speaker.h, p.subLook.h] + p.heights, holes: p.room.openings) }
 
     /// Unico punto da cui cambia il progetto: annulla, salvataggio e calcolo partono da qui.
     func edit(_ k: AnyHashable = UUID(), _ f: (inout Project) -> Void) {
@@ -103,7 +103,7 @@ import SwiftUI
     }
     func undo() { guard let p = undoStack.popLast() else { return }; lastEdit = (0, .distantPast); project = p; if let s = selected, p.position(s) == nil { selected = nil }; changed() }
     /// Durante il trascinamento: aggiorna la curva senza riempire "annulla".
-    func dragging(_ i: Item, to p: Pt) -> Pt { let q = project.placed(i, p); project.move(i, to: q); if i != .ear, let s = solution { curve = project.curve(s) }; return q }
+    func dragging(_ i: Item, to p: Pt) -> Pt { let q = project.drop(i, at: p); project.move(i, to: q); if i != .ear, let s = solution { curve = project.curve(s) }; return q }
     func beginDrag(_ i: Item) { undoStack.append(project); lastEdit = (0, .distantPast); selected = i; if heat != nil { heat = nil } }
     func endDrag() { if undoStack.last == project { undoStack.removeLast() }; changed() }
     private func changed() { if let i = selected, project.position(i) == nil { selected = nil }; note = nil; fixes = nil; if heat != nil { heat = nil }; save(); if key != solvedKey { solve() } else { refresh() } }
@@ -127,6 +127,8 @@ import SwiftUI
     func toggleHeat() { if heat != nil { heat = nil } else if let s = solution { heat = project.heat(s, moving: movingSub) } }
     func clearHeat() { if heat != nil { heat = nil } }
     var note: String?
+    var photo = false
+    var furnitureOpen: UUID?
     /// Posto, livello, ritardo e fase in un tocco solo.
     func optimize() {
         guard let s = solution, let old = curve?.flat else { return }; let n = movingSub, had = project.subs, p = project.optimized(s, moving: n); edit { $0 = p }; let new = p.curve(s).flat

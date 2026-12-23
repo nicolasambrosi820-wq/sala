@@ -1,7 +1,8 @@
 import SceneKit
 import UIKit
 
-extension UIColor { convenience init(hex: UInt32, _ a: CGFloat = 1) { self.init(red: CGFloat(hex >> 16 & 255) / 255, green: CGFloat(hex >> 8 & 255) / 255, blue: CGFloat(hex & 255) / 255, alpha: a) } }
+extension UIColor { var hex: UInt32 { var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0; getRed(&r, green: &g, blue: &b, alpha: &a); func c(_ v: CGFloat) -> UInt32 { UInt32(max(0, min(255, (v * 255).rounded()))) }; return c(r) << 16 | c(g) << 8 | c(b) }
+    convenience init(hex: UInt32, _ a: CGFloat = 1) { self.init(red: CGFloat(hex >> 16 & 255) / 255, green: CGFloat(hex >> 8 & 255) / 255, blue: CGFloat(hex & 255) / 255, alpha: a) } }
 
 /// Costruisce geometrie proprie: pareti, coni torniti, fili.
 struct Mesh {
@@ -110,12 +111,13 @@ enum Surf {
     static func textured(_ look: Look, _ hex: UInt32, _ rough: Double, scale: Double = 1) -> SCNMaterial {
         let m = pbr(hex, rough); m.diffuse.contents = image(look, hex); m.diffuse.wrapS = .repeat; m.diffuse.wrapT = .repeat; m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 8; m.diffuse.contentsTransform = SCNMatrix4MakeScale(Float(scale), Float(scale), 1); return m
     }
-    static func wall(_ a: Mat) -> SCNMaterial {
+    static func wall(_ a: Mat, _ own: UInt32? = nil) -> SCNMaterial {
+        let hex = own ?? a.hex
         switch a.look {
-        case .plain: return pbr(a.hex, 0.92)
+        case .plain: return pbr(hex, 0.92)
         case .glass: let m = pbr(0xD5E9F4, 0.04); m.transparency = 0.32; m.isDoubleSided = true; return m
         case .open: let m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = UIColor(hex: 0x9CC4EE); m.transparency = 0.1; m.isDoubleSided = true; return m
-        default: return textured(a.look, a.hex, a.look == .tile ? 0.22 : a.look == .wood ? 0.42 : 0.94)
+        default: return textured(a.look, hex, a.look == .tile ? 0.22 : a.look == .wood ? 0.42 : 0.94)
         }
     }
     static func finish(_ f: Finish) -> SCNMaterial { switch f { case .nero: pbr(0x1F2023, 0.36); case .bianco: pbr(0xF6F6F4, 0.3); case .legno: textured(.wood, 0xA66E43, 0.4, scale: 0.8) } }

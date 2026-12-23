@@ -22,6 +22,11 @@ enum Channel: String, Codable, CaseIterable {
     var left: Bool { rawValue.hasSuffix("l") }
 }
 struct Extra: Codable, Equatable, Identifiable { var ch: Channel; var x: Double; var y: Double; var z: Double; var id: String { ch.rawValue } }
+struct Surround: Codable, Equatable {
+    enum Mount: String, Codable, CaseIterable, Identifiable { case piedistallo, parete; var id: String { rawValue }; var name: String { rawValue.capitalized } }
+    /// Dirette puntano a te, bipolari sparano di lato e riempiono di più.
+    var bipole = false; var mount = Mount.piedistallo; var raise = 0.25; var model: SpeakerModel?
+}
 struct Amp: Codable, Equatable { var channels = 2; var watt = 80.0; var ohm = 8.0 }
 
 extension Project {
@@ -33,42 +38,50 @@ extension Project {
     func lift(_ e: Extra) -> Double { let f = front, a = (e.x - ear.x) * f.x + (e.y - ear.y) * f.y; return atan2(e.z - earZ, a) * 180 / .pi }
     /// Intervallo consigliato da Dolby e valore di partenza, in gradi.
     func target(_ c: Channel) -> (lo: Double, best: Double, hi: Double) {
-        switch c { case .c: (0, 0, 5); case .sl, .sr: format.parts[0] == 7 ? (90, 100, 110) : (110, 115, 120); case .bl, .br: (135, 142, 150); case .tml, .tmr: (65, 80, 100); case .tfl, .tfr: (30, 45, 55); case .trl, .trr: (125, 135, 150) }
+        switch c { case .c: (0, 0, 5); case .sl, .sr: format.parts[0] == 7 || surround.bipole ? (90, 100, 110) : (110, 115, 120); case .bl, .br: (135, 142, 150); case .tml, .tmr: (65, 80, 100); case .tfl, .tfr: (30, 45, 55); case .trl, .trr: (125, 135, 150) }
     }
     func measured(_ e: Extra) -> Double { e.ch.top ? lift(e) : abs(angle(Pt(x: e.x, y: e.y))) }
     func good(_ e: Extra) -> Bool { let t = target(e.ch), v = measured(e); return v >= t.lo - 2 && v <= t.hi + 2 }
     /// Dal punto d'ascolto fino al muro, in quella direzione.
     private func ray(_ deg: Double, max m: Double, gap: Double = 0.13) -> Pt { let f = front, a = deg * .pi / 180, dx = f.x * cos(a) - f.y * sin(a), dy = f.y * cos(a) + f.x * sin(a); var r = 0.05; while r < m, fits(ear.x + dx * (r + 0.05), ear.y + dy * (r + 0.05), gap, gap) { r += 0.05 }; return Pt(x: ear.x + dx * r, y: ear.y + dy * r) }
+    /// La centrale va sul mobile basso davanti a te, se c'è.
+    private func center(_ L: Double) -> Pt {
+        let f = front, free = ray(0, max: L * 0.97)
+        for m in room.furniture where m.kind.flat && m.h < 1.1 { let (a, b) = half(.furniture(m.id)), t = (m.x - ear.x) * f.x + (m.y - ear.y) * f.y; guard t > 0.6 else { continue }; let q = Pt(x: ear.x + f.x * t, y: ear.y + f.y * t); if abs(q.x - m.x) < a - 0.1, abs(q.y - m.y) < b + 0.05 { return Pt(x: abs(f.x) > abs(f.y) ? m.x : q.x, y: abs(f.x) > abs(f.y) ? q.y : m.y) } }
+        return free
+    }
     mutating func apply(_ f: Format) {
         format = f; while subs.count > f.subs { subs.removeLast() }
         while subs.count < f.subs { let b = room.bounds; subs.append(subs.isEmpty ? Sub(x: b.x1, y: b.y0) : Sub(x: b.x0, y: b.y1)) }
         extras = []; arrange()
     }
     /// Formato vero, contando i sub che ci sono adesso.
-    var formatName: String { "\(format.parts[0]).\(subs.count)" + (format.tops > 0 ? ".\(format.tops)" : "") }
+    /// I canali in uso: la centrale fantasma non conta.
+    var channels: [Channel] { format.channels.filter { $0 != .c || !phantom } }
+    var formatName: String { "\(format.parts[0] - (phantom && format.parts[0] > 2 ? 1 : 0)).\(subs.count)" + (format.tops > 0 ? ".\(format.tops)" : "") }
     /// In alto segue il soffitto, la centrale si appoggia al mobile che trova sotto.
     func extraZ(_ e: Extra) -> Double {
         if e.ch.top { return room.height(e.x, e.y) }
-        if e.ch == .c { let t = room.furniture.filter { f in let (a, b) = half(.furniture(f.id)); return f.kind != .tappeto && f.kind.size.h < 1.1 && abs(f.x - e.x) < a + 0.05 && abs(f.y - e.y) < b + 0.05 }.map(\.kind.size.h).max(); return t.map { $0 + 0.09 } ?? 0.6 }
-        return max(0.3, min(earZ + 0.25, room.height(e.x, e.y) - 0.2))
+        if e.ch == .c { let t = room.furniture.filter { f in let (a, b) = half(.furniture(f.id)); return f.kind != .tappeto && f.kind.flat && f.h < 1.1 && abs(f.x - e.x) < a + 0.05 && abs(f.y - e.y) < b + 0.05 }.map { $0.z + $0.h }.max(); return t.map { $0 + 0.09 } ?? 0.6 }
+        return max(0.3, min(earZ + surround.raise, room.height(e.x, e.y) - 0.2))
     }
     /// Ogni cassa al suo angolo, il più lontano possibile ma dentro la stanza.
     mutating func arrange() {
         let f = front, L = speakers.isEmpty ? 2 : speakers.map { hypot($0.x - ear.x, $0.y - ear.y) }.reduce(0, +) / Double(speakers.count), wide = speakers.count > 1 ? hypot(speakers[0].x - speakers[1].x, speakers[0].y - speakers[1].y) / 2 : 1
-        extras = format.channels.map { c in
+        extras = channels.map { c in
             let t = target(c)
             if c.top { // in linea con le casse davanti, alla giusta alzata
                 let h = max(0.3, room.height(ear.x, ear.y) - earZ), a = h / tan(t.best * .pi / 180); var k = 1.0, p = ear
                 while k > 0.05 { p = Pt(x: ear.x + f.x * a * k - f.y * wide * (c.left ? -1 : 1) * min(1, k + 0.2), y: ear.y + f.y * a * k + f.x * wide * (c.left ? -1 : 1) * min(1, k + 0.2)); if fits(p.x, p.y, 0.13, 0.13) { break }; k -= 0.05 }
                 return Extra(ch: c, x: p.x, y: p.y, z: room.height(p.x, p.y))
             }
-            let p = c == .c ? ray(0, max: L * 0.97) : ray(c.left ? -t.best : t.best, max: 6); var e = Extra(ch: c, x: p.x, y: p.y, z: 0); e.z = extraZ(e); return e
+            let p = c == .c ? center(L) : ray(c.left ? -t.best : t.best, max: 6); var e = Extra(ch: c, x: p.x, y: p.y, z: 0); e.z = extraZ(e); return e
         }
         // A sinistra di chi ascolta ci va la prima cassa.
         if speakers.count > 1, angle(speakers[0]) > angle(speakers[1]) { speakers.swapAt(0, 1) }
         amp.channels = max(amp.channels, 2)
     }
-    var channelsNeeded: Int { 2 + format.channels.count }
+    var channelsNeeded: Int { 2 + channels.count }
     /// Livello dove ascolti con tutta la potenza su una cassa: sensibilità, watt, distanza e 3 dB di stanza.
     func level(_ d: Double) -> Double { sens + 10 * log10(max(0.1, amp.watt)) - 20 * log10(max(0.5, d)) + 3 }
     var farthest: Double { (speakers + extras.map { Pt(x: $0.x, y: $0.y) }).map { hypot($0.x - ear.x, $0.y - ear.y) }.max() ?? 2 }

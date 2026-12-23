@@ -12,6 +12,7 @@ struct PanelView: View {
                 case .improve: ImprovePanel()
                 case .build: BuildPanel()
                 case .wall(let i): WallPanel(index: i)
+                case .furniture(let id): FurniturePage(id: id)
                 }
             }
             .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
@@ -19,7 +20,7 @@ struct PanelView: View {
         }
         .id(panel)
     }
-    private var title: String { switch panel { case .room: "Stanza"; case .system: "Impianto"; case .improve: "Migliora"; case .build: "Officina"; case .wall(let i): "Parete \(i + 1)" } }
+    private var title: String { switch panel { case .room: "Stanza"; case .system: "Impianto"; case .improve: "Migliora"; case .build: "Officina"; case .wall(let i): "Parete \(i + 1)"; case .furniture: "Mobile" } }
 }
 
 /// Riga con icona, titolo e riassunto: è il mattone di tutti i pannelli.
@@ -84,9 +85,11 @@ struct RoomPanel: View {
         let r = store.project.room, b = r.bounds
         PanelForm {
             Section { PlanEditor().frame(height: 220).listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8)) }
+            Section { Button { store.photo = true } label: { IconRow(title: "Crea da una foto", detail: "Misure, colori e mobili", icon: "camera.fill", color: .teal) }.buttonStyle(.plain) }
             Section {
                 NavigationLink { size } label: { IconRow(title: "Forma e misure", detail: "\(num(b.x1 - b.x0, 2)) × \(num(b.y1 - b.y0, 2)) m, alta \(num(r.ceiling.high, 2))", icon: "ruler") }
                 NavigationLink { materials } label: { IconRow(title: "Materiali", detail: "\(r.floor.name), \((r.walls.first ?? .muro).name.lowercased())", icon: "square.stack.3d.up.fill", color: .orange) }
+                NavigationLink { OpeningsPage() } label: { IconRow(title: "Porte e finestre", detail: r.openings.isEmpty ? "Nessuna" : r.openings.map(\.name).joined(separator: ", "), icon: "door.left.hand.closed", color: .gray) }
                 NavigationLink { things } label: { IconRow(title: "Mobili", detail: r.furniture.isEmpty ? "Nessuno" : r.furniture.map(\.kind.name).joined(separator: ", "), icon: "sofa.fill", color: .green) }
                 NavigationLink { PadsPage() } label: { IconRow(title: "Pannelli acustici", detail: r.panels.isEmpty ? "Nessuno" : "\(r.panels.count) montati", icon: "square.grid.2x2.fill", color: .purple) }
             }
@@ -109,6 +112,7 @@ struct RoomPanel: View {
     private var materials: some View {
         let r = store.project.room
         return Page(title: "Materiali") {
+            Section("Colori") { ColorRow(label: "Pareti", start: (r.walls.first ?? .muro).hex, value: store.bind(\.room.wallColor)); ColorRow(label: "Pavimento", start: r.floor.hex, value: store.bind(\.room.floorColor)) }
             Section { MatPicker(label: "Pavimento", mat: store.bind(\.room.floor)); MatPicker(label: "Soffitto", mat: store.bind(\.room.top)) }
             Section { ForEach(r.poly.indices, id: \.self) { i in MatPicker(label: "Parete \(i + 1), \(num(r.length(i), 2)) m", mat: wall(i)) } } footer: { Text("Puoi anche toccare una parete nella stanza.") }
         }
@@ -118,7 +122,7 @@ struct RoomPanel: View {
         return Page(title: "Mobili") {
             Section {
                 ForEach(r.furniture) { f in
-                    HStack { Label(f.kind.name, systemImage: f.kind.icon); Spacer(); Button("Ruota", systemImage: "rotate.right") { store.edit { p in if let k = p.room.furniture.firstIndex(where: { $0.id == f.id }) { p.room.furniture[k].turns = (p.room.furniture[k].turns + 1) % 4; p.tidy() } } }.labelStyle(.iconOnly).buttonStyle(.borderless) }
+                    NavigationLink { FurniturePage(id: f.id) } label: { LabeledContent { Text("\(num(f.w, 2)) × \(num(f.d, 2)) m") } label: { Label(f.kind.name, systemImage: f.kind.icon) } }
                 }
                 .onDelete { s in store.selected = nil; store.edit { $0.room.furniture.remove(atOffsets: s) } }
                 Menu("Aggiungi", systemImage: "plus") { ForEach(FurnitureKind.allCases) { k in Button(k.name, systemImage: k.icon) { add(k) } } }
@@ -131,6 +135,73 @@ struct RoomPanel: View {
         Binding(get: { let b = store.project.room.bounds; return x ? b.x1 - b.x0 : b.y1 - b.y0 }, set: { v in store.edit(x ? "larghezza" : "profondità") { p in let b = p.room.bounds, k = min(15, max(1.5, v)) / (x ? b.x1 - b.x0 : b.y1 - b.y0); p.room.poly = p.room.poly.map { x ? Pt(x: b.x0 + ($0.x - b.x0) * k, y: $0.y) : Pt(x: $0.x, y: b.y0 + ($0.y - b.y0) * k) }; p.tidy() } })
     }
     private func add(_ k: FurnitureKind) { let id = UUID(); store.edit { $0.add(k, id: id) }; store.selected = .furniture(id) }
+}
+/// Tinte pronte più quella libera.
+struct ColorRow: View {
+    var label: String, start: UInt32
+    @Binding var value: UInt32?
+    private static let tints: [UInt32] = [0xFAF8F4, 0xE8E2D6, 0xDCE5DF, 0xD5DEE8, 0xE9D8D0, 0xB9C4B4, 0x8C9BAA, 0x5A5F66, 0xB98A5E, 0x6B4A34]
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack { Text(label); Spacer(); if value != nil { Button("Originale") { value = nil }.font(.subheadline).buttonStyle(.borderless) }; ColorPicker(label, selection: Binding(get: { Color(uiColor: UIColor(hex: value ?? start)) }, set: { value = UIColor($0).hex }), supportsOpacity: false).labelsHidden() }
+            HStack(spacing: 7) { ForEach(Self.tints, id: \.self) { t in Button { value = t } label: { Circle().fill(Color(uiColor: UIColor(hex: t))).stroke(value == t ? Color.blue : Color.primary.opacity(0.15), lineWidth: value == t ? 3 : 1).frame(height: 26).frame(maxWidth: .infinity) }.buttonStyle(.plain) } }
+        }
+        .padding(.vertical, 4)
+    }
+}
+/// Misure, altezza da terra e colore di un mobile.
+struct FurniturePage: View {
+    let id: UUID
+    @Environment(Store.self) private var store
+    private var index: Int? { store.project.room.furniture.firstIndex { $0.id == id } }
+    var body: some View {
+        if let k = index {
+            let f = store.project.room.furniture[k], top = store.project.room.ceiling.high
+            Page(title: f.kind.name) {
+                Section { row("Larghezza", \.w, 0.2...6); if f.kind != .tv { row("Profondità", \.d, 0.15...4) }; if ![.letto, .lettoDoppio, .divano, .tappeto].contains(f.kind) { row("Altezza", \.h, 0.2...max(0.3, top - 0.02)) } } footer: { if f.kind == .tv { Text("\(num(Project.inches(f.w), 0)) pollici") } }
+                if f.kind != .tappeto { Section { SliderRow(label: "Da terra", text: "\(num(f.z * 100, 0)) cm", value: value(\.z), range: 0...max(0.05, top - f.h), step: 0.01) } }
+                if f.kind == .libreria {
+                    Section { Stepper("Ripiani: \(f.shelves)", value: whole(\.shelves), in: 1...10); Toggle("Vano grande in basso", isOn: Binding(get: { f.low > 0 }, set: { on in set { $0.low = on ? max(0.4, store.project.subLook.h / 1000 + 0.05) : 0 } })); if f.low > 0 { SliderRow(label: "Altezza del vano", text: "\(num(f.low * 100, 0)) cm", value: value(\.low), range: 0.2...max(0.3, f.h - 0.3), step: 0.01) } } footer: { Text("Per il sub lascia 3 cm d'aria sopra e 2 ai lati: non deve toccare il mobile.") }
+                }
+                if f.kind.painted { Section { ColorRow(label: "Colore", start: 0xA66E43, value: Binding(get: { index.map { store.project.room.furniture[$0].color } ?? nil }, set: { c in set { $0.color = c } })) } }
+                Section { Button("Ruota", systemImage: "rotate.right") { withAnimation { set { $0.turns = ($0.turns + 1) % 4 } } }; Button("Duplica", systemImage: "plus.square.on.square") { store.edit { p in let n = UUID(); p.add(f.kind, id: n); if let j = p.room.furniture.firstIndex(where: { $0.id == n }) { var c = f; c.id = n; c.x = p.room.furniture[j].x; c.y = p.room.furniture[j].y; c.turns = p.room.furniture[j].turns; p.room.furniture[j] = c }; p.tidy() } }; Button("Elimina", systemImage: "trash", role: .destructive) { store.selected = nil; if case .furniture = store.panel { store.panel = nil }; store.edit { $0.room.furniture.removeAll { $0.id == id } } } }
+            }
+        } else { ContentUnavailableView("Mobile eliminato", systemImage: "trash") }
+    }
+    private func set(_ f: @escaping (inout Furniture) -> Void) { store.edit("mobile") { p in if let k = p.room.furniture.firstIndex(where: { $0.id == id }) { f(&p.room.furniture[k]); p.tidy() } } }
+    private func value(_ k: WritableKeyPath<Furniture, Double>) -> Binding<Double> { Binding(get: { index.map { store.project.room.furniture[$0][keyPath: k] } ?? 0 }, set: { v in set { $0[keyPath: k] = v } }) }
+    private func whole(_ k: WritableKeyPath<Furniture, Int>) -> Binding<Int> { Binding(get: { index.map { store.project.room.furniture[$0][keyPath: k] } ?? 1 }, set: { v in set { $0[keyPath: k] = v } }) }
+    private func row(_ t: String, _ k: WritableKeyPath<Furniture, Double>, _ r: ClosedRange<Double>) -> some View { NumberRow(label: t, unit: "m", value: Binding(get: { value(k).wrappedValue }, set: { v in set { $0[keyPath: k] = min(r.upperBound, max(r.lowerBound, v)); if $0.kind == .tv, k == \.w { $0.h = $0.w * 0.577 } } })) }
+}
+struct OpeningsPage: View {
+    @Environment(Store.self) private var store
+    var body: some View {
+        let r = store.project.room
+        Page(title: "Porte e finestre") {
+            Section {
+                ForEach(r.openings) { o in NavigationLink { OpeningEditor(id: o.id) } label: { LabeledContent(o.name) { Text("Parete \(o.wall + 1)") } } }.onDelete { s in store.edit { $0.room.openings.remove(atOffsets: s) } }
+                Menu("Aggiungi", systemImage: "plus") { Button("Porta", systemImage: "door.left.hand.closed") { add(.porta) }; Button("Finestra", systemImage: "window.vertical.closed") { add(.finestra) } }
+            } footer: { Text("Una porta aperta fa uscire i bassi: le punte si abbassano, ma ne perdi un po'.") }
+        }
+    }
+    private func add(_ k: Opening.Kind) { store.edit { p in let w = k == .porta ? 0.8 : 1.2; func free(_ i: Int) -> Double { p.room.length(i) - p.room.openings.filter { $0.wall == i }.map(\.w).reduce(0, +) }; let i = p.room.poly.indices.max { free($0) < free($1) } ?? 0, l = p.room.length(i); let s = stride(from: w / 2 + 0.1, through: max(w / 2 + 0.1, l - w / 2), by: 0.1).first { v in !p.room.openings.contains { $0.wall == i && abs($0.s - v) < ($0.w + w) / 2 + 0.1 } } ?? l / 2; p.room.openings.append(Opening(kind: k, wall: i, s: s, w: w, h: k == .porta ? 2.1 : 1.2, z: k == .porta ? 0 : 0.9)); p.tidy() } }
+}
+struct OpeningEditor: View {
+    let id: UUID
+    @Environment(Store.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        let r = store.project.room
+        if let k = r.openings.firstIndex(where: { $0.id == id }) {
+            let o = r.openings[k], L = r.length(o.wall)
+            Page(title: o.kind.name) {
+                Section { Toggle("Aperta", isOn: bind(\.open, true)); Picker("Parete", selection: bind(\.wall, 0)) { ForEach(r.poly.indices, id: \.self) { Text("\($0 + 1)").tag($0) } }; SliderRow(label: "Lungo la parete", text: "\(num(o.s, 2)) m", value: bind(\.s, 0), range: o.w / 2...max(o.w / 2 + 0.05, L - o.w / 2), step: 0.01) }
+                Section { SliderRow(label: "Larghezza", text: "\(num(o.w * 100, 0)) cm", value: bind(\.w, 1), range: 0.4...max(0.5, min(5, L - 0.1)), step: 0.01); SliderRow(label: "Altezza", text: "\(num(o.h * 100, 0)) cm", value: bind(\.h, 1), range: 0.3...max(0.4, r.ceiling.high - o.z), step: 0.01); if o.kind == .finestra { SliderRow(label: "Da terra", text: "\(num(o.z * 100, 0)) cm", value: bind(\.z, 0), range: 0...max(0.05, r.ceiling.high - o.h), step: 0.01) } }
+                Section { Button("Elimina", role: .destructive) { dismiss(); store.edit { $0.room.openings.removeAll { $0.id == id } } } }
+            }
+        }
+    }
+    private func bind<V: Equatable>(_ p: WritableKeyPath<Opening, V>, _ none: V) -> Binding<V> { Binding(get: { store.project.room.openings.first { $0.id == id }?[keyPath: p] ?? none }, set: { v in store.edit(p) { if let k = $0.room.openings.firstIndex(where: { $0.id == id }) { $0.room.openings[k][keyPath: p] = v; $0.tidy() } } }) }
 }
 struct MatPicker: View {
     var label: String
@@ -208,6 +279,7 @@ struct SystemPanel: View {
                 NavigationLink { TuningPage() } label: { IconRow(title: "Taglio e livelli", detail: f.on ? "\(num(f.fc, 0)) Hz, sub a \(num(f.gain)) dB" : "Spento", icon: "slider.horizontal.3", color: .green) }
                 NavigationLink { AmpPage() } label: { IconRow(title: "Amplificatore", detail: "\(p.amp.channels) canali da \(num(p.amp.watt, 0)) W", icon: "bolt.fill", color: .gray) }
             }
+            if p.format.parts[0] > 2 { Section { NavigationLink { FilmPage() } label: { IconRow(title: "Guida film", detail: "Schermo e valori per il sintoampli", icon: "film.fill", color: .red) } } }
             Section {
                 MainButton(title: "Sistema il sub da solo", icon: "wand.and.sparkles") { withAnimation { store.optimize() } }.disabled(store.solution == nil)
             } footer: { Text(store.note ?? "Trova il posto, il livello e il ritardo migliori per dove ascolti.") }
@@ -222,18 +294,72 @@ struct FormatPage: View {
             Section {
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                     ForEach(Format.allCases) { f in
-                        let on = f.rawValue == p.formatName
+                        let on = f == p.format && f.subs == p.subs.count
                         Button { withAnimation { store.use(f) } } label: { VStack(spacing: 3) { Text(f.rawValue).font(.title3.weight(.semibold)).monospacedDigit(); Text(f.atmos ? "Atmos" : f.parts[0] == 2 ? "Musica" : "Film").font(.footnote).opacity(0.75) }.foregroundStyle(on ? Color.white : Color.primary).frame(maxWidth: .infinity, minHeight: 66).background(RoundedRectangle(cornerRadius: 16).fill(on ? Color.blue : Color.white)) }.buttonStyle(.plain)
                     }
                 }
                 .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)).listRowBackground(Color.clear)
             } footer: { Text(p.format.info + ". Le casse vanno da sole al loro posto, poi le trascini nella stanza.") }
+            if p.format.parts[0] > 2 {
+                Section {
+                    Toggle("Centrale fantasma", isOn: Binding(get: { p.phantom }, set: { v in withAnimation { store.edit { $0.phantom = v; $0.arrange() } } }))
+                    if p.format.parts[0] > 3 { NavigationLink { SurroundPage() } label: { LabeledContent("Surround") { Text((p.surround.model?.full ?? "Generiche") + (p.surround.bipole ? ", bipolari" : "")).lineLimit(1) } } }
+                } footer: { Text(p.phantom ? "Hai un \(p.formatName): le voci le fanno sinistra e destra. " + (p.offCenter < 0.15 ? "Sei al centro, funziona bene." : "Sei spostato di \(num(p.offCenter * 100, 0)) cm verso una cassa: le voci tireranno da quella parte.") : "Attivala se non hai la centrale.") }
+            }
             if !p.extras.isEmpty {
                 Section { ForEach(p.extras) { e in let ok = p.good(e); Button { store.selected = .extra(e.id) } label: { HStack { VStack(alignment: .leading, spacing: 1) { Text(e.ch.name).foregroundStyle(Color.primary); if !ok { Text("Ideale tra \(num(p.target(e.ch).lo, 0)) e \(num(p.target(e.ch).hi, 0))°").font(.subheadline).foregroundStyle(Color.secondary) } }; Spacer(); Text("\(num(p.measured(e), 0))°").monospacedDigit().foregroundStyle(Color.secondary); Image(systemName: ok ? "checkmark.circle.fill" : "exclamationmark.circle.fill").foregroundStyle(ok ? Color.green : Color.orange) }.contentShape(.rect) }.buttonStyle(.plain) } } header: { Text("Angoli da dove ascolti") } footer: { Text("Secondo le guide Dolby. Se uno è arancio, spostati un po' o trascina la cassa: in stanze piccole non sempre ci stanno tutte.") }
                 Section { Button("Rimetti agli angoli giusti", systemImage: "arrow.triangle.2.circlepath") { withAnimation { store.edit { $0.arrange() } } } }
             }
         }
     }
+}
+struct SurroundPage: View {
+    @Environment(Store.self) private var store
+    var body: some View {
+        let u = store.project.surround
+        Page(title: "Surround") {
+            Section {
+                NavigationLink { CatalogView(title: "Surround", list: Catalog.speakers, current: u.model) { m in store.edit { $0.surround.model = m } } } label: { LabeledContent("Modello") { Text(u.model?.full ?? "Generiche").lineLimit(1) } }
+                if store.project.speaker != u.model { Button("Uguali alle casse davanti") { store.edit { $0.surround.model = $0.speaker } } }
+                if u.model != nil { Button("Torna alle generiche") { store.edit { $0.surround.model = nil } } }
+            } footer: { Text("Stessa marca e serie delle casse davanti: gli effetti che girano intorno non cambiano timbro.") }
+            Section {
+                Picker("Montaggio", selection: store.bind(\.surround.mount)) { ForEach(Surround.Mount.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented)
+                SliderRow(label: "Sopra le orecchie", text: "\(num(u.raise * 100, 0)) cm", value: Binding(get: { u.raise }, set: { v in store.edit("raise") { p in p.surround.raise = v; for k in p.extras.indices { p.extras[k].z = p.extraZ(p.extras[k]) } } }), range: 0...1, step: 0.05)
+            } footer: { Text(store.project.format.atmos ? "Con Atmos tienile all'altezza delle orecchie: in alto ci pensano le casse a soffitto." : "Un po' sopra le orecchie: chi hai accanto non le copre.") }
+            Section {
+                Picker("Tipo", selection: Binding(get: { u.bipole }, set: { v in withAnimation { store.edit { $0.surround.bipole = v; $0.arrange() } } })) { Text("Dirette").tag(false); Text("Bipolari").tag(true) }.pickerStyle(.segmented)
+            } footer: { Text(u.bipole ? "Suonano verso due lati: avvolgono di più e vanno bene se le hai molto vicine. Stanno di fianco, tra 90 e 110 gradi. Con Atmos sono sconsigliate." : "Puntano verso di te: effetti precisi. Vanno appena dietro, tra 110 e 120 gradi nel 5.1.") }
+        }
+    }
+}
+struct FilmPage: View {
+    @Environment(Store.self) private var store
+    var body: some View {
+        let p = store.project, front = p.speakers.isEmpty ? 2.5 : p.speakers.map { hypot($0.x - p.ear.x, $0.y - p.ear.y) }.reduce(0, +) / Double(p.speakers.count), d = p.screen?.meters ?? front
+        Page(title: "Guida film") {
+            Section {
+                if let s = p.screen { LabeledContent("La tua TV", value: "\(num(s.inches, 0)) pollici a \(num(s.meters, 1)) m"); LabeledContent("Quanto riempie") { Text("\(num(s.angle, 0))°").foregroundStyle(s.angle < 28 ? Color.orange : Color.green) } }
+                else { Button("Aggiungi la TV", systemImage: "tv") { store.edit { $0.add(.tv) } } }
+                LabeledContent("Da \(num(d, 1)) m ci starebbe", value: "\(num(Project.inches(Project.screenWidth(d, angle: 30)), 0))-\(num(Project.inches(Project.screenWidth(d, angle: 40)), 0)) pollici")
+            } header: { Text("Schermo") } footer: { Text("Come al cinema: lo schermo dovrebbe riempire tra 30 e 40 gradi di quello che vedi.") }
+            Section {
+                ForEach(p.setup) { c in LabeledContent(c.name) { Text("\(num(c.meters, 2)) m" + (c.id.hasPrefix("sub") ? "" : ", \(c.trim > 0 ? "+" : "")\(num(c.trim)) dB")).monospacedDigit() } }
+                LabeledContent("Tutte le casse", value: "Piccola, \(num(p.filter.fc, 0)) Hz"); LabeledContent("Filtro LFE", value: "120 Hz"); if p.phantom { LabeledContent("Centrale", value: "Nessuna") }
+                ShareLink("Condividi i valori", item: text(p))
+            } header: { Text("Da scrivere nel sintoampli") } footer: { Text("Distanze misurate dall'app. I dB valgono con casse uguali: se sono diverse, controlla col fonometro.") }
+            Section {
+                if p.phantom { tip("person.wave.2", "Centrale su Nessuna", "Se lasci la centrale attiva nel sintoampli senza averla collegata, perdi le voci.") }
+                if p.phantom { tip("arrow.left.and.right", "Siediti al centro", "Senza centrale le voci sembrano venire dallo schermo solo da lì. Se guardate in tanti, vale la pena aggiungerla.") }
+                tip("dial.medium", "Porta tutto a 75 dB", "Col rumore di prova del sintoampli e un fonometro dove ti siedi, regola ogni cassa finché segnano uguale.")
+                tip("speaker.wave.3", "Casse su Piccola", "Anche quelle grandi: sotto \(num(p.filter.fc, 0)) Hz lavora il sub e le voci restano pulite.")
+                tip("text.bubble", "Voci basse?", "Alza la centrale\(p.phantom ? " fantasma, cioè sinistra e destra," : "") di 2 o 3 dB, prima di alzare tutto il volume.")
+                tip("moon", "Di notte", "Accendi il controllo della dinamica (DRC o Night): botti più bassi, voci uguali.")
+            } header: { Text("Consigli") }
+        }
+    }
+    private func tip(_ i: String, _ t: String, _ d: String) -> some View { HStack(alignment: .top, spacing: 13) { Image(systemName: i).foregroundStyle(Color.blue).frame(width: 26); VStack(alignment: .leading, spacing: 2) { Text(t).fontWeight(.medium); Text(d).font(.subheadline).foregroundStyle(Color.secondary) } }.padding(.vertical, 2) }
+    private func text(_ p: Project) -> String { "IMPIANTO \(p.formatName)\n" + p.setup.map { "\($0.name): \(num($0.meters, 2)) m" + ($0.id.hasPrefix("sub") ? "" : ", \(num($0.trim)) dB") }.joined(separator: "\n") + "\nCasse: Piccola, taglio \(num(p.filter.fc, 0)) Hz\nLFE: 120 Hz" + (p.phantom ? "\nCentrale: Nessuna" : "") }
 }
 struct AmpPage: View {
     @Environment(Store.self) private var store

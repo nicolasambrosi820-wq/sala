@@ -90,7 +90,7 @@ struct BuildPanel: View {
                 NavigationLink { AssemblyPage(sub: sub) } label: { IconRow(title: "Montaggio", detail: done == 0 ? "Passo per passo" : "Passo \(done + 1) di 8", icon: sub ? "4.circle.fill" : "5.circle.fill", color: .teal) }
                 NavigationLink { ResultStep(sub: sub) } label: { IconRow(title: "Come suona", detail: "Grafici e limiti", icon: "waveform", color: .gray) }
             }
-            Section { MainButton(title: used ? "È nella stanza" : "Mettilo nella stanza", icon: used ? "checkmark" : "square.and.arrow.down") { use() }.disabled(used) }
+            Section { if used { Label("È nella stanza", systemImage: "checkmark.circle.fill").foregroundStyle(Color.green) } else { MainButton(title: "Mettilo nella stanza", icon: "square.and.arrow.down") { use() } } }
         }
     }
     private var done: Int { store.shop == .sub ? store.project.stepSub : store.project.stepMain }

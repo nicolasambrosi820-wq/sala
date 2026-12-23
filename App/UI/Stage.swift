@@ -45,6 +45,8 @@ class StageView: SCNView {
     }
     @discardableResult func setInset(_ v: Double, side s: Double = 0, animated: Bool) -> Bool { guard abs(v - insetGoal) > 1 || abs(s - sideGoal) > 1 else { return false }; insetGoal = v; sideGoal = s; if animated { wake() } else { inset = v; side = s; place() }; return true }
     /// Distanza che fa stare una sfera di raggio R nella parte libera della vista.
+    /// Distanza a cui si sta andando, non quella di passaggio.
+    var aim: Double { goal?.dist ?? dist }
     func fit(_ R: Double) -> Double { let h = max(1, Double(bounds.height)), w = max(1, Double(bounds.width)), free = max(80, min(w - sideGoal, h - insetGoal - topInset)); return R / (tan(fovY / 2) * free / h) }
     private func wake() { if link == nil { let l = CADisplayLink(target: self, selector: #selector(tick)); l.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120); l.add(to: .main, forMode: .common); link = l } }
     @objc private func tick(_ l: CADisplayLink) {
@@ -89,13 +91,13 @@ final class RoomView: StageView {
     private var middle = SIMD3<Double>(0, 0, 0), radius = 3.0, lastFit = 0.0
 
     func show(_ p: Project, selected: Item?, top: Bool, animated: Bool) {
-        if room.map({ $0.poly != p.room.poly || $0.ceiling != p.room.ceiling || $0.walls != p.room.walls || $0.floor != p.room.floor || $0.panels != p.room.panels }) ?? true {
+        if room.map({ $0.poly != p.room.poly || $0.ceiling != p.room.ceiling || $0.walls != p.room.walls || $0.floor != p.room.floor || $0.panels != p.room.panels || $0.openings != p.room.openings || $0.wallColor != p.room.wallColor || $0.floorColor != p.room.floorColor }) ?? true {
             let shape = room.map { $0.poly != p.room.poly || $0.ceiling != p.room.ceiling } ?? true; build(p.room); if shape, framed { frame(animated: animated) }
         }
         room = p.room; objects(p); mark(selected, p); if top != self.top { self.top = top; frame(animated: animated) }
     }
     /// Cambia lo spazio libero: stessa vista, solo più vicina o lontana.
-    func refit(animated: Bool) { let f = fit(radius); if lastFit > 0 { go(dist: dist * f / lastFit, target: target, animated: animated) }; lastFit = f }
+    func refit(animated: Bool) { let f = fit(radius); if lastFit > 0 { go(dist: aim * f / lastFit, target: target, animated: animated) }; lastFit = f }
     func frame(animated: Bool) { let d = fit(radius) * (top ? 1.02 : 0.98); lastFit = fit(radius); limits = 1.2...max(20, d * 2.5); go(az: top ? 0 : -0.56, el: top ? 1.5 : 0.62, dist: d, target: top ? SIMD3(middle.x, 0, middle.z) : middle, animated: animated) }
     private var lastSize = CGSize.zero
     override func layoutSubviews() {
@@ -106,13 +108,13 @@ final class RoomView: StageView {
     private func build(_ r: Room) {
         walls.forEach { $0.node.removeFromParentNode() }; walls = []; world.childNodes.filter { $0.name == "floor" || $0.name == "lastra" }.forEach { $0.removeFromParentNode() }
         let b = r.bounds; middle = SIMD3((b.x0 + b.x1) / 2, r.ceiling.high * 0.32, (b.y0 + b.y1) / 2); radius = hypot(hypot(b.x1 - b.x0, b.y1 - b.y0), r.ceiling.high * 0.75) / 2; aimSun(SIMD3(middle.x, r.ceiling.high * 0.3, middle.z), radius * 1.55)
-        let f = SCNNode(Mesh.floor(r.poly, y: 0, Surf.wall(r.floor), scale: 0.62)); f.name = "floor"; world.addChildNode(f)
+        let f = SCNNode(Mesh.floor(r.poly, y: 0, Surf.wall(r.floor, r.floorColor), scale: 0.62)); f.name = "floor"; world.addChildNode(f)
         scene?.rootNode.childNode(withName: "terra", recursively: false)?.isHidden = true
         let sh = Objects3D.blob(b.x1 - b.x0, b.y1 - b.y0, 0.7, 0.2); sh.position = SCNVector3(middle.x, -0.1, middle.z); sh.name = "lastra"; world.addChildNode(sh)
         let area = r.poly.indices.reduce(0.0) { let a = r.poly[$1], c = r.poly[r.next($1)]; return $0 + a.x * c.y - c.x * a.y }, sg = area > 0 ? 1.0 : -1.0, th = 0.07, edge = Surf.pbr(0xFFFFFF, 0.7), slab = SCNMaterial(); slab.lightingModel = .constant; slab.diffuse.contents = UIColor(hex: 0xD3D7DC); edge.isDoubleSided = true; slab.isDoubleSided = true
         for i in r.poly.indices {
             let p = r.poly[i], q = r.poly[r.next(i)], L = r.length(i); if L < 0.02 { continue }
-            let ex = (q.x - p.x) / L, ey = (q.y - p.y) / L, nx = ey * sg, ny = -ex * sg, mat = r.walls.indices.contains(i) ? r.walls[i] : .muro, m = Surf.wall(mat); m.isDoubleSided = true
+            let ex = (q.x - p.x) / L, ey = (q.y - p.y) / L, nx = ey * sg, ny = -ex * sg, mat = r.walls.indices.contains(i) ? r.walls[i] : .muro, m = Surf.wall(mat, r.wallColor); m.isDoubleSided = true
             var inner = Mesh(), rim = Mesh(); let N = r.ceiling.kind == .flat ? 1 : 24, inN = SCNVector3(-nx, 0, -ny), outN = SCNVector3(nx, 0, ny), up = SCNVector3(0, 1, 0)
             func P(_ s: Double, _ y: Double, _ o: Double) -> SCNVector3 { SCNVector3(p.x + ex * s + nx * o, y, p.y + ey * s + ny * o) }
             func H(_ s: Double) -> Double { let t = min(L - 0.001, max(0.001, s)); return r.height(p.x + ex * t, p.y + ey * t) }
@@ -123,6 +125,7 @@ final class RoomView: StageView {
             let z = [CGPoint.zero, .zero, .zero, .zero]; rim.quad(P(0, 0, 0), P(0, H(0), 0), P(0, H(0), th), P(0, 0, th), SCNVector3(-ex, 0, -ey), z); rim.quad(P(L, 0, 0), P(L, H(L), 0), P(L, H(L), th), P(L, 0, th), SCNVector3(ex, 0, ey), z)
             let n = SCNNode(); let w = SCNNode(inner.geometry(m)); w.name = "wall\(i)"; n.addChildNode(w)
             if mat.look != .open { n.addChildNode(SCNNode(rim.geometry(edge))); let s = SCNNode.box(L, 0.07, 0.036, 0.004, Surf.pbr(0xFFFFFF, 0.5), (p.x + q.x) / 2 - nx * 0.004, 0.036, (p.y + q.y) / 2 - ny * 0.004); s.eulerAngles.y = Float(-atan2(ey, ex)); n.addChildNode(s) }
+            for o in r.openings where o.wall == i { let d = Objects3D.opening(o); d.position = SCNVector3(p.x + ex * o.s + nx * th / 2, 0, p.y + ey * o.s + ny * th / 2); d.eulerAngles.y = Float(atan2(-nx, -ny)); d.enumerateChildNodes { c, _ in c.castsShadow = false }; n.addChildNode(d) }
             let fabric = Surf.cloth(0xA9AFB8), wood = Surf.finish(.legno)
             for a in r.panels where a.wall == i {
                 let k = a.kind.size
@@ -151,11 +154,20 @@ final class RoomView: StageView {
             if let o = nodes[i], o.sig == sig { if held?.0 != i { SCNTransaction.begin(); SCNTransaction.animationDuration = 0.45; SCNTransaction.animationTimingFunction = CAMediaTimingFunction(name: .easeInEaseOut); o.node.position = pos; o.node.eulerAngles.y = Float(rot); SCNTransaction.commit() }; return }
             nodes[i]?.node.removeFromParentNode(); let n = make(); n.position = pos; n.eulerAngles.y = Float(rot); world.addChildNode(n); nodes[i] = (sig, n)
         }
-        for (k, s) in p.speakers.enumerated() { put(.speaker(k), "\(p.speaker)\(p.speakerFinish)\(p.speakerZ)\(p.onFurniture(k))", s, atan2(p.ear.x - s.x, p.ear.y - s.y)) { let g = SCNNode(), n = Objects3D.speaker(p.speaker, p.speakerFinish, sub: false); n.position.y = Float(p.speakerZ); g.addChildNode(n); g.addChildNode(Objects3D.blob(p.speaker.w / 1000, p.speaker.d / 1000, 0.09, 0.34)); if p.speakerZ > 0.12, !p.onFurniture(k) { g.addChildNode(Objects3D.stand(p.speakerZ, p.speaker)) }; return g } }
+        for (k, s) in p.speakers.enumerated() {
+            let i = Item.speaker(k), b = p.base(i), on = p.support(i)
+            put(i, "\(p.speaker)\(p.speakerFinish)\(b)\(on == nil)", s, on.map { -Double($0.turns) * .pi / 2 } ?? atan2(p.ear.x - s.x, p.ear.y - s.y)) { let g = SCNNode(), n = Objects3D.speaker(p.speaker, p.speakerFinish, sub: false); n.position.y = Float(b); g.addChildNode(n); let sh = Objects3D.blob(p.speaker.w / 1000, p.speaker.d / 1000, 0.09, 0.34); if on != nil { sh.position.y = Float(b + 0.004) }; g.addChildNode(sh); if b > 0.12, on == nil { g.addChildNode(Objects3D.stand(b, p.speaker)) }; return g }
+        }
         let look = p.subLook, port = p.subModel == nil && p.box.reflex ? p.box.port / 100 : 0
-        for (k, s) in p.subs.enumerated() { put(.sub(k), "\(look)\(p.subFinish)\(port)", Pt(x: s.x, y: s.y), Double(s.turns) * .pi / 2) { let g = SCNNode(), n = Objects3D.speaker(look, p.subFinish, sub: true, port: port); n.position.y = 0.02; g.addChildNode(n); g.addChildNode(Objects3D.blob(look.w / 1000, look.d / 1000, 0.09, 0.42)); for x in [-1.0, 1] { for z in [-1.0, 1] { g.addChildNode(.rod(0.018, 0.022, Surf.pbr(0x111111, 0.8), x * (look.w / 2000 - 0.04), 0.011, z * (look.d / 2000 - 0.04))) } }; return g } }
-        for e in p.extras { put(.extra(e.id), "\(e.ch)\(e.z)\(p.speakerFinish)", Pt(x: e.x, y: e.y), atan2(p.ear.x - e.x, p.ear.y - e.y)) { Objects3D.extra(e, p.speakerFinish) } }
-        for f in p.room.furniture { put(.furniture(f.id), f.kind.rawValue, Pt(x: f.x, y: f.y), -Double(f.turns) * .pi / 2) { let g = Objects3D.furniture(f.kind); if f.kind != .tappeto { g.addChildNode(Objects3D.blob(f.kind.size.w, f.kind.size.d, 0.12, 0.34)) }; return g } }
+        for (k, s) in p.subs.enumerated() {
+            let i = Item.sub(k), b = p.base(i), on = p.support(i)
+            put(i, "\(look)\(p.subFinish)\(port)\(b)", Pt(x: s.x, y: s.y), on.map { -Double($0.turns) * .pi / 2 } ?? Double(s.turns) * .pi / 2) { let g = SCNNode(), n = Objects3D.speaker(look, p.subFinish, sub: true, port: port); n.position.y = Float(b + 0.02); g.addChildNode(n); let sh = Objects3D.blob(look.w / 1000, look.d / 1000, 0.09, 0.42); if b > 0 { sh.position.y = Float(b + 0.004) }; g.addChildNode(sh); for x in [-1.0, 1] { for z in [-1.0, 1] { g.addChildNode(.rod(0.018, 0.022, Surf.pbr(0x111111, 0.8), x * (look.w / 2000 - 0.04), b + 0.011, z * (look.d / 2000 - 0.04))) } }; return g }
+        }
+        for e in p.extras { put(.extra(e.id), "\(e.ch)\(e.z)\(p.speakerFinish)\(p.surround)", Pt(x: e.x, y: e.y), atan2(p.ear.x - e.x, p.ear.y - e.y)) { Objects3D.extra(e, p.speakerFinish, p.surround) } }
+        for f in p.room.furniture {
+            let busy = Set(p.rests.values.filter { $0.on == f.id && $0.level >= 0 }.map(\.level))
+            put(.furniture(f.id), "\(f.kind)\(f.w)\(f.d)\(f.h)\(f.z)\(f.shelves)\(f.low)\(f.color ?? 0)\(busy.sorted())", Pt(x: f.x, y: f.y), -Double(f.turns) * .pi / 2) { let g = SCNNode(), n = Objects3D.furniture(f, busy: busy); n.position.y = Float(f.z); g.addChildNode(n); if f.kind != .tappeto, f.z < 0.4 { g.addChildNode(Objects3D.blob(f.w, f.d, 0.12, 0.34)) }; return g }
+        }
         let look2 = Pt(x: p.speakers.map(\.x).reduce(0, +) / Double(max(1, p.speakers.count)), y: p.speakers.map(\.y).reduce(0, +) / Double(max(1, p.speakers.count)))
         put(.ear, "\(p.earZ)", p.ear, atan2(look2.x - p.ear.x, look2.y - p.ear.y)) { Objects3D.ear(p.earZ) }
         for (i, o) in nodes where !alive.contains(i) { o.node.removeFromParentNode(); nodes[i] = nil }
@@ -163,7 +175,7 @@ final class RoomView: StageView {
     private func mark(_ i: Item?, _ p: Project) {
         halo.removeFromParentNode(); guard let i, i != .ear, let o = nodes[i]?.node else { return }
         let m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = UIColor(hex: 0x0A84FF); var w = p.speaker.w / 1000, d = p.speaker.d / 1000
-        if case .sub = i { w = p.subLook.w / 1000; d = p.subLook.d / 1000 }; if case .extra = i { w = 0.2; d = 0.2 }; if case .furniture(let id) = i, let f = p.room.furniture.first(where: { $0.id == id }) { w = f.kind.size.w; d = f.kind.size.d }
+        if case .sub = i { w = p.subLook.w / 1000; d = p.subLook.d / 1000 }; if case .extra = i { w = 0.2; d = 0.2 }; if case .furniture(let id) = i, let f = p.room.furniture.first(where: { $0.id == id }) { w = f.w; d = f.d }
         halo = SCNNode(Mesh.tube(Mesh.outline(w + 0.12, d + 0.12, 0.07), 0.011, m, sides: 10), 0, 0.028, 0); halo.castsShadow = false; o.addChildNode(halo)
     }
     func heat(_ h: Project.Heat?, _ s: Solution?) {

@@ -18,7 +18,7 @@ struct ProjectFile: Transferable {
     var body: some Scene { WindowGroup { HomeView().environment(store).onOpenURL { store.receive($0) }.preferredColorScheme(.light).tint(.blue).environment(\.locale, Locale(identifier: "it_IT")) } }
 }
 
-enum Panel: Hashable { case room, system, improve, build, wall(Int) }
+enum Panel: Hashable { case room, system, improve, build, wall(Int), furniture(UUID) }
 
 struct HomeView: View {
     @Environment(Store.self) private var store
@@ -67,6 +67,7 @@ struct HomeView: View {
         .alert("Nome del progetto", isPresented: $naming) { TextField("Nome", text: $title); Button("Annulla", role: .cancel) {}; Button("Salva") { store.rename(title) } }
         .alert("Eliminare \(store.name)?", isPresented: $deleting) { Button("Annulla", role: .cancel) {}; Button("Elimina", role: .destructive) { withAnimation { store.deleteCurrent() } } } message: { Text("Non si può recuperare.") }
         .alert("Non riesco ad aprirlo", isPresented: Binding(get: { store.problem != nil }, set: { if !$0 { store.problem = nil } })) { Button("Ok") {} } message: { Text(store.problem ?? "") }
+        .fullScreenCover(isPresented: Binding(get: { store.photo }, set: { store.photo = $0 })) { PhotoRoomView().environment(store) }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.sala, .json]) { r in if case .success(let u) = r { store.receive(u) } }
         .onAppear(perform: shot)
     }
@@ -91,11 +92,11 @@ struct HomeView: View {
     private var projects: some View {
         Menu {
             Section { ForEach(store.entries) { e in Button(e.name, systemImage: e.id == store.current ? "checkmark" : "cube") { withAnimation { store.openProject(e.id) } } } }
-            Section { Button("Nuovo", systemImage: "plus") { withAnimation { store.newProject() } }; Button("Duplica", systemImage: "plus.square.on.square") { store.duplicate() }; Button("Rinomina", systemImage: "pencil") { title = store.name; naming = true } }
+            Section { Button("Nuovo", systemImage: "plus") { withAnimation { store.newProject() } }; Button("Nuovo da una foto", systemImage: "photo") { store.newProject(); store.photo = true }; Button("Duplica", systemImage: "plus.square.on.square") { store.duplicate() }; Button("Rinomina", systemImage: "pencil") { title = store.name; naming = true } }
             Section { ShareLink("Condividi", item: ProjectFile(), preview: SharePreview(store.name)); Button("Apri un file", systemImage: "folder") { importing = true } }
             if store.entries.count > 1 { Button("Elimina", systemImage: "trash", role: .destructive) { deleting = true } }
-        } label: { HStack(spacing: 6) { Text(store.name).font(.headline).lineLimit(1); Image(systemName: "chevron.down").font(.footnote.weight(.semibold)) }.foregroundStyle(Color.primary).padding(.horizontal, 16).frame(height: 44).frame(maxWidth: 210) }
-            .glassEffect(.regular.interactive(), in: .capsule).fixedSize()
+        } label: { HStack(spacing: 6) { Text(store.name).font(.headline).lineLimit(1); Image(systemName: "chevron.down").font(.footnote.weight(.semibold)) }.foregroundStyle(Color.primary).frame(maxWidth: 180) }
+            .buttonBorderShape(.capsule).fixedSize()
     }
     private var controls: some View {
         GlassEffectContainer(spacing: 14) {
@@ -133,20 +134,37 @@ struct HomeView: View {
             Spacer(minLength: 6)
             if case .furniture(let id) = i {
                 tool("Ruota", "rotate.right") { store.edit { p in if let k = p.room.furniture.firstIndex(where: { $0.id == id }) { p.room.furniture[k].turns = (p.room.furniture[k].turns + 1) % 4; p.tidy() } } }
+                tool("Modifica", "slider.horizontal.3") { store.furnitureOpen = id; store.panel = .furniture(id) }
                 tool("Elimina", "trash") { store.selected = nil; store.edit { $0.room.furniture.removeAll { $0.id == id } } }
             } else if case .sub(let n) = i {
-                tool("Ruota", "rotate.right") { store.edit { p in guard p.subs.indices.contains(n) else { return }; p.subs[n].turns = (p.subs[n].turns + 1) % 4; p.tidy() } }
+                seat(i); tool("Ruota", "rotate.right") { store.edit { p in guard p.subs.indices.contains(n) else { return }; p.subs[n].turns = (p.subs[n].turns + 1) % 4; p.tidy() } }
                 tool("Modifica", "slider.horizontal.3") { store.panel = .system }
-            } else { tool("Modifica", "slider.horizontal.3") { store.panel = .system } }
+            } else { seat(i); tool("Modifica", "slider.horizontal.3") { store.panel = .system } }
             tool("Chiudi", "xmark") { store.selected = nil }
         }
         .padding(.leading, 18).padding(.trailing, 8).padding(.vertical, 8)
+    }
+    /// Dove appoggiare la cassa. Quello che non ci sta resta visibile ma spento.
+    @ViewBuilder private func seat(_ i: Item) -> some View {
+        let p = store.project, near = p.room.furniture.filter { $0.kind.flat }
+        if p.restKey(i) != nil, !near.isEmpty {
+            Menu {
+                Button("A terra", systemImage: "arrow.down.to.line") { withAnimation { store.edit { $0.seat(i, nil) } } }
+                ForEach(near) { f in
+                    Section(f.kind.name) {
+                        ForEach(p.seats(i, on: f), id: \.name) { s in Button(s.name) { withAnimation { store.edit { $0.seat(i, s.rest) } } }.disabled(!s.fits) }
+                        if f.kind == .libreria, !p.seats(i, on: f).contains(where: { $0.fits && $0.rest.level == 0 }) { Button("Adatta la libreria e mettila dentro", systemImage: "wand.and.sparkles") { withAnimation { store.edit { $0.adapt(f.id, to: i) } } } }
+                    }
+                }
+            } label: { Image(systemName: "square.stack.3d.down.right").font(.system(size: 18, weight: .medium)).frame(width: 44, height: 44).contentShape(.rect) }.buttonStyle(.plain).accessibilityLabel(Text("Dove appoggiarla"))
+        }
     }
     private func tool(_ t: String, _ icon: String, _ f: @escaping () -> Void) -> some View { Button(action: f) { Image(systemName: icon).font(.system(size: 18, weight: .medium)).frame(width: 44, height: 44).contentShape(.rect) }.buttonStyle(.plain).accessibilityLabel(Text(t)) }
     private func name(_ i: Item) -> String { switch i { case .speaker: store.project.speaker.full; case .sub(let n): store.project.subs.count > 1 ? "Sub \(n + 1)" : store.project.subModel?.full ?? "Il tuo sub"; case .furniture(let id): store.project.room.furniture.first { $0.id == id }?.kind.name ?? ""; case .extra(let c): Channel(rawValue: c)?.name ?? ""; case .ear: "Tu" } }
     /// Distanza dai due muri più vicini: è quello che serve per metterla giù davvero.
     private func place(_ i: Item) -> String {
         if case .extra(let c) = i, let e = store.project.extras.first(where: { $0.id == c }) { let t = store.project.target(e.ch); return "\(num(store.project.measured(e), 0))°, ideale \(num(t.lo, 0))-\(num(t.hi, 0))°" }
+        if let f = store.project.support(i), let k = store.project.restKey(i), let r = store.project.rests[k] { return "\(f.kind.name), " + (store.project.seats(i, on: f).first { $0.rest == r }?.name.lowercased() ?? "") }
         guard let p = store.project.position(i) else { return "" }; let r = store.project.room, d = r.poly.indices.map { Sim.segment(p.x, p.y, r.poly[$0], r.poly[r.next($0)]) }.sorted()
         return "Dai muri \(num(d[0], 2)) e \(num(d.count > 1 ? d[1] : d[0], 2)) m"
     }
@@ -159,6 +177,9 @@ struct HomeView: View {
             case "atmos": store.use(.s724)
             case "build": store.openShop(.sub); DispatchQueue.main.asyncAfter(deadline: .now() + 2) { store.open = true }
             case "main": store.openShop(.casse)
+            case "shelf": store.edit { p in let id = UUID(); p.room.furniture.removeAll { $0.kind == .mobileTV }; p.add(.libreria, id: id); p.adapt(id, to: .sub(0)); p.add(.tv); p.add(.pianta); p.add(.comodino); p.room.openings = [Opening(wall: 1, s: 0.7), Opening(kind: .finestra, wall: 0, s: 2.9, w: 1.2, h: 1.2, z: 0.9)]; p.room.wallColor = 0xDCE5DF; p.tidy() }
+            case "film": store.edit { $0.phantom = true; $0.apply(.s51) }; store.panel = .system
+            case "photo": store.photo = true
             case "steps": store.openShop(.sub); store.edit { $0.stepSub = 4 }; DispatchQueue.main.asyncAfter(deadline: .now() + 2) { store.step = 4 }
             case "xo": store.openShop(.casse); DispatchQueue.main.asyncAfter(deadline: .now() + 1) { store.board = true }
             case "improve": store.panel = .improve; DispatchQueue.main.asyncAfter(deadline: .now() + 4) { store.compare() }

@@ -144,6 +144,8 @@ extension Room {
             return [Pad(wall: p.wall, s0: p.s - k.w / 2, s1: p.s + k.w / 2, z0: p.z - k.h / 2, z1: p.z + k.h / 2, a: v)]
         }
     }
+    /// Porte e finestre come tratti di parete.
+    var holes: [Pad] { openings.compactMap { o in poly.indices.contains(o.wall) ? Pad(wall: o.wall, s0: o.s - o.w / 2, s1: o.s + o.w / 2, z0: o.z, z1: o.z + o.h, a: o.alpha) : nil } }
     var area: Double { abs(poly.indices.reduce(0.0) { let a = poly[$1], b = poly[next($1)]; return $0 + a.x * b.y - b.x * a.y }) / 2 }
     var volume: Double { let b = bounds; var s = 0.0, n = 0.0; for i in 0..<20 { for j in 0..<20 { let x = b.x0 + (Double(i) + 0.5) / 20 * (b.x1 - b.x0), y = b.y0 + (Double(j) + 0.5) / 20 * (b.y1 - b.y0); if contains(x, y) { s += height(x, y); n += 1 } } }; return area * s / max(1, n) }
     /// Rimbombo a 500 Hz con la formula di Sabine.
@@ -151,7 +153,8 @@ extension Room {
         var A = area * (floor.mid + top.mid); let h = volume / max(1, area)
         for i in poly.indices { let m = walls.indices.contains(i) ? walls[i].mid : 0.03; A += length(i) * h * m }
         for p in pads(\.mid) { A += max(0, p.s1 - p.s0) * max(0, min(h, p.z1) - p.z0) * max(0, p.a - (walls.indices.contains(p.wall) ? walls[p.wall].mid : 0.03)) }
-        for f in furniture { switch f.kind { case .letto: A += 1.6; case .lettoDoppio: A += 2.8; case .divano: A += 2.2; case .tappeto: A += 0.5; case .libreria: A += 0.6; default: A += 0.15 } }
+        for o in openings { A += o.w * o.h * (o.open ? 0.95 : 0.04) }
+        for f in furniture { switch f.kind { case .letto: A += 1.6; case .lettoDoppio: A += 2.8; case .divano: A += 2.2; case .tappeto: A += 0.5; case .libreria: A += 0.6; case .poltrona: A += 1; default: A += 0.15 } }
         return 0.161 * volume / max(0.1, A)
     }
     func onWall(_ i: Int, _ s: Double) -> Pt { let a = poly[i], b = poly[next(i)], l = max(1e-9, length(i)); return Pt(x: a.x + (b.x - a.x) * s / l, y: a.y + (b.y - a.y) * s / l) }
@@ -166,7 +169,8 @@ extension Project {
     /// Una trappola in ogni angolo libero da mobili alti.
     mutating func addTraps() {
         for i in room.poly.indices where room.trapFits(i) {
-            let c = room.poly[i]; if room.furniture.contains(where: { f in let (a, b) = half(.furniture(f.id)); return f.kind.size.h > 1 && abs(f.x - c.x) < a + 0.4 && abs(f.y - c.y) < b + 0.4 }) { continue }
+            let prev = (i + room.poly.count - 1) % room.poly.count; if room.openings.contains(where: { $0.wall == i && $0.s - $0.w / 2 < 0.5 || $0.wall == prev && $0.s + $0.w / 2 > room.length(prev) - 0.5 }) { continue }
+            let c = room.poly[i]; if room.furniture.contains(where: { f in let (a, b) = half(.furniture(f.id)); return f.kind != .tv && f.h > 1 && abs(f.x - c.x) < a + 0.4 && abs(f.y - c.y) < b + 0.4 }) { continue }
             room.panels.append(AcousticPanel(kind: .trappola, wall: i))
         }
     }
@@ -179,7 +183,8 @@ extension Project {
             guard v > w, v < l - w else { continue }; let z = earZ
             if room.panels.contains(where: { $0.wall == i && $0.kind != .trappola && abs($0.s - v) < w * 2 }) { continue }
             if room.panels.contains(where: { $0.kind == .trappola && ($0.wall == i && v - w < 0.5 || $0.wall == room.next(i) && v + w > l - 0.5) }) { continue }
-            if room.furniture.contains(where: { f in let (p, q) = half(.furniture(f.id)); return f.kind.size.h > 1.2 && abs(f.x - hit.x) < p + 0.3 && abs(f.y - hit.y) < q + 0.3 }) { continue }
+            if room.openings.contains(where: { $0.wall == i && abs($0.s - v) < $0.w / 2 + w }) { continue }
+            if room.furniture.contains(where: { f in let (p, q) = half(.furniture(f.id)); return f.h > 1.2 && abs(f.x - hit.x) < p + 0.3 && abs(f.y - hit.y) < q + 0.3 }) { continue }
             let h = room.height(hit.x - nx * 0.05, hit.y - ny * 0.05); if h < 1.3 { continue }
             room.panels.append(AcousticPanel(kind: kind, wall: i, s: v, z: min(h - 0.62, max(0.75, z))))
         } }
