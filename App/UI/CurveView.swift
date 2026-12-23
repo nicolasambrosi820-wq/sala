@@ -21,10 +21,12 @@ struct CurveView: View {
     private var title: String {
         guard let c = store.curve else { return "Calcolo i bassi…" }
         if let k = cursor { let d = soft(c.sum)[k] - c.mean; return "\(num(Sim.freqs[k])) Hz: \(d >= 0 ? "+" : "")\(num(d)) dB" }
+        // Senza sub il calo sotto il limite delle casse non è un difetto della stanza.
+        if store.project.subs.isEmpty, store.project.speaker.f3 > 35, c.flat >= 4.5 { return "Mancano i bassi sotto \(num(store.project.speaker.f3, 0)) Hz" }
         return "Bassi " + verdict(c.flat)
     }
     /// Media su 1/8 d'ottava: toglie i denti di sega che non si sentono.
-    private func soft(_ d: [Double]) -> [Double] { var o = d; for _ in 0..<3 { let q = o; for i in 1..<(q.count - 1) { o[i] = (q[i - 1] + 2 * q[i] + q[i + 1]) / 4 } }; return o }
+    private func soft(_ d: [Double], _ n: Int = 3) -> [Double] { var o = d; for _ in 0..<n { let q = o; for i in 1..<(q.count - 1) { o[i] = (q[i - 1] + 2 * q[i] + q[i + 1]) / 4 } }; return o }
     private var legend: some View { HStack(spacing: 14) { if store.measured != nil { Label("Misura", systemImage: "circle.fill").foregroundStyle(.orange); Label(store.project.eqOn ? "Calcolo, già corretto" : "Calcolo", systemImage: "circle.fill").foregroundStyle(.blue) }; if let r = store.referenceCurve { Label("A, \(num(r.flat)) dB", systemImage: "circle.fill").foregroundStyle(.gray) } }.font(.footnote).labelStyle(Dot()) }
     private struct Dot: LabelStyle { func makeBody(configuration c: Configuration) -> some View { HStack(spacing: 5) { c.icon.font(.system(size: 7)); c.title } } }
     private func verdict(_ v: Double) -> String { v < 3 ? "molto regolari" : v < 4.5 ? "regolari" : v < 6.5 ? "da sistemare" : "irregolari" }
@@ -52,7 +54,7 @@ struct CurveView: View {
             x.draw(Text("200 Hz").font(.caption).foregroundStyle(.secondary), at: CGPoint(x: s.width, y: s.height), anchor: .bottomTrailing)
         }
         if let r = store.referenceCurve { x.stroke(path(Sim.freqs, soft(r.sum), r.mean), with: .color(.gray), style: StrokeStyle(lineWidth: 1.6, lineJoin: .round, dash: [5, 4])) }
-        if let raw = store.measured { let m = soft(raw), shift = Audio.level(Audio.mf, m) - Audio.level(Sim.freqs, c.sum); x.stroke(path(Audio.mf, m, c.mean + shift), with: .color(.orange), style: StrokeStyle(lineWidth: 2, lineJoin: .round)) }
+        if let raw = store.measured { let m = soft(raw, 1), shift = Audio.level(Audio.mf, m) - Audio.level(Sim.freqs, c.sum); x.stroke(path(Audio.mf, m, c.mean + shift), with: .color(.orange), style: StrokeStyle(lineWidth: 2, lineJoin: .round)) }
         let shown = soft(c.sum), line = path(Sim.freqs, shown, c.mean); var area = line; area.addLine(to: CGPoint(x: s.width, y: H)); area.addLine(to: CGPoint(x: l, y: H)); area.closeSubpath()
         x.fill(area, with: .linearGradient(Gradient(colors: [.blue.opacity(0.22), .blue.opacity(0)]), startPoint: .zero, endPoint: CGPoint(x: 0, y: H)))
         x.stroke(line, with: .color(.blue), style: StrokeStyle(lineWidth: full ? 2.8 : 2.4, lineCap: .round, lineJoin: .round))

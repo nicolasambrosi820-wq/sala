@@ -22,19 +22,29 @@ enum Car3D {
     static func belt(_ k: CarKind) -> Double { k == .suv ? 1.05 : k == .furgone ? 1.1 : 0.93 }
     static func body(_ c: CarKind) -> SCNNode {
         let g = SCNNode(), (L, W, H, B) = c.size, q = glass(c), yb = belt(c), low = c == .suv ? 0.3 : c == .furgone ? 0.26 : 0.22, hood = c == .furgone ? yb * 0.92 : yb * 0.86
-        let paint = Surf.pbr(0xDDE5EE, 0.12); paint.transparency = 0.3; paint.transparencyMode = .dualLayer; paint.clearCoat.contents = 1.0 as NSNumber; let pane = Surf.pbr(0x9DBBD3, 0.04); pane.transparency = 0.22; pane.transparencyMode = .dualLayer
+        // Carrozzeria velata: non deve coprire casse, sub e sedili. La forma la danno i contorni.
+        let paint = SCNMaterial(), pane = SCNMaterial(), edge = Surf.pbr(0x5C6672, 0.4); for (m, c, a) in [(paint, UInt32(0x8FA3B8), 0.2), (pane, 0x9CC4E4, 0.16)] { m.lightingModel = .constant; m.diffuse.contents = UIColor(hex: c); m.transparency = CGFloat(a); m.writesToDepthBuffer = false }
+        func veil(_ n: SCNNode) { n.renderingOrder = 20; n.castsShadow = false; g.addChildNode(n) }
+        func trace(_ p: [SIMD3<Double>], _ r: Double = 0.009) { let n = SCNNode(Mesh.tube(p, r, edge, sides: 8)); n.castsShadow = false; g.addChildNode(n) }
         let top: [(Double, Double)] = [(0, yb * 0.62), (0.035, yb * 0.74), (q.a * 0.9, hood), (q.b, yb), (q.c, yb + 0.03), (0.97, c == .berlina ? yb * 1.0 : yb), (1, yb * 0.72)], wide: [(Double, Double)] = [(0, 0.74), (0.07, 0.93), (0.22, 1), (0.84, 1), (0.95, 0.94), (1, 0.8)], under: [(Double, Double)] = [(0, low + 0.14), (0.08, low), (0.9, low), (1, low + 0.16)]
-        let shell = (0...60).map { i -> [SIMD3<Double>] in let t = Double(i) / 60; return ring(-L / 2 + L * t, W / 2 * line(wide, t), line(under, t), line(top, t), 5) }; g.addChildNode(SCNNode(Mesh.loft(shell, paint)))
+        let shell = (0...60).map { i -> [SIMD3<Double>] in let t = Double(i) / 60; return ring(-L / 2 + L * t, W / 2 * line(wide, t), line(under, t), line(top, t), 5) }; veil(SCNNode(Mesh.loft(shell, paint)))
         // Muso e coda chiusi.
-        for (e, dir) in [(shell[0], -1.0), (shell[60], 1)] { let m = e.reduce(SIMD3<Double>(0, 0, 0), +) / Double(e.count); g.addChildNode(SCNNode(Mesh.loft([e, e.map { m + ($0 - m) * 0.6 + SIMD3(dir * 0.02, 0, 0) }, e.map { m + ($0 - m) * 0.01 + SIMD3(dir * 0.025, 0, 0) }], paint))) }
+        for (e, dir) in [(shell[0], -1.0), (shell[60], 1)] { let m = e.reduce(SIMD3<Double>(0, 0, 0), +) / Double(e.count); veil(SCNNode(Mesh.loft([e, e.map { m + ($0 - m) * 0.6 + SIMD3(dir * 0.02, 0, 0) }, e.map { m + ($0 - m) * 0.01 + SIMD3(dir * 0.025, 0, 0) }], paint))) }
         let roof: [(Double, Double)] = [(q.a, yb * 0.84), (q.b, H - 0.03), ((q.b + q.c) / 2, H), (q.c, H - 0.05), (q.d, yb * 0.96)]
         let cabin = (0...44).map { i -> [SIMD3<Double>] in let t = q.a + (q.d - q.a) * Double(i) / 44, y0 = yb * 0.82, h = max(y0 + 0.01, line(roof, t)), hw = W / 2 * line(wide, t) * 0.95; return (0..<40).map { j in let u = Double(j) / 39 * .pi, s = sin(u), co = cos(u), lift = pow(s, 0.45), w = hw * (1 - 0.2 * lift * min(1, (h - y0) / 0.4)); return SIMD3(-L / 2 + L * t, y0 + (h - y0) * lift, w * pow(abs(co), 0.45) * (co < 0 ? -1 : 1)) } }
-        g.addChildNode(SCNNode(Mesh.loft(cabin, pane, closed: false)))
+        veil(SCNNode(Mesh.loft(cabin, pane, closed: false)))
+        for s in [-1.0, 1] {
+            func side(_ y: [(Double, Double)], _ a: Double, _ b: Double, _ k: Double) -> [SIMD3<Double>] { (0...40).map { i in let t = a + (b - a) * Double(i) / 40; return SIMD3(-L / 2 + L * t, line(y, t), s * W / 2 * line(wide, t) * k) } }
+            trace(side(top, 0, 1, 0.93), 0.011); trace(side(under, 0, 1, 0.93), 0.011); trace(side(roof, q.a, q.d, 0.72))
+            for t in [q.b + 0.02, (q.b + q.c) / 2 + 0.03] { let z = s * W / 2 * line(wide, t); trace([SIMD3(-L / 2 + L * t, low + 0.12, z * 0.985), SIMD3(-L / 2 + L * t, line(top, t), z * 0.95), SIMD3(-L / 2 + L * (t + 0.01), line(roof, t), z * 0.74)], 0.007) }
+        }
+        for t in [q.b, q.c] { let z = W / 2 * line(wide, t) * 0.74, y = line(roof, t); trace([SIMD3(-L / 2 + L * t, y, -z), SIMD3(-L / 2 + L * t, y + 0.015, 0), SIMD3(-L / 2 + L * t, y, z)]) }
+        for t in [0.0, 1] { let z = W / 2 * line(wide, t) * 0.93; for y in [line(top, t), line(under, t)] { trace([SIMD3(-L / 2 + L * t, y, -z), SIMD3(-L / 2 + L * t, y, z)], 0.011) } }
         let white = SCNMaterial(), red = SCNMaterial(); for (m, v) in [(white, UInt32(0xFFF8E8)), (red, 0xE0352B)] { m.lightingModel = .constant; m.diffuse.contents = UIColor(hex: v) }
         for s in [-1.0, 1] { g.add(.box(0.05, 0.07, W * 0.19, 0.03, white, -L / 2 + 0.015, yb * 0.62, s * W * 0.27), .box(0.05, 0.1, W * 0.16, 0.03, red, L / 2 - 0.01, yb * 0.7, s * W * 0.3)) }
         // Ruote
         let r = c == .suv || c == .furgone ? 0.35 : 0.31, tyre = Surf.pbr(0x222326, 0.75), rim = Surf.pbr(0xC9CDD2, 0.25, metal: 0.9)
-        for x in [-B / 2 - 0.05, B / 2 - 0.05] { for s in [-1.0, 1] { let w = SCNNode(); let t = SCNNode(Mesh.lathe([(r * 0.62, -0.1), (r * 0.94, -0.1), (r, -0.06), (r, 0.06), (r * 0.94, 0.1), (r * 0.62, 0.1)], tyre)), d = SCNNode(Mesh.lathe([(0.001, 0.075), (r * 0.14, 0.08), (r * 0.5, 0.06), (r * 0.64, 0.095)], rim)); for i in 0..<5 { let k = SCNNode.box(r * 0.52, 0.03, 0.06, 0.012, rim, 0, 0.082, 0); let h = SCNNode(); k.position.x = Float(r * 0.34); h.addChildNode(k); h.eulerAngles.y = Float(Double(i) * 2 * .pi / 5); w.addChildNode(h) }; w.add(t, d); w.eulerAngles.x = Float(s * .pi / 2); w.position = SCNVector3(x, r, s * (W / 2 - 0.11)); g.addChildNode(w) } }
+        for x in [-B / 2 - 0.05, B / 2 - 0.05] { for s in [-1.0, 1] { let w = SCNNode(); let t = SCNNode(Mesh.lathe([(r * 0.62, -0.1), (r * 0.94, -0.1), (r, -0.06), (r, 0.06), (r * 0.94, 0.1), (r * 0.62, 0.1)], tyre)), d = SCNNode(Mesh.lathe([(0.001, 0.075), (r * 0.14, 0.08), (r * 0.5, 0.06), (r * 0.64, 0.095)], rim)); for i in 0..<5 { let k = SCNNode.box(r * 0.52, 0.03, 0.06, 0.012, rim, 0, 0.082, 0); let h = SCNNode(); k.position.x = Float(r * 0.34); h.addChildNode(k); h.eulerAngles.y = Float(Double(i) * 2 * .pi / 5); w.addChildNode(h) }; w.add(t, d); w.eulerAngles.x = Float(s * .pi / 2); w.position = SCNVector3(x, r, s * (W / 2 - 0.09)); g.addChildNode(w) } }
         // Interni
         let trim = Surf.cloth(0x8F969F), seat = Surf.cloth(0xC9CED5), floor = Surf.cloth(0x6F757D), fx = -L / 2 + L * q.b + 0.45, rx = fx + (c == .utilitaria ? 0.72 : 0.86)
         g.addChildNode(.box(L * 0.8, 0.04, W * 0.84, 0.02, floor, L * 0.04, low + 0.1, 0)); g.addChildNode(.box(0.34, 0.22, W * 0.8, 0.09, trim, -L / 2 + L * q.b - 0.12, yb - 0.1, 0))
