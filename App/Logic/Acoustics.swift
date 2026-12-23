@@ -221,19 +221,30 @@ extension Project {
     }
     struct Heat { var v: [Double?]; var nx: Int; var ny: Int; var best: Pt?; var bestFlat: Double }
     /// Per ogni punto del pavimento, quanto verrebbero regolari i bassi col sub lì.
-    func heat(_ s: Solution, moving n: Int) -> Heat {
+    func heat(_ s: Solution, moving n: Int) -> Heat { scan(s, moving: n).0 }
+    private func scan(_ s: Solution, moving n: Int) -> (Heat, [(Double, Pt)]) {
         let p = parts(s), others = subs.indices.filter { $0 != n }.map { s.cell(0, Pt(x: subs[$0].x, y: subs[$0].y)) }, m = subLook, h = max(m.w, m.d) / 2000
         let base = (0..<Sim.nf).map { i in p.main[i] + others.reduce(Cx(0)) { $0 + s.value($1, i) } * p.gain[i] }
-        var sc = [Double?](repeating: nil, count: s.nx * s.ny), best: Pt?, bf = Double.infinity
+        var sc = [Double?](repeating: nil, count: s.nx * s.ny), good: [(Double, Pt)] = []; let probe = subs.indices.contains(n) ? Item.sub(n) : nil
         for q in sc.indices {
             let r = Int(s.layers[0][q]); if r < 0 { continue }
             let f = Audio.flatness((0..<Sim.nf).map { dB((base[$0] + s.value(r, $0) * p.gain[$0]).abs * p.eq[$0]) }); sc[q] = f
             let x = s.x0 + (Double(q % s.nx) + 0.5) * s.sx, y = s.y0 + (Double(q / s.nx) + 0.5) * s.sy
-            if f < bf, fits(x, y, h, h), hypot(x - ear.x, y - ear.y) > 0.5, !blocked(x, y, h) { bf = f; best = Pt(x: x, y: y) }
+            let wall = room.poly.indices.map { Sim.segment(x, y, room.poly[$0], room.poly[room.next($0)]) }.min() ?? 0
+            if wall < h + 0.35, fits(x, y, h, h), hypot(x - ear.x, y - ear.y) > 0.5, !(probe.map { collides($0, x, y) } ?? blocked(x, y, h)) { good.append((f, Pt(x: x, y: y))) }
         }
-        let z = sc.compactMap { $0 }.sorted(); guard let lo = z.first else { return Heat(v: sc, nx: s.nx, ny: s.ny, best: nil, bestFlat: 0) }
+        let z = sc.compactMap { $0 }.sorted(); good.sort { $0.0 < $1.0 }; guard let lo = z.first else { return (Heat(v: sc, nx: s.nx, ny: s.ny, best: nil, bestFlat: 0), []) }
         let hi = z[min(z.count - 1, Int(Double(z.count) * 0.9))]
-        return Heat(v: sc.map { $0.map { max(0, min(1, 1 - ($0 - lo) / max(0.01, hi - lo))) } }, nx: s.nx, ny: s.ny, best: best, bestFlat: bf)
+        return (Heat(v: sc.map { $0.map { max(0, min(1, 1 - ($0 - lo) / max(0.01, hi - lo))) } }, nx: s.nx, ny: s.ny, best: good.first?.1, bestFlat: good.first?.0 ?? 0), good)
+    }
+    /// Un colpo solo: prova i posti buoni lungo i muri e per ognuno sceglie livello, ritardo e fase.
+    func optimized(_ s: Solution, moving n: Int) -> Project {
+        var p = self; if p.subs.isEmpty { p.subs.append(Sub(x: ear.x, y: room.bounds.y0)); p.tidy() }; let n = min(n, p.subs.count - 1)
+        // Posti distinti, non dieci celle una accanto all'altra.
+        var spots: [Pt] = []; for inv in [false, true] { var q = p; q.filter.invert = inv; for d in [0.0, 6, 12] { q.filter.delay = d; var k = 0; for g in q.scan(s, moving: n).1 where k < 5 && !spots.contains(where: { hypot($0.x - g.1.x, $0.y - g.1.y) < 0.4 }) { spots.append(g.1); k += 1 } } }
+        var best = p, bf = Double.infinity; best.filter = p.aligned(s); bf = best.curve(s).flat
+        for q in spots { var t = p; t.move(.sub(n), to: q); t.filter = t.aligned(s); let v = t.curve(s).flat; if v < bf - 0.05 { bf = v; best = t } }
+        return best
     }
     private func blocked(_ x: Double, _ y: Double, _ h: Double) -> Bool {
         room.furniture.contains { f in if f.kind == .tappeto { return false }; let (a, b) = half(.furniture(f.id)); return abs(x - f.x) < a + h && abs(y - f.y) < b + h } || speakers.contains { hypot($0.x - x, $0.y - y) < h + 0.16 }
@@ -241,7 +252,7 @@ extension Project {
     /// Livello, ritardo e fase del sub più regolari.
     func aligned(_ s: Solution) -> SubFilter {
         var p = self; p.eqOn = false; var best = p.filter, bf = Double.infinity
-        func attempt(_ f: SubFilter) { p.filter = f; let v = p.curve(s).flat; if v < bf { bf = v; best = f } }
+        func attempt(_ f: SubFilter) { p.filter = f; let v = p.curve(s).flat + abs(f.gain) * 0.05 + f.delay * 0.02; if v < bf { bf = v; best = f } }
         for inv in [false, true] { for d in stride(from: 0.0, through: 20, by: 1) { for g in stride(from: -9.0, through: 9, by: 3) { var f = filter; f.invert = inv; f.delay = d; f.gain = g; attempt(f) } } }
         let c = best; for d in stride(from: max(0, c.delay - 1), through: c.delay + 1, by: 0.25) { for g in stride(from: c.gain - 2, through: c.gain + 2, by: 1) { var f = c; f.delay = d; f.gain = g; attempt(f) } }
         return best

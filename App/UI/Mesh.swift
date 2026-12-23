@@ -41,6 +41,12 @@ struct Mesh {
         m.isDoubleSided = true; return o.geometry(m)
     }
     static func cross(_ a: SIMD3<Double>, _ b: SIMD3<Double>) -> SIMD3<Double> { SIMD3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x) }
+    /// Contorno rettangolare con gli angoli tondi.
+    static func outline(_ w: Double, _ d: Double, _ r: Double) -> [SIMD3<Double>] {
+        var o: [SIMD3<Double>] = []; let c: [(Double, Double, Double)] = [(1, 1, 0), (-1, 1, 1), (-1, -1, 2), (1, -1, 3)]
+        for q in c { for k in 0...10 { let t: Double = (q.2 + Double(k) / 10) * .pi / 2; o.append(SIMD3(q.0 * (w / 2 - r) + r * cos(t), 0, q.1 * (d / 2 - r) + r * sin(t))) } }
+        o.append(o[0]); return o
+    }
     /// Curva morbida che passa per i punti dati.
     static func smooth(_ p: [SIMD3<Double>], _ steps: Int = 10) -> [SIMD3<Double>] {
         guard p.count > 2 else { return p }; var o: [SIMD3<Double>] = []

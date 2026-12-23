@@ -20,11 +20,16 @@ for s in Slope.allCases { for h in [false, true] {
 let P = Project(), t0 = Date(), s = Sim.solve(P)!; print("calcolo", Date().timeIntervalSince(t0), "s")
 let c = P.curve(s); check("curva finita", c.sum.allSatisfy(\.isFinite), c.flat)
 let H = P.heat(s, moving: 0); var Q = P; Q.subs[0].x = H.best!.x; Q.subs[0].y = H.best!.y; check("posto migliore", Q.curve(s).flat <= c.flat + 0.3, Q.curve(s).flat)
-let t1 = Date(); Q.filter = Q.aligned(s); check("allineamento", Q.curve(s).flat <= c.flat, Q.curve(s).flat); print("allineo", Date().timeIntervalSince(t1), "s")
+let t1 = Date(); Q.filter = Q.aligned(s); check("allineamento", Q.curve(s).flat <= c.flat, Q.curve(s).flat)
+let t2 = Date(), O = P.optimized(s, moving: 0); check("posto + allineamento", O.curve(s).flat <= Q.curve(s).flat + 0.3 && !O.collides(.sub(0), O.subs[0].x, O.subs[0].y), (O.curve(s).flat, O.subs[0], O.filter.gain, O.filter.delay)); print("cerco", Date().timeIntervalSince(t2), "s"); print("allineo", Date().timeIntervalSince(t1), "s")
 Q.eq = Audio.autoEQ(Sim.freqs, Q.curve(s).sum, 20, 160); Q.eqOn = true; check("EQ solo tagli", Q.eq.allSatisfy { $0.g < 0 }, Q.curve(s).flat)
 
 for k in RoomShape.allCases { var p = P; p.room.poly = k.points(4, 3); p.room.walls = p.room.poly.map { _ in .muro }; p.tidy(); check("forma \(k.name)", Room.valid(p.room.poly) && p.room.furniture.allSatisfy { let h = p.half(.furniture($0.id)); return p.fits($0.x, $0.y, h.0, h.1) } && Sim.grid(p.room).cells.count > 500) }
 for k in CeilingKind.allCases { var p = P; p.room.ceiling.kind = k; p.tidy(); check("soffitto \(k.name)", Sim.solve(p) != nil) }
+
+func clean(_ p: Project) -> Bool { !p.items.contains { let q = p.position($0)!; return p.collides($0, q.x, q.y) } }
+check("partenza senza incastri", clean(P))
+do { var p = P; for k in [FurnitureKind.libreria, .scrivania, .armadio, .tappeto] { p.add(k); check("aggiungo \(k.name)", clean(p), p.room.furniture.last!) }; p.speakers = p.speakers.map { _ in Pt(x: 2, y: 1.5) }; p.subs[0].x = 1.5; p.subs[0].y = 0.3; p.tidy(); check("riordino", clean(p)) }
 
 // Misura finta: stanza con una risonanza a 50 Hz.
 let fs = 48000.0, x = Audio.sweep(fs); var y = [Float](repeating: 0, count: Int(fs * 7))

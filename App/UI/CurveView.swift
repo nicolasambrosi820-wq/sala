@@ -20,13 +20,15 @@ struct CurveView: View {
     }
     private var title: String {
         guard let c = store.curve else { return "Calcolo i bassi…" }
-        if let k = cursor { let d = c.sum[k] - c.mean; return "\(num(Sim.freqs[k])) Hz: \(d >= 0 ? "+" : "")\(num(d)) dB" }
+        if let k = cursor { let d = soft(c.sum)[k] - c.mean; return "\(num(Sim.freqs[k])) Hz: \(d >= 0 ? "+" : "")\(num(d)) dB" }
         return "Scarto \(num(c.flat)) dB"
     }
+    /// Media su 1/8 d'ottava: toglie i denti di sega che non si sentono.
+    private func soft(_ d: [Double]) -> [Double] { var o = d; for _ in 0..<3 { let q = o; for i in 1..<(q.count - 1) { o[i] = (q[i - 1] + 2 * q[i] + q[i + 1]) / 4 } }; return o }
     private var legend: some View { HStack(spacing: 14) { if store.measured != nil { Label("Misura", systemImage: "circle.fill").foregroundStyle(.orange) }; if let r = store.referenceCurve { Label("A, \(num(r.flat)) dB", systemImage: "circle.fill").foregroundStyle(.gray) } }.font(.footnote).labelStyle(Dot()) }
     private struct Dot: LabelStyle { func makeBody(configuration c: Configuration) -> some View { HStack(spacing: 5) { c.icon.font(.system(size: 7)); c.title } } }
-    private func verdict(_ v: Double) -> String { v < 4 ? "Molto regolari" : v < 6 ? "Regolari" : v < 8 ? "Irregolari" : "Molto irregolari" }
-    private func tone(_ v: Double) -> Color { v < 4 ? .green : v < 6 ? .secondary : .orange }
+    private func verdict(_ v: Double) -> String { v < 3 ? "Molto regolari" : v < 4.5 ? "Regolari" : v < 6.5 ? "Da sistemare" : "Molto irregolari" }
+    private func tone(_ v: Double) -> Color { v < 3 ? .green : v < 4.5 ? .secondary : .orange }
     private var chart: some View {
         GeometryReader { g in
             Canvas { x, s in draw(&x, s) }
@@ -47,12 +49,12 @@ struct CurveView: View {
             for f in [20.0, 30, 50, 80, 120] { x.draw(Text("\(Int(f))").font(.caption).foregroundStyle(.secondary), at: CGPoint(x: X(f), y: s.height), anchor: .bottom) }
             x.draw(Text("200 Hz").font(.caption).foregroundStyle(.secondary), at: CGPoint(x: s.width, y: s.height), anchor: .bottomTrailing)
         }
-        if let r = store.referenceCurve { x.stroke(path(Sim.freqs, r.sum, r.mean), with: .color(.gray), style: StrokeStyle(lineWidth: 1.6, lineJoin: .round, dash: [5, 4])) }
+        if let r = store.referenceCurve { x.stroke(path(Sim.freqs, soft(r.sum), r.mean), with: .color(.gray), style: StrokeStyle(lineWidth: 1.6, lineJoin: .round, dash: [5, 4])) }
         if let m = store.measured { x.stroke(path(Audio.mf, m, Audio.mean(Audio.mf, m)), with: .color(.orange), style: StrokeStyle(lineWidth: 2, lineJoin: .round)) }
-        let line = path(Sim.freqs, c.sum, c.mean); var area = line; area.addLine(to: CGPoint(x: s.width, y: H)); area.addLine(to: CGPoint(x: l, y: H)); area.closeSubpath()
+        let shown = soft(c.sum), line = path(Sim.freqs, shown, c.mean); var area = line; area.addLine(to: CGPoint(x: s.width, y: H)); area.addLine(to: CGPoint(x: l, y: H)); area.closeSubpath()
         x.fill(area, with: .linearGradient(Gradient(colors: [.blue.opacity(0.22), .blue.opacity(0)]), startPoint: .zero, endPoint: CGPoint(x: 0, y: H)))
         x.stroke(line, with: .color(.blue), style: StrokeStyle(lineWidth: full ? 2.8 : 2.4, lineCap: .round, lineJoin: .round))
-        if let k = cursor { let p = CGPoint(x: X(Sim.freqs[k]), y: Y(c.sum[k] - c.mean)); var v = Path(); v.move(to: CGPoint(x: p.x, y: 0)); v.addLine(to: CGPoint(x: p.x, y: H)); x.stroke(v, with: .color(.primary.opacity(0.35))); x.fill(Path(ellipseIn: CGRect(x: p.x - 6, y: p.y - 6, width: 12, height: 12)), with: .color(.white)); x.fill(Path(ellipseIn: CGRect(x: p.x - 4, y: p.y - 4, width: 8, height: 8)), with: .color(.blue)) }
+        if let k = cursor { let p = CGPoint(x: X(Sim.freqs[k]), y: Y(shown[k] - c.mean)); var v = Path(); v.move(to: CGPoint(x: p.x, y: 0)); v.addLine(to: CGPoint(x: p.x, y: H)); x.stroke(v, with: .color(.primary.opacity(0.35))); x.fill(Path(ellipseIn: CGRect(x: p.x - 6, y: p.y - 6, width: 12, height: 12)), with: .color(.white)); x.fill(Path(ellipseIn: CGRect(x: p.x - 4, y: p.y - 4, width: 8, height: 8)), with: .color(.blue)) }
     }
 }
 func num(_ v: Double, _ d: Int = 1) -> String { v.formatted(.number.precision(.fractionLength(0...d)).locale(Locale(identifier: "it_IT"))) }
@@ -63,10 +65,11 @@ struct FilterCurve: View {
         Canvas { x, s in
             let l = 28.0, b = 20.0, W: Double = Double(s.width) - l, H: Double = Double(s.height) - b
             func X(_ f: Double) -> Double { l + W * log(f / 100) / log(200) }
-            func Y(_ d: Double) -> Double { let t: Double = (3 - max(-40, d)) / 43; return 6 + (H - 6) * t }
+            x.clip(to: Path(CGRect(x: 0, y: 0, width: s.width, height: s.height))); var y = x; y.clip(to: Path(CGRect(x: l, y: 0, width: W, height: H)))
+            func Y(_ d: Double) -> Double { let t: Double = (3 - max(-70, d)) / 43; return 6 + (H - 6) * t }
             for d in [0.0, -20, -40] { var p = Path(); p.move(to: CGPoint(x: l, y: Y(d))); p.addLine(to: CGPoint(x: s.width, y: Y(d))); x.stroke(p, with: .color(.primary.opacity(0.08))); x.draw(Text("\(Int(d))").font(.caption).foregroundStyle(.secondary), at: CGPoint(x: l - 6, y: Y(d)), anchor: .trailing) }
             for (f, t) in [(100.0, "100"), (1000, "1k"), (10000, "10k")] { x.draw(Text(t).font(.caption).foregroundStyle(.secondary), at: CGPoint(x: X(f), y: s.height), anchor: f == 100 ? .bottomLeading : .bottom) }
-            for (h, c) in [(false, Color.blue), (true, Color.orange)] { let ps = Audio.parts(passive, high: h); var p = Path(); for i in 0...140 { let f = 100 * pow(200, Double(i) / 140), q = CGPoint(x: X(f), y: Y(dB(Audio.ladder(ps, passive.ohm, f)))); if i == 0 { p.move(to: q) } else { p.addLine(to: q) } }; x.stroke(p, with: .color(c), style: StrokeStyle(lineWidth: 2.6, lineCap: .round, lineJoin: .round)) }
+            for (h, c) in [(false, Color.blue), (true, Color.orange)] { let ps = Audio.parts(passive, high: h); var p = Path(); for i in 0...140 { let f = 100 * pow(200, Double(i) / 140), q = CGPoint(x: X(f), y: Y(dB(Audio.ladder(ps, passive.ohm, f)))); if i == 0 { p.move(to: q) } else { p.addLine(to: q) } }; y.stroke(p, with: .color(c), style: StrokeStyle(lineWidth: 2.6, lineCap: .round, lineJoin: .round)) }
         }
         .accessibilityLabel(Text("Curva del crossover: blu woofer, arancio tweeter"))
     }

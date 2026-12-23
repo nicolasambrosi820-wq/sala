@@ -6,14 +6,15 @@ class StageView: SCNView {
     let world = SCNNode(), rig = SCNNode(), sun = SCNNode()
     var az = -0.56, el = 0.62, dist = 9.0, target = SIMD3<Double>(0, 0, 0)
     private var goal: (az: Double, el: Double, dist: Double, target: SIMD3<Double>)?
-    private var spin = SIMD2<Double>(0, 0), link: CADisplayLink?, inset = 0.0, insetGoal = 0.0
-    var maxEl = 1.5, limits = 2.0...30.0, topInset = 0.0
+    private var spin = SIMD2<Double>(0, 0), link: CADisplayLink?, inset = 0.0, insetGoal = 0.0, side = 0.0, sideGoal = 0.0
+    var maxEl = 1.5, limits = 2.0...30.0, topInset = 0.0, azLimit = Double.infinity
 
     init() {
         super.init(frame: .zero, options: nil)
         let s = SCNScene(); scene = s; backgroundColor = UIColor(hex: 0xEEF0F3); s.background.contents = UIColor(hex: 0xEEF0F3); s.lightingEnvironment.contents = Surf.studio; s.lightingEnvironment.intensity = 0.68
         antialiasingMode = .multisampling4X; rendersContinuously = false; preferredFramesPerSecond = 60; autoenablesDefaultLighting = false; isPlaying = false
-        let c = SCNCamera(); c.fieldOfView = 34; c.projectionDirection = .vertical; c.zNear = 0.1; c.zFar = 120; c.wantsHDR = false; c.screenSpaceAmbientOcclusionIntensity = 1.1; c.screenSpaceAmbientOcclusionRadius = 0.35; c.screenSpaceAmbientOcclusionBias = 0.02; c.screenSpaceAmbientOcclusionDepthThreshold = 0.2; c.screenSpaceAmbientOcclusionNormalThreshold = 0.3
+        let c = SCNCamera(); c.fieldOfView = 34; c.projectionDirection = .vertical; c.zNear = 0.1; c.zFar = 120; c.wantsHDR = false
+        let fill = SCNLight(); fill.type = .directional; fill.intensity = 230; fill.color = UIColor(hex: 0xFFFFFF); let fn = SCNNode(); fn.light = fill; rig.addChildNode(fn)
         rig.camera = c; s.rootNode.addChildNode(rig); pointOfView = rig; s.rootNode.addChildNode(world)
         let l = SCNLight(); l.type = .directional; l.intensity = 460; l.color = UIColor(hex: 0xFFF3E4); l.castsShadow = true; l.shadowMode = .forward; l.shadowMapSize = CGSize(width: 2048, height: 2048); l.shadowSampleCount = 24; l.shadowRadius = 9; l.shadowColor = UIColor(hex: 0x2A2620, 0.34); l.shadowBias = 4; l.automaticallyAdjustsShadowProjection = false; l.orthographicScale = 5; l.zNear = 0.1; l.zFar = 60
         sun.light = l; s.rootNode.addChildNode(sun)
@@ -28,10 +29,12 @@ class StageView: SCNView {
     // Telecamera
     private var fovY: Double { 34 * .pi / 180 }
     func place() {
-        el = max(0.08, min(maxEl, el)); dist = max(limits.lowerBound, min(limits.upperBound, dist))
+        el = max(0.08, min(maxEl, el)); az = max(-azLimit, min(azLimit, az)); dist = max(limits.lowerBound, min(limits.upperBound, dist))
+        rig.camera?.zNear = max(0.2, dist * 0.22); rig.camera?.zFar = dist * 3 + 25
         let dir = SIMD3(cos(el) * sin(az), sin(el), cos(el) * cos(az)), up = SIMD3(-sin(el) * sin(az), cos(el), -sin(el) * cos(az))
         // Il pannello copre la parte bassa: si alza l'inquadratura della metà di quello spazio.
-        let shift = up * (-(inset - topInset) / max(1, Double(bounds.height)) * dist * tan(fovY / 2)), t = target + shift, e = t + dir * dist
+        let unit: Double = dist * tan(fovY / 2) / max(1, Double(bounds.height)), right = SIMD3<Double>(cos(az), 0, -sin(az))
+        var t = target; t += up * (-(inset - topInset) * unit); t += right * (side * unit); let e = t + dir * dist
         SCNTransaction.begin(); SCNTransaction.disableActions = true
         rig.position = SCNVector3(e.x, e.y, e.z); rig.look(at: SCNVector3(t.x, t.y, t.z), up: SCNVector3(up.x, up.y, up.z), localFront: SCNVector3(0, 0, -1)); SCNTransaction.commit(); moved(); setNeedsDisplay()
     }
@@ -40,14 +43,15 @@ class StageView: SCNView {
         spin = .zero
         if animated, !UIAccessibility.isReduceMotionEnabled { goal = (a ?? az, e ?? el, d, t); wake() } else { goal = nil; if let a { az = a }; if let e { el = e }; dist = d; target = t; place() }
     }
-    @discardableResult func setInset(_ v: Double, animated: Bool) -> Bool { guard abs(v - insetGoal) > 1 else { return false }; insetGoal = v; if animated { wake() } else { inset = v; place() }; return true }
+    @discardableResult func setInset(_ v: Double, side s: Double = 0, animated: Bool) -> Bool { guard abs(v - insetGoal) > 1 || abs(s - sideGoal) > 1 else { return false }; insetGoal = v; sideGoal = s; if animated { wake() } else { inset = v; side = s; place() }; return true }
     /// Distanza che fa stare una sfera di raggio R nella parte libera della vista.
-    func fit(_ R: Double) -> Double { let h = max(1, Double(bounds.height)), w = max(1, Double(bounds.width)), free = max(80, min(w, h - insetGoal - topInset)); return R / (tan(fovY / 2) * free / h) }
+    func fit(_ R: Double) -> Double { let h = max(1, Double(bounds.height)), w = max(1, Double(bounds.width)), free = max(80, min(w - sideGoal, h - insetGoal - topInset)); return R / (tan(fovY / 2) * free / h) }
     private func wake() { if link == nil { let l = CADisplayLink(target: self, selector: #selector(tick)); l.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120); l.add(to: .main, forMode: .common); link = l } }
     @objc private func tick(_ l: CADisplayLink) {
         let dt = min(0.05, l.targetTimestamp - l.timestamp), k = 1 - exp(-dt * 7.5); var busy = false
         if let g = goal { az += (g.az - az) * k; el += (g.el - el) * k; dist += (g.dist - dist) * k; target += (g.target - target) * k; let r = g.target - target; if abs(g.az - az) + abs(g.el - el) + abs(g.dist - dist) / 10 + (r * r).sum().squareRoot() < 0.003 { goal = nil } else { busy = true } }
         if abs(insetGoal - inset) > 0.5 { inset += (insetGoal - inset) * k; busy = true } else { inset = insetGoal }
+        if abs(sideGoal - side) > 0.5 { side += (sideGoal - side) * k; busy = true } else { side = sideGoal }
         if goal == nil, abs(spin.x) + abs(spin.y) > 0.01 { az += spin.x * dt; el += spin.y * dt; spin *= exp(-dt * 5); busy = true }
         place(); if !busy { link?.invalidate(); link = nil }
     }
@@ -82,7 +86,7 @@ enum Hit: Equatable { case item(Item), wall(Int), floor, nothing }
 final class RoomView: StageView {
     var onTapHit: (Hit) -> Void = { _ in }, onGrab: (Item) -> Void = { _ in }, onDrag: (Item, Pt) -> Pt = { $1 }, onDrop: () -> Void = {}
     private var nodes: [Item: (sig: String, node: SCNNode)] = [:], walls: [(node: SCNNode, n: SIMD3<Double>, p: SIMD3<Double>)] = [], room: Room?, halo = SCNNode(), heatNode: SCNNode?, held: (Item, SIMD2<Double>, Double)?, framed = false, top = false
-    private var middle = SIMD3<Double>(0, 0, 0), radius = 3.0
+    private var middle = SIMD3<Double>(0, 0, 0), radius = 3.0, lastFit = 0.0
 
     func show(_ p: Project, selected: Item?, top: Bool, animated: Bool) {
         if room.map({ $0.poly != p.room.poly || $0.ceiling != p.room.ceiling || $0.walls != p.room.walls || $0.floor != p.room.floor }) ?? true {
@@ -90,18 +94,22 @@ final class RoomView: StageView {
         }
         room = p.room; objects(p); mark(selected, p); if top != self.top { self.top = top; frame(animated: animated) }
     }
-    func frame(animated: Bool) { let d = fit(radius) * (top ? 1.02 : 0.98); limits = 1.2...max(20, d * 2.5); go(az: top ? 0 : -0.56, el: top ? 1.5 : 0.62, dist: d, target: top ? SIMD3(middle.x, 0, middle.z) : middle, animated: animated) }
+    /// Cambia lo spazio libero: stessa vista, solo più vicina o lontana.
+    func refit(animated: Bool) { let f = fit(radius); if lastFit > 0 { go(dist: dist * f / lastFit, target: target, animated: animated) }; lastFit = f }
+    func frame(animated: Bool) { let d = fit(radius) * (top ? 1.02 : 0.98); lastFit = fit(radius); limits = 1.2...max(20, d * 2.5); go(az: top ? 0 : -0.56, el: top ? 1.5 : 0.62, dist: d, target: top ? SIMD3(middle.x, 0, middle.z) : middle, animated: animated) }
     private var lastSize = CGSize.zero
     override func layoutSubviews() {
         super.layoutSubviews(); guard bounds.height > 100, room != nil, bounds.size != lastSize else { return }
-        lastSize = bounds.size; let first = !framed; framed = true; frame(animated: !first)
+        lastSize = bounds.size; let first = !framed; framed = true; if first { frame(animated: false) } else { refit(animated: true) }
     }
 
     private func build(_ r: Room) {
         walls.forEach { $0.node.removeFromParentNode() }; walls = []; world.childNodes.filter { $0.name == "floor" || $0.name == "lastra" }.forEach { $0.removeFromParentNode() }
         let b = r.bounds; middle = SIMD3((b.x0 + b.x1) / 2, r.ceiling.high * 0.32, (b.y0 + b.y1) / 2); radius = hypot(hypot(b.x1 - b.x0, b.y1 - b.y0), r.ceiling.high * 0.75) / 2; aimSun(SIMD3(middle.x, r.ceiling.high * 0.3, middle.z), radius * 1.55)
         let f = SCNNode(Mesh.floor(r.poly, y: 0, Surf.wall(r.floor), scale: 0.62)); f.name = "floor"; world.addChildNode(f)
-        let area = r.poly.indices.reduce(0.0) { let a = r.poly[$1], c = r.poly[r.next($1)]; return $0 + a.x * c.y - c.x * a.y }, sg = area > 0 ? 1.0 : -1.0, th = 0.07, edge = Surf.pbr(0xFFFFFF, 0.7), slab = Surf.pbr(0xDADDE1, 0.8); edge.isDoubleSided = true; slab.isDoubleSided = true
+        scene?.rootNode.childNode(withName: "terra", recursively: false)?.isHidden = true
+        let sh = Objects3D.blob(b.x1 - b.x0, b.y1 - b.y0, 0.7, 0.2); sh.position = SCNVector3(middle.x, -0.1, middle.z); sh.name = "lastra"; world.addChildNode(sh)
+        let area = r.poly.indices.reduce(0.0) { let a = r.poly[$1], c = r.poly[r.next($1)]; return $0 + a.x * c.y - c.x * a.y }, sg = area > 0 ? 1.0 : -1.0, th = 0.07, edge = Surf.pbr(0xFFFFFF, 0.7), slab = SCNMaterial(); slab.lightingModel = .constant; slab.diffuse.contents = UIColor(hex: 0xD3D7DC); edge.isDoubleSided = true; slab.isDoubleSided = true
         for i in r.poly.indices {
             let p = r.poly[i], q = r.poly[r.next(i)], L = r.length(i); if L < 0.02 { continue }
             let ex = (q.x - p.x) / L, ey = (q.y - p.y) / L, nx = ey * sg, ny = -ex * sg, mat = r.walls.indices.contains(i) ? r.walls[i] : .muro, m = Surf.wall(mat); m.isDoubleSided = true
@@ -114,7 +122,7 @@ final class RoomView: StageView {
             }
             let z = [CGPoint.zero, .zero, .zero, .zero]; rim.quad(P(0, 0, 0), P(0, H(0), 0), P(0, H(0), th), P(0, 0, th), SCNVector3(-ex, 0, -ey), z); rim.quad(P(L, 0, 0), P(L, H(L), 0), P(L, H(L), th), P(L, 0, th), SCNVector3(ex, 0, ey), z)
             let n = SCNNode(); let w = SCNNode(inner.geometry(m)); w.name = "wall\(i)"; n.addChildNode(w)
-            if mat.look != .open { n.addChildNode(SCNNode(rim.geometry(edge))); let s = SCNNode.box(L, 0.07, 0.012, 0.003, Surf.pbr(0xFFFFFF, 0.5), (p.x + q.x) / 2 - nx * 0.006, 0.035, (p.y + q.y) / 2 - ny * 0.006); s.eulerAngles.y = Float(-atan2(ey, ex)); n.addChildNode(s) }
+            if mat.look != .open { n.addChildNode(SCNNode(rim.geometry(edge))); let s = SCNNode.box(L, 0.07, 0.036, 0.004, Surf.pbr(0xFFFFFF, 0.5), (p.x + q.x) / 2 - nx * 0.004, 0.036, (p.y + q.y) / 2 - ny * 0.004); s.eulerAngles.y = Float(-atan2(ey, ex)); n.addChildNode(s) }
             n.childNodes.forEach { $0.castsShadow = false }; world.addChildNode(n); walls.append((n, SIMD3(nx, 0, ny), SIMD3(p.x, 0, p.y)))
             var side = Mesh(); side.quad(P(0, -0.08, 0), P(L, -0.08, 0), P(L, -0.002, 0), P(0, -0.002, 0), outN, z); let sn = SCNNode(side.geometry(slab)); sn.name = "lastra"; world.addChildNode(sn)
         }
@@ -132,26 +140,30 @@ final class RoomView: StageView {
             if let o = nodes[i], o.sig == sig { if held?.0 != i { SCNTransaction.begin(); SCNTransaction.animationDuration = 0.45; SCNTransaction.animationTimingFunction = CAMediaTimingFunction(name: .easeInEaseOut); o.node.position = pos; o.node.eulerAngles.y = Float(rot); SCNTransaction.commit() }; return }
             nodes[i]?.node.removeFromParentNode(); let n = make(); n.position = pos; n.eulerAngles.y = Float(rot); world.addChildNode(n); nodes[i] = (sig, n)
         }
-        for (k, s) in p.speakers.enumerated() { put(.speaker(k), "\(p.speaker)\(p.speakerFinish)\(p.speakerZ)", s, atan2(p.ear.x - s.x, p.ear.y - s.y)) { let g = SCNNode(), n = Objects3D.speaker(p.speaker, p.speakerFinish, sub: false); n.position.y = Float(p.speakerZ); g.addChildNode(n); if p.speakerZ > 0.12 { g.addChildNode(Objects3D.stand(p.speakerZ, p.speaker)) }; return g } }
+        for (k, s) in p.speakers.enumerated() { put(.speaker(k), "\(p.speaker)\(p.speakerFinish)\(p.speakerZ)\(p.onFurniture(k))", s, atan2(p.ear.x - s.x, p.ear.y - s.y)) { let g = SCNNode(), n = Objects3D.speaker(p.speaker, p.speakerFinish, sub: false); n.position.y = Float(p.speakerZ); g.addChildNode(n); g.addChildNode(Objects3D.blob(p.speaker.w / 1000, p.speaker.d / 1000, 0.09, 0.34)); if p.speakerZ > 0.12, !p.onFurniture(k) { g.addChildNode(Objects3D.stand(p.speakerZ, p.speaker)) }; return g } }
         let look = p.subLook, port = p.subModel == nil && p.box.reflex ? p.box.port / 100 : 0
-        for (k, s) in p.subs.enumerated() { put(.sub(k), "\(look)\(p.subFinish)\(port)", Pt(x: s.x, y: s.y), Double(s.turns) * .pi / 2) { let g = SCNNode(), n = Objects3D.speaker(look, p.subFinish, sub: true, port: port); n.position.y = 0.02; g.addChildNode(n); for x in [-1.0, 1] { for z in [-1.0, 1] { g.addChildNode(.rod(0.018, 0.022, Surf.pbr(0x111111, 0.8), x * (look.w / 2000 - 0.04), 0.011, z * (look.d / 2000 - 0.04))) } }; return g } }
-        for f in p.room.furniture { put(.furniture(f.id), f.kind.rawValue, Pt(x: f.x, y: f.y), -Double(f.turns) * .pi / 2) { Objects3D.furniture(f.kind) } }
-        put(.ear, "\(p.earZ)", p.ear, 0) { Objects3D.ear(p.earZ) }
+        for (k, s) in p.subs.enumerated() { put(.sub(k), "\(look)\(p.subFinish)\(port)", Pt(x: s.x, y: s.y), Double(s.turns) * .pi / 2) { let g = SCNNode(), n = Objects3D.speaker(look, p.subFinish, sub: true, port: port); n.position.y = 0.02; g.addChildNode(n); g.addChildNode(Objects3D.blob(look.w / 1000, look.d / 1000, 0.09, 0.42)); for x in [-1.0, 1] { for z in [-1.0, 1] { g.addChildNode(.rod(0.018, 0.022, Surf.pbr(0x111111, 0.8), x * (look.w / 2000 - 0.04), 0.011, z * (look.d / 2000 - 0.04))) } }; return g } }
+        for f in p.room.furniture { put(.furniture(f.id), f.kind.rawValue, Pt(x: f.x, y: f.y), -Double(f.turns) * .pi / 2) { let g = Objects3D.furniture(f.kind); if f.kind != .tappeto { g.addChildNode(Objects3D.blob(f.kind.size.w, f.kind.size.d, 0.12, 0.34)) }; return g } }
+        let look2 = Pt(x: p.speakers.map(\.x).reduce(0, +) / Double(max(1, p.speakers.count)), y: p.speakers.map(\.y).reduce(0, +) / Double(max(1, p.speakers.count)))
+        put(.ear, "\(p.earZ)", p.ear, atan2(look2.x - p.ear.x, look2.y - p.ear.y)) { Objects3D.ear(p.earZ) }
         for (i, o) in nodes where !alive.contains(i) { o.node.removeFromParentNode(); nodes[i] = nil }
     }
     private func mark(_ i: Item?, _ p: Project) {
         halo.removeFromParentNode(); guard let i, i != .ear, let o = nodes[i]?.node else { return }
-        let (a, b) = p.half(i), R = hypot(a, b) * 0.95 + 0.05, m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = UIColor(hex: 0x0A84FF); m.isDoubleSided = true
-        halo = SCNNode(Mesh.lathe([(R, 0), (R + 0.03, 0)], m, sides: 96), 0, 0.02, 0); halo.castsShadow = false; o.addChildNode(halo)
+        let m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = UIColor(hex: 0x0A84FF); var w = p.speaker.w / 1000, d = p.speaker.d / 1000
+        if case .sub = i { w = p.subLook.w / 1000; d = p.subLook.d / 1000 }; if case .furniture(let id) = i, let f = p.room.furniture.first(where: { $0.id == id }) { w = f.kind.size.w; d = f.kind.size.d }
+        halo = SCNNode(Mesh.tube(Mesh.outline(w + 0.12, d + 0.12, 0.07), 0.011, m, sides: 10), 0, 0.028, 0); halo.castsShadow = false; o.addChildNode(halo)
     }
     func heat(_ h: Project.Heat?, _ s: Solution?) {
         let old = heatNode; heatNode = nil; old?.runAction(.sequence([.fadeOut(duration: 0.25), .removeFromParentNode()])); guard let h, let s, h.nx > 1, h.ny > 1 else { return }
         var px = [UInt8](repeating: 0, count: h.nx * h.ny * 4)
-        for (i, v) in h.v.enumerated() { guard let v else { continue }; px[i * 4] = UInt8(255 - 203 * v); px[i * 4 + 1] = UInt8(149 + 50 * v); px[i * 4 + 2] = UInt8(60 + 29 * v); px[i * 4 + 3] = 255 }
+        for (i, v) in h.v.enumerated() { guard let v else { continue }; let lo = SIMD3<Double>(238, 129, 92), md = SIMD3<Double>(247, 206, 112), hi = SIMD3<Double>(94, 196, 130), c = v < 0.5 ? lo + (md - lo) * (v * 2) : md + (hi - md) * (v * 2 - 1); px[i * 4] = UInt8(c.x); px[i * 4 + 1] = UInt8(c.y); px[i * 4 + 2] = UInt8(c.z); px[i * 4 + 3] = 255 }
         guard let d = CGDataProvider(data: Data(px) as CFData), let c = CGImage(width: h.nx, height: h.ny, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: h.nx * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.last.rawValue), provider: d, decode: nil, shouldInterpolate: true, intent: .defaultIntent) else { return }
         let f = UIGraphicsImageRendererFormat(); f.scale = 1; let img = UIGraphicsImageRenderer(size: CGSize(width: h.nx * 16, height: h.ny * 16), format: f).image { x in x.cgContext.interpolationQuality = .high; UIImage(cgImage: c).draw(in: CGRect(x: 0, y: 0, width: h.nx * 16, height: h.ny * 16)) }
-        let w = Double(h.nx) * s.sx, l = Double(h.ny) * s.sy, g = SCNPlane(width: w, height: l), m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = img; m.transparency = 0.82; m.writesToDepthBuffer = false; g.materials = [m]
-        let n = SCNNode(g, s.x0 + w / 2, 0.008, s.y0 + l / 2); n.eulerAngles.x = -.pi / 2; n.castsShadow = false; n.opacity = 0; world.addChildNode(n); n.runAction(.fadeIn(duration: 0.35)); heatNode = n
+        let w = Double(h.nx) * s.sx, l = Double(h.ny) * s.sy, g = SCNPlane(width: w, height: l), m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = img; m.transparency = 0.9; m.writesToDepthBuffer = false; g.materials = [m]
+        let n = SCNNode(g, s.x0 + w / 2, 0.008, s.y0 + l / 2); n.eulerAngles.x = -.pi / 2; n.castsShadow = false; let all = SCNNode(); all.addChildNode(n)
+        if let b = h.best { let k = SCNMaterial(); k.lightingModel = .constant; k.diffuse.contents = UIColor(hex: 0xFFFFFF); k.isDoubleSided = true; for (r0, r1) in [(0.0001, 0.05), (0.13, 0.165)] { let q = SCNNode(Mesh.lathe([(r1, 0), (r0, 0)], k), b.x, 0.03, b.y); q.castsShadow = false; all.addChildNode(q) } }
+        all.opacity = 0; world.addChildNode(all); all.runAction(.fadeIn(duration: 0.35)); heatNode = all
     }
 
     // Tocchi
@@ -182,15 +194,15 @@ final class RoomView: StageView {
 }
 
 final class BoardView: StageView {
-    var onPart: (String?) -> Void = { _ in }; private var last: Passive?, framed = false, glow: SCNNode?
+    var onPart: (String?) -> Void = { _ in }; private var last: Passive?, framed = false, size = CGSize.zero, glow: SCNNode?
     func show(_ p: Passive, selected: String?) {
-        if p != last { last = p; world.childNodes.forEach { $0.removeFromParentNode() }; world.addChildNode(Objects3D.crossover(p)); aimSun(SIMD3(0, 0, 0), 3.1) }
+        if p != last { last = p; world.childNodes.forEach { $0.removeFromParentNode() }; world.addChildNode(Objects3D.crossover(p)); aimSun(SIMD3(0, 0, 0), 3.1); if framed { frame(animated: true) } }
         glow?.removeFromParentNode(); glow = nil
         if let s = selected, let n = world.childNode(withName: s, recursively: true) { let b = n.boundingBox, R = Double(max(b.max.x - b.min.x, b.max.z - b.min.z)) / 2 + 0.07, m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = UIColor(hex: 0xFFD60A); m.isDoubleSided = true; let r = SCNNode(Mesh.lathe([(R, 0), (R + 0.035, 0)], m, sides: 96), 0, 0.012, 0); r.castsShadow = false; n.addChildNode(r); glow = r }
         setNeedsDisplay()
     }
-    func frame(animated: Bool) { limits = 2...30; go(az: -0.28, el: 0.86, dist: fit(2.05), target: SIMD3(0, 0.1, 0), animated: animated) }
-    override func layoutSubviews() { super.layoutSubviews(); if !framed, bounds.height > 60 { framed = true; frame(animated: false) } }
+    func frame(animated: Bool) { azLimit = 1.1; limits = 1.5...30; go(az: -0.22, el: 0.95, dist: fit(hypot(Objects3D.boardWidth(last ?? Passive()), Objects3D.boardDepth) / 2 * 0.98), target: SIMD3(0, 0.1, 0), animated: animated) }
+    override func layoutSubviews() { super.layoutSubviews(); if bounds.height > 60, bounds.size != size { size = bounds.size; let first = !framed; framed = true; frame(animated: !first) } }
     override func tap(_ p: CGPoint) {
         for h in hitTest(p, options: [.searchMode: SCNHitTestSearchMode.all.rawValue]) { var n: SCNNode? = h.node; while let q = n { if let s = q.name, s.count <= 3, s.hasPrefix("L") || s.hasPrefix("C") { onPart(s); return }; n = q.parent } }
         onPart(nil)

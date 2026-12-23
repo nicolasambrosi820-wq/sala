@@ -43,7 +43,7 @@ enum Objects3D {
         func legs(_ a: Double, _ b: Double, _ H: Double, _ r: Double) { for x in [-1.0, 1] { for z in [-1.0, 1] { g.addChildNode(.rod(r, H, wood, x * (w / 2 - a), H / 2, z * (d / 2 - b), bottom: r * 0.7)) } } }
         switch k {
         case .letto, .lettoDoppio:
-            g.add(.box(w, 0.16, d, 0.03, wood, 0, 0.2, 0), .box(w - 0.04, 0.22, d - 0.06, 0.08, Surf.cloth(0xF7F6F3), 0, 0.38, 0.01), .box(w + 0.04, 0.11, d * 0.66, 0.05, Surf.cloth(0xB5C4D4), 0, 0.465, d * 0.15), .box(w + 0.05, 0.06, 0.3, 0.03, Surf.cloth(0xF1F3F6), 0, 0.505, -d * 0.15), .box(w, 0.85, 0.07, 0.034, wood, 0, 0.5, -d / 2 + 0.035))
+            g.add(.box(w, 0.16, d, 0.03, wood, 0, 0.2, 0), .box(w - 0.04, 0.22, d - 0.06, 0.08, Surf.cloth(0xF7F6F3), 0, 0.38, 0.01), .box(w + 0.03, 0.13, d * 0.66, 0.05, Surf.cloth(0xB5C4D4), 0, 0.465, d * 0.155), .box(w + 0.07, 0.15, 0.26, 0.05, Surf.cloth(0xF1F3F6), 0, 0.472, -d * 0.15), .box(w, 0.85, 0.07, 0.034, wood, 0, 0.5, -d / 2 + 0.035))
             let n = k == .letto ? 1 : 2
             for i in 0..<n { let p = SCNNode.box(w / Double(n) - 0.16, 0.14, 0.42, 0.069, Surf.cloth(0xFFFFFF), n == 1 ? 0 : (Double(i) - 0.5) * w / 2, 0.55, -d / 2 + 0.34); p.eulerAngles.x = 0.22; g.addChildNode(p) }
             legs(0.1, 0.12, 0.14, 0.025)
@@ -64,21 +64,35 @@ enum Objects3D {
         }
         return g
     }
+    /// Ombra morbida di contatto: un'immagine sola, stirata sotto ogni oggetto.
+    static func blob(_ w: Double, _ d: Double, _ soft: Double, _ dark: Double) -> SCNNode {
+        let N = 96, W = w + soft * 2, D = d + soft * 2; var px = [UInt8](repeating: 0, count: N * N * 4)
+        for j in 0..<N { for i in 0..<N {
+            let x: Double = abs((Double(i) + 0.5) / Double(N) - 0.5) * W - w / 2 + soft * 0.4, y: Double = abs((Double(j) + 0.5) / Double(N) - 0.5) * D - d / 2 + soft * 0.4
+            let e: Double = hypot(max(0, x), max(0, y)) / (soft * 1.4), t: Double = max(0, 1 - e); px[(j * N + i) * 4 + 3] = UInt8(255 * dark * t * t * (3 - 2 * t))
+        } }
+        let g = SCNPlane(width: W, height: D), m = SCNMaterial(); m.lightingModel = .constant; m.writesToDepthBuffer = false; g.materials = [m]
+        if let p = CGDataProvider(data: Data(px) as CFData), let c = CGImage(width: N, height: N, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: N * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.last.rawValue), provider: p, decode: nil, shouldInterpolate: true, intent: .defaultIntent) { m.diffuse.contents = c }
+        let n = SCNNode(g, 0, 0.014, 0); n.eulerAngles.x = -.pi / 2; n.castsShadow = false; return n
+    }
     static func ear(_ z: Double) -> SCNNode {
-        let g = SCNNode(), s = SCNSphere(radius: 0.085); s.segmentCount = 48; let m = Surf.pbr(0x0A84FF, 0.18); m.clearCoat.contents = 1.0 as NSNumber; s.materials = [m]
+        let g = SCNNode(), s = SCNSphere(radius: 0.1); s.segmentCount = 48; let m = Surf.pbr(0x0A84FF, 0.18); m.clearCoat.contents = 1.0 as NSNumber; s.materials = [m]
         let flat = SCNMaterial(); flat.lightingModel = .constant; flat.diffuse.contents = UIColor(hex: 0x0A84FF); flat.transparency = 0.55; flat.isDoubleSided = true
-        let pin = SCNNode.rod(0.005, z, flat, 0, z / 2, 0), ring = SCNNode(Mesh.lathe([(0.1, 0), (0.125, 0)], flat), 0, 0.022, 0); pin.castsShadow = false; ring.castsShadow = false; g.add(SCNNode(s, 0, z, 0), pin, ring); return g
+        let pin = SCNNode.rod(0.005, z - 0.3, flat, 0, (z - 0.3) / 2, 0), ring = SCNNode(Mesh.lathe([(0.1, 0), (0.125, 0)], flat), 0, 0.022, 0); pin.castsShadow = false; ring.castsShadow = false
+        // Testa e spalle, rivolte verso le casse.
+        let c = SCNCapsule(capRadius: 0.085, height: 0.44); c.materials = [m]; let sh = SCNNode(c, 0, z - 0.23, -0.02); sh.eulerAngles.z = .pi / 2; let nose = SCNSphere(radius: 0.022); nose.materials = [m]; g.add(sh, .rod(0.045, 0.1, m, 0, z - 0.12, -0.01), SCNNode(nose, 0, z - 0.01, 0.1))
+         g.add(SCNNode(s, 0, z, 0), pin, ring); return g
     }
 
     // MARK: crossover, unità 1 = 10 cm
     static func coil(_ v: Double) -> (SCNNode, Double) {
-        let R = max(0.15, min(0.27, 0.185 * cbrt(v))), h = R * 0.95, wire = R * 0.066, turns = Int((h - 0.03) / (wire * 2)), g = SCNNode(), cu = Surf.pbr(0xD07A3C, 0.24, metal: 0.95), pl = Surf.pbr(0xF5F5F2, 0.45)
+        let R = max(0.2, min(0.29, 0.235 * cbrt(v))), h = R * 0.95, wire = R * 0.066, turns = Int((h - 0.03) / (wire * 2)), g = SCNNode(), cu = Surf.pbr(0xD07A3C, 0.24, metal: 0.95), pl = Surf.pbr(0xF5F5F2, 0.45)
         g.add(.rod(R * 1.06, 0.016, pl, 0, 0.012, 0), .rod(R * 1.06, 0.016, pl, 0, h + 0.02, 0), .rod(R - wire * 1.6, h - 0.01, cu, 0, h / 2 + 0.015, 0), .rod(R * 0.34, 0.02, Surf.pbr(0x26282B, 0.7), 0, h + 0.022, 0))
         let path: [SIMD3<Double>] = (0...(turns * 44)).map { i in let a = Double(i) / 44 * 2 * .pi, r = R - wire; return SIMD3(cos(a) * r, 0.025 + wire + Double(i) / 44 * wire * 1.98, sin(a) * r) }
         g.addChildNode(SCNNode(Mesh.tube(path, wire, cu))); return (g, R)
     }
     static func capacitor(_ text: String, _ v: Double) -> (SCNNode, Double, Double) {
-        let r = max(0.055, min(0.135, 0.068 * cbrt(v / 4))), L = r * 3.5, f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = true
+        let r = max(0.075, min(0.135, 0.092 * cbrt(v / 4))), L = r * 3.2, f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = true
         let img = UIGraphicsImageRenderer(size: CGSize(width: 1024, height: 512), format: f).image { c in
             UIColor(hex: 0x1D55A0).setFill(); c.fill(CGRect(x: 0, y: 0, width: 1024, height: 512)); UIColor(hex: 0xE8EDF3).setFill(); c.fill(CGRect(x: 0, y: 26, width: 1024, height: 12)); c.fill(CGRect(x: 0, y: 474, width: 1024, height: 12))
             let s = NSAttributedString(string: text, attributes: [.font: UIFont.systemFont(ofSize: 84, weight: .bold), .foregroundColor: UIColor.white]), z = s.size(), g = c.cgContext
@@ -89,19 +103,21 @@ enum Objects3D {
         a.addChildNode(SCNNode(Mesh.lathe([(0.001, -L / 2), (r * 0.86, -L / 2), (r * 0.985, -L / 2 + r * 0.14), (r * 0.985, L / 2 - r * 0.14), (r * 0.86, L / 2), (0.001, L / 2)], Surf.pbr(0xECE9DF, 0.55))))
         a.eulerAngles.z = .pi / 2; a.position.y = Float(r + 0.015); let g = SCNNode(); g.addChildNode(a); return (g, L / 2 + 0.09, r)
     }
+    static let boardDepth = 2.5
+    static func boardWidth(_ p: Passive) -> Double { 1.5 + 0.72 * Double(max(2, Audio.parts(p, high: false).count)) }
     static func crossover(_ p: Passive) -> SCNNode {
-        let G = SCNNode(), W = 3.9, D = 2.7, S = 500.0, top = 0.055, inX = -W / 2 + 0.24, outX = W / 2 - 0.24
+        let G = SCNNode(), W = boardWidth(p), D = boardDepth, S = 500.0, top = 0.055, inX = -W / 2 + 0.24, outX = W / 2 - 0.24
         var tracks: [(Double, Double, Double)] = [], pads: [(Double, Double)] = [], labels: [(String, Double, Double, Double, Bool)] = []
         let tin = Surf.pbr(0xDDE0E3, 0.2, metal: 0.98), brass = Surf.pbr(0xDDB45C, 0.24, metal: 0.95), copper = Surf.pbr(0xD07A3C, 0.24, metal: 0.95)
         func pad(_ x: Double, _ z: Double) { pads.append((x, z)); let s = SCNSphere(radius: 0.036); s.materials = [tin]; G.addChildNode(SCNNode(s, x, 0.058, z)) }
         func lead(_ q: [(Double, Double, Double)], _ m: SCNMaterial, _ r: Double) { G.addChildNode(SCNNode(Mesh.tube(Mesh.smooth(q.map { SIMD3($0.0, $0.1, $0.2) }), r, m, sides: 10))) }
         func terminal(_ x: Double, _ z: Double) { G.add(.box(0.22, 0.16, 0.2, 0.02, Surf.pbr(0x1F2226, 0.4), x, top + 0.08, z), .rod(0.056, 0.06, brass, x, top + 0.165, z), .box(0.085, 0.014, 0.014, 0.002, Surf.pbr(0x5F4A1D, 0.6), x, top + 0.196, z)) }
-        for (high, row, name) in [(false, -0.66, "WOOFER"), (true, 0.66, "TWEETER")] {
-            let ps = Audio.parts(p, high: high), sg = row - 0.27, gn = row + 0.4; var from = inX; let dx = 2.6 / Double(ps.count)
-            tracks.append((inX, outX, gn)); labels += [(name, outX - 0.16, row + 0.62, 40, true), ("+", outX - 0.24, sg, 50, false), ("−", outX - 0.24, gn, 50, false), ("+", inX + 0.24, sg, 50, false), ("−", inX + 0.24, gn, 50, false)]
+        for (high, row, name) in [(false, -0.6, "WOOFER"), (true, 0.6, "TWEETER")] {
+            let ps = Audio.parts(p, high: high), sg = row - 0.27, gn = row + 0.4; var from = inX; let span = W - 1.3, dx = span / Double(ps.count)
+            tracks.append((inX, outX, gn)); labels += [(name, outX - 0.14, row + 0.57, 44, true), ("+", outX - 0.24, sg, 50, false), ("−", outX - 0.24, gn, 50, false), ("+", inX + 0.24, sg, 50, false), ("−", inX + 0.24, gn, 50, false)]
             for x in [inX, outX] { terminal(x, sg); terminal(x, gn) }
             for (i, q) in ps.enumerated() {
-                let x = ps.count == 1 ? 0 : -1.3 + dx * (Double(i) + 0.5), z = q.series ? sg : (sg + gn) / 2 + 0.05; let n: SCNNode, r: Double, edge: Double
+                let x = ps.count == 1 ? 0 : -span / 2 + dx * (Double(i) + 0.5), z = q.series ? sg : (sg + gn) / 2 + 0.05; let n: SCNNode, r: Double, edge: Double
                 if q.coil {
                     (n, r) = coil(q.value); edge = r + 0.09
                     if q.series { lead([(x - edge, 0.05, z), (x - r - 0.03, 0.1, z), (x - r * 0.9, 0.12, z)], copper, 0.018); lead([(x + r * 0.9, 0.12, z), (x + r + 0.03, 0.1, z), (x + edge, 0.05, z)], copper, 0.018) }
@@ -126,7 +142,7 @@ enum Objects3D {
             UIColor(hex: 0xDDE0E3).setFill(); for q in pads { g.fillEllipse(in: CGRect(x: X(q.0) - 25, y: Z(q.1) - 25, width: 50, height: 50)) }
             for l in labels { let s = NSAttributedString(string: l.0, attributes: [.font: UIFont.systemFont(ofSize: l.3, weight: l.4 ? .heavy : .semibold), .foregroundColor: UIColor(white: 0.97, alpha: 1)]), z = s.size(); s.draw(at: CGPoint(x: X(l.1) - z.width / 2, y: Z(l.2) - z.height / 2)) }
         }
-        let face = Surf.pbr(0xFFFFFF, 0.38); face.diffuse.contents = img; face.diffuse.mipFilter = .linear; face.diffuse.maxAnisotropy = 16; face.clearCoat.contents = 0.5 as NSNumber
+        let face = Surf.pbr(0xFFFFFF, 0.78); face.diffuse.contents = img; face.diffuse.mipFilter = .linear; face.diffuse.maxAnisotropy = 16
         let pl = SCNPlane(width: W - 0.05, height: D - 0.05); pl.materials = [face]; let fn = SCNNode(pl, 0, 0.0562, 0); fn.eulerAngles.x = -.pi / 2; fn.castsShadow = false
         G.add(.box(W, 0.055, D, 0.02, Surf.pbr(0x15392C, 0.5), 0, 0.0275, 0), fn)
         for a in [-1.0, 1] { for b in [-1.0, 1] { G.add(.rod(0.045, 0.02, tin, a * (W / 2 - 0.1), 0.07, b * (D / 2 - 0.1)), .rod(0.05, 0.1, brass, a * (W / 2 - 0.1), -0.05, b * (D / 2 - 0.1))) } }

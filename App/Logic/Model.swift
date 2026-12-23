@@ -183,25 +183,65 @@ extension Project {
         }
         return true
     }
+    /// Da terra a dove arriva, per sapere cosa si tocca davvero.
+    private func span(_ i: Item) -> (Double, Double)? {
+        switch i {
+        case .ear: return nil
+        case .speaker: return (0, speakerZ + speaker.h / 1000)
+        case .sub: return (0, subLook.h / 1000)
+        case .furniture(let id): guard let f = room.furniture.first(where: { $0.id == id }), f.kind != .tappeto else { return nil }; return (0, f.kind.size.h)
+        }
+    }
+    /// La cassa sta sopra un mobile: niente piedistallo.
+    func onFurniture(_ k: Int) -> Bool { let c = speakers[k]; return room.furniture.contains { f in let (a, b) = half(.furniture(f.id)); return f.kind != .tappeto && abs(c.x - f.x) < a && abs(c.y - f.y) < b && speakerZ >= f.kind.size.h - 0.03 } }
+    var items: [Item] { speakers.indices.map { .speaker($0) } + subs.indices.map { .sub($0) } + room.furniture.map { .furniture($0.id) } }
+    /// Vero se in quel punto entrerebbe dentro un altro oggetto.
+    func collides(_ i: Item, _ x: Double, _ y: Double, against: [Item]? = nil) -> Bool {
+        guard let s = span(i) else { return false }; let (a, b) = half(i)
+        return (against ?? items).contains { o in
+            guard o != i, let t = span(o), let q = position(o) else { return false }; let (c, d) = half(o)
+            // Cassa appoggiata sopra un mobile: va bene.
+            if case .speaker = i, case .furniture = o, speakerZ >= t.1 - 0.03 { return false }
+            if case .speaker = o, case .furniture = i, speakerZ >= s.1 - 0.03 { return false }
+            return abs(x - q.x) < a + c - 0.005 && abs(y - q.y) < b + d - 0.005
+        }
+    }
     /// Il punto valido più vicino a quello chiesto.
-    func placed(_ i: Item, _ p: Pt) -> Pt {
+    func placed(_ i: Item, _ p: Pt, against: [Item]? = nil) -> Pt {
         let (a, b) = half(i), B = room.bounds
         func lim(_ v: Double, _ lo: Double, _ hi: Double) -> Double { lo > hi ? (lo + hi) / 2 : min(hi, max(lo, v)) }
-        let o = Pt(x: lim(p.x, B.x0 + a, B.x1 - a), y: lim(p.y, B.y0 + b, B.y1 - b))
-        if fits(o.x, o.y, a, b) { return o }
+        var o = Pt(x: lim(p.x, B.x0 + a, B.x1 - a), y: lim(p.y, B.y0 + b, B.y1 - b))
+        // Vicino al muro si appoggia.
+        if case .furniture = i { if o.x - B.x0 - a < 0.1 { o.x = B.x0 + a } else if B.x1 - a - o.x < 0.1 { o.x = B.x1 - a }; if o.y - B.y0 - b < 0.1 { o.y = B.y0 + b } else if B.y1 - b - o.y < 0.1 { o.y = B.y1 - b } }
+        func ok(_ x: Double, _ y: Double) -> Bool { fits(x, y, a, b) && !collides(i, x, y, against: against) }
+        if ok(o.x, o.y) { return o }
         var r = 0.04
-        while r < 8 { for k in 0..<36 { let t = Double(k) * .pi / 18, x = o.x + r * cos(t), y = o.y + r * sin(t); if fits(x, y, a, b) { return Pt(x: x, y: y) } }; r += 0.04 }
+        while r < 8 { for k in 0..<36 { let t = Double(k) * .pi / 18, x = o.x + r * cos(t), y = o.y + r * sin(t); if ok(x, y) { return Pt(x: x, y: y) } }; r += 0.04 }
+        r = 0; while r < 8 { for k in 0..<36 { let t = Double(k) * .pi / 18, x = o.x + r * cos(t), y = o.y + r * sin(t); if fits(x, y, a, b) { return Pt(x: x, y: y) } }; r += 0.04 }
         return o
     }
     mutating func tidy() {
-        for n in speakers.indices { speakers[n] = placed(.speaker(n), speakers[n]) }
-        for n in subs.indices { let q = placed(.sub(n), Pt(x: subs[n].x, y: subs[n].y)); subs[n].x = q.x; subs[n].y = q.y }
         for k in room.furniture.indices {
-            let i = Item.furniture(room.furniture[k].id), p = Pt(x: room.furniture[k].x, y: room.furniture[k].y); var q = placed(i, p); let h = half(i)
-            if !fits(q.x, q.y, h.0, h.1) { room.furniture[k].turns += 1; q = placed(i, p); let n = half(i); if !fits(q.x, q.y, n.0, n.1) { room.furniture[k].turns -= 1 } }
+            let done = room.furniture[..<k].map { Item.furniture($0.id) }, i = Item.furniture(room.furniture[k].id), p = Pt(x: room.furniture[k].x, y: room.furniture[k].y); var q = placed(i, p, against: done); let h = half(i)
+            if !fits(q.x, q.y, h.0, h.1) { room.furniture[k].turns += 1; q = placed(i, p, against: done); let n = half(i); if !fits(q.x, q.y, n.0, n.1) { room.furniture[k].turns -= 1 } }
             move(i, to: q)
         }
+        var done = room.furniture.map { Item.furniture($0.id) }
+        for n in speakers.indices { speakers[n] = placed(.speaker(n), speakers[n], against: done); done.append(.speaker(n)) }
+        for n in subs.indices { let q = placed(.sub(n), Pt(x: subs[n].x, y: subs[n].y), against: done); subs[n].x = q.x; subs[n].y = q.y; done.append(.sub(n)) }
         ear = placed(.ear, ear); earZ = min(earZ, max(0.4, room.height(ear.x, ear.y) - 0.1))
+    }
+}
+
+extension Project {
+    /// Mette un mobile nuovo contro il primo tratto di muro libero, con la schiena al muro.
+    mutating func add(_ kind: FurnitureKind, id: UUID = UUID()) {
+        let b = room.bounds, cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2; room.furniture.append(Furniture(id: id, kind: kind, x: cx, y: cy)); let k = room.furniture.count - 1, i = Item.furniture(id)
+        if kind != .tappeto { for t in [0, 3, 1, 2] {
+            room.furniture[k].turns = t; let (w, d) = half(i), along = t % 2 == 0, lo = along ? b.x0 + w : b.y0 + d, hi = along ? b.x1 - w : b.y1 - d; if lo > hi { continue }
+            for s in stride(from: 0.0, through: 1, by: 0.05) { let v = lo + (hi - lo) * s, p = along ? Pt(x: v, y: t == 0 ? b.y0 + d : b.y1 - d) : Pt(x: t == 3 ? b.x0 + w : b.x1 - w, y: v); if fits(p.x, p.y, w, d), !collides(i, p.x, p.y) { move(i, to: p); return } }
+        }; room.furniture[k].turns = 0 }
+        move(i, to: placed(i, Pt(x: cx, y: cy)))
     }
 }
 

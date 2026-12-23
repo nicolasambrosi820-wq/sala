@@ -27,6 +27,7 @@ import SwiftUI
     init() {
         stop.pointee = 0
         if !CommandLine.arguments.contains("-demo"), let d = try? Data(contentsOf: Self.file), let s = try? JSONDecoder().decode(Saved.self, from: d), Room.valid(s.project.room.poly) { project = s.project; measured = s.measured; reference = s.reference }
+        project.tidy()
         solve()
     }
     private var key: Key { let p = project; return Key(poly: p.room.poly, ceiling: p.room.ceiling, mats: p.room.walls + [p.room.floor, p.room.top], solid: p.room.furniture.filter { $0.kind.solid }, ear: p.ear, z: [p.earZ, p.speakerZ, p.speaker.h, p.subLook.h]) }
@@ -42,7 +43,7 @@ import SwiftUI
     func dragging(_ i: Item, to p: Pt) -> Pt { let q = project.placed(i, p); project.move(i, to: q); if i != .ear, let s = solution { curve = project.curve(s) }; return q }
     func beginDrag(_ i: Item) { undoStack.append(project); lastEdit = (0, .distantPast); selected = i; if heat != nil { heat = nil } }
     func endDrag() { if undoStack.last == project { undoStack.removeLast() }; changed() }
-    private func changed() { if heat != nil { heat = nil }; save(); if key != solvedKey { solve() } else { refresh() } }
+    private func changed() { note = nil; if heat != nil { heat = nil }; save(); if key != solvedKey { solve() } else { refresh() } }
     private func refresh() { guard let s = solution else { return }; curve = project.curve(s) }
     private func solve() {
         ticket += 1; stop.pointee = 1; busy = true; let t = ticket, p = project, k = key, ref = reference, stop = stop
@@ -62,7 +63,12 @@ import SwiftUI
     var movingSub: Int { if case .sub(let n) = selected { n } else { 0 } }
     func toggleHeat() { if heat != nil { heat = nil } else if let s = solution { heat = project.heat(s, moving: movingSub) } }
     func clearHeat() { if heat != nil { heat = nil } }
-    func useBest() { guard let b = heat?.best else { return }; let n = movingSub; edit { if $0.subs.isEmpty { $0.subs.append(Sub(x: b.x, y: b.y)) } else { $0.subs[min(n, $0.subs.count - 1)].x = b.x; $0.subs[min(n, $0.subs.count - 1)].y = b.y } } }
+    var note: String?
+    /// Posto, livello, ritardo e fase in un tocco solo.
+    func optimize() {
+        guard let s = solution, let old = curve?.flat else { return }; let n = movingSub, had = project.subs, p = project.optimized(s, moving: n); edit { $0 = p }; let new = p.curve(s).flat
+        note = old - new < 0.1 ? "È già nel posto migliore." : (p.subs == had ? "Il posto andava bene, ho sistemato livello e ritardo" : "Spostato e allineato") + ": scarto da \(num(old)) a \(num(new)) dB."
+    }
     func align() { guard let s = solution else { return }; let f = project.aligned(s); edit { $0.filter = f } }
     func correct() -> Bool {
         guard let s = solution else { return false }; var p = project; p.eqOn = false

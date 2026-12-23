@@ -22,6 +22,12 @@ struct PanelView: View {
     private var title: String { switch panel { case .room: "Stanza"; case .speakers: "Casse"; case .sub: "Sub"; case .measure: "Misura"; case .wall(let i): "Parete \(i + 1)" } }
 }
 
+/// Modulo con lo stesso aspetto ovunque: fondo chiaro, riquadri bianchi.
+struct PanelForm<C: View>: View {
+    @ViewBuilder var content: () -> C
+    var body: some View { Form { Group { content() }.listRowBackground(Color.white) }.scrollContentBackground(.hidden).background(Color(uiColor: UIColor(hex: 0xF2F3F6))) }
+}
+
 /// Riga con un numero: tastierino, unità e tasto Fine.
 struct NumberRow: View {
     var label: String, unit: String
@@ -40,20 +46,20 @@ struct SliderRow: View {
     var label: String, text: String
     @Binding var value: Double
     var range: ClosedRange<Double>, step: Double
-    var body: some View { VStack(alignment: .leading, spacing: 4) { HStack { Text(label); Spacer(); Text(text).monospacedDigit().foregroundStyle(.secondary) }; Slider(value: $value, in: range, step: step) { Text(label) } }.padding(.vertical, 2) }
+    var body: some View { VStack(alignment: .leading, spacing: 4) { HStack { Text(label); Spacer(); Text(text).monospacedDigit().foregroundStyle(.secondary) }; Slider(value: Binding(get: { value }, set: { v in let q = (v / step).rounded() * step; if q != value { value = q } }), in: range) { Text(label) } }.padding(.vertical, 2) }
 }
 
 struct RoomPanel: View {
     @Environment(Store.self) private var store
     var body: some View {
         let r = store.project.room
-        Form {
+        PanelForm {
             Section { CurveView(full: true) }
             Section {
                 PlanEditor().frame(height: 230).listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8))
                 Menu { ForEach(RoomShape.allCases) { s in Button(s.name) { apply(s) } } } label: { LabeledContent("Parti da una forma") { Image(systemName: "chevron.up.chevron.down").font(.footnote) } }
                 NumberRow(label: "Larghezza", unit: "m", value: side(true)); NumberRow(label: "Profondità", unit: "m", value: side(false))
-            } header: { Text("Pianta") } footer: { Text("Trascina gli angoli. Tocca un + per aggiungerne uno, tieni premuto su un angolo per toglierlo.") }
+            } header: { Text("Pianta") } footer: { Text("Trascina gli angoli. + ne aggiunge uno, tieni premuto per toglierlo.") }
             Section("Soffitto") {
                 Picker("Forma", selection: store.bind(\.room.ceiling.kind)) { ForEach(CeilingKind.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented)
                 NumberRow(label: r.ceiling.kind == .flat ? "Altezza" : "Punto più alto", unit: "m", value: store.number(\.room.ceiling.high, 1.8...6))
@@ -69,7 +75,7 @@ struct RoomPanel: View {
                 }
                 .onDelete { s in store.selected = nil; store.edit { $0.room.furniture.remove(atOffsets: s) } }
                 Menu("Aggiungi un mobile", systemImage: "plus") { ForEach(FurnitureKind.allCases) { k in Button(k.name, systemImage: k.icon) { add(k) } } }
-            } header: { Text("Mobili") } footer: { Text("Armadio, libreria e mobile TV cambiano i bassi. Gli altri servono per vedere gli ingombri.") }
+            } header: { Text("Mobili") } footer: { Text("Solo armadio, libreria e mobile TV cambiano i bassi.") }
         }
     }
     private func wall(_ i: Int) -> Binding<Mat> { Binding(get: { let w = store.project.room.walls; return w.indices.contains(i) ? w[i] : .muro }, set: { v in store.edit { if $0.room.walls.indices.contains(i) { $0.room.walls[i] = v } } }) }
@@ -77,7 +83,7 @@ struct RoomPanel: View {
     private func side(_ x: Bool) -> Binding<Double> {
         Binding(get: { let b = store.project.room.bounds; return x ? b.x1 - b.x0 : b.y1 - b.y0 }, set: { v in store.edit(x ? "larghezza" : "profondità") { p in let b = p.room.bounds, k = min(15, max(1.5, v)) / (x ? b.x1 - b.x0 : b.y1 - b.y0); p.room.poly = p.room.poly.map { x ? Pt(x: b.x0 + ($0.x - b.x0) * k, y: $0.y) : Pt(x: $0.x, y: b.y0 + ($0.y - b.y0) * k) }; p.tidy() } })
     }
-    private func add(_ k: FurnitureKind) { let f = Furniture(kind: k, x: 0, y: 0); store.edit { p in var g = f; let b = p.room.bounds; g.x = (b.x0 + b.x1) / 2; g.y = (b.y0 + b.y1) / 2; p.room.furniture.append(g); p.tidy() }; store.selected = .furniture(f.id) }
+    private func add(_ k: FurnitureKind) { let id = UUID(); store.edit { $0.add(k, id: id) }; store.selected = .furniture(id) }
 }
 struct MatPicker: View {
     var label: String
@@ -89,13 +95,13 @@ struct WallPanel: View {
     @Environment(Store.self) private var store
     var body: some View {
         let w = store.project.room.walls, now = w.indices.contains(index) ? w[index] : .muro
-        Form {
+        PanelForm {
             Section { CurveView(full: true) }
             Section("Materiale") {
                 ForEach(Mat.allCases) { m in
                     Button { store.edit { if $0.room.walls.indices.contains(index) { $0.room.walls[index] = m } } } label: {
-                        HStack(spacing: 12) { RoundedRectangle(cornerRadius: 8).fill(Color(uiColor: UIColor(hex: m.hex))).strokeBorder(.primary.opacity(0.12)).frame(width: 34, height: 34); Text(m.name).foregroundStyle(.primary); Spacer(); if m == now { Image(systemName: "checkmark").fontWeight(.semibold) } }
-                    }
+                        HStack(spacing: 12) { RoundedRectangle(cornerRadius: 8).fill(Color(uiColor: UIColor(hex: m.hex))).strokeBorder(.primary.opacity(0.12)).frame(width: 34, height: 34); Text(m.name).foregroundStyle(Color.primary); Spacer(); if m == now { Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(Color.blue) } }.contentShape(.rect)
+                    }.buttonStyle(.plain)
                 }
             }
         }
@@ -148,7 +154,7 @@ struct SpeakersPanel: View {
     @Environment(Store.self) private var store
     var body: some View {
         let p = store.project
-        Form {
+        PanelForm {
             Section { CurveView(full: true) }
             Section("Modello") {
                 NavigationLink { CatalogView(title: "Casse", list: Catalog.speakers, current: p.speaker) { m in store.edit { $0.speaker = m; $0.tidy() } } } label: { LabeledContent("Casse") { Text(p.speaker.full).lineLimit(1) } }
@@ -161,7 +167,7 @@ struct SpeakersPanel: View {
             Section {
                 LabeledContent("Tra le casse", value: "\(num(d(p.speakers[0], p.speakers[1]), 2)) m"); LabeledContent("Tu e la sinistra", value: "\(num(d(p.speakers[0], p.ear), 2)) m"); LabeledContent("Tu e la destra", value: "\(num(d(p.speakers[1], p.ear), 2)) m")
                 Button("Metti a triangolo") { triangle() }
-            } header: { Text("Distanze") } footer: { Text("Casse e orecchie alla stessa distanza tra loro: è il punto di partenza classico per lo stereo.") }
+            } header: { Text("Distanze") } footer: { Text("Mette te e le casse alla stessa distanza. Ottimo per lo stereo, ma i bassi possono peggiorare: poi riallinea il sub.") }
         }
     }
     private func d(_ a: Pt, _ b: Pt) -> Double { hypot(a.x - b.x, a.y - b.y) }
@@ -174,8 +180,8 @@ struct CatalogView: View {
     @Environment(\.dismiss) private var dismiss
     var body: some View {
         let shown = query.isEmpty ? list : list.filter { $0.full.localizedCaseInsensitiveContains(query) }; let brands = shown.reduce(into: [String]()) { if !$0.contains($1.brand) { $0.append($1.brand) } }
-        List { ForEach(brands, id: \.self) { b in Section(b) { ForEach(shown.filter { $0.brand == b }) { m in
-            Button { pick(m); dismiss() } label: { HStack { VStack(alignment: .leading, spacing: 2) { Text(m.name).foregroundStyle(.primary); Text("\(num(m.h / 10)) × \(num(m.w / 10)) × \(num(m.d / 10)) cm, da \(num(m.f3, 0)) Hz").font(.subheadline).foregroundStyle(.secondary) }; Spacer(); if m == current { Image(systemName: "checkmark").fontWeight(.semibold) } } }
+        PanelForm { ForEach(brands, id: \.self) { b in Section(b) { ForEach(shown.filter { $0.brand == b }) { m in
+            Button { pick(m); dismiss() } label: { HStack { VStack(alignment: .leading, spacing: 2) { Text(m.name).foregroundStyle(Color.primary); Text("\(num(m.h / 10)) × \(num(m.w / 10)) × \(num(m.d / 10)) cm, da \(num(m.f3, 0)) Hz").font(.subheadline).foregroundStyle(Color.secondary) }; Spacer(); if m == current { Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(Color.blue) } }.contentShape(.rect) }.buttonStyle(.plain)
         } } } }
         .searchable(text: $query, prompt: "Marca o modello").navigationTitle(title).navigationBarTitleDisplayMode(.inline)
         .overlay { if shown.isEmpty { ContentUnavailableView.search(text: query) } }
@@ -185,7 +191,7 @@ struct FreeSize: View {
     let sub: Bool
     @Environment(Store.self) private var store
     var body: some View {
-        Form {
+        PanelForm {
             Section { row("Altezza", \.h, 100...1800); row("Larghezza", \.w, 80...800); row("Profondità", \.d, 80...900) } header: { Text("Misure") }
             Section { NumberRow(label: "Scende fino a", unit: "Hz", value: Binding(get: { store.project.speaker.f3 }, set: { v in store.edit("f3") { $0.speaker = custom($0.speaker); $0.speaker.f3 = min(150, max(15, v)) } }), digits: 0) } footer: { Text("È il numero più basso della risposta in frequenza scritta sulla scheda della cassa.") }
         }
@@ -199,14 +205,15 @@ struct SubPanel: View {
     @Environment(Store.self) private var store
     var body: some View {
         let p = store.project, f = p.filter
-        Form {
+        PanelForm {
             Section { CurveView(full: true) }
             Section {
-                Button(store.heat == nil ? "Mostra i posti migliori" : "Nascondi i colori", systemImage: "square.grid.3x3.fill") { store.toggleHeat() }.disabled(store.solution == nil)
-                if let h = store.heat, h.best != nil { Button("Sposta il sub nel posto migliore", systemImage: "scope") { store.useBest() } }
-                Button("Allinea il sub alle casse", systemImage: "wand.and.sparkles") { store.align() }.disabled(p.subs.isEmpty || store.solution == nil)
+                Button("Trova il posto migliore", systemImage: "scope") { store.clearHeat(); withAnimation { store.optimize() } }.fontWeight(.semibold).disabled(store.solution == nil)
+                if let n = store.note { Text(n).font(.subheadline).foregroundStyle(.secondary) }
+                Button(store.heat == nil ? "Colora il pavimento" : "Nascondi i colori", systemImage: "square.grid.3x3.fill") { store.toggleHeat() }.disabled(store.solution == nil)
+                Button("Allinea senza spostarlo", systemImage: "wand.and.sparkles") { store.align() }.disabled(p.subs.isEmpty || store.solution == nil)
                 Stepper("Sub: \(p.subs.count)", value: Binding(get: { store.project.subs.count }, set: setCount), in: 0...4)
-            } header: { Text("Posizione") } footer: { Text("Verde: bassi più regolari dove ascolti. Rosso: peggiori. Allinea sceglie livello, ritardo e fase.") }
+            } header: { Text("Posizione") } footer: { Text("Verde: qui il sub suona più regolare dove ascolti.") }
             Section("Che sub è") {
                 Picker("Tipo", selection: Binding(get: { p.subModel == nil }, set: { own in store.edit { $0.subModel = own ? nil : Catalog.subs[0]; $0.tidy() } })) { Text("Lo costruisco").tag(true); Text("Già pronto").tag(false) }.pickerStyle(.segmented)
                 if let m = p.subModel { NavigationLink { CatalogView(title: "Sub", list: Catalog.subs, current: m) { n in store.edit { $0.subModel = n; $0.tidy() } } } label: { LabeledContent("Modello") { Text(m.full).lineLimit(1) } } }
@@ -226,7 +233,7 @@ struct BoxPanel: View {
     @Environment(Store.self) private var store
     var body: some View {
         let p = store.project, b = p.box, x = Sim.freqs.map { Audio.excursion(p.woofer, b, $0) }.max() ?? 0, L = Audio.portLength(b)
-        Form {
+        PanelForm {
             Section { BoxCurve(woofer: p.woofer, box: b).frame(height: 160) } footer: { Text("Risposta della cassa senza la stanza, da 10 a 200 Hz.") }
             Section("Risultato") {
                 LabeledContent("Scende fino a", value: "\(num(Audio.f3(p.woofer, b))) Hz"); LabeledContent("Volume utile", value: "\(num(b.litres, 0)) litri")
@@ -261,7 +268,7 @@ struct BoxCurve: View {
 struct WooferPanel: View {
     @Environment(Store.self) private var store
     var body: some View {
-        Form {
+        PanelForm {
             Section { TextField("Nome", text: store.bind(\.woofer.name)) }
             Section {
                 NumberRow(label: "Fs", unit: "Hz", value: store.number(\.woofer.fs, 5...200), digits: 1); NumberRow(label: "Qts", unit: "", value: store.number(\.woofer.qts, 0.1...2)); NumberRow(label: "Qes", unit: "", value: store.number(\.woofer.qes, 0.1...3)); NumberRow(label: "Vas", unit: "l", value: store.number(\.woofer.vas, 1...1000), digits: 1)
@@ -278,7 +285,7 @@ struct MeasurePanel: View {
     @State private var flatAlready = false
     var body: some View {
         let p = store.project
-        Form {
+        PanelForm {
             Section { CurveView(full: true) }
             Section {
                 switch meter.phase {
@@ -288,17 +295,17 @@ struct MeasurePanel: View {
                     if let u = Meter.file() { ShareLink("Manda il suono all'impianto", item: u); Button("Ascolta soltanto, per 20 secondi", systemImage: "ear") { meter.start(play: false) } }
                 }
                 if case .failed(let t) = meter.phase { Label(t, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
-            } header: { Text("Misura vera") } footer: { Text("Collega il telefono all'impianto, mettilo dove tieni la testa e parti a volume medio. Se l'impianto suona da un altro apparecchio, mandagli il file, premi \"Ascolta soltanto\" e poi fallo partire. Sotto i 30 Hz il microfono del telefono sente poco: lì prendila come indicazione.") }
+            } header: { Text("Misura vera") } footer: { Text("Collega l'impianto, metti il microfono dove tieni la testa e parti a volume medio. Sotto i 30 Hz è solo indicativa.") }
             if store.measured != nil { Section { Button("Cancella la misura", role: .destructive) { store.measured = nil; store.save(); meter.phase = .idle } } }
             Section {
                 Button(store.measured == nil ? "Correggi dalla simulazione" : "Correggi dalla misura", systemImage: "wand.and.sparkles") { flatAlready = !store.correct() }.disabled(store.solution == nil)
                 if flatAlready { Text("Non ci sono picchi da abbassare.").foregroundStyle(.secondary) }
                 if !p.eq.isEmpty { Toggle("Correzione attiva", isOn: store.bind(\.eqOn)); ForEach(p.eq, id: \.self) { b in LabeledContent("\(num(b.f)) Hz") { Text("\(num(b.g)) dB, Q \(num(b.q))").monospacedDigit() } }; ShareLink("Esporta i filtri", item: export) }
-            } header: { Text("Correzione") } footer: { Text("Abbassa solo i picchi: i buchi non si riempiono con l'equalizzatore. Copia i filtri nel tuo equalizzatore.") }
+            } header: { Text("Correzione") } footer: { Text("Abbassa solo i picchi. Esporta i filtri e caricali nel tuo equalizzatore.") }
             Section {
                 if let r = store.referenceCurve { LabeledContent("A, salvata", value: "\(num(r.flat)) dB"); LabeledContent("B, adesso", value: "\(num(store.curve?.flat ?? 0)) dB"); Button("Scambia A e B", systemImage: "arrow.left.arrow.right") { store.swapReference() }; Button("Togli il confronto", role: .destructive) { store.dropReference() } }
                 else { Button("Salva questa disposizione come A", systemImage: "square.and.arrow.down") { store.saveReference() }.disabled(store.curve == nil) }
-            } header: { Text("Confronto") } footer: { Text("Salva com'è adesso, cambia quello che vuoi e guarda le due curve insieme.") }
+            } header: { Text("Confronto") } footer: { Text("Salva, cambia qualcosa e guarda le due curve insieme.") }
         }
         .sensoryFeedback(.success, trigger: meter.phase == .done)
     }
@@ -326,7 +333,7 @@ struct CrossoverView: View {
     }
     private func form(_ p: Passive) -> some View {
         ScrollViewReader { proxy in
-            Form {
+            PanelForm {
                 Section { FilterCurve(passive: p).frame(height: 150) } footer: { Text("Blu il woofer, arancio il tweeter.") }
                 Section {
                     SliderRow(label: "Taglio", text: "\(num(p.fc, 0)) Hz", value: Binding(get: { log10(store.project.passive.fc) }, set: { v in store.edit("fc") { let f = pow(10, v); $0.passive.fc = f < 1000 ? (f / 10).rounded() * 10 : (f / 50).rounded() * 50 } }), range: log10(300)...log10(8000), step: 0.005)
@@ -334,15 +341,15 @@ struct CrossoverView: View {
                     Picker("Altoparlanti", selection: store.bind(\.passive.ohm)) { Text("4 Ω").tag(4.0); Text("6 Ω").tag(6.0); Text("8 Ω").tag(8.0) }.pickerStyle(.segmented)
                 } footer: { Text(p.slope == .lr2 ? "Con 12 dB collega il tweeter con + e − scambiati." : "") }
                 list("Woofer", Audio.parts(p, high: false)); list("Tweeter", Audio.parts(p, high: true))
-                Section {} footer: { Text("Valori per altoparlanti ideali. Quelli veri cambiano impedenza con la frequenza: prima di comprare i pezzi, confronta con le loro schede.") }
+                Section {} footer: { Text("Valori per altoparlanti ideali: prima di comprare i pezzi, controlla l'impedenza vera sulle loro schede.") }
             }
             .onChange(of: part) { _, n in if let n { withAnimation { proxy.scrollTo(n, anchor: .center) } } }
         }
     }
     private func list(_ t: String, _ ps: [Audio.Part]) -> some View {
         Section(t) { ForEach(ps) { q in
-            Button { part = part == q.tag ? nil : q.tag } label: { HStack { Text(q.tag).fontWeight(.semibold).frame(width: 34, alignment: .leading); Text(q.coil ? "Bobina" : "Condensatore"); Spacer(); Text(q.text).monospacedDigit().foregroundStyle(.secondary) }.foregroundStyle(.primary) }
-                .listRowBackground(part == q.tag ? Color.yellow.opacity(0.25) : nil).id(q.tag)
+            Button { part = part == q.tag ? nil : q.tag } label: { HStack { Text(q.tag).fontWeight(.semibold).frame(width: 34, alignment: .leading); Text(q.coil ? "Bobina" : "Condensatore"); Spacer(); Text(q.text).monospacedDigit().foregroundStyle(Color.secondary) }.foregroundStyle(Color.primary).contentShape(.rect) }.buttonStyle(.plain)
+                .listRowBackground(part == q.tag ? Color.yellow.opacity(0.25) : Color.white).id(q.tag)
         } }
     }
 }

@@ -18,7 +18,7 @@ struct HomeView: View {
         GeometryReader { g in
             let sheet: Double = Double(g.size.height) * 0.52 + 20
             ZStack {
-                RoomStage(panel: $panel, inset: compact && panel != nil ? sheet : 190).ignoresSafeArea()
+                RoomStage(panel: $panel, inset: compact && panel != nil ? sheet : showsCard ? 190 : 100, side: Double(g.safeAreaInsets.trailing)).ignoresSafeArea()
                 VStack(spacing: 0) {
                     bar; Spacer(minLength: 0)
                     if !(compact && panel != nil) { controls.transition(.move(edge: .bottom).combined(with: .opacity)) }
@@ -37,6 +37,8 @@ struct HomeView: View {
         .sensoryFeedback(.impact(weight: .light), trigger: panel)
         .onAppear(perform: shot)
     }
+    /// Con il pannello aperto la curva è già lì: non si ripete.
+    private var showsCard: Bool { panel == nil || (store.selected != nil && store.selected != .ear) }
     private func close() { panel = nil; store.clearHeat() }
 
     private var bar: some View {
@@ -53,8 +55,8 @@ struct HomeView: View {
     private var controls: some View {
         GlassEffectContainer(spacing: 14) {
             VStack(spacing: 10) {
-                Group { if let i = store.selected, i != .ear { selection(i) } else { CurveView().padding(.horizontal, 18).padding(.vertical, 13) } }
-                    .glassEffect(.regular, in: .rect(cornerRadius: 26))
+                if showsCard { Group { if let i = store.selected, i != .ear { selection(i) } else { CurveView().padding(.horizontal, 18).padding(.vertical, 13) } }
+                    .glassEffect(.regular, in: .rect(cornerRadius: 26)).transition(.opacity) }
                 HStack(spacing: 0) {
                     dock("Stanza", "square.split.bottomrightquarter", panel == .room) { panel = .room }
                     dock("Casse", "hifispeaker.2", panel == .speakers) { panel = .speakers }
@@ -65,7 +67,7 @@ struct HomeView: View {
                 .padding(6).glassEffect(.regular.interactive(), in: .capsule)
             }
         }
-        .frame(maxWidth: 460).padding(.horizontal, 14).padding(.bottom, 6).animation(.snappy(duration: 0.28), value: store.selected)
+        .frame(maxWidth: 460).padding(.horizontal, 14).padding(.bottom, 6).animation(.snappy(duration: 0.28), value: store.selected).animation(.snappy(duration: 0.28), value: panel)
     }
     private func dock(_ t: String, _ icon: String, _ on: Bool, _ f: @escaping () -> Void) -> some View {
         Button { store.clearHeat(); f() } label: {
@@ -115,7 +117,7 @@ struct HomeView: View {
 
 struct RoomStage: UIViewRepresentable {
     @Binding var panel: Panel?
-    var inset: Double
+    var inset: Double, side: Double
     @Environment(Store.self) private var store
     final class Memo { var heat: Double?; var ready = false }
     func makeCoordinator() -> Memo { Memo() }
@@ -123,10 +125,10 @@ struct RoomStage: UIViewRepresentable {
         let v = RoomView(), s = store, p = $panel; v.topInset = 100
         v.onGrab = { s.beginDrag($0) }; v.onDrag = { s.dragging($0, to: $1) }; v.onDrop = { s.endDrag() }
         v.onTapHit = { h in switch h { case .item(let i): s.selected = s.selected == i ? nil : i; case .wall(let k): s.selected = nil; p.wrappedValue = .wall(k); case .floor, .nothing: s.selected = nil } }
-        v.setInset(inset, animated: false); return v
+        v.setInset(inset, side: side, animated: false); return v
     }
     func updateUIView(_ v: RoomView, context c: Context) {
-        let m = c.coordinator; if v.setInset(inset, animated: m.ready) { v.frame(animated: m.ready) }
+        let m = c.coordinator; if v.setInset(inset, side: side, animated: m.ready) { v.refit(animated: m.ready) }
         v.show(store.project, selected: store.selected, top: store.top, animated: m.ready); m.ready = true
         if m.heat != store.heat?.bestFlat { m.heat = store.heat?.bestFlat; v.heat(store.heat, store.solution) }
     }
@@ -134,6 +136,6 @@ struct RoomStage: UIViewRepresentable {
 struct BoardStage: UIViewRepresentable {
     @Binding var part: String?
     var passive: Passive
-    func makeUIView(context: Context) -> BoardView { let v = BoardView(), p = $part; v.onPart = { p.wrappedValue = $0 }; return v }
+    func makeUIView(context: Context) -> BoardView { let v = BoardView(), p = $part; v.topInset = 60; v.onPart = { p.wrappedValue = $0 }; return v }
     func updateUIView(_ v: BoardView, context: Context) { v.show(passive, selected: part) }
 }
