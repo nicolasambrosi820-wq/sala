@@ -348,8 +348,23 @@ extension Project {
             return abs(x - q.x) < a + c - 0.005 && abs(y - q.y) < b + d - 0.005
         }
     }
+    /// La TV resta attaccata al muro: se il posto è occupato scorre di lato, non viene in avanti.
+    func onWall(_ i: Item, _ p: Pt) -> Pt {
+        let (a, b) = half(i), B = room.bounds; guard case .furniture(let id) = i, let f = room.furniture.first(where: { $0.id == id }) else { return p }; let side = f.turns % 2 == 1
+        func at(_ v: Double) -> Pt { side ? Pt(x: f.turns % 4 == 1 ? B.x1 - a : B.x0 + a, y: v) : Pt(x: v, y: f.turns % 4 == 0 ? B.y0 + b : B.y1 - b) }
+        let lo = side ? B.y0 + b : B.x0 + a, hi = side ? B.y1 - b : B.x1 - a, v = max(min(lo, hi), min(max(lo, hi), side ? p.y : p.x)); var free: Pt?
+        for k in 0...200 { for s in k == 0 ? [1.0] : [1.0, -1] { let u = v + s * Double(k) * 0.04, q = at(u); if u < lo - 0.001 || u > hi + 0.001 || !fits(q.x, q.y, a, b) { continue }; if !collides(i, q.x, q.y) { return q }; if free == nil { free = q } } }
+        return free ?? placedFree(i, p)
+    }
     /// Il punto valido più vicino a quello chiesto.
     func placed(_ i: Item, _ p: Pt, against: [Item]? = nil) -> Pt {
+        if case .furniture(let id) = i, let f = room.furniture.first(where: { $0.id == id }), f.kind == .tv {
+            // Vicino a un altro muro ci passa sopra solo se è girata per quello.
+            return onWall(i, p)
+        }
+        return placedFree(i, p, against: against)
+    }
+    private func placedFree(_ i: Item, _ p: Pt, against: [Item]? = nil) -> Pt {
         if let f = support(i), let k = restKey(i), let r = rests[k] {
             let q = seated(i, p, f, r.level); if !collides(i, q.x, q.y, against: against) { return q }
             for n in 0...40 { let t = Double(n) / 20 - 1, a = -Double(f.turns) * .pi / 2, q = seated(i, Pt(x: f.x + cos(a) * t * f.w / 2, y: f.y - sin(a) * t * f.w / 2), f, r.level); if !collides(i, q.x, q.y, against: against) { return q } }
@@ -389,7 +404,7 @@ extension Project {
     /// Mette un mobile nuovo contro il primo tratto di muro libero, con la schiena al muro.
     mutating func add(_ kind: FurnitureKind, id: UUID = UUID()) {
         let b = room.bounds, cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2; room.furniture.append(Furniture(id: id, kind: kind, x: cx, y: cy)); let k = room.furniture.count - 1, i = Item.furniture(id)
-        if kind == .tv { let f = front; room.furniture[k].turns = abs(f.x) > abs(f.y) ? (f.x > 0 ? 1 : 3) : (f.y > 0 ? 2 : 0); move(i, to: placed(i, Pt(x: ear.x + f.x * 20, y: ear.y + f.y * 20))); return }
+        if kind == .tv { let f = front; room.furniture[k].turns = abs(f.x) > abs(f.y) ? (f.x > 0 ? 1 : 3) : (f.y > 0 ? 2 : 0); move(i, to: onWall(i, Pt(x: ear.x + f.x * 20, y: ear.y + f.y * 20))); return }
         if kind == .pianta || kind == .tavolo { move(i, to: placed(i, kind == .tavolo ? Pt(x: cx, y: cy) : Pt(x: b.x0, y: b.y0))); return }
         if kind != .tappeto { for t in [0, 3, 1, 2] {
             room.furniture[k].turns = t; let (w, d) = half(i), along = t % 2 == 0, lo = along ? b.x0 + w : b.y0 + d, hi = along ? b.x1 - w : b.y1 - d; if lo > hi { continue }

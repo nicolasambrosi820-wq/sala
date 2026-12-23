@@ -6,7 +6,7 @@ class StageView: SCNView {
     let world = SCNNode(), rig = SCNNode(), sun = SCNNode()
     var az = -0.56, el = 0.62, dist = 9.0, target = SIMD3<Double>(0, 0, 0)
     private var goal: (az: Double, el: Double, dist: Double, target: SIMD3<Double>)?
-    private var spin = SIMD2<Double>(0, 0), link: CADisplayLink?, inset = 0.0, insetGoal = 0.0, side = 0.0, sideGoal = 0.0
+    private var spin = SIMD2<Double>(0, 0), link: CADisplayLink?, last = 0.0, inset = 0.0, insetGoal = 0.0, side = 0.0, sideGoal = 0.0
     var maxEl = 1.5, limits = 2.0...30.0, topInset = 0.0, azLimit = Double.infinity
 
     init() {
@@ -50,12 +50,12 @@ class StageView: SCNView {
     func fit(_ R: Double) -> Double { let h = max(1, Double(bounds.height)), w = max(1, Double(bounds.width)), free = max(80, min(w - sideGoal, h - insetGoal - topInset)); return R / (tan(fovY / 2) * free / h) }
     private func wake() { if link == nil { let l = CADisplayLink(target: self, selector: #selector(tick)); l.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120); l.add(to: .main, forMode: .common); link = l } }
     @objc private func tick(_ l: CADisplayLink) {
-        let dt = min(0.05, l.targetTimestamp - l.timestamp), k = 1 - exp(-dt * 7.5); var busy = false
+        let now = l.targetTimestamp, dt = min(0.2, max(0.001, last > 0 ? now - last : 1 / 60)); last = now; let k = 1 - exp(-dt * 7.5); var busy = false
         if let g = goal { az += (g.az - az) * k; el += (g.el - el) * k; dist += (g.dist - dist) * k; target += (g.target - target) * k; let r = g.target - target; if abs(g.az - az) + abs(g.el - el) + abs(g.dist - dist) / 10 + (r * r).sum().squareRoot() < 0.003 { goal = nil } else { busy = true } }
         if abs(insetGoal - inset) > 0.5 { inset += (insetGoal - inset) * k; busy = true } else { inset = insetGoal }
         if abs(sideGoal - side) > 0.5 { side += (sideGoal - side) * k; busy = true } else { side = sideGoal }
         if goal == nil, abs(spin.x) + abs(spin.y) > 0.01 { az += spin.x * dt; el += spin.y * dt; spin *= exp(-dt * 5); busy = true }
-        place(); if !busy { link?.invalidate(); link = nil }
+        place(); if !busy { link?.invalidate(); link = nil; last = 0 }
     }
     override func layoutSubviews() { super.layoutSubviews(); place() }
     override func didMoveToWindow() { super.didMoveToWindow(); if window == nil { link?.invalidate(); link = nil } }

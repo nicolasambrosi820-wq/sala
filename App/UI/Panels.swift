@@ -279,7 +279,7 @@ struct SystemPanel: View {
                 NavigationLink { TuningPage() } label: { IconRow(title: "Taglio e livelli", detail: f.on ? "\(num(f.fc, 0)) Hz, sub a \(num(f.gain)) dB" : "Spento", icon: "slider.horizontal.3", color: .green) }
                 NavigationLink { AmpPage() } label: { IconRow(title: "Amplificatore", detail: "\(p.amp.channels) canali da \(num(p.amp.watt, 0)) W", icon: "bolt.fill", color: .gray) }
             }
-            if p.format.parts[0] > 2 { Section { NavigationLink { FilmPage() } label: { IconRow(title: "Guida film", detail: "Schermo e valori per il sintoampli", icon: "film.fill", color: .red) } } }
+            if p.format.parts[0] > 2 { Section { NavigationLink { FilmPage() } label: { IconRow(title: "Guida film", detail: "Schermo e sintoampli", icon: "film.fill", color: .red) } } }
             Section {
                 MainButton(title: "Sistema il sub da solo", icon: "wand.and.sparkles") { withAnimation { store.optimize() } }.disabled(store.solution == nil)
             } footer: { Text(store.note ?? "Trova il posto, il livello e il ritardo migliori per dove ascolti.") }
