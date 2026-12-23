@@ -208,6 +208,9 @@ struct HomeView: View {
             case "atmos": store.use(.s724)
             case "arrange": store.arranging = true; DispatchQueue.main.asyncAfter(deadline: .now() + 1) { store.selected = store.project.room.furniture.first { $0.kind == .divano }.map { .furniture($0.id) } }
             case "card": store.selected = .speaker(0)
+            case "cardr": store.selected = .speaker(1)
+            case "sub": store.selected = .sub(0)
+            case "kef", "jbl", "klipsch", "genelec": let n = ["kef": "R3 Meta", "jbl": "L100 Classic", "klipsch": "RP-600M", "genelec": "8030C"][CommandLine.arguments[k + 1]]; store.edit { $0.speaker = Catalog.all.first { $0.name == n } ?? $0.speaker; $0.speakerFinish = n == "RP-600M" ? .legno : n == "R3 Meta" ? .bianco : .nero; $0.tidy() }; store.selected = .speaker(0)
             case "catalog": store.panel = .item(.speaker(0)); store.showCatalog = true
             case "torri": store.edit { $0.speaker = Catalog.all.first { $0.name == "RP-8000F" } ?? $0.speaker; $0.speakerZ = 0; $0.speakerFinish = .legno; $0.tidy() }; store.selected = .speaker(0)
             case "build": store.openShop(.sub); DispatchQueue.main.asyncAfter(deadline: .now() + 2) { store.open = true }
@@ -231,6 +234,8 @@ struct HomeView: View {
             case "improve": store.panel = .improve; DispatchQueue.main.asyncAfter(deadline: .now() + 4) { store.compare() }
             case "select": store.selected = .sub(0)
             case "attic": store.edit { $0.room.poly = RoomShape.elle.points(5, 4); $0.room.walls = [.mattone, .vetro, .muro, .legno, .tenda, .muro]; $0.room.ceiling.kind = .slope; $0.speakerFinish = .legno; $0.room.furniture.append(Furniture(kind: .divano, x: 1.2, y: 3)); $0.room.furniture.append(Furniture(kind: .libreria, x: 4.5, y: 0.2)); $0.tidy() }
+            case let q where q.hasPrefix("m_"): // un modello qualsiasi in primo piano
+                let n = q.dropFirst(2).replacingOccurrences(of: "_", with: " "); store.edit { p in if let m = Catalog.speakers.first(where: { $0.name == n }) { p.speaker = m; p.speakerFinish = Dress.natural(m); p.speakerZ = m.form == "f" ? 0 : 0.66; p.tidy() } }; store.selected = .speaker(0)
             default: break
             }
         }

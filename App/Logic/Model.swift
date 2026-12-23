@@ -191,6 +191,10 @@ struct SpeakerModel: Codable, Equatable, Hashable, Identifiable {
     var brand: String; var name: String; var h: Double; var w: Double; var d: Double; var f3: Double; var order = 2; var cones: [Cone]
     /// s scaffale, f pavimento, m monitor, c centrale, u sub.
     var form: String? = nil
+    /// Come è fatta: `f=` frontale, `c=` mobile, `g=` griglia, `s=` forma, più `guance` e `piede`.
+    var look: String? = nil
+    /// Misure controllate su una scheda tecnica.
+    var seen: Bool? = nil
     var id: String { brand + name }
     var full: String { brand.isEmpty ? name : brand + " " + name }
 }
@@ -526,9 +530,9 @@ enum Catalog {
     private static let sealed = ["LS3/5a", "P3ESR", "NS-10M", "MixCubes", "5C", "SCM7", "SCM19", "SCM11"], vented = ["PB", "R-1", "SPL-", "PSW", "VTF", "SUB-1", "HS8S", "NS-SW", "LSR", "7040A", "7050C", "KH 750", "T10S", "S10", "Monolith", "SA-CS9", "3060S", "17.8"]
     static func parse(_ t: String) -> [SpeakerModel] {
         t.split(separator: "\n").compactMap { l in
-            let p = l.split(separator: ";", omittingEmptySubsequences: false).map(String.init); guard p.count == 8, let h = Double(p[3]), let w = Double(p[4]), let d = Double(p[5]), let f = Double(p[6]) else { return nil }
+            let p = l.split(separator: ";", omittingEmptySubsequences: false).map(String.init); guard p.count >= 8, let h = Double(p[3]), let w = Double(p[4]), let d = Double(p[5]), let f = Double(p[6]) else { return nil }
             let sub = p[2] == "u", open = sub ? vented.contains { p[1].hasPrefix($0) } : !sealed.contains { p[1].hasPrefix($0) }
-            return SpeakerModel(brand: p[0], name: p[1], h: h, w: w, d: d, f3: f, order: open ? 4 : 2, cones: lay(p[7].split(separator: ",").map(String.init), h, w, p[2]), form: p[2])
+            return SpeakerModel(brand: p[0], name: p[1], h: h, w: w, d: d, f3: f, order: open ? 4 : 2, cones: lay(p[7].split(separator: ",").map(String.init), h, w, p[2]), form: p[2], look: p.count > 8 && !p[8].isEmpty ? p[8] : nil, seen: p.count > 9 && p[9] == "v" ? true : nil)
         }
     }
     /// Mette gli altoparlanti in fila sul frontale, dall'alto in basso o da sinistra a destra, con lo spazio che hanno davvero.

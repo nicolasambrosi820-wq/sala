@@ -61,7 +61,7 @@ final class RoomView: StageView {
                     let s = min(max(k.w / 2, a.s), max(k.w / 2, L - k.w / 2)), x = p.x + ex * s - nx * (k.d / 2 + 0.004), y = p.y + ey * s - ny * (k.d / 2 + 0.004), b = SCNNode.box(k.w, k.h, k.d, 0.012, a.kind == .accordato ? wood : fabric, x, a.z, y); b.eulerAngles.y = Float(-atan2(ey, ex)); n.addChildNode(b)
                 }
             }
-            n.enumerateChildNodes { c, _ in c.castsShadow = false }; world.addChildNode(n); walls.append(Side(node: n, n: SIMD3(nx, 0, ny), p: SIMD3(p.x, 0, p.y), a: p, b: q, skin: skin))
+            n.enumerateChildNodes { c, _ in c.castsShadow = false }; world.addChildNode(n); let twin = n.clone(); twin.enumerateHierarchy { c, _ in c.categoryBitMask = 2; c.name = nil }; twin.name = "lastra"; world.addChildNode(twin); walls.append(Side(node: n, n: SIMD3(nx, 0, ny), p: SIMD3(p.x, 0, p.y), a: p, b: q, skin: skin))
             // Bordo del pavimento: legno sopra, soletta bianca sotto.
             var side = Mesh(), foot = Mesh(); side.quad(P(0, -0.03, 0), P(L, -0.03, 0), P(L, 0, 0), P(0, 0, 0), outN, z); foot.quad(P(0, -0.12, 0), P(L, -0.12, 0), P(L, -0.03, 0), P(0, -0.03, 0), outN, z); for (m, g) in [(side, lip), (foot, slab)] { let s = SCNNode(m.geometry(g)); s.name = "lastra"; s.castsShadow = false; world.addChildNode(s) }
         }
@@ -92,10 +92,21 @@ final class RoomView: StageView {
             let floor = Surf.shade(Glow.corner(Glow.plane(SIMD3(b.x0, b.y0, 0), SIMD3(w, 0, 0), SIMD3(0, l, 0), SIMD3(0, 0, 1), count(w), count(l), box, lamp, rays), { u, v in let x = b.x0 + u * w, y = b.y0 + v * l; return sides.map { Sim.segment(x, y, $0.0, $0.1) }.min() ?? 1 }))
             let skins = sides.map { s -> CGImage? in let L = hypot(s.1.x - s.0.x, s.1.y - s.0.y); return Surf.shade(Glow.corner(Glow.plane(SIMD3(s.0.x, s.0.y, 0), SIMD3(s.1.x - s.0.x, s.1.y - s.0.y, 0), SIMD3(0, 0, tall), SIMD3(-s.2.x, -s.2.z, 0), count(L), count(tall) / 2, box, lamp, rays), { u, v in min(v * tall, min(u, 1 - u) * L) }), 0.66) }
             DispatchQueue.main.async {
-                self.lightBusy = false; if self.walls.count == stamp { SCNTransaction.begin(); SCNTransaction.disableActions = true; if let floor { self.soil?.multiply.contents = floor }; for (i, k) in skins.enumerated() where i < self.walls.count { if let k { self.walls[i].skin.multiply.contents = k } }; SCNTransaction.commit(); self.setNeedsDisplay() }
+                self.lightBusy = false; if self.walls.count == stamp { SCNTransaction.begin(); SCNTransaction.disableActions = true; if let floor { self.soil?.multiply.contents = floor }; for (i, k) in skins.enumerated() where i < self.walls.count { if let k { self.walls[i].skin.multiply.contents = k } }; SCNTransaction.commit(); self.setNeedsDisplay(); if !fast { self.mirrorSoon() } }
                 if let w = self.waiting { self.waiting = nil; self.relight(w.0, fast: w.1) }
             }
         }
+    }
+
+    // Riflessi
+    private var glossKey = "", mirrorJob: DispatchWorkItem?
+    private func studio(_ p: Project) {
+        let r = p.room, k = "\(r.poly)\(r.ceiling)\(Surf.night)"; guard k != glossKey else { return }; glossKey = k; let b = r.bounds, f = ahead, l = Glow.lamp(r, (-f.x * 0.75 + f.y * 0.66, -f.y * 0.75 - f.x * 0.66))
+        gloss.set(SCNVector3(b.x0, 0, b.y0), SCNVector3(b.x1, r.ceiling.high, b.y1), SCNVector3((b.x0 + b.x1) / 2, 1.05, (b.y0 + b.y1) / 2), SCNVector3(Double(l[0]), Double(l[2]), Double(l[1])), day: Surf.night ? 0.32 : 1)
+    }
+    /// L'istantanea si rifà quando la stanza cambia e sta ferma, non a ogni fotogramma.
+    private func mirrorSoon() {
+        mirrorJob?.cancel(); let w = DispatchWorkItem { [weak self] in guard let self, let s = self.scene, self.held == nil else { return }; self.tintNode?.isHidden = true; self.halo.isHidden = true; self.rule.isHidden = true; self.gloss.capture(s, self.device, sky: Surf.night ? (0.02, 0.023, 0.03) : (0.8, 0.84, 0.9)); self.tintNode?.isHidden = false; self.halo.isHidden = false; self.rule.isHidden = false; self.setNeedsDisplay() }; mirrorJob = w; DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: w)
     }
 
     // La nota sul pavimento
@@ -118,8 +129,11 @@ final class RoomView: StageView {
         guard let i, let q = p.position(i) else { reframe(wide, animated: animated); frame(animated: animated); return }
         let b = p.body(i), z = p.base(i), low = max(0, z - 0.75), high = z + b.h + 0.12, w = 0.42, c = wide.reduce(SIMD3<Double>(0, 0, 0), +) / Double(max(1, wide.count))
         reframe(wide.map { v in SIMD3(q.x + (v.x > c.x ? w : -w), v.y > c.y ? high : low, q.y + (v.z > c.z ? w : -w)) }, animated: animated)
-        go(az: atan2(-ahead.x, -ahead.y) + 0.6, el: 0.36, dist: 1, target: SIMD3(0, 0, 0), animated: animated); measure(p)
+        // Di tre quarti dal lato del frontale: si vedono coni e fianco insieme.
+        let turn = Double(nodes[i]?.node.eulerAngles.y ?? 0), base = atan2(-ahead.x, -ahead.y), a = [turn - 0.62, turn + 0.62].min { abs(near($0 - base)) < abs(near($1 - base)) } ?? turn
+        go(az: base + max(-1.35, min(1.35, near(a - base))), el: 0.3, dist: 1, target: SIMD3(0, 0, 0), animated: animated); measure(p)
     }
+    private func near(_ a: Double) -> Double { atan2(sin(a), cos(a)) }
     /// Linee a terra fino ai due muri più vicini, con i centimetri.
     private func measure(_ p: Project) {
         rule.removeFromParentNode(); guard let i = closeUp, let q = nodes[i]?.node.position else { return }; let x = Double(q.x), y = Double(q.z), r = p.room; rule = SCNNode()
@@ -144,12 +158,14 @@ final class RoomView: StageView {
         }
         if !tags.isEmpty { label() }
     }
+    private let gloss = Gloss()
     private func objects(_ p: Project) {
-        var alive = Set<Item>()
+        studio(p); Gloss.current = gloss; defer { Gloss.current = .studio }
+        var alive = Set<Item>(), fresh = false
         func put(_ i: Item, _ sig: String, _ at: Pt, _ rot: Double, _ make: () -> SCNNode) {
             alive.insert(i); let pos = SCNVector3(at.x, 0, at.y)
             if let o = nodes[i], o.sig == sig { if held?.0 != i { SCNTransaction.begin(); SCNTransaction.animationDuration = 0.45; SCNTransaction.animationTimingFunction = CAMediaTimingFunction(name: .easeInEaseOut); o.node.position = pos; o.node.eulerAngles.y = Float(rot); SCNTransaction.commit() }; return }
-            nodes[i]?.node.removeFromParentNode(); let n = make(); n.position = pos; n.eulerAngles.y = Float(rot); world.addChildNode(n); nodes[i] = (sig, n)
+            fresh = true; nodes[i]?.node.removeFromParentNode(); let n = make(); n.position = pos; n.eulerAngles.y = Float(rot); world.addChildNode(n); nodes[i] = (sig, n)
         }
         for (k, s) in p.speakers.enumerated() {
             let i = Item.speaker(k), b = p.base(i), on = p.support(i)
@@ -167,7 +183,7 @@ final class RoomView: StageView {
         }
         let look2 = Pt(x: p.speakers.map(\.x).reduce(0, +) / Double(max(1, p.speakers.count)), y: p.speakers.map(\.y).reduce(0, +) / Double(max(1, p.speakers.count)))
         put(.ear, "\(p.earZ)", p.ear, atan2(look2.x - p.ear.x, look2.y - p.ear.y)) { Objects3D.ear(p.earZ) }
-        for (i, o) in nodes where !alive.contains(i) { o.node.removeFromParentNode(); nodes[i] = nil }
+        for (i, o) in nodes where !alive.contains(i) { fresh = true; o.node.removeFromParentNode(); nodes[i] = nil }; if fresh { mirrorSoon() }
     }
     private func mark(_ i: Item?, _ p: Project) {
         halo.removeFromParentNode(); guard let i, i != .ear, movable != nil, let o = nodes[i]?.node else { return }

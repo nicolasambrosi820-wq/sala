@@ -1,0 +1,26 @@
+name: Prova
+on:
+  push: { branches: [prova] }
+permissions: { contents: write, actions: write }
+concurrency: { group: prova, cancel-in-progress: true }
+jobs:
+  foto:
+    strategy:
+      fail-fast: false
+      matrix: { os: [macos-26, macos-15, macos-15-intel, macos-26-intel], n: [1, 2] }
+    runs-on: ${{ matrix.os }}
+    env: { GH_TOKEN: "${{ github.token }}" }
+    timeout-minutes: 90
+    steps:
+      - id: turno
+        run: |
+          for k in a b c; do if gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/heads/turnop-$GITHUB_RUN_ID-$k" -f sha="$GITHUB_SHA" > /dev/null 2>&1; then echo "mio=$k" >> "$GITHUB_OUTPUT"; break; fi; done
+      - uses: actions/checkout@v4
+        if: steps.turno.outputs.mio != ''
+      - if: steps.turno.outputs.mio != ''
+        run: |
+          x=$(ls -d /Applications/Xcode_2[67]*.app 2>/dev/null | sort -V | tail -1); if [ -n "$x" ]; then sudo xcode-select -s "$x"; fi; xcodebuild -version
+          curl -sSL -o /tmp/xg.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.44.1/xcodegen.zip; unzip -q /tmp/xg.zip -d /tmp/xg; /tmp/xg/xcodegen/bin/xcodegen generate
+      - if: steps.turno.outputs.mio != ''
+        env: { PARTE: "${{ steps.turno.outputs.mio }}" }
+        run: bash Tests/prova.sh

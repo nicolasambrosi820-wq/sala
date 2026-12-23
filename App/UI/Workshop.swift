@@ -37,16 +37,18 @@ final class BoxView: StageView {
     override func layoutSubviews() { super.layoutSubviews(); if bounds.height > 60, bounds.size != size, !sig.isEmpty { size = bounds.size; let first = !framed; framed = true; frame(animated: !first) } }
     /// Tutto è scalato perché il lato più lungo misuri 2: luci e ombre restano uguali per ogni misura.
     private func build(_ b: Box, _ w: Woofer, _ f: Finish, _ tw: Bool) {
-        world.childNodes.forEach { $0.removeFromParentNode() }; moving = []; let long = max(b.w, max(b.h, b.d)), k = 2 / long, W = b.w * k, H = b.h * k, D = b.d * k, t = b.t * k, m = Surf.finish(f), inner = Surf.textured(.wood, 0xD8B98E, 0.6, scale: 0.8), e = 0.75
+        world.childNodes.forEach { $0.removeFromParentNode() }; moving = []; let long = max(b.w, max(b.h, b.d)), k = 2 / long, W = b.w * k, H = b.h * k, D = b.d * k, t = b.t * k, m = Objects3D.paint(f), inner = Surf.textured(.wood, 0xD8B98E, 0.6, scale: 0.8), e = 0.75
         step = nil; func part(_ n: SCNNode, _ x: Double, _ y: Double, _ z: Double, _ d: SIMD3<Double>, _ order: Int) { n.position = SCNVector3(x, y, z); world.addChildNode(n); moving.append((n, n.position, d, order)) }
         func board(_ a: Double, _ h: Double, _ d: Double, _ mm: SCNMaterial) -> SCNNode { let n = SCNNode(); n.addChildNode(.box(a, h, d, 0.012, mm, 0, 0, 0)); return n }
-        let front = board(W, H, t, m), dia = (w.sd / .pi).squareRoot() * 2 * 1.1 / 100, cone = SCNNode(), band = b.kind == .passabanda
+        let dia = (w.sd / .pi).squareRoot() * 2 * 1.1 / 100, cone = SCNNode(), band = b.kind == .passabanda
         let dr = Objects3D.driver(min(dia, min(b.w, b.h) / 100 * 0.93 / 1.13), nil, Brand(cone: 0x3A3C41)), sc = Float(k * 100); dr.scale = SCNVector3(sc, sc, sc); cone.addChildNode(dr); let mag = dia * k * 100 * 0.3; let motor = SCNNode.rod(mag, mag * 0.75, Surf.pbr(0x2A2B2F, 0.35, metal: 0.6), 0, 0, -mag * 1.25); motor.eulerAngles.x = .pi / 2; cone.addChildNode(motor)
         let plan = Build.drawings(b, w, main: tw), spot = plan[0].cuts.first { $0.id == "cono" }, low: Double = ((spot?.y ?? b.h / 2) - b.h / 2) * k, sunk = b.sink > 0 ? 0.004 : 0
         let hollow = SCNMaterial(); hollow.lightingModel = .constant; hollow.diffuse.contents = UIColor(hex: 0x1A1714)
         /// I fori si vedono smontando: scuri dalle due parti del pannello, svasatura più chiara.
         func punch(_ n: SCNNode, _ d: Build.Drawing) { for c in d.cuts { let x: Double = (c.x - d.w / 2) * k, y: Double = (c.y - d.h / 2) * k; for s in c.deep > 0 ? [1.0] : [-1.0, 1] { let z: Double = s * (t / 2 + (c.deep > 0 ? 0.0012 : 0.002)); if c.round { let q = SCNNode(Mesh.lathe([(c.w / 2 * k, 0), (0.0001, 0)], c.deep > 0 ? Surf.pbr(0x8A6A48, 0.8) : hollow), x, y, z); q.eulerAngles.x = .pi / 2; n.addChildNode(q) } else { n.addChildNode(.box(c.w * k, c.h * k, 0.002, 0.0005, hollow, x, y, z)) } } } }
-        punch(front, plan[0])
+        // Il frontale ha i buchi veri: il cono si vede scendere dentro.
+        let through = plan[0].cuts.filter { $0.deep == 0 }.map { c -> Mesh.Hole in let r = c.id == "cono" ? min(c.w / 2, min(dia, min(b.w, b.h) / 100 * 0.93 / 1.13) * 54.5) : c.w / 2; return Mesh.Hole(x: (c.x - b.w / 2) * k, y: c.y * k, a: r * k, b: (c.round ? r : c.h / 2) * k, square: !c.round) }.sorted { $0.y < $1.y }, clean = through.count < 2 || W <= H * 1.25 && zip(through, through.dropFirst()).allSatisfy { $0.y + $0.b <= $1.y - $1.b }
+        let front = SCNNode(), slab = Mesh.shell(W, H, t, 0.012, clean ? through : [], Objects3D.paint(f), Objects3D.paint(f)); slab.position.y = Float(-H / 2); front.addChildNode(slab); if !clean { punch(front, plan[0]) }
         if !band { part(cone, 0, low, D / 2 + 0.003 - sunk, SIMD3(0, 0, e * 1.7), 6) }
         if tw { let q = Objects3D.driver(0.027, .dome, Brand()); q.scale = SCNVector3(sc, sc, sc); let g = SCNNode(); g.addChildNode(q); part(g, 0, ((plan[0].cuts.first { $0.id == "tweeter" }?.y ?? b.h * 0.83) - b.h / 2) * k, D / 2 + 0.003, SIMD3(0, 0, e * 1.7), 6) }
         part(front, 0, 0, D / 2 - t / 2, SIMD3(0, 0, e), 4); let rearBoard = board(W, H, t, m), kit = plan[1].cuts[0], kx: Double = (kit.x - b.w / 2) * k, ky: Double = (kit.y - b.h / 2) * k; punch(rearBoard, plan[1]); part(rearBoard, 0, 0, -D / 2 + t / 2, SIMD3(0, 0, -e), 3)

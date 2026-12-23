@@ -515,7 +515,7 @@ struct SpeakersPage: View {
         let p = store.project
         Page(title: "Casse") {
             Section {
-                NavigationLink { CatalogView(title: "Modelli", list: Catalog.speakers, current: p.speaker, pick: { m in store.edit { $0.speaker = m; $0.tidy() }; store.mark("casse") }, role: .cassa) } label: { LabeledContent("Modello") { Text(p.speaker.full).lineLimit(1) } }
+                NavigationLink { CatalogView(title: "Modelli", list: Catalog.speakers, current: p.speaker, pick: { m in store.edit { $0.speaker = m; $0.speakerFinish = Dress.natural(m); $0.tidy() }; store.mark("casse") }, role: .cassa) } label: { LabeledContent("Modello") { Text(p.speaker.full).lineLimit(1) } }
                 NavigationLink("Non c'è? Scrivi le misure") { FreeSize(sub: false).onDisappear { store.mark("casse") } }
                 Picker("Finitura", selection: store.bind(\.speakerFinish)) { ForEach(Finish.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented)
             }
@@ -574,8 +574,10 @@ struct Front: View {
     let m: SpeakerModel
     var body: some View {
         Canvas { x, s in
-            let k: Double = min(Double(s.width) / m.w, Double(s.height) / m.h), W: Double = m.w * k, H: Double = m.h * k, x0: Double = (Double(s.width) - W) / 2, y0: Double = Double(s.height) - H, look = Brand.of(m)
-            x.fill(Path(roundedRect: CGRect(x: x0, y: y0, width: W, height: H), cornerRadius: 2.5), with: .color(Color(uiColor: UIColor(hex: 0x2A2C30))))
+            let k: Double = min(Double(s.width) / m.w, Double(s.height) / m.h), W: Double = m.w * k, H: Double = m.h * k, x0: Double = (Double(s.width) - W) / 2, y0: Double = Double(s.height) - H, look = Brand.of(m), dress = Dress(m), corner: Double = dress.shape == .sfera ? min(W, H) / 2 : dress.rounded ? min(W, H) * 0.3 : dress.shape == .smusso ? 5 : 2.5
+            x.fill(Path(roundedRect: CGRect(x: x0, y: y0, width: W, height: H), cornerRadius: corner), with: .color(Color(uiColor: UIColor(hex: dress.cheeks ? dress.side : dress.flat))))
+            if dress.cheeks { x.fill(Path(CGRect(x: x0 + W * 0.1, y: y0, width: W * 0.8, height: H)), with: .color(Color(uiColor: UIColor(hex: dress.flat)))) }
+            if dress.grille != nil { return }
             for c in m.cones {
                 let cx: Double = x0 + (c.x ?? 0.5) * W, cy: Double = y0 + (1 - c.y) * H
                 if c.kind == .panel { x.fill(Path(CGRect(x: x0 + W * 0.1, y: y0 + H * 0.06, width: W * 0.8, height: H * 0.86)), with: .color(Color(uiColor: UIColor(hex: 0x8A8780)))); continue }
@@ -612,7 +614,7 @@ struct ItemPage: View {
         let p = store.project
         if sub { CatalogView(title: "Sub", list: Catalog.subs, current: p.subModel, pick: { m in store.edit { $0.subModel = m; $0.tidy() } }, role: .sub) }
         else if extra { CatalogView(title: "Surround", list: Catalog.speakers, current: p.surround.model, pick: { m in store.edit { $0.surround.model = m } }) }
-        else { CatalogView(title: "Modelli", list: Catalog.speakers, current: p.speaker, pick: { m in store.edit { $0.speaker = m; $0.tidy() }; store.mark("casse") }, role: .cassa) }
+        else { CatalogView(title: "Modelli", list: Catalog.speakers, current: p.speaker, pick: { m in store.edit { $0.speaker = m; $0.speakerFinish = Dress.natural(m); $0.tidy() }; store.mark("casse") }, role: .cassa) }
     }
     private func model(_ p: Project) -> String { if sub { return p.subModel?.full ?? "Quello costruito da te" }; if extra { return p.surround.model?.full ?? "Generiche" }; return p.speaker.full }
     private func favorite(_ p: Project) -> Favorite {
