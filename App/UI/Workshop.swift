@@ -1,7 +1,7 @@
 import SceneKit
 import SwiftUI
 
-enum Shop: String, CaseIterable, Identifiable { case sub, casse, crossover; var id: String { rawValue }; var name: String { rawValue.capitalized } }
+enum Shop: String, CaseIterable, Identifiable { case sub, casse; var id: String { rawValue }; var name: String { rawValue.capitalized } }
 
 /// Catalogo di altoparlanti incluso nell'app.
 enum Drivers {
@@ -21,7 +21,7 @@ final class BoxView: StageView {
         for (n, p, d) in moving { n.position = SCNVector3(Double(p.x) + d.x * o, Double(p.y) + d.y * o, Double(p.z) + d.z * o) }
         SCNTransaction.commit()
     }
-    func frame(animated: Bool) { limits = 1...40; go(az: 0.6, el: 0.38, dist: fit(R), target: SIMD3(0, 0, 0), animated: animated) }
+    func frame(animated: Bool) { limits = 1...40; go(az: 0.6, el: 0.36, dist: fit(R), target: SIMD3(0, 0, 0), animated: animated) }
     override func layoutSubviews() { super.layoutSubviews(); if bounds.height > 60, bounds.size != size, !sig.isEmpty { size = bounds.size; let first = !framed; framed = true; frame(animated: !first) } }
     /// Tutto è scalato perché il lato più lungo misuri 2: luci e ombre restano uguali per ogni misura.
     private func build(_ b: Box, _ w: Woofer, _ f: Finish, _ tw: Bool) {
@@ -49,99 +49,92 @@ final class BoxView: StageView {
             let pr = Build.profile(b, steps: 30), q = pr.map { (($0.1 / .pi).squareRoot() * k, $0.0 * 100 * k) }, n = SCNNode(Mesh.lathe(q, Surf.finish(f))); n.eulerAngles.x = .pi / 2; part(n, 0, low, D / 2, SIMD3(0, 0, e)); R = max(R, (b.horn * 100 * k + D) / 2 * 1.05)
             for i in moving.indices { moving[i].1.z -= Float(b.horn * 100 * k / 2) }
         }
-        aimSun(SIMD3(0, 0, 0), R * 1.5); scene?.rootNode.childNode(withName: "terra", recursively: false)?.position.y = Float(-H / 2 - e * 0.8)
+        aimSun(SIMD3(0, 0, 0), R * 1.5); scene?.rootNode.childNode(withName: "terra", recursively: false)?.isHidden = true
+        let sh = Objects3D.blob(W, D, 0.5, 0.3); sh.position = SCNVector3(0, -H / 2 - 0.01, 0); world.addChildNode(sh)
     }
 }
 struct BoxStage: UIViewRepresentable {
-    var box: Box, woofer: Woofer, finish: Finish, tweeter: Bool, open: Double
-    func makeUIView(context: Context) -> BoxView { let v = BoxView(); v.setInset(70, animated: false); return v }
-    func updateUIView(_ v: BoxView, context: Context) { v.show(box, woofer, finish, tweeter: tweeter, open: open) }
+    var box: Box, woofer: Woofer, finish: Finish, tweeter: Bool, open: Double, inset: Double, side: Double
+    func makeUIView(context: Context) -> BoxView { let v = BoxView(); v.topInset = 100; v.setInset(inset, side: side, animated: false); return v }
+    func updateUIView(_ v: BoxView, context: Context) { v.show(box, woofer, finish, tweeter: tweeter, open: open); if v.setInset(inset, side: side, animated: true) { v.frame(animated: true) } }
 }
 
-struct WorkshopView: View {
+struct BuildPanel: View {
     @Environment(Store.self) private var store
-    @Environment(\.dismiss) private var dismiss
-    @State private var shop: Shop
-    init(shop: Shop) { _shop = State(initialValue: shop) }
-    @State private var part: String?
-    @State private var open = false
     var body: some View {
-        let p = store.project
-        VStack(spacing: 0) {
-            HStack(spacing: 12) {
-                Picker("Cosa costruisci", selection: $shop) { ForEach(Shop.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented).frame(maxWidth: 340)
-                Spacer(minLength: 0)
-                Button("Chiudi", systemImage: "xmark") { dismiss() }.labelStyle(.iconOnly).buttonStyle(.glass).buttonBorderShape(.circle).controlSize(.large)
+        @Bindable var st = store
+        let sub = store.shop == .sub, b = store.shopBox, w = store.shopWoofer, p = store.project
+        PanelForm {
+            Section { Picker("Cosa costruisci", selection: $st.shop) { ForEach(Shop.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented).listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)).listRowBackground(Color.clear) }
+            Section {
+                HStack(spacing: 0) { fact("\(num(Audio.f3(w, b), 0)) Hz", "scende a"); fact("\(num(b.litres, 0)) l", "volume"); fact("\(num(Enclosure.maxSPL(w, b, sub ? 30 : 60, watt: b.watt).db, 0)) dB", "a \(sub ? 30 : 60) Hz") }.padding(.vertical, 6)
             }
-            .padding(.horizontal, 16).padding(.vertical, 8)
-            GeometryReader { g in
-                let wide = g.size.width > 700, l = wide ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
-                l {
-                    ZStack(alignment: .bottom) {
-                        if shop == .crossover { BoardStage(part: $part, passive: p.passive).ignoresSafeArea(edges: wide ? .bottom : .horizontal) }
-                        else {
-                            BoxStage(box: shop == .sub ? p.box : p.mainBox, woofer: shop == .sub ? p.woofer : p.mainWoofer, finish: shop == .sub ? p.subFinish : p.speakerFinish, tweeter: shop == .casse, open: open ? 1 : 0).ignoresSafeArea(edges: wide ? .bottom : .horizontal)
-                            Button(open ? "Chiudi" : "Smonta", systemImage: open ? "cube" : "square.3.layers.3d") { open.toggle() }.buttonStyle(.glass).controlSize(.large).padding(.bottom, 14)
-                        }
-                    }
-                    .frame(height: wide ? nil : g.size.height * 0.42)
-                    NavigationStack {
-                        Group { switch shop { case .sub: BuildForm(sub: true); case .casse: BuildForm(sub: false); case .crossover: CrossoverForm(part: $part) } }.navigationBarTitleDisplayMode(.inline)
-                    }
-                    .frame(width: wide ? 400 : nil)
-                }
+            Section {
+                NavigationLink { SpeakerStep(sub: sub) } label: { IconRow(title: "Altoparlante", detail: w.name, icon: "1.circle.fill") }
+                NavigationLink { BoxStep(sub: sub) } label: { IconRow(title: "Cassa", detail: "\(b.kind.name), \(num(b.w)) × \(num(b.h)) × \(num(b.d)) cm", icon: "2.circle.fill", color: .orange) }
+                if !sub { NavigationLink { CrossoverForm() } label: { IconRow(title: "Crossover", detail: "\(num(p.passive.fc, 0)) Hz, \(p.passive.slope.name)", icon: "3.circle.fill", color: .green) } }
+                NavigationLink { CutPanel(sub: sub) } label: { IconRow(title: "Legno e tagli", detail: "\(b.wood.name), \(num(b.t * 10, 0)) mm", icon: sub ? "3.circle.fill" : "4.circle.fill", color: .purple) }
+                NavigationLink { ResultStep(sub: sub) } label: { IconRow(title: "Come suona", detail: "Grafici e limiti", icon: "waveform", color: .gray) }
+            }
+            Section { MainButton(title: used ? "È nella stanza" : "Mettilo nella stanza", icon: used ? "checkmark" : "square.and.arrow.down") { use() }.disabled(used) }
+        }
+    }
+    private func fact(_ v: String, _ t: String) -> some View { VStack(spacing: 2) { Text(v).font(.title3.weight(.semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7); Text(t).font(.footnote).foregroundStyle(Color.secondary) }.frame(maxWidth: .infinity) }
+    private var used: Bool { let p = store.project; return store.shop == .sub ? p.subModel == nil && !p.subs.isEmpty : p.speaker == p.mainLook }
+    private func use() { let sub = store.shop == .sub; store.edit { p in if sub { p.subModel = nil; if p.subs.isEmpty { p.subs.append(Sub(x: p.room.bounds.x1, y: p.room.bounds.y0)) } } else { p.speaker = p.mainLook }; p.tidy() } }
+}
+struct SpeakerStep: View {
+    let sub: Bool
+    @Environment(Store.self) private var store
+    var body: some View {
+        let w = store.shopWoofer
+        Page(title: "Altoparlante") {
+            Section { LabeledContent("In uso") { Text(w.name).lineLimit(1) }; NavigationLink("Parametri") { WooferPanel(key: sub ? \.woofer : \.mainWoofer) } }
+            Section {
+                NavigationLink { ChooserPanel(sub: sub) } label: { IconRow(title: "Consigliami il migliore", detail: "In base alla tua stanza", icon: "wand.and.sparkles") }
+                NavigationLink { DriverList(sub: sub) } label: { IconRow(title: "Catalogo", detail: "\(Drivers.all.count) altoparlanti", icon: "magnifyingglass", color: .gray) }
+                if !sub { NavigationLink { TweeterList() } label: { IconRow(title: "Tweeter", detail: store.project.tweeter, icon: "circle.circle", color: .orange) } }
             }
         }
-        .background(Color(uiColor: UIColor(hex: 0xEEF0F3)))
-        .preferredColorScheme(.light).sensoryFeedback(.selection, trigger: part).sensoryFeedback(.impact(weight: .light), trigger: open)
     }
 }
-
-struct BuildForm: View {
+struct BoxStep: View {
+    let sub: Bool
+    @Environment(Store.self) private var store
+    private var bk: WritableKeyPath<Project, Box> { sub ? \.box : \.mainBox }
+    var body: some View {
+        let b = store.shopBox, w = store.shopWoofer
+        Page(title: "Cassa") {
+            Section {
+                Picker("Tipo", selection: store.bind(bk.appending(path: \.kind))) { ForEach(BoxKind.allCases) { Text($0.name).tag($0) } }.pickerStyle(.menu)
+                BuildCurve(woofer: w, box: b, graph: .risposta, top: sub ? 200 : 1000).frame(height: 130)
+            } footer: { Text(b.kind.info) }
+            Section { MainButton(title: "Calcola le misure giuste", icon: "ruler") { withAnimation { store.edit { $0[keyPath: bk] = Build.auto(b, w) } } } }
+            Section("Misure esterne") { row("Larghezza", "cm", \.w, 12...150); row("Altezza", "cm", \.h, 12...200); row("Profondità", "cm", \.d, 12...150); row("Litri occupati dentro", "l", \.loss, 0...80) }
+            if b.kind == .reflex || b.kind == .passabanda { Section("Tubo") { row("Accordo", "Hz", \.fb, 12...120); row("Diametro", "cm", \.port, 3...25); Stepper("Tubi: \(b.ports)", value: store.bind(bk.appending(path: \.ports)), in: 1...4); LabeledContent("Lunghezza", value: Audio.portLength(b) > 1 ? "\(num(Audio.portLength(b))) cm" : "troppo stretto"); if b.kind == .passabanda { SliderRow(label: "Volume dietro il cono", text: "\(num(b.rear * 100, 0)) %", value: store.bind(bk.appending(path: \.rear)), range: 0.2...0.8, step: 0.05) } } }
+            if b.kind == .tromba {
+                Section { row("Gola", "cm²", \.throat, 20...3000); row("Bocca", "cm²", \.mouth, 200...20000); row("Lunghezza", "m", \.horn, 0.3...8); NavigationLink("Sezione ogni tratto") { Page(title: "Sezione") { Section { ForEach(Build.profile(b), id: \.0) { q in LabeledContent("A \(num(q.0, 2)) m", value: "\(num(q.1, 0)) cm²") } } } } } header: { Text("Tromba") } footer: { Text("Guida bene da circa \(num(Build.hornLimit(b), 0)) Hz in su. Le misure sopra sono della camera dietro il cono.") }
+            }
+        }
+    }
+    private func row(_ t: String, _ u: String, _ k: WritableKeyPath<Box, Double>, _ r: ClosedRange<Double>) -> some View { NumberRow(label: t, unit: u, value: store.number(bk.appending(path: k), r), digits: 1) }
+}
+struct ResultStep: View {
     let sub: Bool
     @Environment(Store.self) private var store
     @State private var graph = Graph.risposta
+    init(sub: Bool) { self.sub = sub }
     private var bk: WritableKeyPath<Project, Box> { sub ? \.box : \.mainBox }
-    private var wk: WritableKeyPath<Project, Woofer> { sub ? \.woofer : \.mainWoofer }
     var body: some View {
-        let b = store.project[keyPath: bk], w = store.project[keyPath: wk]
-        PanelForm {
+        let b = store.shopBox, w = store.shopWoofer
+        Page(title: "Come suona") {
             Section {
                 Picker("Grafico", selection: $graph) { ForEach(Graph.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented)
                 BuildCurve(woofer: w, box: b, graph: graph, top: sub ? 200 : 1000).frame(height: 165)
             } footer: { Text(graph.info) }
-            Section {
-                NavigationLink { ChooserPanel(sub: sub) } label: { Label("Consigliami il migliore", systemImage: "wand.and.sparkles") }
-                NavigationLink { DriverList(sub: sub) } label: { Label("Cerca nel catalogo", systemImage: "magnifyingglass") }
-                NavigationLink { WooferPanel(key: wk) } label: { LabeledContent("In uso") { Text(w.name).lineLimit(1) } }
-                if !sub { NavigationLink { TweeterList() } label: { LabeledContent("Tweeter") { Text(store.project.tweeter).lineLimit(1) } } }
-            } header: { Text("Altoparlante") }
-            Section {
-                Picker("Tipo", selection: store.bind(bk.appending(path: \.kind))) { ForEach(BoxKind.allCases) { Text($0.name).tag($0) } }.pickerStyle(.menu)
-                Text(b.kind.info).font(.subheadline).foregroundStyle(.secondary)
-                Button("Dimensiona da solo", systemImage: "ruler") { withAnimation { store.edit { $0[keyPath: bk] = Build.auto(b, w) } } }
-            } header: { Text("Cassa") } footer: { Text("Calcola litri, accordo e misure giuste per questo altoparlante. Poi ritocchi tu.") }
             results(b, w)
-            Section("Misure esterne") { row("Larghezza", "cm", \.w, 12...150); row("Altezza", "cm", \.h, 12...200); row("Profondità", "cm", \.d, 12...150); row("Litri occupati dentro", "l", \.loss, 0...80) }
-            if b.kind == .reflex || b.kind == .passabanda { Section("Tubo") { row("Accordo", "Hz", \.fb, 12...120); row("Diametro", "cm", \.port, 3...25); Stepper("Tubi: \(b.ports)", value: store.bind(bk.appending(path: \.ports)), in: 1...4); if b.kind == .passabanda { SliderRow(label: "Volume dietro il cono", text: "\(num(b.rear * 100, 0)) %", value: store.bind(bk.appending(path: \.rear)), range: 0.2...0.8, step: 0.05) } } }
-            if b.kind == .tromba {
-                Section { row("Gola", "cm²", \.throat, 20...3000); row("Bocca", "cm²", \.mouth, 200...20000); row("Lunghezza", "m", \.horn, 0.3...8) } header: { Text("Tromba") } footer: { Text("Sul pavimento guida bene da circa \(num(Build.hornLimit(b), 0)) Hz in su. Le misure esterne sopra sono quelle della camera dietro il cono.") }
-                Section("Sezione ogni tratto") { ForEach(Build.profile(b), id: \.0) { q in LabeledContent("A \(num(q.0, 2)) m", value: "\(num(q.1, 0)) cm²") } }
-            }
-            Section {
-                Picker("Legno", selection: store.bind(bk.appending(path: \.wood))) { ForEach(Wood.allCases) { Text($0.name).tag($0) } }
-                Text(b.wood.info).font(.subheadline).foregroundStyle(.secondary)
-                Picker("Spessore", selection: store.bind(bk.appending(path: \.t))) { ForEach([1.2, 1.5, 1.8, 1.9, 2.2, 2.5, 3.0], id: \.self) { Text("\(num($0 * 10, 0)) mm").tag($0) } }
-                Stepper("Rinforzi: \(b.braces)", value: store.bind(bk.appending(path: \.braces)), in: 0...4)
-                NavigationLink { CutPanel(box: b, sub: sub) } label: { Label("Tagli, fogli e materiali", systemImage: "scissors") }
-            } header: { Text("Costruzione") }
-            Section { Button(sub ? "Metti questo sub nella stanza" : "Metti queste casse nella stanza", systemImage: "square.and.arrow.down") { use() }.fontWeight(.semibold); if used { Label("È nella stanza", systemImage: "checkmark.circle.fill").foregroundStyle(.green) } }
         }
-        .navigationTitle(sub ? "Il tuo sub" : "Le tue casse")
     }
-    private var used: Bool { let p = store.project; return sub ? p.subModel == nil && !p.subs.isEmpty : p.speaker == p.mainLook }
-    private func use() { store.edit { p in if sub { p.subModel = nil; if p.subs.isEmpty { p.subs.append(Sub(x: p.room.bounds.x1, y: p.room.bounds.y0)) } } else { p.speaker = p.mainLook }; p.tidy() } }
-    private func row(_ t: String, _ u: String, _ k: WritableKeyPath<Box, Double>, _ r: ClosedRange<Double>) -> some View { NumberRow(label: t, unit: u, value: store.number(bk.appending(path: k), r), digits: 1) }
     @ViewBuilder private func results(_ b: Box, _ w: Woofer) -> some View {
         let lo = sub ? 15.0 : 40.0, fs = (0...60).map { lo * pow(10, Double($0) / 60) }, v = (b.watt * w.re).squareRoot(), pts = fs.map { Enclosure.at(w, b, $0, volts: v) }, x = pts.map(\.mm).max() ?? 0, air = pts.map(\.air).max() ?? 0, L = Audio.portLength(b), vent = b.kind == .reflex || b.kind == .passabanda, ref = sub ? 30.0 : 60, top = Enclosure.maxSPL(w, b, ref, watt: b.watt)
         Section {
@@ -152,7 +145,7 @@ struct BuildForm: View {
             LabeledContent("Corsa massima") { Text("\(num(x)) di \(num(w.xmax)) mm").foregroundStyle(x > w.xmax ? Color.orange : Color.secondary) }
             if vent { LabeledContent("Lunghezza del tubo") { Text(L > 1 ? "\(num(L)) cm" : "Tubo troppo stretto").foregroundStyle(L > 1 && L < b.d - 2 * b.t - b.port ? Color.secondary : Color.orange) }; LabeledContent("Aria nel tubo") { Text("\(num(air, 0)) m/s").foregroundStyle(air > 20 ? Color.orange : Color.secondary) } }
             NumberRow(label: "Potenza dell'ampli", unit: "W", value: store.number(bk.appending(path: \.watt), 1...5000), digits: 0)
-        } header: { Text("Risultato") } footer: {
+        } footer: {
             let warn = [x > w.xmax ? "Il cono esce dalla sua corsa: meno potenza, cassa più piccola o filtro in basso." : nil, vent && air > 20 ? "Il tubo soffia: fallo più largo o mettine due." : nil, vent && L >= b.d - 2 * b.t - b.port ? "Il tubo non ci sta dritto: serve un gomito o un diametro più piccolo." : nil].compactMap { $0 }
             if !warn.isEmpty { Text(warn.joined(separator: " ")).foregroundStyle(Color.orange) }
         }
@@ -185,7 +178,10 @@ struct BuildCurve: View {
 }
 
 struct CutPanel: View {
-    let box: Box, sub: Bool
+    let sub: Bool
+    private var bk: WritableKeyPath<Project, Box> { sub ? \.box : \.mainBox }
+    private var box: Box { store.project[keyPath: bk] }
+    init(sub: Bool) { self.sub = sub }
     @Environment(Store.self) private var store
     @State private var price = 0.0
     @State private var sw = 250.0
@@ -193,6 +189,11 @@ struct CutPanel: View {
     var body: some View {
         let n = sub ? max(1, store.project.subs.count) : 2, ps = Build.pieces(box), l = Build.layout(ps, copies: n, sheet: (sw, sh))
         PanelForm {
+            Section {
+                Picker("Legno", selection: store.bind(bk.appending(path: \.wood))) { ForEach(Wood.allCases) { Text($0.name).tag($0) } }
+                Picker("Spessore", selection: store.bind(bk.appending(path: \.t))) { ForEach([1.2, 1.5, 1.8, 1.9, 2.2, 2.5, 3.0], id: \.self) { Text("\(num($0 * 10, 0)) mm").tag($0) } }
+                Stepper("Rinforzi: \(box.braces)", value: store.bind(bk.appending(path: \.braces)), in: 0...4)
+            } footer: { Text(box.wood.info) }
             Section { ForEach(ps) { p in LabeledContent("\(p.n * n) × \(p.name)", value: "\(num(p.w)) × \(num(p.h)) cm") } } header: { Text("Pezzi per \(n) \(n == 1 ? "cassa" : "casse")") } footer: { Text(box.kind == .tromba ? "Solo la camera dietro il cono. Le pieghe della tromba vanno disegnate sullo spazio che hai, seguendo la tabella delle sezioni." : "Misure con fronte e retro a tutta larghezza. Il foro si prende dalla scheda dell'altoparlante.") }
             Section {
                 ForEach(l.sheets.indices, id: \.self) { i in VStack(alignment: .leading, spacing: 8) { Text("Foglio \(i + 1)").font(.subheadline.weight(.semibold)); SheetView(spots: l.sheets[i], w: sw, h: sh) }.padding(.vertical, 4) }
@@ -206,7 +207,7 @@ struct CutPanel: View {
             Section("Altro materiale, per cassa") { ForEach(Build.extras(box), id: \.0) { e in LabeledContent(e.0, value: e.1) } }
             Section { ShareLink("Condividi la distinta", item: text(ps, l.sheets.count, n)) }
         }
-        .navigationTitle("Distinta di taglio").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle("Legno e tagli").navigationBarTitleDisplayMode(.inline)
     }
     private func text(_ ps: [Build.Piece], _ sheets: Int, _ n: Int) -> String { "DISTINTA DI TAGLIO\n\(box.wood.name), \(num(box.t * 10)) mm, \(sheets) fogli da \(num(sw, 0)) × \(num(sh, 0)) cm\n\n" + ps.map { "\($0.n * n) × \($0.name): \(num($0.w)) × \(num($0.h)) cm" }.joined(separator: "\n") + "\n\nPer ogni cassa:\n" + Build.extras(box).map { "\($0.0): \($0.1)" }.joined(separator: "\n") }
 }

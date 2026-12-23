@@ -5,33 +5,48 @@ struct ImprovePanel: View {
     var body: some View {
         let p = store.project
         PanelForm {
-            Section { CurveView(full: true); LabeledContent("Rimbombo della stanza") { Text("\(num(p.room.reverb, 2)) s").foregroundStyle(p.room.reverb > 0.6 ? Color.orange : Color.secondary) } } footer: { Text("Per ascoltare musica in casa si sta bene tra 0,3 e 0,5 secondi.") }
+            Section { CurveView(full: true) }
+            if let f = store.fixes, let now = store.curve?.flat { Section { ForEach(f) { FixRow(fix: $0, now: now) } } footer: { Text("Meno dB, bassi più regolari. Tocca un rimedio per usarlo, puoi sempre annullare.") } }
+            else { Section { MainButton(title: store.fixing ? "Provo tutto sulla tua stanza" : "Trova come migliorare", icon: "wand.and.sparkles", busy: store.fixing) { store.compare() }.disabled(store.solution == nil) } footer: { Text(store.note ?? "Prova posizione, secondo sub, pannelli e DSP e ti dice quanto guadagni con ognuno.") } }
             Section {
-                Button(store.fixing ? "Provo tutto sulla tua stanza…" : "Confronta i rimedi", systemImage: "wand.and.sparkles") { store.compare() }.fontWeight(.semibold).disabled(store.fixing || store.solution == nil)
-                if let f = store.fixes, let now = store.curve?.flat { ForEach(f) { FixRow(fix: $0, now: now, reverb: p.room.reverb) } }
-            } header: { Text("Come sistemare le punte") } footer: { Text("Barra più corta, bassi più regolari. Il DSP abbassa i picchi ma non riempie i buchi: per quelli servono posizione, altri sub o trappole.") }
+                NavigationLink { PadsPage() } label: { IconRow(title: "Pannelli acustici", detail: "Rimbombo \(num(p.room.reverb, 2)) s, ideale 0,3-0,5", icon: "square.grid.2x2.fill", color: .purple) }
+                NavigationLink { MeasurePanel().navigationTitle("Misura").navigationBarTitleDisplayMode(.inline) } label: { IconRow(title: "Misura col microfono", detail: store.measured == nil ? "Mai fatta" : "Fatta", icon: "mic.fill", color: .orange) }
+                NavigationLink { DSPPanel() } label: { IconRow(title: "Filtri per il DSP", detail: p.eqOn ? "\(p.eq.count) correzioni attive" : "Nessuna correzione", icon: "slider.vertical.3", color: .green) }
+            }
+        }
+    }
+}
+struct PadsPage: View {
+    @Environment(Store.self) private var store
+    var body: some View {
+        let p = store.project
+        Page(title: "Pannelli acustici") {
+            Section { LabeledContent("Rimbombo della stanza") { Text("\(num(p.room.reverb, 2)) s").foregroundStyle(p.room.reverb > 0.6 ? Color.orange : Color.secondary) } } footer: { Text("In casa si sta bene tra 0,3 e 0,5 secondi.") }
+            Section { MainButton(title: "Mettili nei punti migliori", icon: "sparkles") { withAnimation { store.edit { $0.addTraps(); $0.addReflections() } } } }
             Section {
-                Button("Mettili nei punti migliori", systemImage: "sparkles") { store.edit { $0.addTraps(); $0.addReflections() } }
                 ForEach(p.room.panels) { q in NavigationLink { PadEditor(id: q.id) } label: { LabeledContent(q.kind.name) { Text(q.kind == .trappola ? "Angolo \(q.wall + 1)" : "Parete \(q.wall + 1)") } } }.onDelete { s in store.edit { $0.room.panels.remove(atOffsets: s) } }
                 Menu("Aggiungi", systemImage: "plus") { ForEach(PanelKind.allCases) { k in Button(k.name) { add(k) } } }
                 if !p.room.panels.isEmpty { Button("Togli tutti", role: .destructive) { store.edit { $0.room.panels = [] } } }
-            } header: { Text("Pannelli e trappole") } footer: { Text("Aggiungi anche quelli che hai già. In automatico mette trappole negli angoli liberi e pannelli dove il suono rimbalza verso di te. Assorbimenti tipici, non di una marca precisa.") }
-            Section { NavigationLink { MeasurePanel().navigationTitle("Misura").navigationBarTitleDisplayMode(.inline) } label: { Label("Misura vera e correzione", systemImage: "mic") }; NavigationLink { DSPPanel() } label: { Label("Filtri per il DSP", systemImage: "slider.vertical.3") } }
+            } footer: { Text("Assorbimenti tipici, non di una marca precisa.") }
         }
     }
     private func add(_ k: PanelKind) { store.edit { p in if k == .trappola { if let i = p.room.poly.indices.first(where: { p.room.trapFits($0) }) { p.room.panels.append(.init(kind: k, wall: i)) } } else { let i = p.room.poly.indices.max { p.room.length($0) < p.room.length($1) } ?? 0; p.room.panels.append(.init(kind: k, wall: i, s: p.room.length(i) / 2)) } } }
 }
 struct FixRow: View {
-    var fix: Project.Fix, now: Double, reverb: Double
+    var fix: Project.Fix, now: Double
     @Environment(Store.self) private var store
     var body: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            HStack(alignment: .firstTextBaseline) { Text(fix.name).fontWeight(.medium); Spacer(); Text("\(num(fix.flat)) dB").monospacedDigit().foregroundStyle(fix.flat < now - 0.2 ? Color.green : Color.secondary) }
-            GeometryReader { g in let W = Double(g.size.width), m = max(now, fix.flat, 0.1); ZStack(alignment: .leading) { Capsule().fill(Color.primary.opacity(0.08)).frame(width: W * now / m); Capsule().fill(fix.flat < now - 0.2 ? Color.green : Color.gray).frame(width: W * fix.flat / m) } }.frame(height: 6)
-            Text(fix.detail + (fix.reverb < reverb - 0.03 ? " Rimbombo da \(num(reverb, 2)) a \(num(fix.reverb, 2)) s." : "")).font(.subheadline).foregroundStyle(.secondary)
-            Button("Usa questo") { withAnimation { store.edit { $0 = fix.project } } }.buttonStyle(.bordered).controlSize(.small)
+        let good = fix.flat < now - 0.2
+        Button { withAnimation { store.edit { $0 = fix.project } } } label: {
+            HStack(spacing: 14) {
+                ZStack { Circle().stroke(Color.primary.opacity(0.08), lineWidth: 5); Circle().trim(from: 0, to: min(1, max(0.02, 1 - fix.flat / 9))).stroke(good ? Color.green : Color.gray, style: StrokeStyle(lineWidth: 5, lineCap: .round)).rotationEffect(.degrees(-90)); Text(num(fix.flat)).font(.footnote.weight(.semibold)).monospacedDigit() }.frame(width: 44, height: 44)
+                VStack(alignment: .leading, spacing: 2) { Text(fix.name).fontWeight(.medium); Text(fix.detail).font(.subheadline).foregroundStyle(Color.secondary).lineLimit(2) }
+                Spacer(minLength: 0)
+                Text(good ? "−\(num(now - fix.flat))" : "0").font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(good ? Color.green : Color.secondary)
+            }
+            .foregroundStyle(Color.primary).contentShape(.rect).padding(.vertical, 3)
         }
-        .padding(.vertical, 4)
+        .buttonStyle(.plain).accessibilityHint(Text("Applica questo rimedio"))
     }
 }
 struct PadEditor: View {
@@ -43,7 +58,6 @@ struct PadEditor: View {
         if let k = r.panels.firstIndex(where: { $0.id == id }), r.poly.indices.contains(r.panels[k].wall) {
             let q = r.panels[k], L = r.length(q.wall), w = q.kind.size.w / 2, h = q.kind.size.h / 2
             PanelForm {
-                Section { CurveView(full: true) }
                 Section {
                     Text(q.kind.info).foregroundStyle(.secondary)
                     Picker(q.kind == .trappola ? "Angolo" : "Parete", selection: bind(k, \.wall)) { ForEach(r.poly.indices, id: \.self) { Text("\($0 + 1)").tag($0) } }

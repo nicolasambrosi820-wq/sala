@@ -10,9 +10,9 @@ struct CurveView: View {
             HStack(alignment: .firstTextBaseline) {
                 Text(title).font(full ? .headline : .subheadline.weight(.semibold)).contentTransition(.numericText()).lineLimit(1).minimumScaleFactor(0.8)
                 Spacer(minLength: 8)
-                if store.busy { ProgressView().controlSize(.mini) } else if let c = store.curve, cursor == nil { Text(verdict(c.flat)).font(.subheadline).foregroundStyle(tone(c.flat)).lineLimit(1) }
+                if store.busy { ProgressView().controlSize(.mini) } else if let c = store.curve, cursor == nil { Text("\(num(c.flat)) dB").font(.subheadline).monospacedDigit().foregroundStyle(tone(c.flat)).lineLimit(1) }
             }
-            chart.frame(height: full ? 170 : 58)
+            chart.frame(height: full ? 150 : 46)
             if full, store.referenceCurve != nil || store.measured != nil { legend }
         }
         .animation(.snappy(duration: 0.25), value: store.curve?.flat)
@@ -21,13 +21,13 @@ struct CurveView: View {
     private var title: String {
         guard let c = store.curve else { return "Calcolo i bassi…" }
         if let k = cursor { let d = soft(c.sum)[k] - c.mean; return "\(num(Sim.freqs[k])) Hz: \(d >= 0 ? "+" : "")\(num(d)) dB" }
-        return "Scarto \(num(c.flat)) dB"
+        return "Bassi " + verdict(c.flat)
     }
     /// Media su 1/8 d'ottava: toglie i denti di sega che non si sentono.
     private func soft(_ d: [Double]) -> [Double] { var o = d; for _ in 0..<3 { let q = o; for i in 1..<(q.count - 1) { o[i] = (q[i - 1] + 2 * q[i] + q[i + 1]) / 4 } }; return o }
     private var legend: some View { HStack(spacing: 14) { if store.measured != nil { Label("Misura", systemImage: "circle.fill").foregroundStyle(.orange) }; if let r = store.referenceCurve { Label("A, \(num(r.flat)) dB", systemImage: "circle.fill").foregroundStyle(.gray) } }.font(.footnote).labelStyle(Dot()) }
     private struct Dot: LabelStyle { func makeBody(configuration c: Configuration) -> some View { HStack(spacing: 5) { c.icon.font(.system(size: 7)); c.title } } }
-    private func verdict(_ v: Double) -> String { v < 3 ? "Molto regolari" : v < 4.5 ? "Regolari" : v < 6.5 ? "Da sistemare" : "Molto irregolari" }
+    private func verdict(_ v: Double) -> String { v < 3 ? "molto regolari" : v < 4.5 ? "regolari" : v < 6.5 ? "da sistemare" : "irregolari" }
     private func tone(_ v: Double) -> Color { v < 3 ? .green : v < 4.5 ? .secondary : .orange }
     private var chart: some View {
         GeometryReader { g in

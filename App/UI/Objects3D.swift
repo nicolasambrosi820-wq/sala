@@ -80,7 +80,7 @@ enum Objects3D {
         let flat = SCNMaterial(); flat.lightingModel = .constant; flat.diffuse.contents = UIColor(hex: 0x0A84FF); flat.transparency = 0.55; flat.isDoubleSided = true
         let pin = SCNNode.rod(0.005, z - 0.3, flat, 0, (z - 0.3) / 2, 0), ring = SCNNode(Mesh.lathe([(0.1, 0), (0.125, 0)], flat), 0, 0.022, 0); pin.castsShadow = false; ring.castsShadow = false
         // Testa e spalle, rivolte verso le casse.
-        let c = SCNCapsule(capRadius: 0.085, height: 0.44); c.materials = [m]; let sh = SCNNode(c, 0, z - 0.23, -0.02); sh.eulerAngles.z = .pi / 2; let nose = SCNSphere(radius: 0.022); nose.materials = [m]; g.add(sh, .rod(0.045, 0.1, m, 0, z - 0.12, -0.01), SCNNode(nose, 0, z - 0.01, 0.1))
+        let c = SCNSphere(radius: 0.2); c.segmentCount = 48; c.materials = [m]; let sh = SCNNode(c, 0, z - 0.3, -0.01); sh.scale = SCNVector3(1.05, 0.75, 0.55); let nose = SCNSphere(radius: 0.022); nose.materials = [m]; g.add(sh, .rod(0.045, 0.1, m, 0, z - 0.12, -0.01), SCNNode(nose, 0, z - 0.01, 0.1))
          g.add(SCNNode(s, 0, z, 0), pin, ring); return g
     }
 

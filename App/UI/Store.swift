@@ -38,7 +38,15 @@ import SwiftUI
         if let r = (old as? [String: Any])?["reference"] as? [String: Any], let p = (base as? [String: Any])?["project"] { all["reference"] = merge(p, r) }
         guard let j = try? JSONSerialization.data(withJSONObject: all) else { return nil }; return try? JSONDecoder().decode(Saved.self, from: j)
     }
-    var shop: Shop?
+    /// Cosa si sta guardando: un pannello solo alla volta, stesso posto per tutto.
+    var panel: Panel?
+    var shop = Shop.sub
+    var board = false
+    var part: String?
+    var open = false
+    var shopBox: Box { shop == .sub ? project.box : project.mainBox }
+    var shopWoofer: Woofer { shop == .sub ? project.woofer : project.mainWoofer }
+    func openShop(_ s: Shop) { shop = s; panel = .build }
     private(set) var fixes: [Project.Fix]?
     private(set) var fixing = false
     func compare() {

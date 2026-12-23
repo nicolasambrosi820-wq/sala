@@ -5,47 +5,56 @@ import SwiftUI
     var body: some Scene { WindowGroup { HomeView().environment(store).preferredColorScheme(.light).tint(.blue).environment(\.locale, Locale(identifier: "it_IT")) } }
 }
 
-enum Panel: Hashable { case room, speakers, sub, improve, wall(Int) }
+enum Panel: Hashable { case room, system, improve, build, wall(Int) }
 
 struct HomeView: View {
     @Environment(Store.self) private var store
     @Environment(\.horizontalSizeClass) private var width
-    @State private var panel: Panel?
+    private var panel: Panel? { store.panel }
     private var compact: Bool { width == .compact }
+    private var building: Bool { panel == .build }
 
     var body: some View {
         GeometryReader { g in
-            let sheet: Double = Double(g.size.height) * 0.52 + 20
+            let sheet: Double = Double(g.size.height) * 0.48 + 20, side = Double(g.safeAreaInsets.trailing), low: Double = compact && panel != nil ? sheet : showsCard ? 190 : 100, p = store.project
             ZStack {
-                RoomStage(panel: $panel, inset: compact && panel != nil ? sheet : showsCard ? 190 : 100, side: Double(g.safeAreaInsets.trailing)).ignoresSafeArea()
+                Color(uiColor: UIColor(hex: 0xEEF0F3)).ignoresSafeArea()
+                RoomStage(inset: low, side: side).ignoresSafeArea().opacity(building ? 0 : 1).allowsHitTesting(!building)
+                if building {
+                    Group {
+                        if store.board { BoardStage(passive: p.passive, inset: low, side: side) }
+                        else { BoxStage(box: store.shopBox, woofer: store.shopWoofer, finish: store.shop == .sub ? p.subFinish : p.speakerFinish, tweeter: store.shop == .casse, open: store.open ? 1 : 0, inset: low, side: side) }
+                    }
+                    .ignoresSafeArea().transition(.opacity)
+                }
                 VStack(spacing: 0) {
                     bar; Spacer(minLength: 0)
                     if !(compact && panel != nil) { controls.transition(.move(edge: .bottom).combined(with: .opacity)) }
                 }
             }
-                .animation(.smooth(duration: 0.35), value: panel == nil)
+            .animation(.smooth(duration: 0.35), value: panel).animation(.smooth(duration: 0.3), value: store.board)
         }
         .ignoresSafeArea(.keyboard)
         .inspector(isPresented: Binding(get: { panel != nil }, set: { if !$0 { close() } })) {
             PanelView(panel: panel ?? .room, close: close)
                 .inspectorColumnWidth(min: 340, ideal: 380, max: 440)
-                .presentationDetents([.medium, .large]).presentationBackgroundInteraction(.enabled(upThrough: .medium)).presentationDragIndicator(.visible).presentationContentInteraction(.scrolls)
+                .presentationDetents([.fraction(0.48), .large]).presentationBackgroundInteraction(.enabled(upThrough: .fraction(0.48))).presentationDragIndicator(.visible).presentationContentInteraction(.scrolls)
         }
-        .fullScreenCover(item: Binding(get: { store.shop }, set: { store.shop = $0 })) { s in WorkshopView(shop: s).environment(store) }
-        .sensoryFeedback(.selection, trigger: store.selected)
+        .sensoryFeedback(.selection, trigger: store.selected).sensoryFeedback(.selection, trigger: store.part)
         .sensoryFeedback(.impact(weight: .light), trigger: panel)
         .onAppear(perform: shot)
     }
-    /// Con il pannello aperto la curva è già lì: non si ripete.
-    private var showsCard: Bool { panel == nil || (store.selected != nil && store.selected != .ear) }
-    private func close() { panel = nil; store.clearHeat() }
+    /// Con il pannello aperto restano solo i nomi: la curva è già lì.
+    private var showsCard: Bool { panel == nil || (!building && store.selected != nil && store.selected != .ear) }
+    private func close() { store.panel = nil; store.open = false; store.clearHeat() }
 
     private var bar: some View {
         GlassEffectContainer(spacing: 12) {
             HStack(spacing: 12) {
                 if !store.undoStack.isEmpty { Button("Annulla", systemImage: "arrow.uturn.backward") { withAnimation { store.undo() } }.transition(.scale.combined(with: .opacity)).sensoryFeedback(.impact(weight: .light), trigger: store.undoStack.count) }
                 Spacer()
-                Button(store.top ? "Vista 3D" : "Vista dall'alto", systemImage: store.top ? "cube" : "square.dashed") { store.top.toggle() }.contentTransition(.symbolEffect(.replace))
+                if building { if !store.board { Button(store.open ? "Chiudi la cassa" : "Smonta", systemImage: store.open ? "cube.fill" : "square.3.layers.3d") { store.open.toggle() }.sensoryFeedback(.impact(weight: .medium), trigger: store.open) } }
+                else { Button(store.top ? "Vista 3D" : "Vista dall'alto", systemImage: store.top ? "cube" : "square.dashed") { store.top.toggle() }.contentTransition(.symbolEffect(.replace)) }
             }
             .labelStyle(.iconOnly).font(.title3).buttonStyle(.glass).buttonBorderShape(.circle).controlSize(.large)
         }
@@ -54,22 +63,28 @@ struct HomeView: View {
     private var controls: some View {
         GlassEffectContainer(spacing: 14) {
             VStack(spacing: 10) {
-                if showsCard { Group { if let i = store.selected, i != .ear { selection(i) } else { CurveView().padding(.horizontal, 18).padding(.vertical, 13) } }
-                    .glassEffect(.regular, in: .rect(cornerRadius: 26)).transition(.opacity) }
+                if showsCard { Group { if let i = store.selected, i != .ear { selection(i) } else { sound } }
+                    .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 26)).transition(.opacity) }
                 HStack(spacing: 0) {
-                    dock("Stanza", "square.split.bottomrightquarter", panel == .room) { panel = .room }
-                    dock("Casse", "hifispeaker.2", panel == .speakers) { panel = .speakers }
-                    dock("Sub", "hifispeaker", panel == .sub) { panel = .sub }
-                    dock("Migliora", "wand.and.sparkles", panel == .improve) { panel = .improve }
-                    dock("Costruisci", "hammer", false) { store.shop = .sub }
+                    dock("Stanza", "square.split.bottomrightquarter", .room)
+                    dock("Impianto", "hifispeaker.2", .system)
+                    dock("Officina", "hammer", .build)
                 }
-                .padding(6).glassEffect(.regular.interactive(), in: .capsule)
+                .padding(6).glassEffect(.regular.interactive(), in: .capsule).frame(maxWidth: 340)
             }
         }
-        .frame(maxWidth: 460).padding(.horizontal, 14).padding(.bottom, 6).animation(.snappy(duration: 0.28), value: store.selected).animation(.snappy(duration: 0.28), value: panel)
+        .frame(maxWidth: 440).padding(.horizontal, 14).padding(.bottom, 6).animation(.snappy(duration: 0.28), value: store.selected).animation(.snappy(duration: 0.28), value: panel)
     }
-    private func dock(_ t: String, _ icon: String, _ on: Bool, _ f: @escaping () -> Void) -> some View {
-        Button { store.clearHeat(); f() } label: {
+    /// La curva è il tasto per migliorare i bassi.
+    private var sound: some View {
+        Button { store.panel = .improve } label: {
+            HStack(spacing: 12) { CurveView(); Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color.secondary) }.padding(.leading, 18).padding(.trailing, 14).padding(.vertical, 13).contentShape(.rect)
+        }
+        .buttonStyle(.plain).accessibilityHint(Text("Apre i consigli per migliorare"))
+    }
+    private func dock(_ t: String, _ icon: String, _ p: Panel) -> some View {
+        let on = panel == p
+        return Button { if on { close() } else { store.clearHeat(); store.selected = nil; store.panel = p } } label: {
             VStack(spacing: 4) { Image(systemName: icon).font(.system(size: 20, weight: .medium)).frame(height: 24); Text(t).font(.caption2.weight(.medium)).lineLimit(1).minimumScaleFactor(0.8) }
                 .frame(maxWidth: .infinity, minHeight: 50).foregroundStyle(on ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary)).contentShape(.rect)
         }
@@ -84,8 +99,8 @@ struct HomeView: View {
                 tool("Elimina", "trash") { store.selected = nil; store.edit { $0.room.furniture.removeAll { $0.id == id } } }
             } else if case .sub(let n) = i {
                 tool("Ruota", "rotate.right") { store.edit { p in p.subs[n].turns = (p.subs[n].turns + 1) % 4; p.tidy() } }
-                tool("Modifica", "slider.horizontal.3") { panel = .sub }
-            } else { tool("Modifica", "slider.horizontal.3") { panel = .speakers } }
+                tool("Modifica", "slider.horizontal.3") { store.panel = .system }
+            } else { tool("Modifica", "slider.horizontal.3") { store.panel = .system } }
             tool("Chiudi", "xmark") { store.selected = nil }
         }
         .padding(.leading, 18).padding(.trailing, 8).padding(.vertical, 8)
@@ -101,13 +116,12 @@ struct HomeView: View {
         guard let k = CommandLine.arguments.firstIndex(of: "-shot"), CommandLine.arguments.count > k + 1 else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
             switch CommandLine.arguments[k + 1] {
-            case "room": panel = .room
-            case "speakers": panel = .speakers
-            case "sub": panel = .sub; DispatchQueue.main.asyncAfter(deadline: .now() + 3) { store.toggleHeat() }
-            case "xo": store.shop = .crossover
-            case "build": store.shop = .sub
-            case "main": store.shop = .casse
-            case "improve": panel = .improve; store.edit { $0.addTraps(); $0.addReflections() }; DispatchQueue.main.asyncAfter(deadline: .now() + 3) { store.compare() }
+            case "room": store.panel = .room
+            case "system": store.panel = .system
+            case "build": store.openShop(.sub); DispatchQueue.main.asyncAfter(deadline: .now() + 2) { store.open = true }
+            case "main": store.openShop(.casse)
+            case "xo": store.openShop(.casse); DispatchQueue.main.asyncAfter(deadline: .now() + 1) { store.board = true }
+            case "improve": store.panel = .improve; DispatchQueue.main.asyncAfter(deadline: .now() + 4) { store.compare() }
             case "select": store.selected = .sub(0)
             case "attic": store.edit { $0.room.poly = RoomShape.elle.points(5, 4); $0.room.walls = [.mattone, .vetro, .muro, .legno, .tenda, .muro]; $0.room.ceiling.kind = .slope; $0.speakerFinish = .legno; $0.room.furniture.append(Furniture(kind: .divano, x: 1.2, y: 3)); $0.room.furniture.append(Furniture(kind: .libreria, x: 4.5, y: 0.2)); $0.tidy() }
             default: break
@@ -117,15 +131,14 @@ struct HomeView: View {
 }
 
 struct RoomStage: UIViewRepresentable {
-    @Binding var panel: Panel?
     var inset: Double, side: Double
     @Environment(Store.self) private var store
     final class Memo { var heat: Double?; var ready = false }
     func makeCoordinator() -> Memo { Memo() }
     func makeUIView(context: Context) -> RoomView {
-        let v = RoomView(), s = store, p = $panel; v.topInset = 100
+        let v = RoomView(), s = store; v.topInset = 100
         v.onGrab = { s.beginDrag($0) }; v.onDrag = { s.dragging($0, to: $1) }; v.onDrop = { s.endDrag() }
-        v.onTapHit = { h in switch h { case .item(let i): s.selected = s.selected == i ? nil : i; case .wall(let k): s.selected = nil; p.wrappedValue = .wall(k); case .floor, .nothing: s.selected = nil } }
+        v.onTapHit = { h in switch h { case .item(let i): s.selected = s.selected == i ? nil : i; case .wall(let k): s.selected = nil; s.panel = .wall(k); case .floor, .nothing: s.selected = nil } }
         v.setInset(inset, side: side, animated: false); return v
     }
     func updateUIView(_ v: RoomView, context c: Context) {
@@ -135,8 +148,8 @@ struct RoomStage: UIViewRepresentable {
     }
 }
 struct BoardStage: UIViewRepresentable {
-    @Binding var part: String?
-    var passive: Passive
-    func makeUIView(context: Context) -> BoardView { let v = BoardView(), p = $part; v.onPart = { p.wrappedValue = $0 }; return v }
-    func updateUIView(_ v: BoardView, context: Context) { v.show(passive, selected: part) }
+    var passive: Passive, inset: Double, side: Double
+    @Environment(Store.self) private var store
+    func makeUIView(context: Context) -> BoardView { let v = BoardView(), s = store; v.topInset = 100; v.setInset(inset, side: side, animated: false); v.onPart = { s.part = $0 }; return v }
+    func updateUIView(_ v: BoardView, context: Context) { v.show(passive, selected: store.part); if v.setInset(inset, side: side, animated: true) { v.frame(animated: true) } }
 }
