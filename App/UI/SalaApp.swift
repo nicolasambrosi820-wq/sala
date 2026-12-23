@@ -5,13 +5,12 @@ import SwiftUI
     var body: some Scene { WindowGroup { HomeView().environment(store).preferredColorScheme(.light).tint(.blue).environment(\.locale, Locale(identifier: "it_IT")) } }
 }
 
-enum Panel: Hashable { case room, speakers, sub, measure, wall(Int) }
+enum Panel: Hashable { case room, speakers, sub, improve, wall(Int) }
 
 struct HomeView: View {
     @Environment(Store.self) private var store
     @Environment(\.horizontalSizeClass) private var width
     @State private var panel: Panel?
-    @State private var board = false
     private var compact: Bool { width == .compact }
 
     var body: some View {
@@ -32,7 +31,7 @@ struct HomeView: View {
                 .inspectorColumnWidth(min: 340, ideal: 380, max: 440)
                 .presentationDetents([.medium, .large]).presentationBackgroundInteraction(.enabled(upThrough: .medium)).presentationDragIndicator(.visible).presentationContentInteraction(.scrolls)
         }
-        .fullScreenCover(isPresented: $board) { CrossoverView().environment(store) }
+        .fullScreenCover(item: Binding(get: { store.shop }, set: { store.shop = $0 })) { s in WorkshopView(shop: s).environment(store) }
         .sensoryFeedback(.selection, trigger: store.selected)
         .sensoryFeedback(.impact(weight: .light), trigger: panel)
         .onAppear(perform: shot)
@@ -61,8 +60,8 @@ struct HomeView: View {
                     dock("Stanza", "square.split.bottomrightquarter", panel == .room) { panel = .room }
                     dock("Casse", "hifispeaker.2", panel == .speakers) { panel = .speakers }
                     dock("Sub", "hifispeaker", panel == .sub) { panel = .sub }
-                    dock("Crossover", "point.topleft.down.to.point.bottomright.curvepath", false) { board = true }
-                    dock("Misura", "waveform", panel == .measure) { panel = .measure }
+                    dock("Migliora", "wand.and.sparkles", panel == .improve) { panel = .improve }
+                    dock("Costruisci", "hammer", false) { store.shop = .sub }
                 }
                 .padding(6).glassEffect(.regular.interactive(), in: .capsule)
             }
@@ -105,8 +104,10 @@ struct HomeView: View {
             case "room": panel = .room
             case "speakers": panel = .speakers
             case "sub": panel = .sub; DispatchQueue.main.asyncAfter(deadline: .now() + 3) { store.toggleHeat() }
-            case "xo": board = true
-            case "measure": panel = .measure
+            case "xo": store.shop = .crossover
+            case "build": store.shop = .sub
+            case "main": store.shop = .casse
+            case "improve": panel = .improve; store.edit { $0.addTraps(); $0.addReflections() }; DispatchQueue.main.asyncAfter(deadline: .now() + 3) { store.compare() }
             case "select": store.selected = .sub(0)
             case "attic": store.edit { $0.room.poly = RoomShape.elle.points(5, 4); $0.room.walls = [.mattone, .vetro, .muro, .legno, .tenda, .muro]; $0.room.ceiling.kind = .slope; $0.speakerFinish = .legno; $0.room.furniture.append(Furniture(kind: .divano, x: 1.2, y: 3)); $0.room.furniture.append(Furniture(kind: .libreria, x: 4.5, y: 0.2)); $0.tidy() }
             default: break
@@ -136,6 +137,6 @@ struct RoomStage: UIViewRepresentable {
 struct BoardStage: UIViewRepresentable {
     @Binding var part: String?
     var passive: Passive
-    func makeUIView(context: Context) -> BoardView { let v = BoardView(), p = $part; v.topInset = 60; v.onPart = { p.wrappedValue = $0 }; return v }
+    func makeUIView(context: Context) -> BoardView { let v = BoardView(), p = $part; v.onPart = { p.wrappedValue = $0 }; return v }
     func updateUIView(_ v: BoardView, context: Context) { v.show(passive, selected: part) }
 }

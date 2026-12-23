@@ -11,7 +11,7 @@ struct PanelView: View {
                 case .room: RoomPanel()
                 case .speakers: SpeakersPanel()
                 case .sub: SubPanel()
-                case .measure: MeasurePanel()
+                case .improve: ImprovePanel()
                 case .wall(let i): WallPanel(index: i)
                 }
             }
@@ -19,7 +19,7 @@ struct PanelView: View {
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Chiudi", systemImage: "xmark", action: close) } }
         }
     }
-    private var title: String { switch panel { case .room: "Stanza"; case .speakers: "Casse"; case .sub: "Sub"; case .measure: "Misura"; case .wall(let i): "Parete \(i + 1)" } }
+    private var title: String { switch panel { case .room: "Stanza"; case .speakers: "Casse"; case .sub: "Sub"; case .improve: "Migliora"; case .wall(let i): "Parete \(i + 1)" } }
 }
 
 /// Modulo con lo stesso aspetto ovunque: fondo chiaro, riquadri bianchi.
@@ -159,6 +159,7 @@ struct SpeakersPanel: View {
             Section("Modello") {
                 NavigationLink { CatalogView(title: "Casse", list: Catalog.speakers, current: p.speaker) { m in store.edit { $0.speaker = m; $0.tidy() } } } label: { LabeledContent("Casse") { Text(p.speaker.full).lineLimit(1) } }
                 NavigationLink("Dimensioni libere") { FreeSize(sub: false) }
+                Button("Costruiscile tu", systemImage: "hammer") { store.shop = .casse }
                 Picker("Finitura", selection: store.bind(\.speakerFinish)) { ForEach(Finish.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented)
             }
             Section("Altezze") {
@@ -217,7 +218,7 @@ struct SubPanel: View {
             Section("Che sub è") {
                 Picker("Tipo", selection: Binding(get: { p.subModel == nil }, set: { own in store.edit { $0.subModel = own ? nil : Catalog.subs[0]; $0.tidy() } })) { Text("Lo costruisco").tag(true); Text("Già pronto").tag(false) }.pickerStyle(.segmented)
                 if let m = p.subModel { NavigationLink { CatalogView(title: "Sub", list: Catalog.subs, current: m) { n in store.edit { $0.subModel = n; $0.tidy() } } } label: { LabeledContent("Modello") { Text(m.full).lineLimit(1) } } }
-                else { NavigationLink { BoxPanel() } label: { LabeledContent("Progetta la cassa") { Text("\(num(p.box.litres, 0)) litri") } } }
+                else { Button { store.shop = .sub } label: { LabeledContent("Progetta la cassa") { Text("\(p.box.kind.name), \(num(p.box.litres, 0)) litri") } } }
                 Picker("Finitura", selection: store.bind(\.subFinish)) { ForEach(Finish.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented)
             }
             Section("Taglio tra sub e casse") {
@@ -229,50 +230,15 @@ struct SubPanel: View {
     }
     private func setCount(_ n: Int) { store.selected = nil; store.edit { p in while p.subs.count > n { p.subs.removeLast() }; let b = p.room.bounds, c = [Pt(x: b.x1, y: b.y0), Pt(x: b.x0, y: b.y1), Pt(x: b.x1, y: b.y1), Pt(x: b.x0, y: b.y0)]; while p.subs.count < n { let q = c[p.subs.count % 4]; p.subs.append(Sub(x: q.x, y: q.y)) }; p.tidy() } }
 }
-struct BoxPanel: View {
-    @Environment(Store.self) private var store
-    var body: some View {
-        let p = store.project, b = p.box, x = Sim.freqs.map { Audio.excursion(p.woofer, b, $0) }.max() ?? 0, L = Audio.portLength(b)
-        PanelForm {
-            Section { BoxCurve(woofer: p.woofer, box: b).frame(height: 160) } footer: { Text("Risposta della cassa senza la stanza, da 10 a 200 Hz.") }
-            Section("Risultato") {
-                LabeledContent("Scende fino a", value: "\(num(Audio.f3(p.woofer, b))) Hz"); LabeledContent("Volume utile", value: "\(num(b.litres, 0)) litri")
-                LabeledContent("Corsa del cono") { Text("\(num(x)) di \(num(p.woofer.xmax)) mm").foregroundStyle(x > p.woofer.xmax ? .orange : .secondary) }
-                if b.reflex { LabeledContent("Lunghezza del tubo") { Text(L > 1 ? "\(num(L)) cm" : "Tubo troppo stretto").foregroundStyle(L > 1 ? Color.secondary : .orange) } }
-            }
-            Section("Cassa") {
-                Picker("Tipo", selection: store.bind(\.box.reflex)) { Text("Chiusa").tag(false); Text("Reflex").tag(true) }.pickerStyle(.segmented)
-                NumberRow(label: "Larghezza", unit: "cm", value: store.number(\.box.w, 15...120), digits: 1); NumberRow(label: "Altezza", unit: "cm", value: store.number(\.box.h, 15...150), digits: 1); NumberRow(label: "Profondità", unit: "cm", value: store.number(\.box.d, 15...120), digits: 1)
-                NumberRow(label: "Spessore legno", unit: "cm", value: store.number(\.box.t, 0.9...5), digits: 1); NumberRow(label: "Litri occupati dentro", unit: "l", value: store.number(\.box.loss, 0...50), digits: 1)
-                if b.reflex { NumberRow(label: "Accordo", unit: "Hz", value: store.number(\.box.fb, 12...60), digits: 1); NumberRow(label: "Diametro tubo", unit: "cm", value: store.number(\.box.port, 4...20), digits: 1) }
-                NumberRow(label: "Potenza", unit: "W", value: store.number(\.box.watt, 5...3000), digits: 0)
-            }
-            Section { NavigationLink { WooferPanel() } label: { LabeledContent("Altoparlante") { Text(p.woofer.name).lineLimit(1) } } }
-            Section { ForEach(Audio.panels(b), id: \.0) { q in LabeledContent("2 × \(q.0)", value: "\(num(q.1)) × \(num(q.2)) cm") } } header: { Text("Pannelli da tagliare") } footer: { Text("Spessore \(num(b.t * 10)) mm. Il foro dell'altoparlante è scritto sulla sua scheda.") }
-        }
-        .navigationTitle("La tua cassa").navigationBarTitleDisplayMode(.inline)
-    }
-}
-struct BoxCurve: View {
-    var woofer: Woofer, box: Box
-    var body: some View {
-        Canvas { x, s in
-            let l = 28.0, b = 20.0, W: Double = Double(s.width) - l, H: Double = Double(s.height) - b; func X(_ f: Double) -> Double { l + W * log(f / 10) / log(20) }; func Y(_ d: Double) -> Double { let c: Double = max(-30, min(6, d)); return 6 + (H - 6) * ((6 - c) / 36) }
-            for d in [0.0, -10, -20] { var p = Path(); p.move(to: CGPoint(x: l, y: Y(d))); p.addLine(to: CGPoint(x: s.width, y: Y(d))); x.stroke(p, with: .color(.primary.opacity(0.08))); x.draw(Text("\(Int(d))").font(.caption).foregroundStyle(.secondary), at: CGPoint(x: l - 6, y: Y(d)), anchor: .trailing) }
-            for f in [20.0, 40, 80] { x.draw(Text("\(Int(f))").font(.caption).foregroundStyle(.secondary), at: CGPoint(x: X(f), y: s.height), anchor: .bottom) }; x.draw(Text("200 Hz").font(.caption).foregroundStyle(.secondary), at: CGPoint(x: s.width, y: s.height), anchor: .bottomTrailing)
-            var p = Path(); for i in 0...120 { let f = 10 * pow(20, Double(i) / 120), q = CGPoint(x: X(f), y: Y(dB(Audio.response(woofer, box, f).abs))); if i == 0 { p.move(to: q) } else { p.addLine(to: q) } }; x.stroke(p, with: .color(.blue), style: StrokeStyle(lineWidth: 2.8, lineCap: .round, lineJoin: .round))
-        }
-        .accessibilityLabel(Text("Risposta della cassa"))
-    }
-}
 struct WooferPanel: View {
+    let key: WritableKeyPath<Project, Woofer>
     @Environment(Store.self) private var store
     var body: some View {
         PanelForm {
-            Section { TextField("Nome", text: store.bind(\.woofer.name)) }
+            Section { TextField("Nome", text: store.bind(key.appending(path: \.name))) }
             Section {
-                NumberRow(label: "Fs", unit: "Hz", value: store.number(\.woofer.fs, 5...200), digits: 1); NumberRow(label: "Qts", unit: "", value: store.number(\.woofer.qts, 0.1...2)); NumberRow(label: "Qes", unit: "", value: store.number(\.woofer.qes, 0.1...3)); NumberRow(label: "Vas", unit: "l", value: store.number(\.woofer.vas, 1...1000), digits: 1)
-                NumberRow(label: "Re", unit: "Ω", value: store.number(\.woofer.re, 0.5...20)); NumberRow(label: "Sd", unit: "cm²", value: store.number(\.woofer.sd, 20...2500), digits: 1); NumberRow(label: "Xmax", unit: "mm", value: store.number(\.woofer.xmax, 1...60), digits: 1)
+                NumberRow(label: "Fs", unit: "Hz", value: store.number(key.appending(path: \.fs), 5...200), digits: 1); NumberRow(label: "Qts", unit: "", value: store.number(key.appending(path: \.qts), 0.1...2)); NumberRow(label: "Qes", unit: "", value: store.number(key.appending(path: \.qes), 0.1...3)); NumberRow(label: "Vas", unit: "l", value: store.number(key.appending(path: \.vas), 1...1000), digits: 1)
+                NumberRow(label: "Re", unit: "Ω", value: store.number(key.appending(path: \.re), 0.5...20)); NumberRow(label: "Sd", unit: "cm²", value: store.number(key.appending(path: \.sd), 20...2500), digits: 1); NumberRow(label: "Xmax", unit: "mm", value: store.number(key.appending(path: \.xmax), 1...60), digits: 1)
             } header: { Text("Parametri") } footer: { Text("Sono i parametri di Thiele e Small, li trovi sulla scheda dell'altoparlante.") }
         }
         .navigationTitle("Altoparlante").navigationBarTitleDisplayMode(.inline)
@@ -312,25 +278,10 @@ struct MeasurePanel: View {
     private var export: String { "Preamp: 0 dB\n" + store.project.eq.enumerated().map { "Filter \($0.offset + 1): ON PK Fc \($0.element.f) Hz Gain \($0.element.g) dB Q \($0.element.q)" }.joined(separator: "\n") }
 }
 
-struct CrossoverView: View {
+struct CrossoverForm: View {
+    @Binding var part: String?
     @Environment(Store.self) private var store
-    @Environment(\.dismiss) private var dismiss
-    @State private var part: String?
-    var body: some View {
-        let p = store.project.passive
-        NavigationStack {
-            GeometryReader { g in
-                let wide = g.size.width > 700, l = wide ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
-                l {
-                    BoardStage(part: $part, passive: p).ignoresSafeArea(edges: wide ? .all : .top).frame(height: wide ? nil : g.size.height * 0.44)
-                    form(p).frame(width: wide ? 380 : nil)
-                }
-            }
-            .navigationTitle("Crossover").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Chiudi", systemImage: "xmark") { dismiss() } } }
-        }
-        .preferredColorScheme(.light).sensoryFeedback(.selection, trigger: part)
-    }
+    var body: some View { form(store.project.passive).navigationTitle("Crossover") }
     private func form(_ p: Passive) -> some View {
         ScrollViewReader { proxy in
             PanelForm {

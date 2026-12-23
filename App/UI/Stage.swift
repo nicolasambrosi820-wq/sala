@@ -89,7 +89,7 @@ final class RoomView: StageView {
     private var middle = SIMD3<Double>(0, 0, 0), radius = 3.0, lastFit = 0.0
 
     func show(_ p: Project, selected: Item?, top: Bool, animated: Bool) {
-        if room.map({ $0.poly != p.room.poly || $0.ceiling != p.room.ceiling || $0.walls != p.room.walls || $0.floor != p.room.floor }) ?? true {
+        if room.map({ $0.poly != p.room.poly || $0.ceiling != p.room.ceiling || $0.walls != p.room.walls || $0.floor != p.room.floor || $0.panels != p.room.panels }) ?? true {
             let shape = room.map { $0.poly != p.room.poly || $0.ceiling != p.room.ceiling } ?? true; build(p.room); if shape, framed { frame(animated: animated) }
         }
         room = p.room; objects(p); mark(selected, p); if top != self.top { self.top = top; frame(animated: animated) }
@@ -123,6 +123,17 @@ final class RoomView: StageView {
             let z = [CGPoint.zero, .zero, .zero, .zero]; rim.quad(P(0, 0, 0), P(0, H(0), 0), P(0, H(0), th), P(0, 0, th), SCNVector3(-ex, 0, -ey), z); rim.quad(P(L, 0, 0), P(L, H(L), 0), P(L, H(L), th), P(L, 0, th), SCNVector3(ex, 0, ey), z)
             let n = SCNNode(); let w = SCNNode(inner.geometry(m)); w.name = "wall\(i)"; n.addChildNode(w)
             if mat.look != .open { n.addChildNode(SCNNode(rim.geometry(edge))); let s = SCNNode.box(L, 0.07, 0.036, 0.004, Surf.pbr(0xFFFFFF, 0.5), (p.x + q.x) / 2 - nx * 0.004, 0.036, (p.y + q.y) / 2 - ny * 0.004); s.eulerAngles.y = Float(-atan2(ey, ex)); n.addChildNode(s) }
+            let fabric = Surf.cloth(0xA9AFB8), wood = Surf.finish(.legno)
+            for a in r.panels where a.wall == i {
+                let k = a.kind.size
+                if a.kind == .trappola {
+                    let o = r.poly[(i + r.poly.count - 1) % r.poly.count], l2 = max(0.01, hypot(p.x - o.x, p.y - o.y)), fx = (o.x - p.x) / l2, fy = (o.y - p.y) / l2, g = 0.012, h = min(k.h, r.height(p.x - nx * 0.1 + fx * 0.02, p.y - ny * 0.1 + fy * 0.02) - 0.02); var m = Mesh()
+                    let c = Pt(x: p.x + (ex + fx) * g, y: p.y + (ey + fy) * g), u = Pt(x: c.x + ex * k.w, y: c.y + ey * k.w), v = Pt(x: c.x + fx * k.w, y: c.y + fy * k.w), q0 = hypot(ex + fx, ey + fy), nn = SCNVector3((ex + fx) / max(0.01, q0), 0, (ey + fy) / max(0.01, q0)), z = [CGPoint(x: 0, y: 0), CGPoint(x: 0.7, y: 0), CGPoint(x: 0.7, y: h), CGPoint(x: 0, y: h)]
+                    m.quad(SCNVector3(u.x, 0.02, u.y), SCNVector3(v.x, 0.02, v.y), SCNVector3(v.x, h, v.y), SCNVector3(u.x, h, u.y), nn, z); m.quad(SCNVector3(c.x, h, c.y), SCNVector3(u.x, h, u.y), SCNVector3(v.x, h, v.y), SCNVector3(c.x, h, c.y), up, z); fabric.isDoubleSided = true; n.addChildNode(SCNNode(m.geometry(fabric)))
+                } else {
+                    let s = min(max(k.w / 2, a.s), max(k.w / 2, L - k.w / 2)), x = p.x + ex * s - nx * (k.d / 2 + 0.004), y = p.y + ey * s - ny * (k.d / 2 + 0.004), b = SCNNode.box(k.w, k.h, k.d, 0.012, a.kind == .accordato ? wood : fabric, x, a.z, y); b.eulerAngles.y = Float(-atan2(ey, ex)); n.addChildNode(b)
+                }
+            }
             n.childNodes.forEach { $0.castsShadow = false }; world.addChildNode(n); walls.append((n, SIMD3(nx, 0, ny), SIMD3(p.x, 0, p.y)))
             var side = Mesh(); side.quad(P(0, -0.08, 0), P(L, -0.08, 0), P(L, -0.002, 0), P(0, -0.002, 0), outN, z); let sn = SCNNode(side.geometry(slab)); sn.name = "lastra"; world.addChildNode(sn)
         }

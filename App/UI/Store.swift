@@ -20,17 +20,32 @@ import SwiftUI
     @ObservationIgnored private var solvedKey: Key?
     @ObservationIgnored private var saveTask: DispatchWorkItem?
     @ObservationIgnored private let stop = UnsafeMutablePointer<Int32>.allocate(capacity: 1)
-    private struct Saved: Codable { var project: Project; var measured: [Double]?; var reference: Project? }
-    private struct Key: Equatable { var poly: [Pt]; var ceiling: Ceiling; var mats: [Mat]; var solid: [Furniture]; var ear: Pt; var z: [Double] }
+    private struct Saved: Codable { var project: Project; var measured: [Double]? = nil; var reference: Project? = nil }
+    private struct Key: Equatable { var poly: [Pt]; var ceiling: Ceiling; var mats: [Mat]; var solid: [Furniture]; var pads: [AcousticPanel]; var ear: Pt; var z: [Double] }
     private static let file = URL.documentsDirectory.appending(path: "progetto.json")
 
     init() {
         stop.pointee = 0
-        if !CommandLine.arguments.contains("-demo"), let d = try? Data(contentsOf: Self.file), let s = try? JSONDecoder().decode(Saved.self, from: d), Room.valid(s.project.room.poly) { project = s.project; measured = s.measured; reference = s.reference }
+        if !CommandLine.arguments.contains("-demo"), let d = try? Data(contentsOf: Self.file), let s = Self.read(d), Room.valid(s.project.room.poly) { project = s.project; measured = s.measured; reference = s.reference }
         project.tidy()
         solve()
     }
-    private var key: Key { let p = project; return Key(poly: p.room.poly, ceiling: p.room.ceiling, mats: p.room.walls + [p.room.floor, p.room.top], solid: p.room.furniture.filter { $0.kind.solid }, ear: p.ear, z: [p.earZ, p.speakerZ, p.speaker.h, p.subLook.h]) }
+    /// I progetti salvati da versioni vecchie non hanno i campi nuovi: si riempiono con quelli di partenza.
+    private static func read(_ d: Data) -> Saved? {
+        func merge(_ base: Any, _ over: Any) -> Any { guard var b = base as? [String: Any], let o = over as? [String: Any] else { return over }; for (k, v) in o { b[k] = b[k].map { merge($0, v) } ?? v }; return b }
+        guard let base = try? JSONSerialization.jsonObject(with: JSONEncoder().encode(Saved(project: Project()))), let old = try? JSONSerialization.jsonObject(with: d) else { return nil }
+        guard var all = merge(base, old) as? [String: Any] else { return nil }
+        if let r = (old as? [String: Any])?["reference"] as? [String: Any], let p = (base as? [String: Any])?["project"] { all["reference"] = merge(p, r) }
+        guard let j = try? JSONSerialization.data(withJSONObject: all) else { return nil }; return try? JSONDecoder().decode(Saved.self, from: j)
+    }
+    var shop: Shop?
+    private(set) var fixes: [Project.Fix]?
+    private(set) var fixing = false
+    func compare() {
+        guard let s = solution, !fixing else { return }; fixing = true; fixes = nil; let p = project
+        DispatchQueue.global(qos: .userInitiated).async { let f = p.fixes(s); DispatchQueue.main.async { self.fixing = false; if self.project == p { withAnimation { self.fixes = f } } } }
+    }
+    private var key: Key { let p = project; return Key(poly: p.room.poly, ceiling: p.room.ceiling, mats: p.room.walls + [p.room.floor, p.room.top], solid: p.room.furniture.filter { $0.kind.solid }, pads: p.room.panels, ear: p.ear, z: [p.earZ, p.speakerZ, p.speaker.h, p.subLook.h]) }
 
     /// Unico punto da cui cambia il progetto: annulla, salvataggio e calcolo partono da qui.
     func edit(_ k: AnyHashable = UUID(), _ f: (inout Project) -> Void) {
@@ -43,7 +58,7 @@ import SwiftUI
     func dragging(_ i: Item, to p: Pt) -> Pt { let q = project.placed(i, p); project.move(i, to: q); if i != .ear, let s = solution { curve = project.curve(s) }; return q }
     func beginDrag(_ i: Item) { undoStack.append(project); lastEdit = (0, .distantPast); selected = i; if heat != nil { heat = nil } }
     func endDrag() { if undoStack.last == project { undoStack.removeLast() }; changed() }
-    private func changed() { note = nil; if heat != nil { heat = nil }; save(); if key != solvedKey { solve() } else { refresh() } }
+    private func changed() { note = nil; fixes = nil; if heat != nil { heat = nil }; save(); if key != solvedKey { solve() } else { refresh() } }
     private func refresh() { guard let s = solution else { return }; curve = project.curve(s) }
     private func solve() {
         ticket += 1; stop.pointee = 1; busy = true; let t = ticket, p = project, k = key, ref = reference, stop = stop

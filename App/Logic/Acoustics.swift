@@ -56,7 +56,7 @@ enum Sim {
             g.index[g.id(i, j, k)] = Int32(g.cells.count); g.cells.append(g.id(i, j, k))
         } } }
         let M = g.cells.count, L = 1 / 3.0.squareRoot(), step = [1, -1, X, -X, X * Y, -X * Y]
-        let wall = r.poly.indices.map { admittance((r.walls.indices.contains($0) ? r.walls[$0] : .muro).alpha) }, bf = admittance(r.floor.alpha), bc = admittance(r.top.alpha)
+        let wall = r.poly.indices.map { admittance((r.walls.indices.contains($0) ? r.walls[$0] : .muro).alpha) }, pads = r.pads(\.low).map { ($0.wall, $0.s0, $0.s1, $0.z0, $0.z1, admittance($0.a)) }, bf = admittance(r.floor.alpha), bc = admittance(r.top.alpha)
         g.nb = [Int32](repeating: Int32(M), count: M * 6); g.K = [Float](repeating: 0, count: M); g.loss = [Float](repeating: 0, count: M)
         for m in 0..<M {
             let q = g.cells[m], k = q / (X * Y), j = (q / X) % Y, i = q % X, p = g.pos(i, j, k); var n = 0, l = 0.0
@@ -67,7 +67,7 @@ enum Sim {
                     let ni = i + (s == 0 ? 1 : s == 1 ? -1 : 0), nj = j + (s == 2 ? 1 : s == 3 ? -1 : 0), c = g.pos(ni, nj, k)
                     if r.contains(c.0, c.1) { be = p.2 > r.height(c.0, c.1) ? bc : 0.03 } else {
                         var best = Double.infinity
-                        for w in r.poly.indices { let e = segment(p.0, p.1, r.poly[w], r.poly[r.next(w)]); if e < best { best = e; be = wall[w] } }
+                        for w in r.poly.indices { let e = segment(p.0, p.1, r.poly[w], r.poly[r.next(w)]); if e < best { best = e; be = wall[w]; if !pads.isEmpty { let t = along(p.0, p.1, r.poly[w], r.poly[r.next(w)]); for q in pads where q.0 == w && t >= q.1 && t <= q.2 && p.2 >= q.3 && p.2 <= q.4 { be = max(be, q.5) } } } }
                     }
                 }
                 l += L * be / 2
@@ -76,6 +76,7 @@ enum Sim {
         }
         return g
     }
+    static func along(_ x: Double, _ y: Double, _ a: Pt, _ b: Pt) -> Double { let dx = b.x - a.x, dy = b.y - a.y, l = max(1e-9, hypot(dx, dy)); return ((x - a.x) * dx + (y - a.y) * dy) / l }
     static func segment(_ x: Double, _ y: Double, _ a: Pt, _ b: Pt) -> Double {
         let dx = b.x - a.x, dy = b.y - a.y, l = max(1e-9, dx * dx + dy * dy), t = max(0, min(1, ((x - a.x) * dx + (y - a.y) * dy) / l)); return hypot(x - a.x - t * dx, y - a.y - t * dy)
     }
@@ -107,18 +108,23 @@ enum Audio {
         return [ws * ws * wb * wb, ws * wb * wb / d.qts + ws * ws * wb / ql, ws * ws * (1 + a) + wb * wb + ws * wb / (d.qts * ql), ws / d.qts + wb / ql, 1]
     }
     static func response(_ d: Woofer, _ b: Box, _ f: Double) -> Cx {
+        if b.kind == .passabanda || b.kind == .tromba { return Enclosure.shape(d, b, f) }
         let w = 2 * Double.pi * f, ws = 2 * Double.pi * d.fs
         if b.reflex { return Cx(w * w * w * w) / poly(reflexDen(d, b), w) }
         let k = (1 + d.vas / b.litres).squareRoot(), wc = ws * k; return Cx(-w * w) / poly([wc * wc, wc / (d.qts * k), 1], w)
     }
     static func excursion(_ d: Woofer, _ b: Box, _ f: Double) -> Double {
+        if b.kind == .passabanda || b.kind == .tromba { return Enclosure.at(d, b, f, volts: (b.watt * d.re).squareRoot()).mm }
         let w = 2 * Double.pi * f, ws = 2 * Double.pi * d.fs, sd = d.sd / 1e4, cms = d.vas / 1000 / (1.18 * 343 * 343 * sd * sd), mms = 1 / (ws * ws * cms), bl = (ws * mms * d.re / d.qes).squareRoot(), F = bl * (2 * b.watt * d.re).squareRoot() / d.re
         if b.reflex { let wb = 2 * Double.pi * b.fb; return 1000 * F / mms * (poly([wb * wb, wb / 7, 1], w) / poly(reflexDen(d, b), w)).abs }
         let k = (1 + d.vas / b.litres).squareRoot(), wc = ws * k; return 1000 * F / mms / poly([wc * wc, wc / (d.qts * k), 1], w).abs
     }
-    static func f3(_ d: Woofer, _ b: Box) -> Double { var f = 300.0; while f > 5 { if dB(response(d, b, f).abs) < -3 { return f }; f -= 0.25 }; return 5 }
-    static func portLength(_ b: Box) -> Double { 23562.5 * b.port * b.port / (b.fb * b.fb * b.litres) - 0.732 * b.port }
-    static func panels(_ b: Box) -> [(String, Double, Double)] { [("Fronte e retro", b.w, b.h), ("Fianchi", b.d - 2 * b.t, b.h), ("Sopra e sotto", b.w - 2 * b.t, b.d - 2 * b.t)] }
+    static func f3(_ d: Woofer, _ b: Box) -> Double {
+        // Passabanda e tromba: 3 dB sotto il massimo, dal lato basso.
+        if b.kind == .passabanda || b.kind == .tromba { let v = (0...160).map { i -> (Double, Double) in let f = 12 * pow(20, Double(i) / 160); return (f, dB(response(d, b, f).abs)) }, m = v.map(\.1).max() ?? 0; return v.first { $0.1 > m - 3 }?.0 ?? 0 }
+        var f = 300.0; while f > 5 { if dB(response(d, b, f).abs) < -3 { return f }; f -= 0.25 }; return 5 }
+    static func portLength(_ b: Box) -> Double { let v = b.kind == .passabanda ? b.litres * (1 - b.rear) : b.litres; return 23562.5 * b.port * b.port * Double(b.ports) / (b.fb * b.fb * v) - 0.732 * b.port }
+static func panels(_ b: Box) -> [(String, Double, Double)] { Build.pieces(b).map { ($0.name, $0.w, $0.h) } }
 
     static func filter(_ s: Slope, high: Bool, _ fc: Double, _ f: Double) -> Cx {
         let w = f / fc, one = (high ? Cx(0, w) : Cx(1)) / Cx(1, w)

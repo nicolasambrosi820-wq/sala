@@ -39,4 +39,39 @@ for i in x.indices { let v = Double(x[i]), o = B[0] * v + B[1] * x1 + B[2] * x2 
 let m = Audio.analyse(y, x, fs); func at(_ f: Double) -> Double { m[Audio.mf.indices.min { abs(Audio.mf[$0] - f) < abs(Audio.mf[$1] - f) }!] }
 check("misura: +8 dB a 50 Hz", abs(at(50) - at(1000) - 8) < 0.8, at(50) - at(1000))
 let J = try! JSONDecoder().decode(Project.self, from: JSONEncoder().encode(Q)); check("salvataggio", J == Q)
+// Circuito completo contro le formule classiche.
+do {
+    let w = Woofer()
+    for k in [BoxKind.chiusa, .reflex] { var b = Box(); b.kind = k; b.fb = 25
+        let e = stride(from: 12.0, to: 200, by: 4).map { abs(dB(Enclosure.shape(w, b, $0).abs) - dB(Audio.response(w, b, $0).abs)) }.max()!
+        check("circuito \(k.name)", e < (k == .chiusa ? 0.1 : 0.7), e) }
+    let eta = 4 * Double.pi * Double.pi / pow(343, 3) * pow(w.fs, 3) * w.vas / 1000 / w.qes, half = 112.1 + 10 * log10(eta)
+    let ref = Enclosure.spl(Cx(Enclosure.reference(w) * w.re.squareRoot())); check("sensibilità 1 W", abs(ref - half) < 0.3, (ref, half))
+    var b = Box(); check("corsa uguale", abs(Enclosure.at(w, b, 25, volts: (b.watt * w.re).squareRoot()).mm - Audio.excursion(w, b, 25)) < 0.4, (Enclosure.at(w, b, 25, volts: (b.watt * w.re).squareRoot()).mm, Audio.excursion(w, b, 25)))
+    b.kind = .passabanda; b.fb = 45; let bp = [20.0, 45, 60, 150].map { dB(Audio.response(w, b, $0).abs) }; check("passabanda ha una gobba", bp[1] > bp[0] && bp[2] > bp[3], bp)
+    b.kind = .tromba; b.throat = 300; b.mouth = 6000; b.horn = 2.5; let h = [15.0, 30, 40, 60, 90, 120].map { dB(Audio.response(w, b, $0).abs) }; check("tromba guadagna", h.max()! > 3 && h[0] < h[2] - 8 && h.allSatisfy(\.isFinite), h); print("  limite tromba", Build.hornLimit(b), Build.hornLitres(b))
+    // Conservazione dell'energia: la tromba non crea potenza. Potenza in gola = potenza in bocca.
+    let q = Enclosure.horn(b, 60), S = 0.6, a = (S / Double.pi).squareRoot(), ka = 2 * Double.pi * 60 / 343 * a, rr = 1.18 * 343 / S * (ka * ka / 2 / (1 + ka * ka / 2)); check("tromba conserva energia", abs(q.z.re - rr * q.flow.abs * q.flow.abs) / q.z.re < 1e-6)
+    let ps = Build.pieces(Box()), l = Build.layout(ps, copies: 2); let tot = ps.reduce(0) { $0 + $1.n } * 2
+    func over(_ a: Build.Spot, _ b: Build.Spot) -> Bool { a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h }
+    check("tagli", l.sheets.reduce(0) { $0 + $1.count } == tot && l.sheets.allSatisfy { s in s.allSatisfy { $0.x + $0.w <= 250.001 && $0.y + $0.h <= 125.001 } && !s.indices.contains { i in s.indices.contains { $0 != i && over(s[i], s[$0]) } } }, (l.sheets.count, tot)); print("  peso", Build.weight(Box()))
+    check("volume a richiesta", abs(Build.sized(Box(), litres: 60).litres - 60) < 2, Build.sized(Box(), litres: 60).litres)
+}
+for k in BoxKind.allCases { var b = Box(); b.kind = k; b = Build.auto(b, Woofer()); print("  auto", k.name, b.w, b.h, b.d, "l", Int(b.litres), "fb", b.fb, "tubo", Int(Audio.portLength(b)), "f3", Int(Audio.f3(Woofer(), b))); check("auto \(k.name)", b.litres > 5 && b.w < 120 && b.h < 180) }
+// Trattamento
+do {
+    var p = P; p.addTraps(); let n = p.room.panels.count; p.addReflections(); check("trappole e pannelli", n > 0 && p.room.panels.count > n, (n, p.room.panels.count)); check("meno rimbombo", p.room.reverb < P.room.reverb, (P.room.reverb, p.room.reverb))
+    for q in p.room.panels where q.kind != .trappola { check("pannello nella parete", q.s > 0.29 && q.s < p.room.length(q.wall) - 0.29) }
+    let t = Date(), f = P.fixes(s); print("  rimedi", Date().timeIntervalSince(t), "s"); for x in f { print("   ", x.name, x.flat, x.reverb) }; check("tutto insieme è il migliore o quasi", f.last!.flat <= f.map(\.flat).min()! + 0.8)
+}
+// DSP: la cascata di biquad fa quello che promette la curva.
+do {
+    var p = Q; p.filter.slope = .lr4; let bs = DSP.biquads(p)
+    func mag(_ c: [Double], _ f: Double) -> Double { let w = 2 * Double.pi * f / 48000, z1 = Cx(cos(w), -sin(w)), z2 = Cx(cos(2 * w), -sin(2 * w)); return ((Cx(c[0]) + z1 * c[1] + z2 * c[2]) / (Cx(1) + z1 * c[3] + z2 * c[4])).abs }
+    let e = [30.0, 50, 80, 110, 150].map { f in abs(dB(bs.dropFirst().reduce(1) { $0 * mag($1.1, f) }) - dB(Audio.filter(.lr4, high: false, p.filter.fc, f).abs * p.eq.reduce(1) { $0 * Audio.bell($1, f) })) }.max()!; check("DSP", e < 0.1, e)
+}
+if let d = try? Data(contentsOf: URL(fileURLWithPath: "App/drivers.json")) {
+    let all = try! JSONDecoder().decode([Driver].self, from: d), t = Date(); check("catalogo", all.count > 2000 && Set(all.map(\.id)).count == all.count, all.count)
+    for w in [Wish(), Wish(litres: 120, low: 22, maxInch: 18), Wish(sub: false, litres: 15, low: 50, maxInch: 7, amp: 80)] { let r = Chooser.pick(all, w, prices: [:], gain: Chooser.roomGain(P, s)); check("scelta", r.count > 10); for x in r.prefix(5) { print("   ", x.driver.name, x.driver.inches, x.box.kind, Int(x.box.litres), "l f3", Int(x.f3), "dB", Int(x.db), x.limit) } }; print("  tempo", Date().timeIntervalSince(t))
+}
 print(bad == 0 ? "TUTTO BENE" : "\(bad) ERRORI"); exit(bad == 0 ? 0 : 1)

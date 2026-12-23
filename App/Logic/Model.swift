@@ -23,6 +23,8 @@ enum Mat: String, Codable, CaseIterable, Identifiable {
     var alpha: Double {
         switch self { case .muro: 0.02; case .mattone: 0.01; case .gesso: 0.25; case .vetro: 0.2; case .legno: 0.28; case .parquet: 0.12; case .piastrelle: 0.01; case .moquette: 0.04; case .tenda: 0.1; case .trappola: 0.6; case .aperto: 0.99 }
     }
+    /// Assorbimento a 500 Hz: serve per il rimbombo.
+    var mid: Double { switch self { case .muro: 0.03; case .mattone: 0.03; case .gesso: 0.05; case .vetro: 0.06; case .legno: 0.1; case .parquet: 0.07; case .piastrelle: 0.015; case .moquette: 0.2; case .tenda: 0.5; case .trappola: 0.9; case .aperto: 1 } }
     var hex: UInt32 {
         switch self { case .muro: 0xFAF8F4; case .mattone: 0xC98F74; case .gesso: 0xFBFBFA; case .vetro: 0xCFE6F2; case .legno: 0xC79C6B; case .parquet: 0xDCC3A0; case .piastrelle: 0xE9EAE9; case .moquette: 0xCFD2D6; case .tenda: 0xB9C0CC; case .trappola: 0x7D848E; case .aperto: 0xFFFFFF }
     }
@@ -43,6 +45,21 @@ enum FurnitureKind: String, Codable, CaseIterable, Identifiable {
 }
 struct Furniture: Codable, Equatable, Identifiable { var id = UUID(); var kind: FurnitureKind; var x: Double; var y: Double; var turns = 0 }
 
+/// Trattamento acustico appeso ai muri o messo negli angoli.
+enum PanelKind: String, Codable, CaseIterable, Identifiable {
+    case sottile, spesso, trappola, accordato
+    var id: String { rawValue }
+    var name: String { switch self { case .sottile: "Pannello 5 cm"; case .spesso: "Pannello 10 cm"; case .trappola: "Trappola d'angolo"; case .accordato: "Pannello accordato" } }
+    var info: String { switch self { case .sottile: "Toglie il rimbombo di voce e acuti"; case .spesso: "Voce, acuti e un po' di medio-bassi"; case .trappola: "Lana da 35 cm nell'angolo, per i bassi"; case .accordato: "Cassa con membrana, tagliata su una risonanza" } }
+    /// Valori tipici: sotto gli 80 Hz e a 500 Hz.
+    var low: Double { switch self { case .sottile: 0.04; case .spesso: 0.12; case .trappola: 0.4; case .accordato: 0.5 } }
+    var mid: Double { switch self { case .sottile: 0.85; case .spesso: 1; case .trappola: 0.95; case .accordato: 0.15 } }
+    /// Larghezza, altezza e spessore in metri.
+    var size: (w: Double, h: Double, d: Double) { switch self { case .sottile: (0.6, 1.2, 0.05); case .spesso: (0.6, 1.2, 0.1); case .trappola: (0.5, 2.4, 0.35); case .accordato: (0.6, 1.2, 0.15) } }
+}
+/// `s` è la distanza del centro dall'inizio della parete; la trappola occupa l'angolo d'inizio.
+struct AcousticPanel: Codable, Equatable, Identifiable { var id = UUID(); var kind: PanelKind; var wall: Int; var s = 0.0; var z = 1.1 }
+
 struct Room: Codable, Equatable {
     var poly = [Pt(x: 0, y: 0), Pt(x: 4, y: 0), Pt(x: 4, y: 3), Pt(x: 0, y: 3)]
     var ceiling = Ceiling()
@@ -50,6 +67,8 @@ struct Room: Codable, Equatable {
     var floor = Mat.parquet
     var top = Mat.muro
     var furniture = [Furniture(kind: .lettoDoppio, x: 2.96, y: 2.1, turns: 1), Furniture(kind: .mobileTV, x: 1.5, y: 0.28)]
+
+    var panels: [AcousticPanel] = []
 
     var bounds: (x0: Double, y0: Double, x1: Double, y1: Double) {
         let xs = poly.map(\.x), ys = poly.map(\.y); return (xs.min() ?? 0, ys.min() ?? 0, xs.max() ?? 1, ys.max() ?? 1)
@@ -111,8 +130,18 @@ struct SpeakerModel: Codable, Equatable, Hashable, Identifiable {
 enum Finish: String, Codable, CaseIterable, Identifiable { case nero, bianco, legno; var id: String { rawValue }; var name: String { rawValue.capitalized } }
 
 struct Woofer: Codable, Equatable { var name = "Eminence LAB 12"; var fs = 22.0; var qts = 0.38; var qes = 0.39; var vas = 125.2; var re = 4.29; var sd = 506.7; var xmax = 13.0; var pe = 400.0 }
+enum BoxKind: String, Codable, CaseIterable, Identifiable {
+    case chiusa, reflex, passabanda, tromba
+    var id: String { rawValue }
+    var name: String { rawValue.capitalized }
+    var info: String { switch self { case .chiusa: "Semplice e precisa. Scende piano, sbagliare è difficile."; case .reflex: "Un tubo la fa suonare più forte in basso. Sotto l'accordo serve un filtro."; case .passabanda: "L'altoparlante è nascosto, suona solo il tubo. Forte in una banda stretta."; case .tromba: "La più forte di tutte, ma enorme se deve scendere." } }
+}
 struct Box: Codable, Equatable {
-    var reflex = false; var w = 40.0; var h = 45.0; var d = 40.0; var t = 2.2; var loss = 5.0; var fb = 22.0; var port = 10.0; var watt = 200.0
+    var kind = BoxKind.chiusa
+    /// Passabanda: parte del volume dietro il cono. Tromba: gola e bocca in cm², lunghezza in metri.
+    var rear = 0.5; var throat = 350.0; var mouth = 2500.0; var horn = 2.2
+    var wood = Wood.mdf; var braces = 1; var ports = 1
+    var reflex: Bool { kind == .reflex }; var w = 40.0; var h = 45.0; var d = 40.0; var t = 2.2; var loss = 5.0; var fb = 22.0; var port = 10.0; var watt = 200.0
     var litres: Double { max(1, max(0, (w - 2 * t) * (h - 2 * t) * (d - 2 * t) / 1000) - loss) }
 }
 enum Slope: String, Codable, CaseIterable, Identifiable { case bw1, lr2, bw3, lr4; var id: String { rawValue }; var name: String { switch self { case .bw1: "6 dB"; case .lr2: "12 dB"; case .bw3: "18 dB"; case .lr4: "24 dB" } } }
@@ -120,6 +149,14 @@ struct SubFilter: Codable, Equatable { var on = true; var slope = Slope.lr4; var
 struct Passive: Codable, Equatable { var slope = Slope.lr2; var fc = 2500.0; var ohm = 8.0 }
 struct Band: Codable, Equatable, Hashable { var f: Double; var g: Double; var q: Double }
 
+enum Wood: String, Codable, CaseIterable, Identifiable {
+    case mdf, betulla, truciolare, osb, rovere
+    var id: String { rawValue }
+    var name: String { switch self { case .mdf: "MDF"; case .betulla: "Multistrato di betulla"; case .truciolare: "Truciolare"; case .osb: "OSB"; case .rovere: "Rovere massello" } }
+    /// Kg per metro cubo.
+    var density: Double { switch self { case .mdf: 750; case .betulla: 680; case .truciolare: 650; case .osb: 620; case .rovere: 710 } }
+    var info: String { switch self { case .mdf: "Il più usato: sordo, preciso, economico. Teme l'acqua."; case .betulla: "Leggero e rigidissimo, regge le viti. Costa di più."; case .truciolare: "Economico, bordi fragili."; case .osb: "Robusto ma ruvido, per prove e cantina."; case .rovere: "Bello, ma si muove con l'umidità: meglio impiallacciare." } }
+}
 struct Sub: Codable, Equatable { var x: Double; var y: Double; var turns = 0 }
 struct Project: Codable, Equatable {
     var room = Room()
@@ -138,10 +175,20 @@ struct Project: Codable, Equatable {
     var passive = Passive()
     var eqOn = false
     var eq: [Band] = []
+    /// Cassa principale costruita da te.
+    var mainBox = Box(w: 21, h: 36, d: 28, t: 1.9, loss: 1.2, fb: 48, port: 5, watt: 50)
+    var mainWoofer = Woofer(name: "Woofer da 6,5 pollici", fs: 45, qts: 0.38, qes: 0.42, vas: 25, re: 5.8, sd: 135, xmax: 5, pe: 60)
+    var tweeter = "Tweeter da 1 pollice"
+    var lowCut = 18.0
+    var prices: [String: Double] = [:]
 
+    /// Le casse costruite, come modello da mettere nella stanza.
+    var mainLook: SpeakerModel { let k = Project.grow(mainBox); return SpeakerModel(brand: "", name: "Le tue casse", h: mainBox.h * 10 * k, w: mainBox.w * 10 * k, d: mainBox.d * 10 * k, f3: max(15, Audio.f3(mainWoofer, mainBox).rounded()), cones: [Cone(mm: 25, y: 0.83), Cone(mm: (mainWoofer.sd / .pi).squareRoot() * 22, y: 0.38)]) }
+    /// La tromba ripiegata ingrandisce la cassa: il suo volume si aggiunge a quello della camera.
+    static func grow(_ b: Box) -> Double { b.kind == .tromba ? cbrt((b.w * b.h * b.d / 1000 + Build.hornLitres(b) * 1.25) / (b.w * b.h * b.d / 1000)) : 1 }
     /// Il sub da disegnare: modello scelto o cassa progettata.
     var subLook: SpeakerModel {
-        subModel ?? SpeakerModel(brand: "", name: "La tua cassa", h: box.h * 10, w: box.w * 10, d: box.d * 10, f3: 0, cones: [Cone(mm: (woofer.sd / .pi).squareRoot() * 2 * 10 * 1.1, y: box.reflex ? 0.62 : 0.5)])
+        subModel ?? SpeakerModel(brand: "", name: "La tua cassa", h: box.h * 10 * Project.grow(box), w: box.w * 10 * Project.grow(box), d: box.d * 10 * Project.grow(box), f3: 0, cones: box.kind == .passabanda ? [] : [Cone(mm: (woofer.sd / .pi).squareRoot() * 2 * 10 * 1.1, y: box.kind == .chiusa ? 0.5 : 0.62)])
     }
 }
 
