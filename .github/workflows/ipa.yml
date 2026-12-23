@@ -2,29 +2,42 @@ name: Sala
 on:
   push: { branches: [main] }
   workflow_dispatch:
-permissions: { contents: write }
+permissions: { contents: write, actions: write }
 concurrency: { group: sala, cancel-in-progress: true }
 jobs:
   build:
-    runs-on: macos-26
-    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix: { os: [macos-15-intel, macos-15, macos-26, macos-26-intel] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env: { GH_TOKEN: "${{ github.token }}" }
     steps:
+      # Il primo Mac che si libera prende il lavoro, gli altri escono subito.
+      - id: turno
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/heads/turno-$GITHUB_RUN_ID" -f sha="$GITHUB_SHA" > /dev/null 2>&1; then echo "mio=si" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@v4
+        if: steps.turno.outputs.mio == 'si'
       - name: Xcode 26
+        if: steps.turno.outputs.mio == 'si'
         run: |
           x=$(ls -d /Applications/Xcode_2[67]*.app 2>/dev/null | sort -V | tail -1)
           if [ -n "$x" ]; then sudo xcode-select -s "$x"; fi
           xcodebuild -version
       - name: Test logica
+        if: steps.turno.outputs.mio == 'si'
         run: |
           clang -O3 -c App/Native/engine.c -o /tmp/engine.o
           swiftc -O -import-objc-header App/Native/engine.h /tmp/engine.o App/Logic/*.swift Tests/main.swift -o /tmp/t && /tmp/t
       - name: Progetto
+        if: steps.turno.outputs.mio == 'si'
         run: |
           curl -sSL -o /tmp/xg.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.44.1/xcodegen.zip
           unzip -q /tmp/xg.zip -d /tmp/xg
           /tmp/xg/xcodegen/bin/xcodegen generate
       - name: IPA
+        if: steps.turno.outputs.mio == 'si'
         run: |
           set -o pipefail
           xcodebuild archive -project Sala.xcodeproj -scheme Sala -configuration Release \
@@ -35,12 +48,15 @@ jobs:
           cp -R "$RUNNER_TEMP/Sala.xcarchive/Products/Applications/Sala.app" Payload/
           zip -qry out/Sala.ipa Payload
       - name: Schermate
+        if: steps.turno.outputs.mio == 'si'
         continue-on-error: true
         timeout-minutes: 25
         run: bash Tests/shots.sh
       - name: Salva
-        if: always()
+        if: always() && steps.turno.outputs.mio == 'si'
         run: |
           mkdir -p out; [ -d shots ] && cp -R shots out/; cd out; git init -q -b ipa; git add -A
           git -c user.name=Sala -c user.email=sala@users.noreply.github.com commit -qm "Build ${{ github.run_number }}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ipa
+          gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/turno-$GITHUB_RUN_ID" || true
+          gh run cancel "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" || true
