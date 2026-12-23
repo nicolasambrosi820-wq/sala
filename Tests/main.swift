@@ -105,6 +105,11 @@ do {
     p.surround.bipole = true; p.arrange(); check("bipolari di fianco", p.target(.sl).best == 100 && p.extras.allSatisfy { p.good($0) }); check("schermo per 30 gradi", abs(Project.inches(Project.screenWidth(2.5, angle: 30)) - 60.5) < 1)
 }
 do { var p = P; p.room.furniture = []; p.room.poly = RoomShape.rettangolo.points(4, 3); let id = UUID(); p.add(.libreria, id: id); p.move(.furniture(id), to: Pt(x: 1.6, y: 0.16)); p.add(.tv); let t = p.room.furniture.last!; check("TV sul muro, di fianco alla libreria", abs(t.y - t.d / 2) < 0.01 && clean(p), (t.x, t.y)); p.tidy(); check("resta sul muro", abs(p.room.furniture.last!.y - t.d / 2) < 0.01) }
+// Senza sub: casse intere e rimedi sensati
+do {
+    var p = P; p.subs = []; p.filter.on = true; let a = p.curve(s); var q = p; q.filter.on = false; check("senza sub niente taglio", zip(a.sum, q.curve(s).sum).allSatisfy { abs($0 - $1) < 1e-9 }); let k = Sim.freqs.firstIndex { $0 > 60 }!; print("  a 60 Hz sotto la media di", a.mean - a.sum[k], "scarto", a.flat)
+    let f = p.fixes(s); print("  ", f.map { "\($0.name) \($0.flat) \($0.project.subs.count)" }); check("rimedi senza sub", f[0].name == "Aggiungi un sub" && f[0].project.subs.count == 1 && Set(f.map(\.name)).count == f.count && (f.first { $0.id == "due" }.map { $0.flat < f[0].flat && $0.project.subs.count == 2 } ?? true))
+}
 // Foto finta: stanza 4,2 x 2,7 vista da una fotocamera girata e inclinata.
 for (yaw, pitch, known) in [(0.25, 0.12, true), (0.25, 0.12, false), (0.0, 0.05, true), (-0.35, 0.2, true)] {
     let W = 4.2, HH = 2.7, f = 3000.0, C = (1.8, 3.9, 1.55); func shot(_ x: Double, _ y: Double, _ z: Double) -> Pt { let d = (x - C.0, y - C.1, z - C.2), x1 = d.0 * cos(yaw) + d.1 * sin(yaw), z1 = d.0 * sin(yaw) * -1 * -1 - d.1 * cos(yaw), y1 = -d.2; let y2 = y1 * cos(pitch) - z1 * sin(pitch), z2 = y1 * sin(pitch) + z1 * cos(pitch); return Pt(x: 2016 + f * x1 / z2, y: 1512 + f * y2 / z2) }

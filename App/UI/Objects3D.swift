@@ -110,6 +110,18 @@ enum Objects3D {
         }
         if o.kind == .porta { wing(o.w, -1) } else { wing(o.w / 2, -1); wing(o.w / 2, 1) }; g.addChildNode(leaf); return g
     }
+    /// Ombra della stanza, con la sua forma vera.
+    static func shade(_ poly: [Pt], _ soft: Double, _ dark: Double) -> SCNNode {
+        let xs = poly.map(\.x), ys = poly.map(\.y), x0 = xs.min()! - soft, x1 = xs.max()! + soft, y0 = ys.min()! - soft, y1 = ys.max()! + soft, N = 128; var r = Room(); r.poly = poly; var px = [UInt8](repeating: 0, count: N * N * 4)
+        for j in 0..<N { for i in 0..<N {
+            let x: Double = x0 + (x1 - x0) * (Double(i) + 0.5) / Double(N), y: Double = y0 + (y1 - y0) * (Double(j) + 0.5) / Double(N); var d = 0.0
+            if !r.contains(x, y) { d = 9; for k in poly.indices { d = min(d, Sim.segment(x, y, poly[k], poly[r.next(k)])) } }
+            let t: Double = max(0, 1 - d / soft); px[(j * N + i) * 4 + 3] = UInt8(255 * dark * t * t * (3 - 2 * t))
+        } }
+        let g = SCNPlane(width: x1 - x0, height: y1 - y0), m = SCNMaterial(); m.lightingModel = .constant; m.writesToDepthBuffer = false; g.materials = [m]
+        if let p = CGDataProvider(data: Data(px) as CFData), let c = CGImage(width: N, height: N, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: N * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.last.rawValue), provider: p, decode: nil, shouldInterpolate: true, intent: .defaultIntent) { m.diffuse.contents = c }
+        let n = SCNNode(g); n.eulerAngles.x = -.pi / 2; n.castsShadow = false; return n
+    }
     /// Ombra morbida di contatto: un'immagine sola, stirata sotto ogni oggetto.
     static func blob(_ w: Double, _ d: Double, _ soft: Double, _ dark: Double) -> SCNNode {
         let N = 96, W = w + soft * 2, D = d + soft * 2; var px = [UInt8](repeating: 0, count: N * N * 4)

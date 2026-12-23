@@ -17,4 +17,5 @@ run() { d=$1; n=$2; shift 2
     xcrun simctl spawn $d launchctl list | grep -q "$B" || echo "$n $s: app chiusa" >> shots/errori.txt
   done
   find ~/Library/Logs/DiagnosticReports -name 'Sala*.ips' -exec cp {} shots/ \; 2>/dev/null; xcrun simctl shutdown $d; }
-run $P iphone shelf film
+run $T ipad long longfix
+run $P iphone long

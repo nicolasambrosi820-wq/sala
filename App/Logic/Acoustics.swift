@@ -213,13 +213,15 @@ extension Project {
         Sim.freqs.map { f in guard let m = subModel else { return Audio.response(woofer, box, f) }; return m.order == 4 ? Audio.filter(.lr4, high: true, m.f3 * 0.88, f) : Audio.filter(.lr2, high: true, m.f3 * 0.8, f) }
     }
     /// Parte fissa: casse, con crossover. Il fattore del sub è separato per provare in fretta tante posizioni.
-    func parts(_ s: Solution) -> (main: [Cx], gain: [Cx], eq: [Double]) {
+    func parts(_ s: Solution, split: Bool? = nil) -> (main: [Cx], gain: [Cx], eq: [Double]) {
+        // Senza sub le casse suonano intere: tagliarle toglierebbe i bassi e basta.
+        let cut = filter.on && (split ?? !subs.isEmpty)
         let cells = speakers.indices.map { s.cell(min(1 + $0, s.layers.count - 1), speakers[$0]) }, sr = subResponse(), x = filter, wm = 2 * Double.pi * speaker.f3
         var main: [Cx] = [], gain: [Cx] = [], eqv: [Double] = []
         for (i, f) in Sim.freqs.enumerated() {
             let w = 2 * Double.pi * f; var m = cells.reduce(Cx(0)) { $0 + s.value($1, i) } * 0.5.squareRoot()
-            m = m * (Cx(-w * w) / Audio.poly([wm * wm, wm / 0.7071, 1], w)); if x.on { m = m * Audio.filter(x.slope, high: true, x.fc, f) }
-            var g = sr[i]; if x.on { g = g * Audio.filter(x.slope, high: false, x.fc, f) }
+            m = m * (Cx(-w * w) / Audio.poly([wm * wm, wm / 0.7071, 1], w)); if cut { m = m * Audio.filter(x.slope, high: true, x.fc, f) }
+            var g = sr[i]; if cut { g = g * Audio.filter(x.slope, high: false, x.fc, f) }
             let k = pow(10, x.gain / 20) * (x.invert ? -1 : 1), ph = -w * x.delay / 1000; g = g * Cx(k * cos(ph), k * sin(ph))
             main.append(m); gain.append(g); eqv.append(eqOn ? eq.reduce(1) { $0 * Audio.bell($1, f) } : 1)
         }
@@ -234,7 +236,7 @@ extension Project {
     /// Per ogni punto del pavimento, quanto verrebbero regolari i bassi col sub lì.
     func heat(_ s: Solution, moving n: Int) -> Heat { scan(s, moving: n).0 }
     private func scan(_ s: Solution, moving n: Int) -> (Heat, [(Double, Pt)]) {
-        let p = parts(s), others = subs.indices.filter { $0 != n }.map { subCell(s, $0) }, m = subLook, h = max(m.w, m.d) / 2000
+        let p = parts(s, split: true), others = subs.indices.filter { $0 != n }.map { subCell(s, $0) }, m = subLook, h = max(m.w, m.d) / 2000
         let base = (0..<Sim.nf).map { i in p.main[i] + others.reduce(Cx(0)) { $0 + s.value($1, i) } * p.gain[i] }
         var sc = [Double?](repeating: nil, count: s.nx * s.ny), good: [(Double, Pt)] = []; let probe = subs.indices.contains(n) ? Item.sub(n) : nil
         for q in sc.indices {

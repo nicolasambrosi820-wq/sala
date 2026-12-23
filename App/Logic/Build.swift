@@ -195,12 +195,14 @@ extension Project {
         func fix(_ id: String, _ n: String, _ d: String, _ p: Project, _ q: Solution) -> Fix { { let c = p.curve(q); return Fix(curve: c.sum.map { $0 - c.mean }, id: id, name: n, detail: d, flat: c.flat, reverb: p.room.reverb, project: p) }() }
         func dsp(_ p: Project, _ q: Solution) -> Project { var r = p; r.eqOn = false; let c = r.curve(q).sum; r.eq = Audio.autoEQ(Sim.freqs, c, 20, 160); r.eqOn = !r.eq.isEmpty; return r }
         var out: [Fix] = []
-        let moved = optimized(s, moving: 0); out.append(fix("posto", "Sposta e allinea il sub", "Gratis. Cambia posto, livello, ritardo e fase.", moved, s))
+        let moved = optimized(s, moving: 0); let none = subs.isEmpty; out.append(none ? fix("posto", "Aggiungi un sub", "Già nel posto migliore e allineato alle casse.", moved, s) : fix("posto", "Sposta e allinea il sub", "Gratis. Cambia posto, livello e ritardo.", moved, s))
         out.append(fix("dsp", "Correggi con un DSP", "Taglia i picchi. I buchi restano.", dsp(self, s), s))
-        var two = moved; if two.subs.count < 4 { let b = room.bounds, corners = [Pt(x: b.x0, y: b.y0), Pt(x: b.x1, y: b.y0), Pt(x: b.x1, y: b.y1), Pt(x: b.x0, y: b.y1)], have = two.subs; func near(_ c: Pt) -> Double { have.map { hypot($0.x - c.x, $0.y - c.y) }.min() ?? 0 }; let far = corners.max { near($0) < near($1) } ?? corners[0]; two.subs.append(Sub(x: far.x, y: far.y)); two.tidy(); two = two.optimized(s, moving: two.subs.count - 1); out.append(fix("due", "Aggiungi un altro sub", "Le risonanze si compensano e riempie anche i buchi.", two, s)) }
+        var two = moved; if two.subs.count < 4 { let b = room.bounds, corners = [Pt(x: b.x0, y: b.y0), Pt(x: b.x1, y: b.y0), Pt(x: b.x1, y: b.y1), Pt(x: b.x0, y: b.y1)], have = two.subs; func near(_ c: Pt) -> Double { have.map { hypot($0.x - c.x, $0.y - c.y) }.min() ?? 0 }; let far = corners.max { near($0) < near($1) } ?? corners[0]; two.subs.append(Sub(x: far.x, y: far.y)); two.tidy(); two = two.optimized(s, moving: two.subs.count - 1); // Si riparte anche dal primo: con due sub il posto migliore di uno può cambiare.
+            for k in two.subs.indices.dropLast() { let t = two.optimized(s, moving: k); if t.curve(s).flat < two.curve(s).flat { two = t } }
+            if two.curve(s).flat < moved.curve(s).flat - 0.15 { out.append(fix("due", none ? "Aggiungi due sub" : "Aggiungi un altro sub", "In due si compensano e riempiono anche i buchi.", two, s)) } }
         var soft = self; soft.addTraps(); if soft.room.panels != room.panels, let q = Sim.solve(soft) { soft.filter = soft.aligned(q); out.append(fix("trappole", "Trappole negli angoli", "\(soft.room.panels.count - room.panels.count) trappole di lana da 35 cm.", soft, q)) }
-        var mid = self; mid.addReflections(); if mid.room.panels != room.panels { out.append(fix("pannelli", "Pannelli sui rimbalzi", "\(mid.room.panels.count - room.panels.count) pannelli da 10 cm. Servono per voce e rimbombo, poco per i bassi.", mid, s)) }
-        var all = moved; all.addTraps(); all.addReflections(); if let q = Sim.solve(all) { all = dsp(all.optimized(q, moving: 0), q); out.append(fix("tutto", "Tutto insieme", "Posto, trappole, pannelli e DSP.", all, q)) }
+        var mid = self; mid.addReflections(); if mid.room.panels != room.panels { out.append(fix("pannelli", "Pannelli sui rimbalzi", "\(mid.room.panels.count - room.panels.count) pannelli da 10 cm: per il rimbombo, non per i bassi.", mid, s)) }
+        var all = moved; all.addTraps(); all.addReflections(); if let q = Sim.solve(all) { all = dsp(all.optimized(q, moving: 0), q); out.append(fix("tutto", "Tutto insieme", none ? "Un sub, trappole, pannelli e DSP." : "Posto, trappole, pannelli e DSP.", all, q)) }
         return out
     }
 }

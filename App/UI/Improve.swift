@@ -6,11 +6,12 @@ struct ImprovePanel: View {
         let p = store.project
         PanelForm {
             Section { CurveView(full: true) }
+            if store.fixes == nil, let n = store.note { Section { Label(n, systemImage: "checkmark.circle.fill").foregroundStyle(Color.green) } }
             if let f = store.fixes, let now = store.curve?.flat { Section { ForEach(f) { FixRow(fix: $0, now: now) } } footer: { Text("Meno dB, bassi più regolari. Tocca un rimedio per usarlo, puoi sempre annullare.") } }
-            else { Section { MainButton(title: store.fixing ? "Provo tutto sulla tua stanza" : "Trova come migliorare", icon: "wand.and.sparkles", busy: store.fixing) { store.compare() }.disabled(store.solution == nil) } footer: { Text(store.note ?? "Prova posizione, secondo sub, pannelli e DSP e ti dice quanto guadagni con ognuno.") } }
+            else { Section { MainButton(title: store.fixing ? "Provo tutto sulla tua stanza" : "Trova come migliorare", icon: "wand.and.sparkles", busy: store.fixing) { store.compare() }.disabled(store.solution == nil) } footer: { Text(p.subs.isEmpty ? "Prova un sub, pannelli e DSP e ti dice quanto guadagni con ognuno." : "Prova posizione, secondo sub, pannelli e DSP e ti dice quanto guadagni con ognuno.") } }
             Section {
                 NavigationLink { ListenPage() } label: { IconRow(title: "Ascolta la differenza", detail: "In cuffia, con un tuo brano", icon: "headphones") }
-                NavigationLink { PadsPage() } label: { IconRow(title: "Pannelli acustici", detail: "Rimbombo \(num(p.room.reverb, 2)) s, ideale 0,3-0,5", icon: "square.grid.2x2.fill", color: .purple) }
+                NavigationLink { PadsPage() } label: { IconRow(title: "Pannelli acustici", detail: "Rimbombo \(num(p.room.reverb, 2)) s", icon: "square.grid.2x2.fill", color: .purple) }
                 NavigationLink { MeasurePanel().navigationTitle("Misura").navigationBarTitleDisplayMode(.inline) } label: { IconRow(title: "Misura col microfono", detail: store.measured == nil ? "Mai fatta" : "Fatta", icon: "mic.fill", color: .orange) }
                 NavigationLink { DSPPanel() } label: { IconRow(title: "Filtri per il DSP", detail: p.eqOn ? "\(p.eq.count) correzioni attive" : "Nessuna correzione", icon: "slider.vertical.3", color: .green) }
             }
@@ -38,10 +39,10 @@ struct FixRow: View {
     @Environment(Store.self) private var store
     var body: some View {
         let good = fix.flat < now - 0.2
-        Button { withAnimation { store.edit { $0 = fix.project } } } label: {
-            HStack(spacing: 14) {
+        Button { withAnimation { store.use(fix) } } label: {
+            HStack(spacing: 11) {
                 ZStack { Circle().stroke(Color.primary.opacity(0.08), lineWidth: 5); Circle().trim(from: 0, to: min(1, max(0.02, 1 - fix.flat / 9))).stroke(good ? Color.green : Color.gray, style: StrokeStyle(lineWidth: 5, lineCap: .round)).rotationEffect(.degrees(-90)); Text(num(fix.flat)).font(.footnote.weight(.semibold)).monospacedDigit() }.frame(width: 44, height: 44)
-                VStack(alignment: .leading, spacing: 2) { Text(fix.name).fontWeight(.medium); Text(fix.detail).font(.subheadline).foregroundStyle(Color.secondary).lineLimit(2) }
+                VStack(alignment: .leading, spacing: 2) { Text(fix.name).fontWeight(.medium); Text(fix.detail).font(.footnote).foregroundStyle(Color.secondary).fixedSize(horizontal: false, vertical: true) }
                 Spacer(minLength: 0)
                 Text(good ? "−\(num(now - fix.flat))" : "0").font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(good ? Color.green : Color.secondary)
             }

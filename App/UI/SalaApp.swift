@@ -76,16 +76,18 @@ struct HomeView: View {
     private func close() { store.panel = nil; store.open = false; store.clearHeat() }
 
     private var bar: some View {
-        GlassEffectContainer(spacing: 12) {
+        HStack(spacing: 12) {
+            // Sempre al suo posto: se va e viene si stacca dal vetro.
+            projects
             HStack(spacing: 12) {
-                if panel == nil { projects.transition(.scale.combined(with: .opacity)) }
-                if !store.undoStack.isEmpty { Button("Annulla", systemImage: "arrow.uturn.backward") { withAnimation { store.undo() } }.transition(.scale.combined(with: .opacity)).sensoryFeedback(.impact(weight: .light), trigger: store.undoStack.count) }
+                if !store.undoStack.isEmpty { Button("Annulla", systemImage: "arrow.uturn.backward") { withAnimation { store.undo() } }.transition(.opacity).sensoryFeedback(.impact(weight: .light), trigger: store.undoStack.count) }
                 Spacer()
                 if building { if !store.board { Button(store.open ? "Chiudi la cassa" : "Smonta", systemImage: store.open ? "cube.fill" : "square.3.layers.3d") { store.open.toggle() }.sensoryFeedback(.impact(weight: .medium), trigger: store.open) } }
                 else { Button(store.top ? "Vista 3D" : "Vista dall'alto", systemImage: store.top ? "cube" : "square.dashed") { store.top.toggle() }.contentTransition(.symbolEffect(.replace)) }
             }
-            .labelStyle(.iconOnly).font(.title3).buttonStyle(.glass).buttonBorderShape(.circle).controlSize(.large)
+            .labelStyle(.iconOnly).font(.title3).buttonBorderShape(.circle)
         }
+        .buttonStyle(.glass).controlSize(.large)
         .padding(.horizontal, 16).padding(.top, 4).animation(.snappy, value: store.undoStack.isEmpty)
     }
     /// Tutto quello che riguarda i progetti sta dietro il nome.
@@ -178,6 +180,9 @@ struct HomeView: View {
             case "build": store.openShop(.sub); DispatchQueue.main.asyncAfter(deadline: .now() + 2) { store.open = true }
             case "main": store.openShop(.casse)
             case "shelf": store.edit { p in let id = UUID(); p.room.furniture.removeAll { $0.kind == .mobileTV }; p.add(.libreria, id: id); p.adapt(id, to: .sub(0)); p.add(.tv); p.add(.pianta); p.add(.comodino); p.room.openings = [Opening(wall: 1, s: 0.7), Opening(kind: .finestra, wall: 0, s: 2.9, w: 1.2, h: 1.2, z: 0.9)]; p.room.wallColor = 0xDCE5DF; p.tidy() }
+            case "long", "longfix":
+                store.edit { p in p.room.poly = [Pt(x: 0, y: 0), Pt(x: 4.36, y: 0), Pt(x: 4.36, y: 2.2), Pt(x: 5, y: 2.2), Pt(x: 5, y: 4.1), Pt(x: 4.3, y: 4.1), Pt(x: 4.3, y: 7.15), Pt(x: 0, y: 7.15)]; p.room.walls = p.room.poly.map { _ in .muro }; p.room.ceiling.high = 2.7; p.subs = []; p.tidy() }
+                if CommandLine.arguments[k + 1] == "longfix" { store.panel = .room }
             case "film": store.edit { $0.phantom = true; $0.apply(.s51) }; store.panel = .system
             case "photo": store.photo = true
             case "steps": store.openShop(.sub); store.edit { $0.stepSub = 4 }; DispatchQueue.main.asyncAfter(deadline: .now() + 2) { store.step = 4 }
@@ -198,12 +203,12 @@ struct RoomStage: UIViewRepresentable {
     func makeCoordinator() -> Memo { Memo() }
     func makeUIView(context: Context) -> RoomView {
         let v = RoomView(), s = store; v.topInset = 100
-        v.onGrab = { s.beginDrag($0) }; v.onDrag = { s.dragging($0, to: $1) }; v.onDrop = { s.endDrag() }
+        v.onGrab = { s.beginDrag($0) }; v.onDrag = { s.dragging($0, to: $1) }; v.onDrop = { s.endDrag() }; v.onLeaveTop = { s.top = false }
         v.onTapHit = { h in switch h { case .item(let i): s.selected = s.selected == i ? nil : i; case .wall(let k): s.selected = nil; s.panel = .wall(k); case .floor, .nothing: s.selected = nil } }
         v.setInset(inset, side: side, animated: false); return v
     }
     func updateUIView(_ v: RoomView, context c: Context) {
-        let m = c.coordinator; if v.setInset(inset, side: side, animated: m.ready) { v.refit(animated: m.ready) }
+        let m = c.coordinator; v.setInset(inset, side: side, animated: m.ready)
         v.show(store.project, selected: store.selected, top: store.top, animated: m.ready); m.ready = true
         if m.heat != store.heat?.bestFlat { m.heat = store.heat?.bestFlat; v.heat(store.heat, store.solution) }
     }

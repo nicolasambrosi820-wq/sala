@@ -84,13 +84,13 @@ struct RoomPanel: View {
     var body: some View {
         let r = store.project.room, b = r.bounds
         PanelForm {
-            Section { PlanEditor().frame(height: 220).listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8)) }
+            Section { PlanEditor().frame(height: 270).listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8)) }
             Section { Button { store.photo = true } label: { IconRow(title: "Crea da una foto", detail: "Misure, colori e mobili", icon: "camera.fill", color: .teal) }.buttonStyle(.plain) }
             Section {
                 NavigationLink { size } label: { IconRow(title: "Forma e misure", detail: "\(num(b.x1 - b.x0, 2)) × \(num(b.y1 - b.y0, 2)) m, alta \(num(r.ceiling.high, 2))", icon: "ruler") }
                 NavigationLink { materials } label: { IconRow(title: "Materiali", detail: "\(r.floor.name), \((r.walls.first ?? .muro).name.lowercased())", icon: "square.stack.3d.up.fill", color: .orange) }
                 NavigationLink { OpeningsPage() } label: { IconRow(title: "Porte e finestre", detail: r.openings.isEmpty ? "Nessuna" : r.openings.map(\.name).joined(separator: ", "), icon: "door.left.hand.closed", color: .gray) }
-                NavigationLink { things } label: { IconRow(title: "Mobili", detail: r.furniture.isEmpty ? "Nessuno" : r.furniture.map(\.kind.name).joined(separator: ", "), icon: "sofa.fill", color: .green) }
+                NavigationLink { things } label: { IconRow(title: "Mobili", detail: r.furniture.isEmpty ? "Nessuno" : "\(r.furniture.count) nella stanza", icon: "sofa.fill", color: .green) }
                 NavigationLink { PadsPage() } label: { IconRow(title: "Pannelli acustici", detail: r.panels.isEmpty ? "Nessuno" : "\(r.panels.count) montati", icon: "square.grid.2x2.fill", color: .purple) }
             }
         }
@@ -232,18 +232,19 @@ struct PlanEditor: View {
     @State private var active: Int?
     var body: some View {
         GeometryReader { g in
-            let W = Double(g.size.width), H = Double(g.size.height), r = store.project.room, b = frozen ?? (r.bounds.x0, r.bounds.y0, r.bounds.x1, r.bounds.y1), k: Double = min((W - 90) / (b.2 - b.0), (H - 70) / (b.3 - b.1)), ox: Double = (W - (b.2 - b.0) * k) / 2 - b.0 * k, oy: Double = (H - (b.3 - b.1) * k) / 2 - b.1 * k
+            let W = Double(g.size.width), H = Double(g.size.height), r = store.project.room, b = frozen ?? (r.bounds.x0, r.bounds.y0, r.bounds.x1, r.bounds.y1), k: Double = min((W - 150) / (b.2 - b.0), (H - 56) / (b.3 - b.1)), ox: Double = (W - (b.2 - b.0) * k) / 2 - b.0 * k, oy: Double = (H - (b.3 - b.1) * k) / 2 - b.1 * k
             let at: (Pt) -> CGPoint = { CGPoint(x: ox + $0.x * k, y: oy + $0.y * k) }
             ZStack {
                 Path { p in p.addLines(r.poly.map(at)); p.closeSubpath() }.fill(.blue.opacity(0.07))
                 Path { p in p.addLines(r.poly.map(at)); p.closeSubpath() }.stroke(.primary.opacity(0.75), style: StrokeStyle(lineWidth: 4, lineJoin: .round))
                 ForEach(r.poly.indices, id: \.self) { i in
                     let p = at(r.poly[i]), q = at(r.poly[r.next(i)]), m = CGPoint(x: (p.x + q.x) / 2, y: (p.y + q.y) / 2), l = max(1, hypot(q.x - p.x, q.y - p.y)), s = outward(r.poly), n = CGPoint(x: (q.y - p.y) / l * s, y: -(q.x - p.x) / l * s)
-                    Text("\(num(r.length(i), 2)) m").font(.footnote.weight(.medium)).monospacedDigit().foregroundStyle(.secondary).position(x: m.x + n.x * 24, y: m.y + n.y * 16)
+                    // I muri corti stanno più in fuori, così le scritte non si toccano.
+                    if l > 26 { Text("\(num(r.length(i), 2)) m").font((l < 60 ? Font.caption2 : .footnote).weight(.medium)).monospacedDigit().foregroundStyle(.secondary).position(x: m.x + n.x * 38, y: m.y + n.y * 17) }
                     if l > 70 { Button { split(i) } label: { Image(systemName: "plus.circle.fill").font(.system(size: 17)).foregroundStyle(.white, .blue).frame(width: 40, height: 40).contentShape(.rect) }.buttonStyle(.plain).position(m).accessibilityLabel(Text("Aggiungi un angolo sulla parete \(i + 1)")) }
                 }
                 ForEach(r.poly.indices, id: \.self) { i in
-                    Circle().fill(.white).stroke(.blue, lineWidth: 3).frame(width: active == i ? 24 : 18).shadow(color: .black.opacity(0.15), radius: 3, y: 1).frame(width: 44, height: 44).contentShape(.circle)
+                    Circle().fill(.white).stroke(.blue, lineWidth: 3).frame(width: active == i ? 24 : min(18, max(11, near(i) * k * 0.55))).shadow(color: .black.opacity(0.15), radius: 3, y: 1).frame(width: 44, height: 44).contentShape(.circle)
                         .contextMenu { if r.poly.count > 3 { Button("Togli angolo", systemImage: "trash", role: .destructive) { remove(i) } } }
                         .position(at(r.poly[i]))
                         .highPriorityGesture(DragGesture(minimumDistance: 2, coordinateSpace: .named("pianta")).onChanged { v in
@@ -256,6 +257,8 @@ struct PlanEditor: View {
         }
         .sensoryFeedback(.selection, trigger: active)
     }
+    /// Distanza dall'angolo più vicino: i punti fitti si disegnano più piccoli.
+    private func near(_ i: Int) -> Double { let p = store.project.room.poly; return p.indices.filter { $0 != i }.map { hypot(p[$0].x - p[i].x, p[$0].y - p[i].y) }.min() ?? 9 }
     private func outward(_ p: [Pt]) -> Double { p.indices.reduce(0.0) { let a = p[$1], b = p[($1 + 1) % p.count]; return $0 + a.x * b.y - b.x * a.y } > 0 ? 1 : -1 }
     /// Scatti di 5 cm e aggancio agli angoli vicini, così i muri restano dritti.
     private func move(_ i: Int, _ p: Pt) {
@@ -276,12 +279,12 @@ struct SystemPanel: View {
             Section {
                 NavigationLink { SpeakersPage() } label: { IconRow(title: "Casse", detail: p.speaker.full, icon: "hifispeaker.2.fill") }
                 NavigationLink { SubPage() } label: { IconRow(title: p.subs.count > 1 ? "\(p.subs.count) sub" : "Sub", detail: p.subs.isEmpty ? "Nessuno" : p.subModel?.full ?? "Il tuo, \(p.box.kind.name.lowercased()) da \(num(p.box.litres, 0)) litri", icon: "hifispeaker.fill", color: .orange) }
-                NavigationLink { TuningPage() } label: { IconRow(title: "Taglio e livelli", detail: f.on ? "\(num(f.fc, 0)) Hz, sub a \(num(f.gain)) dB" : "Spento", icon: "slider.horizontal.3", color: .green) }
+                NavigationLink { TuningPage() } label: { IconRow(title: "Taglio e livelli", detail: p.subs.isEmpty ? "Serve un sub, casse intere" : f.on ? "\(num(f.fc, 0)) Hz, sub a \(num(f.gain)) dB" : "Spento", icon: "slider.horizontal.3", color: .green) }
                 NavigationLink { AmpPage() } label: { IconRow(title: "Amplificatore", detail: "\(p.amp.channels) canali da \(num(p.amp.watt, 0)) W", icon: "bolt.fill", color: .gray) }
             }
             if p.format.parts[0] > 2 { Section { NavigationLink { FilmPage() } label: { IconRow(title: "Guida film", detail: "Schermo e sintoampli", icon: "film.fill", color: .red) } } }
             Section {
-                MainButton(title: "Sistema il sub da solo", icon: "wand.and.sparkles") { withAnimation { store.optimize() } }.disabled(store.solution == nil)
+                MainButton(title: p.subs.isEmpty ? "Aggiungi un sub al posto giusto" : "Sistema il sub da solo", icon: "wand.and.sparkles") { withAnimation { store.optimize() } }.disabled(store.solution == nil)
             } footer: { Text(store.note ?? "Trova il posto, il livello e il ritardo migliori per dove ascolti.") }
         }
     }

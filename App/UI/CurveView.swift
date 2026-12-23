@@ -41,12 +41,14 @@ struct CurveView: View {
         guard let c = store.curve else { return }
         let l: Double = full ? 28 : 0, b: Double = full ? 20 : 0, W: Double = Double(s.width) - l, H: Double = Double(s.height) - b
         func X(_ f: Double) -> Double { l + W * log(f / 16) / log(200 / 16.0) }
-        func Y(_ d: Double) -> Double { H * (0.45 - max(-22, min(18, d)) / 40) }
+        // La scala si allarga da sola: la linea non deve mai sbattere sul bordo.
+        let all = soft(c.sum).map { $0 - c.mean }, top: Double = max(16, (all.max() ?? 0) + 3), low: Double = min(-22, max(-40, (all.min() ?? 0) - 2))
+        func Y(_ d: Double) -> Double { let t: Double = (top - min(top, max(low, d))) / (top - low); return H * t }
         func path(_ f: [Double], _ d: [Double], _ m: Double) -> Path { var p = Path(); for i in f.indices where f[i] <= 200 { let q = CGPoint(x: X(f[i]), y: Y(d[i] - m)); if p.isEmpty { p.move(to: q) } else { p.addLine(to: q) } }; return p }
         x.fill(Path(roundedRect: CGRect(x: l, y: Y(3), width: W, height: Y(-3) - Y(3)), cornerRadius: 5), with: .color(.blue.opacity(0.09)))
         if full {
             for d in [-10.0, 0, 10] { var p = Path(); p.move(to: CGPoint(x: l, y: Y(d))); p.addLine(to: CGPoint(x: s.width, y: Y(d))); x.stroke(p, with: .color(.primary.opacity(0.08))); x.draw(Text("\(Int(d))").font(.caption).foregroundStyle(.secondary), at: CGPoint(x: l - 6, y: Y(d)), anchor: .trailing) }
-            for f in [20.0, 30, 50, 80, 120] { x.draw(Text("\(Int(f))").font(.caption).foregroundStyle(.secondary), at: CGPoint(x: X(f), y: s.height), anchor: .bottom) }
+            for f in [20.0, 30, 50, 80] { x.draw(Text("\(Int(f))").font(.caption).foregroundStyle(.secondary), at: CGPoint(x: X(f), y: s.height), anchor: .bottom) }
             x.draw(Text("200 Hz").font(.caption).foregroundStyle(.secondary), at: CGPoint(x: s.width, y: s.height), anchor: .bottomTrailing)
         }
         if let r = store.referenceCurve { x.stroke(path(Sim.freqs, soft(r.sum), r.mean), with: .color(.gray), style: StrokeStyle(lineWidth: 1.6, lineJoin: .round, dash: [5, 4])) }

@@ -131,14 +131,16 @@ import SwiftUI
     var furnitureOpen: UUID?
     /// Posto, livello, ritardo e fase in un tocco solo.
     func optimize() {
-        guard let s = solution, let old = curve?.flat else { return }; let n = movingSub, had = project.subs, p = project.optimized(s, moving: n); edit { $0 = p }; let new = p.curve(s).flat
-        note = old - new < 0.1 ? "È già nel posto migliore." : (p.subs == had ? "Il posto andava bene, ho sistemato livello e ritardo" : "Spostato e allineato") + ": scarto da \(num(old)) a \(num(new)) dB."
+        guard let s = solution, let old = curve?.flat else { return }; let n = movingSub, none = project.subs.isEmpty, had = project.subs, p = project.optimized(s, moving: n); edit { $0 = p }; let new = p.curve(s).flat
+        note = none ? "Aggiunto un sub nel posto migliore: scarto da \(num(old)) a \(num(new)) dB." : old - new < 0.1 ? "È già nel posto migliore." : (p.subs == had ? "Il posto andava bene, ho sistemato livello e ritardo" : "Spostato e allineato") + ": scarto da \(num(old)) a \(num(new)) dB."
     }
     /// Cambia formato e, se arrivano sub nuovi, li mette subito al posto giusto.
     func use(_ f: Format) {
         let had = project.subs.count, s = solution
         edit { p in p.apply(f); p.tidy(); if let s, p.subs.count > had { for k in had..<p.subs.count { p = p.optimized(s, moving: k) } } }
     }
+    /// Usa un rimedio e dice cosa è cambiato.
+    func use(_ f: Project.Fix) { let old = curve?.flat ?? f.flat; edit { $0 = f.project }; note = "\(f.name): fatto. Scarto da \(num(old)) a \(num(f.flat)) dB." }
     func align() { guard let s = solution else { return }; let f = project.aligned(s); edit { $0.filter = f } }
     func correct() -> Bool {
         guard let s = solution else { return false }; var p = project; p.eqOn = false

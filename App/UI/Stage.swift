@@ -8,6 +8,8 @@ class StageView: SCNView {
     private var goal: (az: Double, el: Double, dist: Double, target: SIMD3<Double>)?
     private var spin = SIMD2<Double>(0, 0), link: CADisplayLink?, last = 0.0, inset = 0.0, insetGoal = 0.0, side = 0.0, sideGoal = 0.0
     var maxEl = 1.5, limits = 2.0...30.0, topInset = 0.0, azLimit = Double.infinity
+    /// Se c'è, la vista tiene sempre dentro questi punti: `zoom` è quello scelto da te con le dita.
+    var hull: [SIMD3<Double>] = [], zoom = 1.0
 
     init() {
         super.init(frame: .zero, options: nil)
@@ -29,29 +31,42 @@ class StageView: SCNView {
     // Telecamera
     private var fovY: Double { 34 * .pi / 180 }
     func place() {
-        el = max(0.08, min(maxEl, el)); az = max(-azLimit, min(azLimit, az)); dist = max(limits.lowerBound, min(limits.upperBound, dist))
+        el = max(0.08, min(maxEl, el)); az = max(-azLimit, min(azLimit, az)); dist = max(limits.lowerBound, min(limits.upperBound, dist)); var ox = 0.0, oy = 0.0
+        if !hull.isEmpty { zoom = max(0.12, min(2.2, zoom)); let n = need(); dist = n.0 * zoom; ox = n.1; oy = n.2 }
         rig.camera?.zNear = max(0.2, dist * 0.22); rig.camera?.zFar = dist * 3 + 25
         let dir = SIMD3(cos(el) * sin(az), sin(el), cos(el) * cos(az)), up = SIMD3(-sin(el) * sin(az), cos(el), -sin(el) * cos(az))
         // Il pannello copre la parte bassa: si alza l'inquadratura della metà di quello spazio.
         let unit: Double = dist * tan(fovY / 2) / max(1, Double(bounds.height)), right = SIMD3<Double>(cos(az), 0, -sin(az))
-        var t = target; t += up * (-(inset - topInset) * unit); t += right * (side * unit); let e = t + dir * dist
+        var t = target; if hull.isEmpty { t += up * (-(inset - topInset) * unit); t += right * (side * unit) } else { t += right * (ox * zoom); t += up * (oy * zoom) }; let e = t + dir * dist
         SCNTransaction.begin(); SCNTransaction.disableActions = true
         rig.position = SCNVector3(e.x, e.y, e.z); rig.look(at: SCNVector3(t.x, t.y, t.z), up: SCNVector3(up.x, up.y, up.z), localFront: SCNVector3(0, 0, -1)); SCNTransaction.commit(); moved(); setNeedsDisplay()
     }
     func moved() {}
+    /// Distanza e centro che fanno stare tutti i punti nello spazio libero, con la vista di adesso.
+    private func need() -> (Double, Double, Double) {
+        let h: Double = max(1, Double(bounds.height)), w: Double = max(1, Double(bounds.width)), tv: Double = tan(fovY / 2), tx: Double = tv * max(120, w - side - 36) / h, ty: Double = tv * max(120, h - inset - topInset - 24) / h
+        let c = hull.reduce(SIMD3<Double>(0, 0, 0), +) / Double(hull.count), dir = SIMD3<Double>(cos(el) * sin(az), sin(el), cos(el) * cos(az)), up = SIMD3<Double>(-sin(el) * sin(az), cos(el), -sin(el) * cos(az)), right = SIMD3<Double>(cos(az), 0, -sin(az))
+        let q: [SIMD3<Double>] = hull.map { let v = $0 - c; return SIMD3<Double>((v * right).sum(), (v * up).sum(), (v * dir).sum()) }
+        // Centro dello spazio libero rispetto al centro della vista: il pannello sposta l'inquadratura.
+        let mx: Double = -side * tv / h, my: Double = (inset - topInset) * tv / h, near: Double = (q.map(\.z).max() ?? 0) + 0.4
+        var ox = 0.0, oy = 0.0, d: Double = near * 3
+        for _ in 0..<40 {
+            var x0 = 9e9, x1 = -9e9, y0 = 9e9, y1 = -9e9; for p in q { let k: Double = d - p.z, a: Double = (p.x - ox) / k, b: Double = (p.y - oy) / k; x0 = min(x0, a); x1 = max(x1, a); y0 = min(y0, b); y1 = max(y1, b) }
+            let r: Double = max((x1 - x0) / (2 * tx), (y1 - y0) / (2 * ty)); ox += ((x0 + x1) / 2 - mx) * d; oy += ((y0 + y1) / 2 - my) * d; d = max(near, d * r)
+        }
+        return (d, ox, oy)
+    }
     func go(az a: Double? = nil, el e: Double? = nil, dist d: Double, target t: SIMD3<Double>, animated: Bool) {
         spin = .zero
-        if animated, !UIAccessibility.isReduceMotionEnabled { goal = (a ?? az, e ?? el, d, t); wake() } else { goal = nil; if let a { az = a }; if let e { el = e }; dist = d; target = t; place() }
+        if animated, !UIAccessibility.isReduceMotionEnabled { goal = (a ?? az, e ?? el, d, t); wake() } else { goal = nil; if let a { az = a }; if let e { el = e }; if hull.isEmpty { dist = d } else { zoom = d }; target = t; place() }
     }
     @discardableResult func setInset(_ v: Double, side s: Double = 0, animated: Bool) -> Bool { guard abs(v - insetGoal) > 1 || abs(s - sideGoal) > 1 else { return false }; insetGoal = v; sideGoal = s; if animated { wake() } else { inset = v; side = s; place() }; return true }
     /// Distanza che fa stare una sfera di raggio R nella parte libera della vista.
-    /// Distanza a cui si sta andando, non quella di passaggio.
-    var aim: Double { goal?.dist ?? dist }
     func fit(_ R: Double) -> Double { let h = max(1, Double(bounds.height)), w = max(1, Double(bounds.width)), free = max(80, min(w - sideGoal, h - insetGoal - topInset)); return R / (tan(fovY / 2) * free / h) }
     private func wake() { if link == nil { let l = CADisplayLink(target: self, selector: #selector(tick)); l.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120); l.add(to: .main, forMode: .common); link = l } }
     @objc private func tick(_ l: CADisplayLink) {
         let now = l.targetTimestamp, dt = min(0.2, max(0.001, last > 0 ? now - last : 1 / 60)); last = now; let k = 1 - exp(-dt * 7.5); var busy = false
-        if let g = goal { az += (g.az - az) * k; el += (g.el - el) * k; dist += (g.dist - dist) * k; target += (g.target - target) * k; let r = g.target - target; if abs(g.az - az) + abs(g.el - el) + abs(g.dist - dist) / 10 + (r * r).sum().squareRoot() < 0.003 { goal = nil } else { busy = true } }
+        if let g = goal { az += (g.az - az) * k; el += (g.el - el) * k; if hull.isEmpty { dist += (g.dist - dist) * k } else { zoom += (g.dist - zoom) * k }; let far = abs(g.dist - (hull.isEmpty ? dist : zoom)); target += (g.target - target) * k; let r = g.target - target; if abs(g.az - az) + abs(g.el - el) + far / 10 + (r * r).sum().squareRoot() < 0.003 { goal = nil } else { busy = true } }
         if abs(insetGoal - inset) > 0.5 { inset += (insetGoal - inset) * k; busy = true } else { inset = insetGoal }
         if abs(sideGoal - side) > 0.5 { side += (sideGoal - side) * k; busy = true } else { side = sideGoal }
         if goal == nil, abs(spin.x) + abs(spin.y) > 0.01 { az += spin.x * dt; el += spin.y * dt; spin *= exp(-dt * 5); busy = true }
@@ -65,12 +80,13 @@ class StageView: SCNView {
     func drag(_ p: CGPoint) {}
     func drop() {}
     func tap(_ p: CGPoint) {}
+    func orbited() {}
     private var holding = false
     @objc private func onPan(_ g: UIPanGestureRecognizer) {
         let p = g.location(in: self)
         switch g.state {
         case .began: goal = nil; spin = .zero; let t = g.translation(in: self); holding = grab(CGPoint(x: p.x - t.x, y: p.y - t.y)); g.setTranslation(.zero, in: self); if holding { drag(p) }
-        case .changed: if holding { drag(p) } else { let t = g.translation(in: self); az -= t.x * 0.0062; el += t.y * 0.0052; g.setTranslation(.zero, in: self); place() }
+        case .changed: if holding { drag(p) } else { let t = g.translation(in: self); az -= t.x * 0.0062; el += t.y * 0.0052; g.setTranslation(.zero, in: self); place(); orbited() }
         case .ended, .cancelled: if holding { drop() } else { let v = g.velocity(in: self); spin = SIMD2(-v.x * 0.0062, v.y * 0.0052); wake() }; holding = false
         default: break
         }
@@ -78,7 +94,7 @@ class StageView: SCNView {
     @objc private func onSlide(_ g: UIPanGestureRecognizer) { goal = nil; let t = g.translation(in: self); g.setTranslation(.zero, in: self)
         let h: Double = max(1, Double(bounds.height)), k: Double = dist * tan(fovY / 2) * 2 / h, dx: Double = Double(t.x) * k, dy: Double = Double(t.y) * k / max(0.4, sin(el))
         let c: Double = cos(az), s: Double = sin(az); target.x -= c * dx + s * dy; target.z += s * dx - c * dy; place() }
-    @objc private func onPinch(_ g: UIPinchGestureRecognizer) { goal = nil; dist /= g.scale; g.scale = 1; place() }
+    @objc private func onPinch(_ g: UIPinchGestureRecognizer) { goal = nil; if hull.isEmpty { dist /= g.scale } else { zoom /= g.scale }; g.scale = 1; place() }
     @objc private func onTap(_ g: UITapGestureRecognizer) { tap(g.location(in: self)) }
 }
 extension StageView: UIGestureRecognizerDelegate { func gestureRecognizer(_ a: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith b: UIGestureRecognizer) -> Bool { a is UIPinchGestureRecognizer && b is UIPanGestureRecognizer || b is UIPinchGestureRecognizer && a is UIPanGestureRecognizer } }
@@ -88,7 +104,10 @@ enum Hit: Equatable { case item(Item), wall(Int), floor, nothing }
 final class RoomView: StageView {
     var onTapHit: (Hit) -> Void = { _ in }, onGrab: (Item) -> Void = { _ in }, onDrag: (Item, Pt) -> Pt = { $1 }, onDrop: () -> Void = {}
     private var nodes: [Item: (sig: String, node: SCNNode)] = [:], walls: [(node: SCNNode, n: SIMD3<Double>, p: SIMD3<Double>)] = [], room: Room?, halo = SCNNode(), heatNode: SCNNode?, held: (Item, SIMD2<Double>, Double)?, framed = false, top = false
-    private var middle = SIMD3<Double>(0, 0, 0), radius = 3.0, lastFit = 0.0
+    private var middle = SIMD3<Double>(0, 0, 0), radius = 3.0, hidden: [Bool] = []
+    var onLeaveTop: () -> Void = {}
+    /// Girando dalla vista dall'alto si torna in 3D: il tasto deve saperlo.
+    override func orbited() { if top, el < 1.35 { top = false; onLeaveTop() } }
 
     func show(_ p: Project, selected: Item?, top: Bool, animated: Bool) {
         if room.map({ $0.poly != p.room.poly || $0.ceiling != p.room.ceiling || $0.walls != p.room.walls || $0.floor != p.room.floor || $0.panels != p.room.panels || $0.openings != p.room.openings || $0.wallColor != p.room.wallColor || $0.floorColor != p.room.floorColor }) ?? true {
@@ -96,21 +115,19 @@ final class RoomView: StageView {
         }
         room = p.room; objects(p); mark(selected, p); if top != self.top { self.top = top; frame(animated: animated) }
     }
-    /// Cambia lo spazio libero: stessa vista, solo più vicina o lontana.
-    func refit(animated: Bool) { let f = fit(radius); if lastFit > 0 { go(dist: aim * f / lastFit, target: target, animated: animated) }; lastFit = f }
-    func frame(animated: Bool) { let d = fit(radius) * (top ? 1.02 : 0.98); lastFit = fit(radius); limits = 1.2...max(20, d * 2.5); go(az: top ? 0 : -0.56, el: top ? 1.5 : 0.62, dist: d, target: top ? SIMD3(middle.x, 0, middle.z) : middle, animated: animated) }
+    func frame(animated: Bool) { limits = 0.5...80; go(az: top ? 0 : -0.56, el: top ? 1.5 : 0.62, dist: 1, target: middle, animated: animated) }
     private var lastSize = CGSize.zero
     override func layoutSubviews() {
         super.layoutSubviews(); guard bounds.height > 100, room != nil, bounds.size != lastSize else { return }
-        lastSize = bounds.size; let first = !framed; framed = true; if first { frame(animated: false) } else { refit(animated: true) }
+        lastSize = bounds.size; let first = !framed; framed = true; if first { frame(animated: false) } else { place() }
     }
 
     private func build(_ r: Room) {
-        walls.forEach { $0.node.removeFromParentNode() }; walls = []; world.childNodes.filter { $0.name == "floor" || $0.name == "lastra" }.forEach { $0.removeFromParentNode() }
-        let b = r.bounds; middle = SIMD3((b.x0 + b.x1) / 2, r.ceiling.high * 0.32, (b.y0 + b.y1) / 2); radius = hypot(hypot(b.x1 - b.x0, b.y1 - b.y0), r.ceiling.high * 0.75) / 2; aimSun(SIMD3(middle.x, r.ceiling.high * 0.3, middle.z), radius * 1.55)
+        walls.forEach { $0.node.removeFromParentNode() }; walls = []; hidden = []; world.childNodes.filter { $0.name == "floor" || $0.name == "lastra" }.forEach { $0.removeFromParentNode() }
+        let b = r.bounds; middle = SIMD3((b.x0 + b.x1) / 2, r.ceiling.high * 0.5, (b.y0 + b.y1) / 2); hull = r.poly.flatMap { q in [SIMD3(q.x, -0.08, q.y), SIMD3(q.x, r.height(min(b.x1 - 0.001, max(b.x0 + 0.001, q.x)), min(b.y1 - 0.001, max(b.y0 + 0.001, q.y))), q.y)] }; let mid = hull.reduce(SIMD3<Double>(0, 0, 0), +) / Double(hull.count); middle = mid; radius = hypot(hypot(b.x1 - b.x0, b.y1 - b.y0), r.ceiling.high * 0.75) / 2; aimSun(SIMD3(middle.x, r.ceiling.high * 0.3, middle.z), radius * 1.55)
         let f = SCNNode(Mesh.floor(r.poly, y: 0, Surf.wall(r.floor, r.floorColor), scale: 0.62)); f.name = "floor"; world.addChildNode(f)
         scene?.rootNode.childNode(withName: "terra", recursively: false)?.isHidden = true
-        let sh = Objects3D.blob(b.x1 - b.x0, b.y1 - b.y0, 0.7, 0.2); sh.position = SCNVector3(middle.x, -0.1, middle.z); sh.name = "lastra"; world.addChildNode(sh)
+        let sh = Objects3D.shade(r.poly, 0.75, 0.2); sh.position = SCNVector3((b.x0 + b.x1) / 2, -0.1, (b.y0 + b.y1) / 2); sh.name = "lastra"; world.addChildNode(sh)
         let area = r.poly.indices.reduce(0.0) { let a = r.poly[$1], c = r.poly[r.next($1)]; return $0 + a.x * c.y - c.x * a.y }, sg = area > 0 ? 1.0 : -1.0, th = 0.07, edge = Surf.pbr(0xFFFFFF, 0.7), slab = SCNMaterial(); slab.lightingModel = .constant; slab.diffuse.contents = UIColor(hex: 0xD3D7DC); edge.isDoubleSided = true; slab.isDoubleSided = true
         for i in r.poly.indices {
             let p = r.poly[i], q = r.poly[r.next(i)], L = r.length(i); if L < 0.02 { continue }
@@ -145,7 +162,12 @@ final class RoomView: StageView {
     /// Le pareti tra te e la stanza spariscono con dolcezza.
     override func moved() {
         let e = SIMD3(Double(rig.position.x), Double(rig.position.y), Double(rig.position.z))
-        for w in walls { let front = ((e - w.p) * w.n).sum() > 0, o: CGFloat = front ? 0 : 1; if w.node.opacity != o, w.node.action(forKey: front ? "via" : "torna") == nil { w.node.removeAllActions(); if framed { w.node.runAction(.fadeOpacity(to: o, duration: 0.22), forKey: front ? "via" : "torna") } else { w.node.opacity = o } } }
+        if hidden.count != walls.count { hidden = walls.map { ((e - $0.p) * $0.n).sum() > 0 } }
+        for (i, w) in walls.enumerated() {
+            // Serve un po' di margine per cambiare idea: di taglio la parete non sfarfalla.
+            let q: Double = ((e - w.p) * w.n).sum(), edge: Double = dist * 0.05; if hidden[i] ? q < -edge : q > edge { hidden[i].toggle() }
+            let front = hidden[i], o: CGFloat = front ? 0 : 1; if w.node.opacity != o, w.node.action(forKey: front ? "via" : "torna") == nil { w.node.removeAllActions(); if framed { w.node.runAction(.fadeOpacity(to: o, duration: 0.16), forKey: front ? "via" : "torna") } else { w.node.opacity = o } }
+        }
     }
     private func objects(_ p: Project) {
         var alive = Set<Item>()
