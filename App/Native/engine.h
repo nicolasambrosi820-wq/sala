@@ -1,0 +1,7 @@
+#ifndef SALA_ENGINE_H
+#define SALA_ENGINE_H
+#include <stdint.h>
+/* Onde nella stanza (FDTD). nb: 6 vicini per cella, M = cella finta. Restituisce re/im [nrec*nf] riferiti a 1 m in campo libero. */
+int sala_run(int M, const int32_t *nb, const float *K, const float *loss, double dx, int src, int nrec, const int32_t *rec, int nf, const double *freq, double T, float *re, float *im, const volatile int32_t *stop);
+void sala_fft(double *re, double *im, int n, int inverse);
+#endif

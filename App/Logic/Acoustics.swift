@@ -1,0 +1,249 @@
+import Foundation
+
+struct Cx {
+    var re: Double, im: Double
+    init(_ r: Double, _ i: Double = 0) { re = r; im = i }
+    static func * (a: Cx, b: Cx) -> Cx { Cx(a.re * b.re - a.im * b.im, a.re * b.im + a.im * b.re) }
+    static func * (a: Cx, k: Double) -> Cx { Cx(a.re * k, a.im * k) }
+    static func + (a: Cx, b: Cx) -> Cx { Cx(a.re + b.re, a.im + b.im) }
+    static func / (a: Cx, b: Cx) -> Cx { let d = b.re * b.re + b.im * b.im; return Cx((a.re * b.re + a.im * b.im) / d, (a.im * b.re - a.re * b.im) / d) }
+    var abs: Double { hypot(re, im) }
+}
+func dB(_ x: Double) -> Double { 20 * log10(max(x, 1e-9)) }
+
+/// Risultato della simulazione: come si sentirebbe, dal punto d'ascolto, una cassa messa in ogni cella.
+struct Solution {
+    var re: [Float], im: [Float], layers: [[Int32]], nx: Int, ny: Int, sx: Double, sy: Double, x0: Double, y0: Double
+    func cell(_ layer: Int, _ p: Pt) -> Int {
+        let i0 = (p.x - x0) / sx - 0.5, j0 = (p.y - y0) / sy - 0.5
+        let q = Int(j0.rounded()) * nx + Int(i0.rounded())
+        if i0 > -0.5, j0 > -0.5, Int(i0.rounded()) < nx, Int(j0.rounded()) < ny, layers[layer][q] >= 0 { return Int(layers[layer][q]) }
+        var best = 0, bd = Double.infinity
+        for j in 0..<ny { for i in 0..<nx { let r = layers[layer][j * nx + i]; if r >= 0 { let d = (Double(i) - i0) * (Double(i) - i0) + (Double(j) - j0) * (Double(j) - j0); if d < bd { bd = d; best = Int(r) } } } }
+        return best
+    }
+    func value(_ cell: Int, _ f: Int) -> Cx { let o = cell * Sim.nf + f; return Cx(Double(re[o]), Double(im[o])) }
+}
+
+enum Sim {
+    static let nf = 96
+    static let freqs: [Double] = (0..<nf).map { 16 * pow(200 / 16, Double($0) / Double(nf - 1)) }
+    static func admittance(_ a: Double) -> Double { let r = (1 - min(0.999, max(0, a))).squareRoot(); return (1 - r) / (1 + r) }
+
+    struct Grid {
+        var dx = 0.0, nx = 0, ny = 0, nz = 0, sx = 0.0, sy = 0.0, sz = 0.0, x0 = 0.0, y0 = 0.0
+        var nb: [Int32] = [], K: [Float] = [], loss: [Float] = [], index: [Int32] = [], cells: [Int] = []
+        func id(_ i: Int, _ j: Int, _ k: Int) -> Int { i + (nx + 2) * (j + (ny + 2) * k) }
+        func pos(_ i: Int, _ j: Int, _ k: Int) -> (Double, Double, Double) { (x0 + (Double(i) - 0.5) * sx, y0 + (Double(j) - 0.5) * sy, (Double(k) - 0.5) * sz) }
+        func near(_ x: Double, _ y: Double, _ z: Double) -> Int {
+            var b = 0, bd = Double.infinity; let X = nx + 2, Y = ny + 2
+            for (m, q) in cells.enumerated() { let p = pos(q % X, (q / X) % Y, q / (X * Y)); let d = (p.0 - x) * (p.0 - x) + (p.1 - y) * (p.1 - y) + (p.2 - z) * (p.2 - z); if d < bd { bd = d; b = m } }
+            return b
+        }
+    }
+    static func grid(_ r: Room) -> Grid {
+        let b = r.bounds, H = r.ceiling.kind == .flat ? r.ceiling.high : max(r.ceiling.high, r.ceiling.low), W = b.x1 - b.x0, D = b.y1 - b.y0
+        let dmin = max(0.125, cbrt(W * D * H / 45000)); var dx = dmin, err = Double.infinity, d = dmin
+        while d <= dmin * 1.3 { var e = 0.0; for L in [W, D, H] { let n = L / d; e = max(e, abs(n - n.rounded()) * d / L) }; e += (d / dmin - 1) * 0.004; if e < err { err = e; dx = d }; d += dmin * 0.004 }
+        var g = Grid(); g.dx = dx; g.nx = max(2, Int((W / dx).rounded())); g.ny = max(2, Int((D / dx).rounded())); g.nz = max(2, Int((H / dx).rounded())); g.x0 = b.x0; g.y0 = b.y0
+        g.sx = W / Double(g.nx); g.sy = D / Double(g.ny); g.sz = H / Double(g.nz)
+        let X = g.nx + 2, Y = g.ny + 2, Z = g.nz + 2
+        let solids = r.furniture.filter { $0.kind.solid }.map { f -> (Double, Double, Double, Double, Double) in let s = f.kind.size; return f.turns % 2 == 1 ? (f.x, f.y, s.d / 2, s.w / 2, s.h) : (f.x, f.y, s.w / 2, s.d / 2, s.h) }
+        g.index = [Int32](repeating: -1, count: X * Y * Z)
+        for k in 1...g.nz { for j in 1...g.ny { for i in 1...g.nx {
+            let p = g.pos(i, j, k); guard r.contains(p.0, p.1), p.2 <= r.height(p.0, p.1) else { continue }
+            if solids.contains(where: { abs(p.0 - $0.0) < $0.2 && abs(p.1 - $0.1) < $0.3 && p.2 < $0.4 }) { continue }
+            g.index[g.id(i, j, k)] = Int32(g.cells.count); g.cells.append(g.id(i, j, k))
+        } } }
+        let M = g.cells.count, L = 1 / 3.0.squareRoot(), step = [1, -1, X, -X, X * Y, -X * Y]
+        let wall = r.poly.indices.map { admittance((r.walls.indices.contains($0) ? r.walls[$0] : .muro).alpha) }, bf = admittance(r.floor.alpha), bc = admittance(r.top.alpha)
+        g.nb = [Int32](repeating: Int32(M), count: M * 6); g.K = [Float](repeating: 0, count: M); g.loss = [Float](repeating: 0, count: M)
+        for m in 0..<M {
+            let q = g.cells[m], k = q / (X * Y), j = (q / X) % Y, i = q % X, p = g.pos(i, j, k); var n = 0, l = 0.0
+            for s in 0..<6 {
+                let o = g.index[q + step[s]]; if o >= 0 { g.nb[m * 6 + s] = o; n += 1; continue }
+                var be = 0.03
+                if s == 5, k == 1 { be = bf } else if s == 4 { be = bc } else if s < 4 {
+                    let ni = i + (s == 0 ? 1 : s == 1 ? -1 : 0), nj = j + (s == 2 ? 1 : s == 3 ? -1 : 0), c = g.pos(ni, nj, k)
+                    if r.contains(c.0, c.1) { be = p.2 > r.height(c.0, c.1) ? bc : 0.03 } else {
+                        var best = Double.infinity
+                        for w in r.poly.indices { let e = segment(p.0, p.1, r.poly[w], r.poly[r.next(w)]); if e < best { best = e; be = wall[w] } }
+                    }
+                }
+                l += L * be / 2
+            }
+            g.K[m] = Float(n); g.loss[m] = Float(l)
+        }
+        return g
+    }
+    static func segment(_ x: Double, _ y: Double, _ a: Pt, _ b: Pt) -> Double {
+        let dx = b.x - a.x, dy = b.y - a.y, l = max(1e-9, dx * dx + dy * dy), t = max(0, min(1, ((x - a.x) * dx + (y - a.y) * dy) / l)); return hypot(x - a.x - t * dx, y - a.y - t * dy)
+    }
+    static func run(_ g: Grid, from src: Int, to rec: [Int32], seconds: Double = 1.2, stop: UnsafePointer<Int32>? = nil) -> (re: [Float], im: [Float])? {
+        var re = [Float](repeating: 0, count: rec.count * nf), im = re
+        let ok = sala_run(Int32(g.cells.count), g.nb, g.K, g.loss, g.dx, Int32(src), Int32(rec.count), rec, Int32(nf), freqs, seconds, &re, &im, stop)
+        return ok == 1 ? (re, im) : nil
+    }
+    static func solve(_ p: Project, stop: UnsafePointer<Int32>? = nil) -> Solution? {
+        let g = grid(p.room); guard g.cells.count > 20 else { return nil }
+        var rec: [Int32] = [], layers: [[Int32]] = []
+        for z in [p.subLook.h / 2000, p.speakerZ + p.speaker.h / 1000 * 0.6] {
+            let k = max(1, min(g.nz, Int((z / g.sz + 0.5).rounded()))); var map = [Int32](repeating: -1, count: g.nx * g.ny)
+            for j in 1...g.ny { for i in 1...g.nx { let m = g.index[g.id(i, j, k)]; if m >= 0 { map[(j - 1) * g.nx + i - 1] = Int32(rec.count); rec.append(m) } } }
+            layers.append(map)
+        }
+        if layers[1].allSatisfy({ $0 < 0 }) { layers[1] = layers[0] }
+        guard !rec.isEmpty, let r = run(g, from: g.near(p.ear.x, p.ear.y, p.earZ), to: rec, stop: stop) else { return nil }
+        return Solution(re: r.re, im: r.im, layers: layers, nx: g.nx, ny: g.ny, sx: g.sx, sy: g.sy, x0: g.x0, y0: g.y0)
+    }
+}
+
+// MARK: cassa e filtri
+
+enum Audio {
+    static func poly(_ c: [Double], _ w: Double) -> Cx { var r = Cx(0), p = Cx(1); for k in c { r = r + p * k; p = p * Cx(0, w) }; return r }
+    private static func reflexDen(_ d: Woofer, _ b: Box) -> [Double] {
+        let ws = 2 * Double.pi * d.fs, wb = 2 * Double.pi * b.fb, a = d.vas / b.litres, ql = 7.0
+        return [ws * ws * wb * wb, ws * wb * wb / d.qts + ws * ws * wb / ql, ws * ws * (1 + a) + wb * wb + ws * wb / (d.qts * ql), ws / d.qts + wb / ql, 1]
+    }
+    static func response(_ d: Woofer, _ b: Box, _ f: Double) -> Cx {
+        let w = 2 * Double.pi * f, ws = 2 * Double.pi * d.fs
+        if b.reflex { return Cx(w * w * w * w) / poly(reflexDen(d, b), w) }
+        let k = (1 + d.vas / b.litres).squareRoot(), wc = ws * k; return Cx(-w * w) / poly([wc * wc, wc / (d.qts * k), 1], w)
+    }
+    static func excursion(_ d: Woofer, _ b: Box, _ f: Double) -> Double {
+        let w = 2 * Double.pi * f, ws = 2 * Double.pi * d.fs, sd = d.sd / 1e4, cms = d.vas / 1000 / (1.18 * 343 * 343 * sd * sd), mms = 1 / (ws * ws * cms), bl = (ws * mms * d.re / d.qes).squareRoot(), F = bl * (2 * b.watt * d.re).squareRoot() / d.re
+        if b.reflex { let wb = 2 * Double.pi * b.fb; return 1000 * F / mms * (poly([wb * wb, wb / 7, 1], w) / poly(reflexDen(d, b), w)).abs }
+        let k = (1 + d.vas / b.litres).squareRoot(), wc = ws * k; return 1000 * F / mms / poly([wc * wc, wc / (d.qts * k), 1], w).abs
+    }
+    static func f3(_ d: Woofer, _ b: Box) -> Double { var f = 300.0; while f > 5 { if dB(response(d, b, f).abs) < -3 { return f }; f -= 0.25 }; return 5 }
+    static func portLength(_ b: Box) -> Double { 23562.5 * b.port * b.port / (b.fb * b.fb * b.litres) - 0.732 * b.port }
+    static func panels(_ b: Box) -> [(String, Double, Double)] { [("Fronte e retro", b.w, b.h), ("Fianchi", b.d - 2 * b.t, b.h), ("Sopra e sotto", b.w - 2 * b.t, b.d - 2 * b.t)] }
+
+    static func filter(_ s: Slope, high: Bool, _ fc: Double, _ f: Double) -> Cx {
+        let w = f / fc, one = (high ? Cx(0, w) : Cx(1)) / Cx(1, w)
+        func two(_ q: Double) -> Cx { (high ? Cx(-w * w) : Cx(1)) / Cx(1 - w * w, w / q) }
+        switch s { case .bw1: return one; case .lr2: return two(0.5); case .bw3: return one * two(1); case .lr4: let b = two(0.5.squareRoot()); return b * b }
+    }
+    struct Part: Identifiable, Hashable { var tag: String; var coil: Bool; var value: Double; var series: Bool; var id: String { tag } ; var text: String { value.formatted(.number.precision(.fractionLength(0...(value < 10 ? 2 : 1))).locale(Locale(identifier: "it_IT"))) + (coil ? " mH" : " µF") } }
+    /// Componenti dal lato ampli. Numerazione unica tra woofer e tweeter.
+    static func parts(_ p: Passive, high: Bool) -> [Part] {
+        let k: [Double]
+        switch (p.slope, high) {
+        case (.bw1, _): k = [1]
+        case (.lr2, false): k = [2, 0.5]; case (.lr2, true): k = [0.5, 2]
+        case (.bw3, false): k = [1.5, 4.0 / 3, 0.5]; case (.bw3, true): k = [2.0 / 3, 0.75, 2]
+        case (.lr4, false): k = [1.8856, 1.5910, 0.9428, 0.3536]; case (.lr4, true): k = [0.5303, 0.6285, 1.0607, 2.8284]
+        }
+        let w = 2 * Double.pi * p.fc; var nl = 0, nc = 0
+        if high { for i in k.indices { if i % 2 == 0 { nl += 1 } else { nc += 1 } } }
+        return k.enumerated().map { i, g in
+            let coil = (i % 2 == 0) != high; if coil { nl += 1 } else { nc += 1 }
+            return Part(tag: coil ? "L\(nl)" : "C\(nc)", coil: coil, value: coil ? 1000 * g * p.ohm / w : 1e6 * g / (w * p.ohm), series: i % 2 == 0)
+        }
+    }
+    /// Risposta della rete costruita davvero con quei componenti.
+    static func ladder(_ ps: [Part], _ ohm: Double, _ f: Double) -> Double {
+        let w = 2 * Double.pi * f; var v = Cx(1), i = Cx(1 / ohm)
+        for p in ps.reversed() { let z = p.coil ? Cx(0, w * p.value / 1000) : Cx(0, -1e6 / (w * p.value)); if p.series { v = v + i * z } else { i = i + v / z } }
+        return 1 / v.abs
+    }
+    static func bell(_ e: Band, _ f: Double) -> Double { let A = pow(10, e.g / 40), w = f / e.f; return (Cx(1 - w * w, w * A / e.q) / Cx(1 - w * w, w / (A * e.q))).abs }
+    /// Abbassa solo i picchi.
+    static func autoEQ(_ f: [Double], _ db: [Double], _ f0: Double = 20, _ f1: Double = 180) -> [Band] {
+        let idx = f.indices.filter { f[$0] >= f0 && f[$0] <= f1 }; guard idx.count > 4 else { return [] }
+        var cur = db, out: [Band] = []; let s = idx.map { db[$0] }.sorted(), target = s[Int(Double(s.count) * 0.45)]
+        for _ in 0..<5 {
+            guard let p = idx.filter({ i in !out.contains { abs(log2(f[i] / $0.f)) < 0.2 } }).max(by: { cur[$0] < cur[$1] }) else { break }
+            let ex = cur[p] - target; if ex < 2.5 { break }
+            var a = p, b = p; while a > idx.first!, cur[a] - target > ex / 2 { a -= 1 }; while b < idx.last!, cur[b] - target > ex / 2 { b += 1 }
+            let e = Band(f: (f[p] * 10).rounded() / 10, g: (-min(12, ex) * 2).rounded() / 2, q: (max(1, min(10, f[p] / max(1, f[b] - f[a]))) * 10).rounded() / 10)
+            out.append(e); for i in idx { cur[i] += dB(bell(e, f[i])) }
+        }
+        return out.sorted { $0.f < $1.f }
+    }
+    /// Scarto in dB dalla media tra 25 e 120 Hz.
+    static func flatness(_ d: [Double]) -> Double {
+        var v: [Double] = []; for i in 1..<(Sim.nf - 1) where Sim.freqs[i] >= 25 && Sim.freqs[i] <= 120 { v.append((d[i - 1] + d[i] * 2 + d[i + 1]) / 4) }
+        let m = v.reduce(0, +) / Double(v.count); return (v.reduce(0) { $0 + ($1 - m) * ($1 - m) } / Double(v.count)).squareRoot()
+    }
+    static func mean(_ f: [Double], _ d: [Double]) -> Double { let v = zip(f, d).filter { $0.0 > 25 && $0.0 < 150 }.map(\.1); return v.isEmpty ? 0 : v.reduce(0, +) / Double(v.count) }
+
+    // MARK: misura
+    static let mf: [Double] = (0..<160).map { 20 * pow(1000, Double($0) / 159) }
+    static func sweep(_ fs: Double, _ T: Double = 5) -> [Float] {
+        let n = Int(fs * T), L = log(20000 / 15.0)
+        return (0..<n).map { i in let t = Double(i) / fs, fade = min(1, t / 0.05, (T - t) / 0.02); return Float(0.5 * fade * sin(2 * .pi * 15 * T / L * (exp(t * L / T) - 1))) }
+    }
+    static func analyse(_ rec: [Float], _ x: [Float], _ fs: Double) -> [Double] {
+        var n = 1; while n < rec.count + x.count { n <<= 1 }
+        var a = [Double](repeating: 0, count: n), b = a, c = a, d = a
+        for i in rec.indices { a[i] = Double(rec[i]) }; for i in x.indices { c[i] = Double(x[i]) }
+        sala_fft(&a, &b, Int32(n), 0); sala_fft(&c, &d, Int32(n), 0)
+        var mx = 0.0; for i in 0..<n { mx = max(mx, c[i] * c[i] + d[i] * d[i]) }
+        for i in 0..<n { let q = c[i] * c[i] + d[i] * d[i] + mx * 1e-6, r = (a[i] * c[i] + b[i] * d[i]) / q, m = (b[i] * c[i] - a[i] * d[i]) / q; a[i] = r; b[i] = m }
+        sala_fft(&a, &b, Int32(n), 1)
+        var pk = 0; for i in 0..<n where abs(a[i]) > abs(a[pk]) { pk = i }
+        var N = 1; while Double(N) < fs * 0.7 { N <<= 1 }
+        var r = [Double](repeating: 0, count: N), m = r; let pre = Int(fs * 0.005)
+        for i in 0..<N { let u = Double(i) / Double(N), w = i < pre ? 0.5 - 0.5 * cos(.pi * Double(i) / Double(pre)) : u > 0.6 ? 0.5 + 0.5 * cos(.pi * (u - 0.6) / 0.4) : 1; r[i] = a[(pk - pre + i + n) % n] * w }
+        sala_fft(&r, &m, Int32(N), 0)
+        return mf.map { f in
+            let o = f < 200 ? 24.0 : 6.0, lo = max(1, Int(f * pow(2, -0.5 / o) * Double(N) / fs)), hi = min(N / 2, max(lo, Int((f * pow(2, 0.5 / o) * Double(N) / fs).rounded(.up)))); guard lo <= hi else { return -120 }
+            var s = 0.0; for i in lo...hi { s += r[i] * r[i] + m[i] * m[i] }; return 10 * log10(s / Double(hi - lo + 1) + 1e-20)
+        }
+    }
+}
+
+struct Curve { var sum: [Double]; var sub: [Double]; var main: [Double]; var flat: Double { Audio.flatness(sum) }; var mean: Double { Audio.mean(Sim.freqs, sum) } }
+
+extension Project {
+    func subResponse() -> [Cx] {
+        Sim.freqs.map { f in guard let m = subModel else { return Audio.response(woofer, box, f) }; return m.order == 4 ? Audio.filter(.lr4, high: true, m.f3 * 0.88, f) : Audio.filter(.lr2, high: true, m.f3 * 0.8, f) }
+    }
+    /// Parte fissa: casse, con crossover. Il fattore del sub è separato per provare in fretta tante posizioni.
+    func parts(_ s: Solution) -> (main: [Cx], gain: [Cx], eq: [Double]) {
+        let cells = speakers.map { s.cell(1, $0) }, sr = subResponse(), x = filter, wm = 2 * Double.pi * speaker.f3
+        var main: [Cx] = [], gain: [Cx] = [], eqv: [Double] = []
+        for (i, f) in Sim.freqs.enumerated() {
+            let w = 2 * Double.pi * f; var m = cells.reduce(Cx(0)) { $0 + s.value($1, i) } * 0.5.squareRoot()
+            m = m * (Cx(-w * w) / Audio.poly([wm * wm, wm / 0.7071, 1], w)); if x.on { m = m * Audio.filter(x.slope, high: true, x.fc, f) }
+            var g = sr[i]; if x.on { g = g * Audio.filter(x.slope, high: false, x.fc, f) }
+            let k = pow(10, x.gain / 20) * (x.invert ? -1 : 1), ph = -w * x.delay / 1000; g = g * Cx(k * cos(ph), k * sin(ph))
+            main.append(m); gain.append(g); eqv.append(eqOn ? eq.reduce(1) { $0 * Audio.bell($1, f) } : 1)
+        }
+        return (main, gain, eqv)
+    }
+    func curve(_ s: Solution) -> Curve {
+        let p = parts(s), c = subs.map { s.cell(0, Pt(x: $0.x, y: $0.y)) }; var out = Curve(sum: [], sub: [], main: [])
+        for i in 0..<Sim.nf { let b = c.reduce(Cx(0)) { $0 + s.value($1, i) } * p.gain[i]; out.sub.append(dB(b.abs * p.eq[i])); out.main.append(dB(p.main[i].abs * p.eq[i])); out.sum.append(dB((b + p.main[i]).abs * p.eq[i])) }
+        return out
+    }
+    struct Heat { var v: [Double?]; var nx: Int; var ny: Int; var best: Pt?; var bestFlat: Double }
+    /// Per ogni punto del pavimento, quanto verrebbero regolari i bassi col sub lì.
+    func heat(_ s: Solution, moving n: Int) -> Heat {
+        let p = parts(s), others = subs.indices.filter { $0 != n }.map { s.cell(0, Pt(x: subs[$0].x, y: subs[$0].y)) }, m = subLook, h = max(m.w, m.d) / 2000
+        let base = (0..<Sim.nf).map { i in p.main[i] + others.reduce(Cx(0)) { $0 + s.value($1, i) } * p.gain[i] }
+        var sc = [Double?](repeating: nil, count: s.nx * s.ny), best: Pt?, bf = Double.infinity
+        for q in sc.indices {
+            let r = Int(s.layers[0][q]); if r < 0 { continue }
+            let f = Audio.flatness((0..<Sim.nf).map { dB((base[$0] + s.value(r, $0) * p.gain[$0]).abs * p.eq[$0]) }); sc[q] = f
+            let x = s.x0 + (Double(q % s.nx) + 0.5) * s.sx, y = s.y0 + (Double(q / s.nx) + 0.5) * s.sy
+            if f < bf, fits(x, y, h, h), hypot(x - ear.x, y - ear.y) > 0.5, !blocked(x, y, h) { bf = f; best = Pt(x: x, y: y) }
+        }
+        let z = sc.compactMap { $0 }.sorted(); guard let lo = z.first else { return Heat(v: sc, nx: s.nx, ny: s.ny, best: nil, bestFlat: 0) }
+        let hi = z[min(z.count - 1, Int(Double(z.count) * 0.9))]
+        return Heat(v: sc.map { $0.map { max(0, min(1, 1 - ($0 - lo) / max(0.01, hi - lo))) } }, nx: s.nx, ny: s.ny, best: best, bestFlat: bf)
+    }
+    private func blocked(_ x: Double, _ y: Double, _ h: Double) -> Bool {
+        room.furniture.contains { f in if f.kind == .tappeto { return false }; let (a, b) = half(.furniture(f.id)); return abs(x - f.x) < a + h && abs(y - f.y) < b + h } || speakers.contains { hypot($0.x - x, $0.y - y) < h + 0.16 }
+    }
+    /// Livello, ritardo e fase del sub più regolari.
+    func aligned(_ s: Solution) -> SubFilter {
+        var p = self; p.eqOn = false; var best = p.filter, bf = Double.infinity
+        func attempt(_ f: SubFilter) { p.filter = f; let v = p.curve(s).flat; if v < bf { bf = v; best = f } }
+        for inv in [false, true] { for d in stride(from: 0.0, through: 20, by: 1) { for g in stride(from: -9.0, through: 9, by: 3) { var f = filter; f.invert = inv; f.delay = d; f.gain = g; attempt(f) } } }
+        let c = best; for d in stride(from: max(0, c.delay - 1), through: c.delay + 1, by: 0.25) { for g in stride(from: c.gain - 2, through: c.gain + 2, by: 1) { var f = c; f.delay = d; f.gain = g; attempt(f) } }
+        return best
+    }
+}

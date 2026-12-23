@@ -1,7 +1,5 @@
-node_modules/
-ios/
-build/
 Payload/
-*.ipa
-www/app.js
-www/worker.js
+out/
+shots/
+*.xcodeproj
+App/Info.plist

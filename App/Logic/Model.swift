@@ -1,0 +1,223 @@
+import Foundation
+
+struct Pt: Codable, Equatable, Hashable { var x: Double; var y: Double }
+
+enum CeilingKind: String, Codable, CaseIterable, Identifiable {
+    case flat, slope, gable
+    var id: String { rawValue }
+    var name: String { switch self { case .flat: "Piano"; case .slope: "Mansarda"; case .gable: "Due falde" } }
+}
+struct Ceiling: Codable, Equatable { var kind = CeilingKind.flat; var high = 3.0; var low = 1.6; var alongX = true }
+
+enum Look: String { case plain, wood, cloth, tile, brick, glass, open }
+enum Mat: String, Codable, CaseIterable, Identifiable {
+    case muro, mattone, gesso, vetro, legno, parquet, piastrelle, moquette, tenda, trappola, aperto
+    var id: String { rawValue }
+    var name: String {
+        switch self {
+        case .muro: "Muro intonacato"; case .mattone: "Mattone o cemento"; case .gesso: "Cartongesso"; case .vetro: "Finestra o vetro"; case .legno: "Pannelli di legno"; case .parquet: "Parquet"
+        case .piastrelle: "Piastrelle"; case .moquette: "Moquette o tappeto"; case .tenda: "Tenda pesante"; case .trappola: "Pannelli per bassi"; case .aperto: "Aperto"
+        }
+    }
+    /// Assorbimento tipico a 125 Hz, valori da manuale.
+    var alpha: Double {
+        switch self { case .muro: 0.02; case .mattone: 0.01; case .gesso: 0.25; case .vetro: 0.2; case .legno: 0.28; case .parquet: 0.12; case .piastrelle: 0.01; case .moquette: 0.04; case .tenda: 0.1; case .trappola: 0.6; case .aperto: 0.99 }
+    }
+    var hex: UInt32 {
+        switch self { case .muro: 0xFAF8F4; case .mattone: 0xC98F74; case .gesso: 0xFBFBFA; case .vetro: 0xCFE6F2; case .legno: 0xC79C6B; case .parquet: 0xDCC3A0; case .piastrelle: 0xE9EAE9; case .moquette: 0xCFD2D6; case .tenda: 0xB9C0CC; case .trappola: 0x7D848E; case .aperto: 0xFFFFFF }
+    }
+    var look: Look {
+        switch self { case .muro, .gesso: .plain; case .mattone: .brick; case .vetro: .glass; case .legno, .parquet: .wood; case .piastrelle: .tile; case .moquette, .tenda, .trappola: .cloth; case .aperto: .open }
+    }
+}
+
+enum FurnitureKind: String, Codable, CaseIterable, Identifiable {
+    case letto, lettoDoppio, scrivania, armadio, divano, libreria, mobileTV, tappeto
+    var id: String { rawValue }
+    var name: String { switch self { case .letto: "Letto"; case .lettoDoppio: "Letto doppio"; case .scrivania: "Scrivania"; case .armadio: "Armadio"; case .divano: "Divano"; case .libreria: "Libreria"; case .mobileTV: "Mobile TV"; case .tappeto: "Tappeto" } }
+    var icon: String { switch self { case .letto, .lettoDoppio: "bed.double"; case .scrivania: "table.furniture"; case .armadio: "cabinet"; case .divano: "sofa"; case .libreria: "books.vertical"; case .mobileTV: "tv"; case .tappeto: "rectangle" } }
+    /// Larghezza, profondità, altezza in metri.
+    var size: (w: Double, d: Double, h: Double) { switch self { case .letto: (1, 2, 0.5); case .lettoDoppio: (1.7, 2.05, 0.5); case .scrivania: (1.3, 0.65, 0.74); case .armadio: (1.2, 0.6, 2.1); case .divano: (1.9, 0.9, 0.75); case .libreria: (0.9, 0.32, 1.9); case .mobileTV: (1.5, 0.42, 0.45); case .tappeto: (2, 1.4, 0.02) } }
+    /// Grande e rigido: cambia i bassi.
+    var solid: Bool { self == .armadio || self == .libreria || self == .mobileTV }
+}
+struct Furniture: Codable, Equatable, Identifiable { var id = UUID(); var kind: FurnitureKind; var x: Double; var y: Double; var turns = 0 }
+
+struct Room: Codable, Equatable {
+    var poly = [Pt(x: 0, y: 0), Pt(x: 4, y: 0), Pt(x: 4, y: 3), Pt(x: 0, y: 3)]
+    var ceiling = Ceiling()
+    var walls: [Mat] = [.muro, .muro, .muro, .muro]
+    var floor = Mat.parquet
+    var top = Mat.muro
+    var furniture = [Furniture(kind: .lettoDoppio, x: 2.96, y: 2.1, turns: 1), Furniture(kind: .mobileTV, x: 1.5, y: 0.28)]
+
+    var bounds: (x0: Double, y0: Double, x1: Double, y1: Double) {
+        let xs = poly.map(\.x), ys = poly.map(\.y); return (xs.min() ?? 0, ys.min() ?? 0, xs.max() ?? 1, ys.max() ?? 1)
+    }
+    func contains(_ x: Double, _ y: Double) -> Bool {
+        var r = false; var j = poly.count - 1
+        for i in poly.indices {
+            let a = poly[i], b = poly[j]
+            if (a.y > y) != (b.y > y), x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x { r.toggle() }
+            j = i
+        }
+        return r
+    }
+    func height(_ x: Double, _ y: Double) -> Double {
+        let c = ceiling, b = bounds
+        if c.kind == .flat { return c.high }
+        let t = c.alongX ? (x - b.x0) / max(0.01, b.x1 - b.x0) : (y - b.y0) / max(0.01, b.y1 - b.y0)
+        return c.kind == .slope ? c.low + (c.high - c.low) * t : c.low + (c.high - c.low) * (1 - abs(2 * t - 1))
+    }
+    func next(_ i: Int) -> Int { (i + 1) % poly.count }
+    func length(_ i: Int) -> Double { let a = poly[i], b = poly[next(i)]; return hypot(b.x - a.x, b.y - a.y) }
+    /// La pianta non deve incrociarsi né sparire.
+    static func valid(_ p: [Pt]) -> Bool {
+        let n = p.count; guard n >= 3 else { return false }
+        func side(_ a: Pt, _ b: Pt, _ c: Pt) -> Double { (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) }
+        var area = 0.0
+        for i in 0..<n { let q = p[(i + 1) % n]; area += p[i].x * q.y - q.x * p[i].y; if hypot(q.x - p[i].x, q.y - p[i].y) < 0.15 { return false } }
+        if abs(area) / 2 < 1.5 { return false }
+        for i in 0..<n { for j in (i + 1)..<max(i + 1, n) where j != i + 1 && !(i == 0 && j == n - 1) {
+            let a = p[i], b = p[(i + 1) % n], c = p[j], d = p[(j + 1) % n]
+            if side(a, b, c) * side(a, b, d) < 0, side(c, d, a) * side(c, d, b) < 0 { return false }
+        } }
+        return true
+    }
+}
+enum RoomShape: String, CaseIterable, Identifiable {
+    case rettangolo, elle, ti, trapezio, taglio
+    var id: String { rawValue }
+    var name: String { switch self { case .rettangolo: "Rettangolo"; case .elle: "A L"; case .ti: "A T"; case .trapezio: "Trapezio"; case .taglio: "Angolo tagliato" } }
+    func points(_ a: Double, _ b: Double) -> [Pt] {
+        let r: [(Double, Double)]
+        switch self {
+        case .rettangolo: r = [(0, 0), (1, 0), (1, 1), (0, 1)]
+        case .elle: r = [(0, 0), (1, 0), (1, 0.55), (0.55, 0.55), (0.55, 1), (0, 1)]
+        case .ti: r = [(0, 0), (1, 0), (1, 0.5), (0.72, 0.5), (0.72, 1), (0.28, 1), (0.28, 0.5), (0, 0.5)]
+        case .trapezio: r = [(0, 0), (1, 0), (0.8, 1), (0, 1)]
+        case .taglio: r = [(0, 0), (1, 0), (1, 0.7), (0.75, 1), (0, 1)]
+        }
+        return r.map { Pt(x: $0.0 * a, y: $0.1 * b) }
+    }
+}
+
+struct Cone: Codable, Equatable, Hashable { var mm: Double; var y: Double }
+struct SpeakerModel: Codable, Equatable, Hashable, Identifiable {
+    var brand: String; var name: String; var h: Double; var w: Double; var d: Double; var f3: Double; var order = 2; var cones: [Cone]
+    var id: String { brand + name }
+    var full: String { brand.isEmpty ? name : brand + " " + name }
+}
+enum Finish: String, Codable, CaseIterable, Identifiable { case nero, bianco, legno; var id: String { rawValue }; var name: String { rawValue.capitalized } }
+
+struct Woofer: Codable, Equatable { var name = "Eminence LAB 12"; var fs = 22.0; var qts = 0.38; var qes = 0.39; var vas = 125.2; var re = 4.29; var sd = 506.7; var xmax = 13.0; var pe = 400.0 }
+struct Box: Codable, Equatable {
+    var reflex = false; var w = 40.0; var h = 45.0; var d = 40.0; var t = 2.2; var loss = 5.0; var fb = 22.0; var port = 10.0; var watt = 200.0
+    var litres: Double { max(1, max(0, (w - 2 * t) * (h - 2 * t) * (d - 2 * t) / 1000) - loss) }
+}
+enum Slope: String, Codable, CaseIterable, Identifiable { case bw1, lr2, bw3, lr4; var id: String { rawValue }; var name: String { switch self { case .bw1: "6 dB"; case .lr2: "12 dB"; case .bw3: "18 dB"; case .lr4: "24 dB" } } }
+struct SubFilter: Codable, Equatable { var on = true; var slope = Slope.lr4; var fc = 80.0; var gain = 0.0; var delay = 0.0; var invert = false }
+struct Passive: Codable, Equatable { var slope = Slope.lr2; var fc = 2500.0; var ohm = 8.0 }
+struct Band: Codable, Equatable, Hashable { var f: Double; var g: Double; var q: Double }
+
+struct Sub: Codable, Equatable { var x: Double; var y: Double; var turns = 0 }
+struct Project: Codable, Equatable {
+    var room = Room()
+    var speaker: SpeakerModel = Catalog.speakers[0]
+    var speakerZ = 0.6
+    var speakerFinish: Finish = .nero
+    var speakers = [Pt(x: 0.4, y: 0.35), Pt(x: 2.6, y: 0.35)]
+    var subModel: SpeakerModel?
+    var subFinish: Finish = .legno
+    var subs = [Sub(x: 3.7, y: 0.35)]
+    var ear = Pt(x: 1.5, y: 2.3)
+    var earZ = 1.05
+    var woofer = Woofer()
+    var box = Box()
+    var filter = SubFilter()
+    var passive = Passive()
+    var eqOn = false
+    var eq: [Band] = []
+
+    /// Il sub da disegnare: modello scelto o cassa progettata.
+    var subLook: SpeakerModel {
+        subModel ?? SpeakerModel(brand: "", name: "La tua cassa", h: box.h * 10, w: box.w * 10, d: box.d * 10, f3: 0, cones: [Cone(mm: (woofer.sd / .pi).squareRoot() * 2 * 10 * 1.1, y: box.reflex ? 0.62 : 0.5)])
+    }
+}
+
+enum Item: Hashable { case speaker(Int), sub(Int), furniture(UUID), ear }
+
+extension Project {
+    func position(_ i: Item) -> Pt? {
+        switch i {
+        case .ear: ear
+        case .speaker(let n): speakers.indices.contains(n) ? speakers[n] : nil
+        case .sub(let n): subs.indices.contains(n) ? Pt(x: subs[n].x, y: subs[n].y) : nil
+        case .furniture(let id): room.furniture.first { $0.id == id }.map { Pt(x: $0.x, y: $0.y) }
+        }
+    }
+    mutating func move(_ i: Item, to p: Pt) {
+        switch i {
+        case .ear: ear = p
+        case .speaker(let n): if speakers.indices.contains(n) { speakers[n] = p }
+        case .sub(let n): if subs.indices.contains(n) { subs[n].x = p.x; subs[n].y = p.y }
+        case .furniture(let id): if let k = room.furniture.firstIndex(where: { $0.id == id }) { room.furniture[k].x = p.x; room.furniture[k].y = p.y }
+        }
+    }
+    /// Metà ingombro in pianta.
+    func half(_ i: Item) -> (Double, Double) {
+        switch i {
+        case .ear: return (0.12, 0.12)
+        case .speaker: let r = max(speaker.w, speaker.d) / 2000; return (r, r)
+        case .sub(let n): let m = subLook, t = subs.indices.contains(n) ? subs[n].turns % 2 : 0; return t == 1 ? (m.d / 2000, m.w / 2000) : (m.w / 2000, m.d / 2000)
+        case .furniture(let id):
+            guard let f = room.furniture.first(where: { $0.id == id }) else { return (0.1, 0.1) }
+            let s = f.kind.size; return f.turns % 2 == 1 ? (s.d / 2, s.w / 2) : (s.w / 2, s.d / 2)
+        }
+    }
+    func fits(_ x: Double, _ y: Double, _ a: Double, _ b: Double) -> Bool {
+        let e = 0.004
+        for i in -4...4 {
+            let u = Double(i) / 4
+            if !room.contains(x + u * (a - e), y - b + e) || !room.contains(x + u * (a - e), y + b - e) || !room.contains(x - a + e, y + u * (b - e)) || !room.contains(x + a - e, y + u * (b - e)) { return false }
+        }
+        return true
+    }
+    /// Il punto valido più vicino a quello chiesto.
+    func placed(_ i: Item, _ p: Pt) -> Pt {
+        let (a, b) = half(i), B = room.bounds
+        func lim(_ v: Double, _ lo: Double, _ hi: Double) -> Double { lo > hi ? (lo + hi) / 2 : min(hi, max(lo, v)) }
+        let o = Pt(x: lim(p.x, B.x0 + a, B.x1 - a), y: lim(p.y, B.y0 + b, B.y1 - b))
+        if fits(o.x, o.y, a, b) { return o }
+        var r = 0.04
+        while r < 8 { for k in 0..<36 { let t = Double(k) * .pi / 18, x = o.x + r * cos(t), y = o.y + r * sin(t); if fits(x, y, a, b) { return Pt(x: x, y: y) } }; r += 0.04 }
+        return o
+    }
+    mutating func tidy() {
+        for n in speakers.indices { speakers[n] = placed(.speaker(n), speakers[n]) }
+        for n in subs.indices { let q = placed(.sub(n), Pt(x: subs[n].x, y: subs[n].y)); subs[n].x = q.x; subs[n].y = q.y }
+        for k in room.furniture.indices {
+            let i = Item.furniture(room.furniture[k].id), p = Pt(x: room.furniture[k].x, y: room.furniture[k].y); var q = placed(i, p); let h = half(i)
+            if !fits(q.x, q.y, h.0, h.1) { room.furniture[k].turns += 1; q = placed(i, p); let n = half(i); if !fits(q.x, q.y, n.0, n.1) { room.furniture[k].turns -= 1 } }
+            move(i, to: q)
+        }
+        ear = placed(.ear, ear); earZ = min(earZ, max(0.4, room.height(ear.x, ear.y) - 0.1))
+    }
+}
+
+enum Catalog {
+    private static func s(_ b: String, _ n: String, _ h: Double, _ w: Double, _ d: Double, _ f: Double, _ c: [(Double, Double)]) -> SpeakerModel { SpeakerModel(brand: b, name: n, h: h, w: w, d: d, f3: f, cones: c.map { Cone(mm: $0.0, y: $0.1) }) }
+    private static func u(_ b: String, _ n: String, _ h: Double, _ w: Double, _ d: Double, _ f: Double, _ inch: Double, _ o: Int = 2) -> SpeakerModel { SpeakerModel(brand: b, name: n, h: h, w: w, d: d, f3: f, order: o, cones: [Cone(mm: inch * 25.4, y: 0.5)]) }
+    /// Misure in mm e limite basso dichiarato dal produttore.
+    static let speakers: [SpeakerModel] = [
+        s("B&W", "685 S2", 345, 190, 324, 52, [(25, 0.82), (165, 0.42)]), s("B&W", "686 S2", 315, 160, 229, 62, [(25, 0.82), (130, 0.5)]), s("B&W", "683 S2", 985, 190, 364, 52, [(25, 0.93), (150, 0.8), (165, 0.6), (165, 0.4)]),
+        s("B&W", "685", 340, 198, 331, 49, [(25, 0.82), (165, 0.42)]), s("B&W", "686", 265, 170, 284, 55, [(25, 0.82), (130, 0.42)]), s("B&W", "684", 985, 198, 340, 44, [(25, 0.93), (165, 0.79), (165, 0.59)]), s("B&W", "703 S2", 990, 200, 300, 46, [(25, 0.93), (150, 0.8), (165, 0.6), (165, 0.4)]),
+        s("KEF", "Q150", 303, 180, 278, 51, [(130, 0.5)]), s("KEF", "Q350", 358, 210, 306, 63, [(165, 0.5)]), s("KEF", "Q550", 873, 180, 278, 58, [(130, 0.75), (130, 0.92), (130, 0.58), (130, 0.41)]), s("KEF", "Q750", 923, 210, 306, 48, [(165, 0.7), (165, 0.89), (165, 0.51), (165, 0.32)]), s("KEF", "LS50 Meta", 302, 200, 280, 58, [(130, 0.5)]),
+        s("Yamaha", "HS5", 285, 170, 222, 74, [(25, 0.8), (127, 0.38)]), s("Yamaha", "HS7", 332, 210, 284, 55, [(25, 0.8), (165, 0.38)]), s("Yamaha", "HS8", 390, 250, 334, 47, [(25, 0.82), (203, 0.37)]),
+        s("Generica", "Da scaffale piccola", 260, 160, 200, 70, [(25, 0.82), (130, 0.38)]), s("Generica", "Da scaffale grande", 380, 220, 300, 48, [(25, 0.83), (165, 0.4)]), s("Generica", "Da pavimento", 1000, 200, 320, 40, [(25, 0.93), (165, 0.79), (165, 0.6)]),
+    ]
+    static let subs: [SpeakerModel] = [
+        u("SVS", "SB-1000 Pro", 343, 330, 353, 20, 11), u("SVS", "PB-1000 Pro", 480, 381, 488, 17, 12, 4), u("SVS", "SB-2000 Pro", 371, 361, 396, 19, 12), u("SVS", "SB-3000", 396, 386, 452, 18, 13),
+        u("B&W", "ASW610XP", 310, 310, 373, 25, 10), u("Yamaha", "HS8S", 350, 300, 389, 30, 8, 4), u("Generica", "Sub da 10 pollici", 380, 340, 380, 30, 10),
+    ]
+}

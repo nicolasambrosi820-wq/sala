@@ -1,0 +1,196 @@
+import SceneKit
+import SwiftUI
+
+/// Vista 3D con luci, telecamera a molla e gesti. La usano la stanza e il crossover.
+class StageView: SCNView {
+    let world = SCNNode(), rig = SCNNode(), sun = SCNNode()
+    var az = -0.56, el = 0.62, dist = 9.0, target = SIMD3<Double>(0, 0, 0)
+    private var goal: (az: Double, el: Double, dist: Double, target: SIMD3<Double>)?
+    private var spin = SIMD2<Double>(0, 0), link: CADisplayLink?, inset = 0.0, insetGoal = 0.0
+    var maxEl = 1.5, limits = 2.0...30.0, topInset = 0.0
+
+    init() {
+        super.init(frame: .zero, options: nil)
+        let s = SCNScene(); scene = s; backgroundColor = UIColor(hex: 0xEEF0F3); s.background.contents = UIColor(hex: 0xEEF0F3); s.lightingEnvironment.contents = Surf.studio; s.lightingEnvironment.intensity = 0.68
+        antialiasingMode = .multisampling4X; rendersContinuously = false; preferredFramesPerSecond = 60; autoenablesDefaultLighting = false; isPlaying = false
+        let c = SCNCamera(); c.fieldOfView = 34; c.projectionDirection = .vertical; c.zNear = 0.1; c.zFar = 120; c.wantsHDR = false; c.screenSpaceAmbientOcclusionIntensity = 1.1; c.screenSpaceAmbientOcclusionRadius = 0.35; c.screenSpaceAmbientOcclusionBias = 0.02; c.screenSpaceAmbientOcclusionDepthThreshold = 0.2; c.screenSpaceAmbientOcclusionNormalThreshold = 0.3
+        rig.camera = c; s.rootNode.addChildNode(rig); pointOfView = rig; s.rootNode.addChildNode(world)
+        let l = SCNLight(); l.type = .directional; l.intensity = 460; l.color = UIColor(hex: 0xFFF3E4); l.castsShadow = true; l.shadowMode = .forward; l.shadowMapSize = CGSize(width: 2048, height: 2048); l.shadowSampleCount = 24; l.shadowRadius = 9; l.shadowColor = UIColor(hex: 0x2A2620, 0.34); l.shadowBias = 4; l.automaticallyAdjustsShadowProjection = false; l.orthographicScale = 5; l.zNear = 0.1; l.zFar = 60
+        sun.light = l; s.rootNode.addChildNode(sun)
+        let g = SCNPlane(width: 90, height: 90), gm = SCNMaterial(); gm.lightingModel = .shadowOnly; g.materials = [gm]; let gn = SCNNode(g, 0, -0.09, 0); gn.eulerAngles.x = -.pi / 2; gn.name = "terra"; s.rootNode.addChildNode(gn)
+        let p = UIPanGestureRecognizer(target: self, action: #selector(onPan)); p.maximumNumberOfTouches = 1; let q = UIPanGestureRecognizer(target: self, action: #selector(onSlide)); q.minimumNumberOfTouches = 2; q.maximumNumberOfTouches = 2
+        let z = UIPinchGestureRecognizer(target: self, action: #selector(onPinch)), t = UITapGestureRecognizer(target: self, action: #selector(onTap)); [p, q, z, t].forEach { $0.delegate = self; addGestureRecognizer($0) }
+        place()
+    }
+    required init?(coder: NSCoder) { fatalError() }
+    func aimSun(_ c: SIMD3<Double>, _ R: Double) { sun.position = SCNVector3(c.x - R * 1.1, c.y + R * 2.1, c.z + R * 1.3); sun.look(at: SCNVector3(c.x, c.y, c.z)); sun.light?.orthographicScale = R; sun.light?.zFar = R * 6 }
+
+    // Telecamera
+    private var fovY: Double { 34 * .pi / 180 }
+    func place() {
+        el = max(0.08, min(maxEl, el)); dist = max(limits.lowerBound, min(limits.upperBound, dist))
+        let dir = SIMD3(cos(el) * sin(az), sin(el), cos(el) * cos(az)), up = SIMD3(-sin(el) * sin(az), cos(el), -sin(el) * cos(az))
+        // Il pannello copre la parte bassa: si alza l'inquadratura della metà di quello spazio.
+        let shift = up * (-(inset - topInset) / max(1, Double(bounds.height)) * dist * tan(fovY / 2)), t = target + shift, e = t + dir * dist
+        SCNTransaction.begin(); SCNTransaction.disableActions = true
+        rig.position = SCNVector3(e.x, e.y, e.z); rig.look(at: SCNVector3(t.x, t.y, t.z), up: SCNVector3(up.x, up.y, up.z), localFront: SCNVector3(0, 0, -1)); SCNTransaction.commit(); moved(); setNeedsDisplay()
+    }
+    func moved() {}
+    func go(az a: Double? = nil, el e: Double? = nil, dist d: Double, target t: SIMD3<Double>, animated: Bool) {
+        spin = .zero
+        if animated, !UIAccessibility.isReduceMotionEnabled { goal = (a ?? az, e ?? el, d, t); wake() } else { goal = nil; if let a { az = a }; if let e { el = e }; dist = d; target = t; place() }
+    }
+    @discardableResult func setInset(_ v: Double, animated: Bool) -> Bool { guard abs(v - insetGoal) > 1 else { return false }; insetGoal = v; if animated { wake() } else { inset = v; place() }; return true }
+    /// Distanza che fa stare una sfera di raggio R nella parte libera della vista.
+    func fit(_ R: Double) -> Double { let h = max(1, Double(bounds.height)), w = max(1, Double(bounds.width)), free = max(80, min(w, h - insetGoal - topInset)); return R / (tan(fovY / 2) * free / h) }
+    private func wake() { if link == nil { let l = CADisplayLink(target: self, selector: #selector(tick)); l.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120); l.add(to: .main, forMode: .common); link = l } }
+    @objc private func tick(_ l: CADisplayLink) {
+        let dt = min(0.05, l.targetTimestamp - l.timestamp), k = 1 - exp(-dt * 7.5); var busy = false
+        if let g = goal { az += (g.az - az) * k; el += (g.el - el) * k; dist += (g.dist - dist) * k; target += (g.target - target) * k; let r = g.target - target; if abs(g.az - az) + abs(g.el - el) + abs(g.dist - dist) / 10 + (r * r).sum().squareRoot() < 0.003 { goal = nil } else { busy = true } }
+        if abs(insetGoal - inset) > 0.5 { inset += (insetGoal - inset) * k; busy = true } else { inset = insetGoal }
+        if goal == nil, abs(spin.x) + abs(spin.y) > 0.01 { az += spin.x * dt; el += spin.y * dt; spin *= exp(-dt * 5); busy = true }
+        place(); if !busy { link?.invalidate(); link = nil }
+    }
+    override func layoutSubviews() { super.layoutSubviews(); place() }
+    override func didMoveToWindow() { super.didMoveToWindow(); if window == nil { link?.invalidate(); link = nil } }
+
+    // Gesti: le sottoclassi possono prendersi il dito
+    func grab(_ p: CGPoint) -> Bool { false }
+    func drag(_ p: CGPoint) {}
+    func drop() {}
+    func tap(_ p: CGPoint) {}
+    private var holding = false
+    @objc private func onPan(_ g: UIPanGestureRecognizer) {
+        let p = g.location(in: self)
+        switch g.state {
+        case .began: goal = nil; spin = .zero; let t = g.translation(in: self); holding = grab(CGPoint(x: p.x - t.x, y: p.y - t.y)); g.setTranslation(.zero, in: self); if holding { drag(p) }
+        case .changed: if holding { drag(p) } else { let t = g.translation(in: self); az -= t.x * 0.0062; el += t.y * 0.0052; g.setTranslation(.zero, in: self); place() }
+        case .ended, .cancelled: if holding { drop() } else { let v = g.velocity(in: self); spin = SIMD2(-v.x * 0.0062, v.y * 0.0052); wake() }; holding = false
+        default: break
+        }
+    }
+    @objc private func onSlide(_ g: UIPanGestureRecognizer) { goal = nil; let t = g.translation(in: self), k = dist * tan(fovY / 2) * 2 / max(1, bounds.height); g.setTranslation(.zero, in: self); target += SIMD3(-cos(az), 0, sin(az)) * (t.x * k) + SIMD3(-sin(az), 0, -cos(az)) * (t.y * k / max(0.4, sin(el))); place() }
+    @objc private func onPinch(_ g: UIPinchGestureRecognizer) { goal = nil; dist /= g.scale; g.scale = 1; place() }
+    @objc private func onTap(_ g: UITapGestureRecognizer) { tap(g.location(in: self)) }
+}
+extension StageView: UIGestureRecognizerDelegate { func gestureRecognizer(_ a: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith b: UIGestureRecognizer) -> Bool { a is UIPinchGestureRecognizer && b is UIPanGestureRecognizer || b is UIPinchGestureRecognizer && a is UIPanGestureRecognizer } }
+
+enum Hit: Equatable { case item(Item), wall(Int), floor, nothing }
+
+final class RoomView: StageView {
+    var onTapHit: (Hit) -> Void = { _ in }, onGrab: (Item) -> Void = { _ in }, onDrag: (Item, Pt) -> Pt = { $1 }, onDrop: () -> Void = {}
+    private var nodes: [Item: (sig: String, node: SCNNode)] = [:], walls: [(node: SCNNode, n: SIMD3<Double>, p: SIMD3<Double>)] = [], room: Room?, halo = SCNNode(), heatNode: SCNNode?, held: (Item, SIMD2<Double>, Double)?, framed = false, top = false
+    private var center = SIMD3<Double>(0, 0, 0), radius = 3.0
+
+    func show(_ p: Project, selected: Item?, top: Bool, animated: Bool) {
+        if room.map({ $0.poly != p.room.poly || $0.ceiling != p.room.ceiling || $0.walls != p.room.walls || $0.floor != p.room.floor }) ?? true {
+            let shape = room.map { $0.poly != p.room.poly || $0.ceiling != p.room.ceiling } ?? true; build(p.room); if shape, framed { frame(animated: animated) }
+        }
+        room = p.room; objects(p); mark(selected, p); if top != self.top { self.top = top; frame(animated: animated) }
+    }
+    func frame(animated: Bool) { let d = fit(radius) * (top ? 1.02 : 0.98); limits = 1.2...max(20, d * 2.5); go(az: top ? 0 : -0.56, el: top ? 1.5 : 0.62, dist: d, target: top ? SIMD3(center.x, 0, center.z) : center, animated: animated) }
+    private var lastSize = CGSize.zero
+    override func layoutSubviews() {
+        super.layoutSubviews(); guard bounds.height > 100, room != nil, bounds.size != lastSize else { return }
+        lastSize = bounds.size; let first = !framed; framed = true; frame(animated: !first)
+    }
+
+    private func build(_ r: Room) {
+        walls.forEach { $0.node.removeFromParentNode() }; walls = []; world.childNodes.filter { $0.name == "floor" || $0.name == "lastra" }.forEach { $0.removeFromParentNode() }
+        let b = r.bounds; center = SIMD3((b.x0 + b.x1) / 2, r.ceiling.high * 0.32, (b.y0 + b.y1) / 2); radius = hypot(hypot(b.x1 - b.x0, b.y1 - b.y0), r.ceiling.high * 0.75) / 2; aimSun(SIMD3(center.x, r.ceiling.high * 0.3, center.z), radius * 1.55)
+        let f = SCNNode(Mesh.floor(r.poly, y: 0, Surf.wall(r.floor), scale: 0.62)); f.name = "floor"; world.addChildNode(f)
+        let area = r.poly.indices.reduce(0.0) { let a = r.poly[$1], c = r.poly[r.next($1)]; return $0 + a.x * c.y - c.x * a.y }, sg = area > 0 ? 1.0 : -1.0, th = 0.07, edge = Surf.pbr(0xFFFFFF, 0.7), slab = Surf.pbr(0xDADDE1, 0.8); edge.isDoubleSided = true; slab.isDoubleSided = true
+        for i in r.poly.indices {
+            let p = r.poly[i], q = r.poly[r.next(i)], L = r.length(i); if L < 0.02 { continue }
+            let ex = (q.x - p.x) / L, ey = (q.y - p.y) / L, nx = ey * sg, ny = -ex * sg, mat = r.walls.indices.contains(i) ? r.walls[i] : .muro, m = Surf.wall(mat); m.isDoubleSided = true
+            var inner = Mesh(), rim = Mesh(); let N = r.ceiling.kind == .flat ? 1 : 24, inN = SCNVector3(-nx, 0, -ny), outN = SCNVector3(nx, 0, ny), up = SCNVector3(0, 1, 0)
+            func P(_ s: Double, _ y: Double, _ o: Double) -> SCNVector3 { SCNVector3(p.x + ex * s + nx * o, y, p.y + ey * s + ny * o) }
+            func H(_ s: Double) -> Double { let t = min(L - 0.001, max(0.001, s)); return r.height(p.x + ex * t, p.y + ey * t) }
+            for k in 0..<N {
+                let a = L * Double(k) / Double(N), c = L * Double(k + 1) / Double(N), ha = H(a), hc = H(c), u = 0.62, uv = [CGPoint(x: a * u, y: 1 - 0), CGPoint(x: c * u, y: 1), CGPoint(x: c * u, y: 1 - hc * u), CGPoint(x: a * u, y: 1 - ha * u)]
+                inner.quad(P(a, 0, 0), P(c, 0, 0), P(c, hc, 0), P(a, ha, 0), inN, uv); inner.quad(P(a, 0, th), P(c, 0, th), P(c, hc, th), P(a, ha, th), outN, uv); rim.quad(P(a, ha, 0), P(c, hc, 0), P(c, hc, th), P(a, ha, th), up, uv)
+            }
+            let z = [CGPoint.zero, .zero, .zero, .zero]; rim.quad(P(0, 0, 0), P(0, H(0), 0), P(0, H(0), th), P(0, 0, th), SCNVector3(-ex, 0, -ey), z); rim.quad(P(L, 0, 0), P(L, H(L), 0), P(L, H(L), th), P(L, 0, th), SCNVector3(ex, 0, ey), z)
+            let n = SCNNode(); let w = SCNNode(inner.geometry(m)); w.name = "wall\(i)"; n.addChildNode(w)
+            if mat.look != .open { n.addChildNode(SCNNode(rim.geometry(edge))); let s = SCNNode.box(L, 0.07, 0.012, 0.003, Surf.pbr(0xFFFFFF, 0.5), (p.x + q.x) / 2 - nx * 0.006, 0.035, (p.y + q.y) / 2 - ny * 0.006); s.eulerAngles.y = Float(-atan2(ey, ex)); n.addChildNode(s) }
+            n.childNodes.forEach { $0.castsShadow = false }; world.addChildNode(n); walls.append((n, SIMD3(nx, 0, ny), SIMD3(p.x, 0, p.y)))
+            var side = Mesh(); side.quad(P(0, -0.08, 0), P(L, -0.08, 0), P(L, -0.002, 0), P(0, -0.002, 0), outN, z); let sn = SCNNode(side.geometry(slab)); sn.name = "lastra"; world.addChildNode(sn)
+        }
+        moved()
+    }
+    /// Le pareti tra te e la stanza spariscono con dolcezza.
+    override func moved() {
+        let e = SIMD3(Double(rig.position.x), Double(rig.position.y), Double(rig.position.z))
+        for w in walls { let front = ((e - w.p) * w.n).sum() > 0, o: CGFloat = front ? 0 : 1; if w.node.opacity != o, w.node.action(forKey: front ? "via" : "torna") == nil { w.node.removeAllActions(); if framed { w.node.runAction(.fadeOpacity(to: o, duration: 0.22), forKey: front ? "via" : "torna") } else { w.node.opacity = o } } }
+    }
+    private func objects(_ p: Project) {
+        var alive = Set<Item>()
+        func put(_ i: Item, _ sig: String, _ at: Pt, _ rot: Double, _ make: () -> SCNNode) {
+            alive.insert(i); let pos = SCNVector3(at.x, 0, at.y)
+            if let o = nodes[i], o.sig == sig { if held?.0 != i { SCNTransaction.begin(); SCNTransaction.animationDuration = 0.45; SCNTransaction.animationTimingFunction = CAMediaTimingFunction(name: .easeInEaseOut); o.node.position = pos; o.node.eulerAngles.y = Float(rot); SCNTransaction.commit() }; return }
+            nodes[i]?.node.removeFromParentNode(); let n = make(); n.position = pos; n.eulerAngles.y = Float(rot); world.addChildNode(n); nodes[i] = (sig, n)
+        }
+        for (k, s) in p.speakers.enumerated() { put(.speaker(k), "\(p.speaker)\(p.speakerFinish)\(p.speakerZ)", s, atan2(p.ear.x - s.x, p.ear.y - s.y)) { let g = SCNNode(), n = Objects3D.speaker(p.speaker, p.speakerFinish, sub: false); n.position.y = Float(p.speakerZ); g.addChildNode(n); if p.speakerZ > 0.12 { g.addChildNode(Objects3D.stand(p.speakerZ, p.speaker)) }; return g } }
+        let look = p.subLook, port = p.subModel == nil && p.box.reflex ? p.box.port / 100 : 0
+        for (k, s) in p.subs.enumerated() { put(.sub(k), "\(look)\(p.subFinish)\(port)", Pt(x: s.x, y: s.y), Double(s.turns) * .pi / 2) { let g = SCNNode(), n = Objects3D.speaker(look, p.subFinish, sub: true, port: port); n.position.y = 0.02; g.addChildNode(n); for x in [-1.0, 1] { for z in [-1.0, 1] { g.addChildNode(.rod(0.018, 0.022, Surf.pbr(0x111111, 0.8), x * (look.w / 2000 - 0.04), 0.011, z * (look.d / 2000 - 0.04))) } }; return g } }
+        for f in p.room.furniture { put(.furniture(f.id), f.kind.rawValue, Pt(x: f.x, y: f.y), -Double(f.turns) * .pi / 2) { Objects3D.furniture(f.kind) } }
+        put(.ear, "\(p.earZ)", p.ear, 0) { Objects3D.ear(p.earZ) }
+        for (i, o) in nodes where !alive.contains(i) { o.node.removeFromParentNode(); nodes[i] = nil }
+    }
+    private func mark(_ i: Item?, _ p: Project) {
+        halo.removeFromParentNode(); guard let i, i != .ear, let o = nodes[i]?.node else { return }
+        let (a, b) = p.half(i), R = hypot(a, b) * 0.95 + 0.05, m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = UIColor(hex: 0x0A84FF); m.isDoubleSided = true
+        halo = SCNNode(Mesh.lathe([(R, 0), (R + 0.03, 0)], m, sides: 96), 0, 0.02, 0); halo.castsShadow = false; o.addChildNode(halo)
+    }
+    func heat(_ h: Project.Heat?, _ s: Solution?) {
+        let old = heatNode; heatNode = nil; old?.runAction(.sequence([.fadeOut(duration: 0.25), .removeFromParentNode()])); guard let h, let s, h.nx > 1, h.ny > 1 else { return }
+        var px = [UInt8](repeating: 0, count: h.nx * h.ny * 4)
+        for (i, v) in h.v.enumerated() { guard let v else { continue }; px[i * 4] = UInt8(255 - 203 * v); px[i * 4 + 1] = UInt8(149 + 50 * v); px[i * 4 + 2] = UInt8(60 + 29 * v); px[i * 4 + 3] = 255 }
+        guard let d = CGDataProvider(data: Data(px) as CFData), let c = CGImage(width: h.nx, height: h.ny, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: h.nx * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.last.rawValue), provider: d, decode: nil, shouldInterpolate: true, intent: .defaultIntent) else { return }
+        let f = UIGraphicsImageRendererFormat(); f.scale = 1; let img = UIGraphicsImageRenderer(size: CGSize(width: h.nx * 16, height: h.ny * 16), format: f).image { x in x.cgContext.interpolationQuality = .high; UIImage(cgImage: c).draw(in: CGRect(x: 0, y: 0, width: h.nx * 16, height: h.ny * 16)) }
+        let w = Double(h.nx) * s.sx, l = Double(h.ny) * s.sy, g = SCNPlane(width: w, height: l), m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = img; m.transparency = 0.82; m.writesToDepthBuffer = false; g.materials = [m]
+        let n = SCNNode(g, s.x0 + w / 2, 0.008, s.y0 + l / 2); n.eulerAngles.x = -.pi / 2; n.castsShadow = false; n.opacity = 0; world.addChildNode(n); n.runAction(.fadeIn(duration: 0.35)); heatNode = n
+    }
+
+    // Tocchi
+    private func hit(_ p: CGPoint) -> (Hit, SCNVector3) {
+        let all = hitTest(p, options: [.searchMode: SCNHitTestSearchMode.all.rawValue, .ignoreHiddenNodes: true, .boundingBoxOnly: false])
+        for h in all {
+            var n: SCNNode? = h.node; while let q = n { if let i = nodes.first(where: { $0.value.node === q })?.key { return (.item(i), h.worldCoordinates) }; n = q.parent }
+            if let name = h.node.name { if name == "floor" { break }; if name.hasPrefix("wall"), let k = Int(name.dropFirst(4)), (h.node.parent?.opacity ?? 0) > 0.5 { return (.wall(k), h.worldCoordinates) } }
+        }
+        // La sfera è piccola: basta toccarla vicino.
+        if let e = nodes[.ear]?.node { for y in [0.0, 0.5, 1.0] { let q = projectPoint(SCNVector3(e.position.x, Float(y) * (e.childNodes.first?.position.y ?? 1), e.position.z)); if hypot(Double(q.x) - p.x, Double(q.y) - p.y) < 26 { return (.item(.ear), SCNVector3(e.position.x, 0, e.position.z)) } } }
+        return (all.contains { $0.node.name == "floor" } ? .floor : .nothing, SCNVector3Zero)
+    }
+    private func ground(_ p: CGPoint, _ y: Double) -> SIMD2<Double>? {
+        let a = unprojectPoint(SCNVector3(Float(p.x), Float(p.y), 0)), b = unprojectPoint(SCNVector3(Float(p.x), Float(p.y), 1)), dy = Double(b.y - a.y); guard abs(dy) > 1e-6 else { return nil }; let t = (y - Double(a.y)) / dy; guard t > 0 else { return nil }
+        return SIMD2(Double(a.x) + Double(b.x - a.x) * t, Double(a.z) + Double(b.z - a.z) * t)
+    }
+    override func grab(_ p: CGPoint) -> Bool {
+        guard case (.item(let i), let w) = hit(p), let n = nodes[i]?.node, let g = ground(p, Double(w.y)) else { return false }
+        held = (i, SIMD2(g.x - Double(n.position.x), g.y - Double(n.position.z)), Double(w.y)); onGrab(i); return true
+    }
+    override func drag(_ p: CGPoint) {
+        guard let h = held, let n = nodes[h.0]?.node, let g = ground(p, h.2) else { return }
+        let q = onDrag(h.0, Pt(x: g.x - h.1.x, y: g.y - h.1.y)); SCNTransaction.begin(); SCNTransaction.disableActions = true; n.position = SCNVector3(q.x, 0, q.y); SCNTransaction.commit(); setNeedsDisplay()
+    }
+    override func drop() { held = nil; onDrop() }
+    override func tap(_ p: CGPoint) { onTapHit(hit(p).0) }
+}
+
+final class BoardView: StageView {
+    var onPart: (String?) -> Void = { _ in }; private var last: Passive?, framed = false, glow: SCNNode?
+    func show(_ p: Passive, selected: String?) {
+        if p != last { last = p; world.childNodes.forEach { $0.removeFromParentNode() }; world.addChildNode(Objects3D.crossover(p)); aimSun(SIMD3(0, 0, 0), 3.1) }
+        glow?.removeFromParentNode(); glow = nil
+        if let s = selected, let n = world.childNode(withName: s, recursively: true) { let b = n.boundingBox, R = Double(max(b.max.x - b.min.x, b.max.z - b.min.z)) / 2 + 0.07, m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = UIColor(hex: 0xFFD60A); m.isDoubleSided = true; let r = SCNNode(Mesh.lathe([(R, 0), (R + 0.035, 0)], m, sides: 96), 0, 0.012, 0); r.castsShadow = false; n.addChildNode(r); glow = r }
+        setNeedsDisplay()
+    }
+    func frame(animated: Bool) { limits = 2...30; go(az: -0.28, el: 0.86, dist: fit(2.05), target: SIMD3(0, 0.1, 0), animated: animated) }
+    override func layoutSubviews() { super.layoutSubviews(); if !framed, bounds.height > 60 { framed = true; frame(animated: false) } }
+    override func tap(_ p: CGPoint) {
+        for h in hitTest(p, options: [.searchMode: SCNHitTestSearchMode.all.rawValue]) { var n: SCNNode? = h.node; while let q = n { if let s = q.name, s.count <= 3, s.hasPrefix("L") || s.hasPrefix("C") { onPart(s); return }; n = q.parent } }
+        onPart(nil)
+    }
+}
