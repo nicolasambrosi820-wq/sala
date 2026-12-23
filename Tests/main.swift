@@ -131,6 +131,15 @@ for (yaw, pitch, known) in [(0.25, 0.12, true), (0.25, 0.12, false), (0.0, 0.05,
     let q = r?.floor(shot(1.2, 1.1, 0)), v = r?.wall(shot(3, 0, 1)), b = r?.project(1.2, 1.1, 0), t = shot(1.2, 1.1, 0); print("  foto", r?.width ?? 0, r?.camera ?? (0, 0, 0), q ?? Pt(x: 0, y: 0)); check("foto \(yaw) \(known)", r != nil && abs(r!.width - W) < 0.02 && abs(r!.camera.y - 3.9) < 0.03 && abs(q!.x - 1.2) < 0.02 && abs(q!.y - 1.1) < 0.02 && abs(v!.x - 3) < 0.02 && abs(v!.y - 1) < 0.02 && hypot(b!.x - t.x, b!.y - t.y) < 3)
 }
 do { let m = Catalog.speakers[0], c = dB(Audio.rolloff(m, m.f3).abs), o = dB(Audio.rolloff(m, m.f3 / 2).abs); check("reflex cala di 24 dB", abs(c + 3) < 0.1 && abs(o + 24) < 1 && dB(Audio.rolloff(m, 200).abs) > -0.1, (c, o)) }
+// L'onda viaggia alla velocità del suono, i rimbalzi toccano davvero i muri.
+do {
+    var p = Project(); p.subs = []; p.room.poly = [Pt(x: 0, y: 0), Pt(x: 4.36, y: 0), Pt(x: 4.36, y: 7.15), Pt(x: 0, y: 7.15)]; p.room.furniture = []; p.speakers = [Pt(x: 0.4, y: 0.4), Pt(x: 0.4, y: 0.4)]; p.ear = Pt(x: 1.3, y: 3.4)
+    let v = Wave.pulse(p)!; func arrive(_ d: Double) -> Double { let i = Int((0.45 - v.slice.x0) / v.slice.sx), j = Int((0.4 + d - v.slice.y0) / v.slice.sy), c = Int(v.slice.map[j * v.slice.nx + i]); let mx = (0..<v.frames).map { abs(v.data[$0 * v.slice.count + c]) }.max()!; return Double((0..<v.frames).first { abs(v.data[$0 * v.slice.count + c]) > mx * 0.5 }!) * v.dt }
+    let speed = 2 / (arrive(3) - arrive(1)); check("onda in orario", abs(speed - 343) < 35, speed); p.speakers = [Pt(x: 0.4, y: 0.4), Pt(x: 2.2, y: 0.4)]
+    let e = Wave.echoes(p); check("rimbalzi sui muri", e.count >= 10 && e.allSatisfy { q in guard q.place.hasPrefix("Parete"), let i = Int(q.place.dropFirst(7)) else { return q.ms > 0 }; return q.ms > 0 && Sim.segment(q.hit.x, q.hit.y, p.room.poly[i - 1], p.room.poly[p.room.next(i - 1)]) < 1e-6 }, e.count)
+    let w = Wave.tones(p)!, c = p.curve(Sim.solve(p)!), k = Int(w.slice.map[Int((p.ear.y - w.slice.y0) / w.slice.sy) * w.slice.nx + Int((p.ear.x - w.slice.x0) / w.slice.sx)]); let d = (0..<Sim.nf).map { abs(dB(Double(hypot(w.re[k * Sim.nf + $0], w.im[k * Sim.nf + $0]))) - c.sum[$0]) }.reduce(0, +) / Double(Sim.nf); check("onda uguale alla curva", d < 1, d)
+    var q = p; q.addTraps(); let a = Wave.decay(p)[0].s, b = Wave.decay(q)[0].s; check("trappole accorciano le note", b < a * 0.7, (a, b)); check("esame completo", Exam.items(p, Sim.solve(p), Wave.decay(p)).count == 8)
+}
 // Auto vere: tabella completa e abitacolo sensato.
 do {
     check("catalogo auto", CarSpec.all.count == 56 && Set(CarSpec.all.map(\.id)).count == 56 && CarSpec.all.allSatisfy { $0.size.l > 3.4 && $0.size.l < 5 && $0.size.base > 2.2 && $0.front >= 130 }, CarSpec.all.count)

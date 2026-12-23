@@ -35,3 +35,19 @@ void sala_fft(double *re, double *im, int n, int inverse) {
     if (inverse) for (int i = 0; i < n; i++) { re[i] /= n; im[i] /= n; }
     free(wr); free(wi);
 }
+double sala_movie(int M, const int32_t *nb, const float *K, const float *loss, double dx, int nsrc, const int32_t *src, int nrec, const int32_t *rec, int every, int frames, float *out) {
+    const double L = 1.0 / sqrt(3.0), dt = dx * L / 343.0, sg = 0.0009, t0 = 5 * sg; if (every < 1) every = 1;
+    float *a = calloc(M + 1, 4), *b = calloc(M + 1, 4), *c = calloc(M + 1, 4), *c0 = malloc(M * 4), *c1 = malloc(M * 4), *c2 = malloc(M * 4); double r = 0;
+    if (a && b && c && c0 && c1 && c2) {
+        for (int m = 0; m < M; m++) { float d = 1.f / (1.f + loss[m]); c0[m] = d / 3.f; c1[m] = (2.f - K[m] / 3.f) * d; c2[m] = (loss[m] - 1.f) * d; }
+        for (int n = 0; n < frames * every; n++) {
+            const double t = n * dt; const int32_t *q = nb;
+            for (int m = 0; m < M; m++, q += 6) c[m] = c0[m] * (b[q[0]] + b[q[1]] + b[q[2]] + b[q[3]] + b[q[4]] + b[q[5]]) + c1[m] * b[m] + c2[m] * a[m];
+            if (t < 10 * sg) { double u = (t - t0) / sg; for (int s = 0; s < nsrc; s++) c[src[s]] += (float)(-u * exp(-u * u / 2)); }
+            c[M] = 0; float *o = a; a = b; b = c; c = o;
+            if (n % every == 0) for (int k = 0; k < nrec; k++) out[(size_t)(n / every) * nrec + k] = b[rec[k]];
+        }
+        r = dt * every;
+    }
+    free(a); free(b); free(c); free(c0); free(c1); free(c2); return r;
+}

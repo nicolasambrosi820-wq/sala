@@ -3,5 +3,7 @@
 #include <stdint.h>
 /* Onde nella stanza (FDTD). nb: 6 vicini per cella, M = cella finta. Restituisce re/im [nrec*nf] riferiti a 1 m in campo libero. */
 int sala_run(int M, const int32_t *nb, const float *K, const float *loss, double dx, int src, int nrec, const int32_t *rec, int nf, const double *freq, double T, float *re, float *im, const volatile int32_t *stop);
+/* Un colpo solo dalle sorgenti: pressione nelle celle rec ogni `every` passi, out [frames*nrec]. Restituisce i secondi tra due immagini, 0 se fallisce. */
+double sala_movie(int M, const int32_t *nb, const float *K, const float *loss, double dx, int nsrc, const int32_t *src, int nrec, const int32_t *rec, int every, int frames, float *out);
 void sala_fft(double *re, double *im, int n, int inverse);
 #endif

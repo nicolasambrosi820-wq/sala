@@ -212,6 +212,20 @@ final class RoomView: StageView {
         all.opacity = 0; world.addChildNode(all); all.runAction(.fadeIn(duration: 0.35)); heatNode = all
     }
 
+    // Il suono
+    private var sightNode: SCNNode?, sightStamp = -1
+    func sound(_ s: Sight?, _ p: Project) {
+        guard let s else { if sightNode != nil { sightNode?.removeAllActions(); sightNode?.removeFromParentNode(); sightNode = nil; sightStamp = -1; rendersContinuously = false; setNeedsDisplay() }; return }
+        guard s.stamp != sightStamp else { return }; sightStamp = s.stamp; sightNode?.removeAllActions(); sightNode?.removeFromParentNode(); sightNode = nil; var n: SCNNode?
+        switch s.mode {
+        case .colpo: n = s.pulse.map(Sight3D.wave)
+        case .nota: n = s.tones.map { Sight3D.tone($0, s.tone) }
+        case .alti: n = Sight3D.beams(p, s.tone)
+        case .rimbalzi: n = Sight3D.rays(s.echoes, p)
+        }
+        rendersContinuously = n != nil; isPlaying = n != nil; if let n { world.addChildNode(n); sightNode = n }
+    }
+
     // Tocchi
     private func hit(_ p: CGPoint) -> (Hit, SCNVector3) {
         let all = hitTest(p, options: [.searchMode: SCNHitTestSearchMode.all.rawValue, .ignoreHiddenNodes: true, .boundingBoxOnly: false])

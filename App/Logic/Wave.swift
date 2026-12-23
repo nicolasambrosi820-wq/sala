@@ -1,0 +1,106 @@
+import Foundation
+
+/// Un piano orizzontale della stanza all'altezza delle orecchie.
+struct Slice { var nx: Int, ny: Int, sx: Double, sy: Double, x0: Double, y0: Double, z: Double; var map: [Int32]; var count: Int }
+/// Il colpo che parte dalle casse e rimbalza: una pressione per cella e per istante.
+struct Pulse { var slice: Slice; var frames: Int; var dt: Double; var data: [Float]; var peak: [Float] }
+/// Una nota tenuta: ampiezza e fase in ogni punto, per tutte le frequenze.
+struct Tones { var slice: Slice; var re: [Float]; var im: [Float] }
+/// Un rimbalzo: da quale cassa, dove tocca, quanto ritarda e quanto è più debole del suono diretto.
+struct Echo: Identifiable { var speaker: Int; var place: String; var from: SIMD3<Double>; var hit: SIMD3<Double>; var ms: Double; var db: Double; var id: String { "\(speaker)\(place)" } }
+
+enum Wave {
+    private static func slice(_ g: Sim.Grid, _ z: Double) -> (Slice, [Int32]) {
+        let k = max(1, min(g.nz, Int((z / g.sz + 0.5).rounded()))); var map = [Int32](repeating: -1, count: g.nx * g.ny), rec: [Int32] = []
+        for j in 1...g.ny { for i in 1...g.nx { let m = g.index[g.id(i, j, k)]; if m >= 0 { map[(j - 1) * g.nx + i - 1] = Int32(rec.count); rec.append(m) } } }
+        return (Slice(nx: g.nx, ny: g.ny, sx: g.sx, sy: g.sy, x0: g.x0, y0: g.y0, z: z, map: map, count: rec.count), rec)
+    }
+    private static func sources(_ p: Project, _ g: Sim.Grid) -> [Int32] { p.speakers.indices.map { Int32(g.near(p.speakers[$0].x, p.speakers[$0].y, p.base(.speaker($0)) + p.speaker.h / 1000 * 0.6)) } }
+    /// Circa 45 millisecondi di suono vero.
+    static func pulse(_ p: Project, seconds: Double = 0.045) -> Pulse? {
+        let g = Sim.grid(p.room); guard g.cells.count > 20 else { return nil }; let (s, rec) = slice(g, p.earZ), src = sources(p, g); guard !rec.isEmpty else { return nil }
+        let step = g.dx / 3.0.squareRoot() / 343, every = max(1, Int((0.00035 / step).rounded())), frames = min(260, Int(seconds / (step * Double(every)))); var out = [Float](repeating: 0, count: frames * rec.count)
+        let dt = sala_movie(Int32(g.cells.count), g.nb, g.K, g.loss, g.dx, Int32(src.count), src, Int32(rec.count), rec, Int32(every), Int32(frames), &out); guard dt > 0 else { return nil }
+        let peak = (0..<frames).map { f -> Float in var m: Float = 0; for i in (f * rec.count)..<((f + 1) * rec.count) { m = max(m, abs(out[i])) }; return m }
+        return Pulse(slice: s, frames: frames, dt: dt, data: out, peak: peak)
+    }
+    /// Casse e sub insieme, col crossover e i livelli impostati.
+    static func tones(_ p: Project) -> Tones? {
+        let g = Sim.grid(p.room); guard g.cells.count > 20 else { return nil }; let (s, rec) = slice(g, p.earZ); guard !rec.isEmpty else { return nil }; var re = [Float](repeating: 0, count: rec.count * Sim.nf), im = re
+        func add(_ src: Int, _ gain: [Cx]) -> Bool {
+            guard let r = Sim.run(g, from: src, to: rec, seconds: 0.9) else { return false }
+            for c in rec.indices { for f in 0..<Sim.nf { let o = c * Sim.nf + f, a = Double(r.re[o]), b = Double(r.im[o]), q = gain[f]; re[o] += Float(a * q.re - b * q.im); im[o] += Float(a * q.im + b * q.re) } }; return true
+        }
+        let cut = p.filter.on && !p.subs.isEmpty, x = p.filter, sr = p.subResponse()
+        let main = Sim.freqs.map { f -> Cx in let r = Audio.rolloff(p.speaker, f, p.low) * 0.5.squareRoot(); return cut ? r * Audio.filter(x.slope, high: true, x.fc, f) : r }
+        for q in sources(p, g) where !add(Int(q), main) { return nil }
+        let low = Sim.freqs.indices.map { i -> Cx in let f = Sim.freqs[i]; var r = sr[i]; if cut { r = r * Audio.filter(x.slope, high: false, x.fc, f) }; if p.subModel == nil { r = r * Reach.gain(p.woofer, p.box, f) }; let k: Double = pow(10, x.gain / 20) * (x.invert ? -1 : 1), a: Double = -2 * Double.pi * f * x.delay / 1000; return r * Cx(k * cos(a), k * sin(a)) }
+        for n in p.subs.indices where !add(g.near(p.subs[n].x, p.subs[n].y, p.base(.sub(n)) + p.subLook.h / 2000), low) { return nil }
+        return Tones(slice: s, re: re, im: im)
+    }
+    /// Quanto resta una nota bassa prima di sparire, in secondi per 60 dB.
+    static func decay(_ p: Project) -> [(hz: Double, s: Double)] {
+        let g = Sim.grid(p.room); guard g.cells.count > 20 else { return [] }; let src = sources(p, g), rec = [Int32(g.near(p.ear.x, p.ear.y, p.earZ))]
+        let step = g.dx / 3.0.squareRoot() / 343, every = max(1, Int(0.0009 / step)), frames = Int(2.0 / (step * Double(every))); var out = [Float](repeating: 0, count: frames)
+        let dt = sala_movie(Int32(g.cells.count), g.nb, g.K, g.loss, g.dx, Int32(src.count), src, 1, rec, Int32(every), Int32(frames), &out); guard dt > 0 else { return [] }
+        return [40.0, 63, 125].map { f in
+            // Passa banda da un'ottava, due volte, poi energia che resta.
+            var v = out.map(Double.init); for _ in 0..<2 { let w = 2 * Double.pi * f * dt, al = sin(w) / (2 * 1.41), a0 = 1 + al, b0 = al / a0, a1 = -2 * cos(w) / a0, a2 = (1 - al) / a0; var x1 = 0.0, x2 = 0.0, y1 = 0.0, y2 = 0.0; for i in v.indices { let x = v[i], y = b0 * x - b0 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = y; v[i] = y } }
+            var e = [Double](repeating: 0, count: v.count + 1); for i in v.indices.reversed() { e[i] = e[i + 1] + v[i] * v[i] }; let top = max(1e-30, e[0]); func at(_ d: Double) -> Double { Double(e.firstIndex { 10 * log10(max(1e-30, $0) / top) < d } ?? v.count) * dt }
+            return (f, max(0.05, (at(-25) - at(-5)) * 3))
+        }
+    }
+    /// Primi rimbalzi su muri, pavimento e soffitto, con le sorgenti specchiate.
+    static func echoes(_ p: Project) -> [Echo] {
+        let r = p.room, ear = SIMD3(p.ear.x, p.ear.y, p.earZ), pads = r.pads(\.mid) + r.holes; var o: [Echo] = []
+        func len(_ v: SIMD3<Double>) -> Double { (v * v).sum().squareRoot() }
+        func clear(_ a: SIMD3<Double>, _ b: SIMD3<Double>) -> Bool { (1..<20).allSatisfy { let t = Double($0) / 20 * 0.98 + 0.01, q = a + (b - a) * t; return r.contains(q.x, q.y) } }
+        for n in p.speakers.indices {
+            let s = SIMD3(p.speakers[n].x, p.speakers[n].y, p.base(.speaker(n)) + p.speaker.h / 1000 * 0.8), direct = len(s - ear)
+            func push(_ name: String, _ hit: SIMD3<Double>, _ alpha: Double) {
+                // Le casse mandano voci e alti in avanti: quello che va dietro o di lato parte già più debole.
+                let d = len(hit - s) + len(ear - hit), u = hit - s, w = ear - s, turn = (u * w).sum() / max(1e-6, len(u) * len(w)), aim = 20 * log10(max(0.12, 0.5 + 0.5 * turn)); o.append(Echo(speaker: n, place: name, from: s, hit: hit, ms: (d - direct) / 343 * 1000, db: 20 * log10(direct / d) + 10 * log10(max(0.001, 1 - alpha)) + aim)) }
+            for i in r.poly.indices {
+                let a = r.poly[i], b = r.poly[r.next(i)], l = r.length(i), nx = (b.y - a.y) / l, ny = -(b.x - a.x) / l, d = (s.x - a.x) * nx + (s.y - a.y) * ny, e = (ear.x - a.x) * nx + (ear.y - a.y) * ny
+                guard d * e > 0.0001 else { continue }; let t = d / (d + e), hit = SIMD3(s.x + (ear.x - s.x) * t - 2 * d * nx * (1 - t), s.y + (ear.y - s.y) * t - 2 * d * ny * (1 - t), s.z + (ear.z - s.z) * t), v = Sim.along(hit.x, hit.y, a, b)
+                // La sorgente specchiata sta a -d: il punto sul muro è a distanza zero dalla parete.
+                guard v > 0.02, v < l - 0.02 else { continue }; let base = r.walls.indices.contains(i) ? r.walls[i] : .muro; if base == .aperto { continue }
+                let pull = SIMD3(hit.x + nx * 0.03 * (d > 0 ? 1 : -1), hit.y + ny * 0.03 * (d > 0 ? 1 : -1), hit.z); guard clear(s, pull), clear(pull, ear) else { continue }
+                var alpha = base.mid; for q in pads where q.wall == i && v >= q.s0 && v <= q.s1 && hit.z >= q.z0 && hit.z <= q.z1 { alpha = max(alpha, q.a) }; push("Parete \(i + 1)", hit, alpha)
+            }
+            let t0 = s.z / (s.z + ear.z), f = SIMD3(s.x + (ear.x - s.x) * t0, s.y + (ear.y - s.y) * t0, 0), rug = r.furniture.contains { q in q.kind == .tappeto && { let (a, b) = p.half(.furniture(q.id)); return abs(q.x - f.x) < a && abs(q.y - f.y) < b }() }
+            push("Pavimento", f, rug ? 0.35 : r.floor.mid)
+            if r.ceiling.kind == .flat { let H = r.ceiling.high, t1 = (H - s.z) / (2 * H - s.z - ear.z); push("Soffitto", SIMD3(s.x + (ear.x - s.x) * t1, s.y + (ear.y - s.y) * t1, H), r.top.mid) }
+        }
+        return o.sorted { $0.db > $1.db }
+    }
+    /// Sotto comandano le onde e la forma della stanza, sopra i rimbalzi e i materiali.
+    static func schroeder(_ r: Room) -> Double { 2000 * (r.reverb / max(1, r.volume)).squareRoot() }
+}
+
+/// Le cose che un appassionato controlla con le orecchie, qui coi numeri.
+struct Exam {
+    struct Item: Identifiable { var id: String; var icon: String; var title: String; var value: String; var ok: Bool; var tip: String }
+    static func items(_ p: Project, _ s: Solution?, _ decay: [(hz: Double, s: Double)]) -> [Item] {
+        var o: [Item] = []; guard p.speakers.count > 1 else { return o }; func n0(_ v: Double) -> String { String(Int(v.rounded())) }; func n1(_ v: Double) -> String { String(format: "%.1f", v).replacingOccurrences(of: ".", with: ",") }
+        // Scena
+        let open = abs(p.angle(p.speakers[0])) + abs(p.angle(p.speakers[1])), off = p.offCenter * 100
+        o.append(Item(id: "scena", icon: "person.wave.2.fill", title: "Scena sonora", value: n0(open) + "°", ok: open >= 48 && open <= 66, tip: open < 48 ? "Casse troppo vicine tra loro o tu troppo lontano: la musica resta stretta in mezzo. Allargale o vieni avanti." : open > 66 ? "Casse troppo larghe: al centro può restare un vuoto. Avvicinale o vai indietro." : "Angolo giusto: scena larga e voce al centro."))
+        o.append(Item(id: "centro", icon: "scope", title: "Voce al centro", value: n0(off) + " cm", ok: off < 8, tip: off < 8 ? "Sei alla stessa distanza dalle due casse." : "Una cassa è più vicina di " + n0(off) + " cm: la voce si sposta da quella parte. Spostati di lato o ritarda quella cassa di " + n1(off / 34.3) + " ms."))
+        let tw = p.base(.speaker(0)) + p.speaker.h / 1000 * 0.82, dz = (tw - p.earZ) * 100, far = max(0.5, hypot(p.speakers[0].x - p.ear.x, p.speakers[0].y - p.ear.y)), tilt = abs(atan(dz / 100 / far)) * 180 / .pi
+        o.append(Item(id: "tweeter", icon: "arrow.up.and.down", title: "Altezza dei tweeter", value: (dz > 0 ? "+" : "") + n0(dz) + " cm", ok: tilt < 8, tip: tilt < 8 ? "Puntano alle orecchie." : "Sono " + (dz > 0 ? "sopra" : "sotto") + " le orecchie: gli alti si perdono. " + (dz > 0 ? "Abbassale o inclinale in giù." : "Alzale o inclinale in su.")))
+        // Rimbalzi
+        let e = Wave.echoes(p).filter { $0.ms < 20 && $0.ms > 0.3 }, bad = e.first { $0.db > -10 && $0.place != "Pavimento" }
+        o.append(Item(id: "rimbalzi", icon: "arrow.triangle.branch", title: "Primi rimbalzi", value: bad.map { n0($0.db) + " dB" } ?? "Deboli", ok: bad == nil, tip: bad.map { "Il più forte viene da: " + $0.place.lowercased() + ", dopo " + n1($0.ms) + " ms. Sopra i -10 dB sporca voci e strumenti: metti lì un pannello o una libreria." } ?? "Arrivano già attenuati."))
+        // Simmetria
+        if let s {
+            let cells = p.speakers.indices.prefix(2).map { s.cell(min(1 + $0, s.layers.count - 1), p.speakers[$0]) }, d = Learn.soft((0..<Sim.nf).map { dB(s.value(cells[0], $0).abs) - dB(s.value(cells[1], $0).abs) }, 8), k = Sim.freqs.indices.filter { Sim.freqs[$0] > 80 }, m = k.map { abs(d[$0]) }.reduce(0, +) / Double(max(1, k.count))
+            o.append(Item(id: "simmetria", icon: "arrow.left.and.right", title: "Simmetria", value: n1(m) + " dB", ok: m < 3.5, tip: m < 3.5 ? "Sinistra e destra suonano simili tra 80 e 200 Hz." : "Sinistra e destra suonano diverse tra 80 e 200 Hz: di solito una è più vicina a un muro o a un angolo. Cerca la stessa distanza dai lati."))
+        }
+        // Note che restano
+        if let w = decay.max(by: { $0.s < $1.s }) { o.append(Item(id: "note", icon: "timer", title: "Quanto resta il basso", value: n1(w.s) + " s", ok: w.s < 0.8, tip: w.s < 0.8 ? "Le note basse si fermano in fretta." : "Intorno a " + n0(w.hz) + " Hz le note restano a lungo e coprono le successive. Servono trappole negli angoli.")) }
+        let rt = p.room.reverb; o.append(Item(id: "rimbombo", icon: "waveform.path", title: "Eco su voci e alti", value: n1(rt) + " s", ok: rt >= 0.25 && rt <= 0.6, tip: rt > 0.6 ? "Stanza viva: tende pesanti, tappeto, libreria e pannelli la calmano. Punta a 0,3-0,5." : rt < 0.25 ? "Stanza molto spenta: togli un po' di materiale morbido." : "Giusto per la musica."))
+        let top = p.level(p.farthest), goal = p.format.parts[0] > 2 ? 100.0 : 95; o.append(Item(id: "volume", icon: "speaker.wave.3.fill", title: "Volume pulito", value: n0(top) + " dB", ok: top >= goal, tip: top >= goal ? "I picchi passano senza che l'ampli tagli, secondo watt e sensibilità scritti in Amplificatore." : "Sui picchi l'ampli può tagliare: servono casse più efficienti, più watt o stare più vicino. Controlla i dati in Amplificatore."))
+        return o
+    }
+}

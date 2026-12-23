@@ -16,6 +16,18 @@ import SwiftUI
     var measured: [Double]? { takes.first { hypot($0.ear.x - project.ear.x, $0.ear.y - project.ear.y) < 0.35 }?.data }
     func forget() { let e = project.ear; takes.removeAll { hypot($0.ear.x - e.x, $0.ear.y - e.y) < 0.35 }; save() }
     func remember(_ d: [Double]) { forget(); takes.append(Take(ear: project.ear, z: project.earZ, data: d)); if takes.count > 6 { takes.removeFirst() }; learned = nil; save() }
+    // Il suono in 3D
+    private(set) var sight: Sight?
+    private(set) var sightBusy = false
+    var sightMode = SightMode.colpo
+    var tone = 50.0 { didSet { if tone != oldValue { sight?.tone = tone; sight?.stamp += 1 } } }
+    var high = 2000.0 { didSet { if high != oldValue { sight?.tone = high; sight?.stamp += 1 } } }
+    @ObservationIgnored private var sightJob = 0
+    func see(_ on: Bool) {
+        sightJob += 1; let job = sightJob, m = sightMode, p = project; guard on, p.car == nil else { sight = nil; sightBusy = false; return }
+        sight = Sight(mode: m, stamp: job * 1000, tone: m == .alti ? high : tone, pulse: nil, tones: nil, echoes: m == .rimbalzi ? Wave.echoes(p) : []); guard m == .colpo || m == .nota else { sightBusy = false; return }
+        sightBusy = true; DispatchQueue.global(qos: .userInitiated).async { let u = m == .colpo ? Wave.pulse(p) : nil, t = m == .nota ? Wave.tones(p) : nil; DispatchQueue.main.async { guard self.sightJob == job else { return }; self.sightBusy = false; self.sight?.pulse = u; self.sight?.tones = t; self.sight?.stamp += 1 } }
+    }
     /// Avanzamento e risultato dell'apprendimento.
     private(set) var learning: Double?
     private(set) var learned: String?
@@ -67,7 +79,7 @@ import SwiftUI
         if !Room.valid(project.room.poly) { project.room = Room() }
     }
     private func show(_ id: String) {
-        flush(); panel = nil; current = id; UserDefaults.standard.set(id, forKey: "progetto"); undoStack = []; lastEdit = (0, .distantPast); selected = nil; heat = nil; fixes = nil; note = nil; part = nil; step = nil; open = false; referenceCurve = nil; solution = nil; curve = nil; solvedKey = nil
+        flush(); see(false); panel = nil; current = id; UserDefaults.standard.set(id, forKey: "progetto"); undoStack = []; lastEdit = (0, .distantPast); selected = nil; heat = nil; fixes = nil; note = nil; part = nil; step = nil; open = false; referenceCurve = nil; solution = nil; curve = nil; solvedKey = nil
         load(); project.tidy(); solve()
     }
     func openProject(_ id: String) { if id != current { show(id) } }
@@ -130,7 +142,7 @@ import SwiftUI
     func dragging(_ i: Item, to p: Pt) -> Pt { let q = project.drop(i, at: p); project.move(i, to: q); if i != .ear, let s = solution { curve = project.curve(s) }; return q }
     func beginDrag(_ i: Item) { undoStack.append(project); lastEdit = (0, .distantPast); selected = i; if heat != nil { heat = nil } }
     func endDrag() { if undoStack.last == project { undoStack.removeLast() }; changed() }
-    private func changed() { if let i = selected, project.position(i) == nil { selected = nil }; note = nil; fixes = nil; if heat != nil { heat = nil }; save(); if key != solvedKey { solve() } else { refresh() } }
+    private func changed() { if let i = selected, project.position(i) == nil { selected = nil }; note = nil; fixes = nil; if heat != nil { heat = nil }; if sight != nil { see(true) }; save(); if key != solvedKey { solve() } else { refresh() } }
     private func refresh() { guard let s = solution else { return }; curve = project.curve(s) }
     private func solve() {
         // In auto la stanza non c'entra: niente calcolo inutile.

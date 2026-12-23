@@ -200,6 +200,7 @@ struct HomeView: View {
             case "photo": store.photo = true
             case "steps": store.openShop(.sub); store.edit { $0.stepSub = 4 }; DispatchQueue.main.asyncAfter(deadline: .now() + 2) { store.step = 4 }
             case "xo": store.openShop(.casse); DispatchQueue.main.asyncAfter(deadline: .now() + 1) { store.board = true }
+            case "onda", "nota", "alti", "rimbalzi": store.sightMode = SightMode(rawValue: CommandLine.arguments[k + 1]) ?? .colpo; if store.sightMode == .colpo { store.sightMode = .colpo }; store.see(true)
             case "improve": store.panel = .improve; DispatchQueue.main.asyncAfter(deadline: .now() + 4) { store.compare() }
             case "select": store.selected = .sub(0)
             case "attic": store.edit { $0.room.poly = RoomShape.elle.points(5, 4); $0.room.walls = [.mattone, .vetro, .muro, .legno, .tenda, .muro]; $0.room.ceiling.kind = .slope; $0.speakerFinish = .legno; $0.room.furniture.append(Furniture(kind: .divano, x: 1.2, y: 3)); $0.room.furniture.append(Furniture(kind: .libreria, x: 4.5, y: 0.2)); $0.tidy() }
@@ -223,6 +224,7 @@ struct RoomStage: UIViewRepresentable {
     func updateUIView(_ v: RoomView, context c: Context) {
         let m = c.coordinator; v.setInset(inset, side: side, animated: m.ready)
         v.show(store.project, selected: store.selected, top: store.top, animated: m.ready); m.ready = true
+        v.sound(store.sight, store.project)
         if m.heat != store.heat?.bestFlat { m.heat = store.heat?.bestFlat; v.heat(store.heat, store.solution) }
     }
 }
