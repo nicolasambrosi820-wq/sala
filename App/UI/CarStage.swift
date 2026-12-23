@@ -110,40 +110,58 @@ struct CarCurveView: View {
 }
 struct CarPanel: View {
     @Environment(Store.self) private var store
+    private var car: Car { store.project.car ?? Car() }
     var body: some View {
-        let c = store.project.car ?? Car(), q = Cabin.inside(c)
         PanelForm {
-            Section { NavigationLink { CarCatalog() } label: { IconRow(title: c.spec.map { "\($0.brand) \($0.name)" } ?? "Scegli la tua auto", detail: c.spec?.years ?? "\(CarSpec.all.count) modelli, con gli altoparlanti di serie", icon: "car.fill") } }
-            if let s = c.spec {
-                Section {
-                    LabeledContent("Davanti", value: "\(num(Double(s.front) / 10)) cm, nelle porte")
-                    LabeledContent("Dietro", value: s.rear == 0 ? "Non indicati" : "\(num(Double(s.rear) / 10)) cm, \(s.side ? "nei fianchi" : "nelle porte")")
-                    LabeledContent("Tweeter", value: s.high.name)
-                } header: { Text("Di serie") } footer: { Text(CarSpec.credit + " Come suonano non lo pubblica nessuno: il 16,5 cm parte da un altoparlante di serie misurato davvero, gli altri sono valori tipici per la taglia.") }
-            }
-            Section {
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 10) { ForEach(CarKind.allCases) { k in let on = k == c.kind && c.spec == nil; Button { withAnimation { store.edit { $0.car?.kind = k; $0.car?.model = nil } } } label: { VStack(spacing: 6) { Image(systemName: k == .suv ? "suv.side.fill" : k == .furgone ? "truck.box.fill" : "car.side.fill").font(.system(size: 22)); Text(k.name).font(.footnote.weight(.medium)).lineLimit(1).minimumScaleFactor(0.8) }.foregroundStyle(on ? Color.white : Color.primary).frame(maxWidth: .infinity, minHeight: 64).background(RoundedRectangle(cornerRadius: 16).fill(on ? Color.blue : Color.white)) }.buttonStyle(.plain) } }
-                    .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)).listRowBackground(Color.clear)
-            } header: { Text("Non c'è? Scegli il tipo") }
-            Section { LabeledContent("Abitacolo", value: "\(num(q.l)) × \(num(q.w)) × \(num(q.h)) m"); LabeledContent("Bagagliaio", value: "circa \(num(c.kind.trunk, 0)) litri"); LabeledContent("Spinta a 30 Hz", value: "+\(num(max(0, c.boost(30)), 0)) dB") } footer: { Text("Interno stimato dalle misure esterne. Il calcolo tratta l'abitacolo come una piccola stanza, con ogni altoparlante al suo posto e te al volante.") }
-            Section { Toggle("Porte insonorizzate", isOn: Binding(get: { c.silent }, set: { v in withAnimation { store.edit { $0.car?.silent = v } } })) } footer: { Text("Chiudere i buchi della lamiera e mettere l'antivibrante: è la spesa che rende di più, gli altoparlanti davanti ritrovano i bassi.") }
+            Section { NavigationLink { CarCatalog() } label: { choice } }
+            if let s = car.spec { stock(s) }
+            Section { kinds } header: { Text("Non c'è? Scegli il tipo") }
+            inside
+            Section { Toggle("Porte insonorizzate", isOn: silent) } footer: { Text("Chiudere i buchi della lamiera e mettere l'antivibrante: è la spesa che rende di più, gli altoparlanti davanti ritrovano i bassi.") }
         }
+    }
+    private var silent: Binding<Bool> { Binding(get: { store.project.car?.silent ?? false }, set: { v in withAnimation { store.edit { $0.car?.silent = v } } }) }
+    private var choice: some View {
+        let s = car.spec, title: String = s.map { $0.id } ?? "Scegli la tua auto", detail: String = s?.years ?? "\(CarSpec.all.count) modelli, con gli altoparlanti di serie"
+        return IconRow(title: title, detail: detail, icon: "car.fill")
+    }
+    private func stock(_ s: CarSpec) -> some View {
+        let front: String = num(Double(s.front) / 10) + " cm, nelle porte", place: String = s.side ? "nei fianchi" : "nelle porte", rear: String = s.rear == 0 ? "Non indicati" : num(Double(s.rear) / 10) + " cm, " + place
+        let note: String = CarSpec.credit + " Come suonano non lo pubblica nessuno: il 16,5 cm parte da un altoparlante di serie misurato davvero, gli altri sono valori tipici per la taglia."
+        return Section { LabeledContent("Davanti", value: front); LabeledContent("Dietro", value: rear); LabeledContent("Tweeter", value: s.high.name) } header: { Text("Di serie") } footer: { Text(note) }
+    }
+    private var kinds: some View {
+        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 10) { ForEach(CarKind.allCases) { k in Button { withAnimation { store.edit { $0.car?.kind = k; $0.car?.model = nil } } } label: { tile(k) }.buttonStyle(.plain) } }
+            .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)).listRowBackground(Color.clear)
+    }
+    private func tile(_ k: CarKind) -> some View {
+        let on: Bool = k == car.kind && car.spec == nil, icon: String = k == .suv ? "suv.side.fill" : k == .furgone ? "truck.box.fill" : "car.side.fill"
+        return VStack(spacing: 6) { Image(systemName: icon).font(.system(size: 22)); Text(k.name).font(.footnote.weight(.medium)).lineLimit(1).minimumScaleFactor(0.8) }
+            .foregroundStyle(on ? Color.white : Color.primary).frame(maxWidth: .infinity, minHeight: 64).background(RoundedRectangle(cornerRadius: 16).fill(on ? Color.blue : Color.white))
+    }
+    private var inside: some View {
+        let q = Cabin.inside(car), size: String = num(q.l) + " × " + num(q.w) + " × " + num(q.h) + " m", trunk: String = "circa " + num(car.kind.trunk, 0) + " litri", push: String = "+" + num(max(0, car.boost(30)), 0) + " dB"
+        return Section { LabeledContent("Abitacolo", value: size); LabeledContent("Bagagliaio", value: trunk); LabeledContent("Spinta a 30 Hz", value: push) } footer: { Text("Interno stimato dalle misure esterne. Il calcolo tratta l'abitacolo come una piccola stanza, con ogni altoparlante al suo posto e te al volante.") }
     }
 }
 struct CarCatalog: View {
     @Environment(Store.self) private var store
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
+    private var shown: [CarSpec] { let words = query.lowercased().split(separator: " "); return CarSpec.all.filter { c in let n = c.id.lowercased(); return words.allSatisfy { n.contains($0) } } }
     var body: some View {
-        let words = query.lowercased().split(separator: " "), shown = CarSpec.all.filter { c in let n = c.id.lowercased(); return words.allSatisfy { n.contains($0) } }, brands = shown.reduce(into: [String]()) { if !$0.contains($1.brand) { $0.append($1.brand) } }, now = store.project.car?.model
+        let list = shown, brands: [String] = list.reduce(into: [String]()) { if !$0.contains($1.brand) { $0.append($1.brand) } }
         PanelForm {
-            ForEach(brands, id: \.self) { b in Section(b) { ForEach(shown.filter { $0.brand == b }) { c in
-                Button { withAnimation { store.edit { $0.car?.pick(c) } }; dismiss() } label: { HStack { VStack(alignment: .leading, spacing: 2) { Text(c.name).foregroundStyle(Color.primary); Text(c.years + ", " + num(Double(c.front) / 10) + " cm davanti" + (c.rear > 0 ? ", " + num(Double(c.rear) / 10) + " dietro" : "")).font(.subheadline).foregroundStyle(Color.secondary) }; Spacer(); if now == c.id { Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(Color.blue) } }.contentShape(.rect) }.buttonStyle(.plain)
-            } } }
+            ForEach(brands, id: \.self) { b in Section(b) { ForEach(list.filter { $0.brand == b }) { c in Button { pick(c) } label: { row(c) }.buttonStyle(.plain) } } }
             Section {} footer: { Text(CarSpec.credit + " Misure esterne: vehicle-makes-models, licenza ODbL.") }
         }
         .searchable(text: $query, prompt: "Marca o modello").navigationTitle("Auto").navigationBarTitleDisplayMode(.inline)
-        .overlay { if shown.isEmpty { ContentUnavailableView("Non c'è ancora: scegli il tipo di auto", systemImage: "car") } }
+        .overlay { if list.isEmpty { ContentUnavailableView("Non c'è ancora: scegli il tipo di auto", systemImage: "car") } }
+    }
+    private func pick(_ c: CarSpec) { withAnimation { store.edit { $0.car?.pick(c) } }; dismiss() }
+    private func row(_ c: CarSpec) -> some View {
+        let rear: String = c.rear > 0 ? ", " + num(Double(c.rear) / 10) + " dietro" : "", line: String = c.years + ", " + num(Double(c.front) / 10) + " cm davanti" + rear, on = store.project.car?.model == c.id
+        return HStack { VStack(alignment: .leading, spacing: 2) { Text(c.name).foregroundStyle(Color.primary); Text(line).font(.subheadline).foregroundStyle(Color.secondary) }; Spacer(); if on { Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(Color.blue) } }.contentShape(.rect)
     }
 }
 struct CarSystemPanel: View {

@@ -590,6 +590,23 @@ struct WooferPanel: View {
     }
 }
 
+/// Usa le misure per avvicinare il calcolo alla stanza vera.
+struct LearnSection: View {
+    @Environment(Store.self) private var store
+    private var tuned: Bool { store.project.room.damp != 1 || store.project.low != 1 }
+    var body: some View {
+        Section {
+            if let v = store.learning { VStack(alignment: .leading, spacing: 10) { Text("Confronto calcolo e realtà"); ProgressView(value: v) }.padding(.vertical, 4) } else { MainButton(title: "Impara dalla mia stanza", icon: "brain") { store.learn() } }
+            if let t = store.learned { Text(t).foregroundStyle(tuned ? Color.green : Color.orange) }
+            if tuned { values }
+        } header: { Text("Stanza vera") } footer: { Text(note) }
+    }
+    @ViewBuilder private var values: some View {
+        let p = store.project, walls: String = num(p.room.damp) + " volte il manuale", low: String = num(p.speaker.f3 * p.low, 0) + " Hz, non " + num(p.speaker.f3, 0)
+        LabeledContent("I muri assorbono", value: walls); LabeledContent("Le casse scendono a", value: low); Button("Torna ai valori da manuale") { store.unlearn() }
+    }
+    private var note: String { store.takes.count == 1 ? "Hai misurato un punto. Con due o tre punti diversi impara meglio: sposta te nella stanza, metti lì il microfono e rifai." : "Hai misurato \(store.takes.count) punti della stanza." }
+}
 struct MeasurePanel: View {
     @Environment(Store.self) private var store
     @State private var meter = Meter()
@@ -608,17 +625,7 @@ struct MeasurePanel: View {
                 if case .failed(let t) = meter.phase { Label(t, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
             } header: { Text("Misura vera") } footer: { Text("Collega l'impianto, metti il microfono dove tieni la testa e parti a volume medio. Sotto i 30 Hz è solo indicativa.") }
             if store.measured != nil { Section { Button("Cancella la misura", role: .destructive) { store.forget(); meter.phase = .idle } } }
-            if !store.takes.isEmpty {
-                Section {
-                    if let v = store.learning { VStack(alignment: .leading, spacing: 10) { Text("Confronto calcolo e realtà"); ProgressView(value: v) }.padding(.vertical, 4) }
-                    else { MainButton(title: "Impara dalla mia stanza", icon: "brain") { store.learn() } }
-                    if let t = store.learned { Text(t).foregroundStyle(p.room.damp != 1 || p.low != 1 ? Color.green : Color.orange) }
-                    if p.room.damp != 1 || p.low != 1 {
-                        LabeledContent("I muri assorbono", value: "\(num(p.room.damp)) volte il manuale"); LabeledContent("Le casse scendono a", value: "\(num(p.speaker.f3 * p.low, 0)) Hz, non \(num(p.speaker.f3, 0))")
-                        Button("Torna ai valori da manuale") { store.unlearn() }
-                    }
-                } header: { Text("Stanza vera") } footer: { Text(store.takes.count == 1 ? "Hai misurato un punto. Con due o tre punti diversi impara meglio: sposta te nella stanza, metti lì il microfono e rifai." : "Hai misurato \(store.takes.count) punti della stanza.") }
-            }
+            if !store.takes.isEmpty { LearnSection() }
             Section {
                 Button(store.measured == nil ? "Correggi dalla simulazione" : "Correggi dalla misura", systemImage: "wand.and.sparkles") { flatAlready = !store.correct() }.disabled(store.solution == nil)
                 if flatAlready { Text("Non ci sono picchi da abbassare.").foregroundStyle(.secondary) }
