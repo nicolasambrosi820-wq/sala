@@ -104,7 +104,7 @@ enum Hit: Equatable { case item(Item), wall(Int), floor, nothing }
 final class RoomView: StageView {
     var onTapHit: (Hit) -> Void = { _ in }, onGrab: (Item) -> Void = { _ in }, onDrag: (Item, Pt) -> Pt = { $1 }, onDrop: () -> Void = {}
     private var nodes: [Item: (sig: String, node: SCNNode)] = [:], walls: [(node: SCNNode, n: SIMD3<Double>, p: SIMD3<Double>)] = [], room: Room?, halo = SCNNode(), heatNode: SCNNode?, held: (Item, SIMD2<Double>, Double)?, framed = false, top = false
-    private var middle = SIMD3<Double>(0, 0, 0), radius = 3.0, hidden: [Bool] = []
+    private var middle = SIMD3<Double>(0, 0, 0), radius = 3.0, faded: [Bool] = []
     var onLeaveTop: () -> Void = {}
     /// Girando dalla vista dall'alto si torna in 3D: il tasto deve saperlo.
     override func orbited() { if top, el < 1.35 { top = false; onLeaveTop() } }
@@ -123,7 +123,7 @@ final class RoomView: StageView {
     }
 
     private func build(_ r: Room) {
-        walls.forEach { $0.node.removeFromParentNode() }; walls = []; hidden = []; world.childNodes.filter { $0.name == "floor" || $0.name == "lastra" }.forEach { $0.removeFromParentNode() }
+        walls.forEach { $0.node.removeFromParentNode() }; walls = []; faded = []; world.childNodes.filter { $0.name == "floor" || $0.name == "lastra" }.forEach { $0.removeFromParentNode() }
         let b = r.bounds; middle = SIMD3((b.x0 + b.x1) / 2, r.ceiling.high * 0.5, (b.y0 + b.y1) / 2); hull = r.poly.flatMap { q in [SIMD3(q.x, -0.08, q.y), SIMD3(q.x, r.height(min(b.x1 - 0.001, max(b.x0 + 0.001, q.x)), min(b.y1 - 0.001, max(b.y0 + 0.001, q.y))), q.y)] }; let mid = hull.reduce(SIMD3<Double>(0, 0, 0), +) / Double(hull.count); middle = mid; radius = hypot(hypot(b.x1 - b.x0, b.y1 - b.y0), r.ceiling.high * 0.75) / 2; aimSun(SIMD3(middle.x, r.ceiling.high * 0.3, middle.z), radius * 1.55)
         let f = SCNNode(Mesh.floor(r.poly, y: 0, Surf.wall(r.floor, r.floorColor), scale: 0.62)); f.name = "floor"; world.addChildNode(f)
         scene?.rootNode.childNode(withName: "terra", recursively: false)?.isHidden = true
@@ -162,11 +162,11 @@ final class RoomView: StageView {
     /// Le pareti tra te e la stanza spariscono con dolcezza.
     override func moved() {
         let e = SIMD3(Double(rig.position.x), Double(rig.position.y), Double(rig.position.z))
-        if hidden.count != walls.count { hidden = walls.map { ((e - $0.p) * $0.n).sum() > 0 } }
+        if faded.count != walls.count { faded = walls.map { ((e - $0.p) * $0.n).sum() > 0 } }
         for (i, w) in walls.enumerated() {
             // Serve un po' di margine per cambiare idea: di taglio la parete non sfarfalla.
-            let q: Double = ((e - w.p) * w.n).sum(), edge: Double = dist * 0.05; if hidden[i] ? q < -edge : q > edge { hidden[i].toggle() }
-            let front = hidden[i], o: CGFloat = front ? 0 : 1; if w.node.opacity != o, w.node.action(forKey: front ? "via" : "torna") == nil { w.node.removeAllActions(); if framed { w.node.runAction(.fadeOpacity(to: o, duration: 0.16), forKey: front ? "via" : "torna") } else { w.node.opacity = o } }
+            let q: Double = ((e - w.p) * w.n).sum(), edge: Double = dist * 0.05; if faded[i] ? q < -edge : q > edge { faded[i].toggle() }
+            let front = faded[i], o: CGFloat = front ? 0 : 1; if w.node.opacity != o, w.node.action(forKey: front ? "via" : "torna") == nil { w.node.removeAllActions(); if framed { w.node.runAction(.fadeOpacity(to: o, duration: 0.16), forKey: front ? "via" : "torna") } else { w.node.opacity = o } }
         }
     }
     private func objects(_ p: Project) {
