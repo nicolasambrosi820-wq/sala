@@ -8,10 +8,10 @@ enum SightMode: String, CaseIterable, Identifiable {
     var name: String { switch self { case .colpo: "Onda"; case .nota: "Bassi"; case .alti: "Voci e alti"; case .rimbalzi: "Rimbalzi" } }
     var info: String {
         switch self {
-        case .colpo: "Un colpo parte dalle due casse, arriva a te e rimbalza sui muri. Rosso dove l'aria è spinta, blu dove è tirata. Rallentato circa 130 volte."
-        case .nota: "Una nota tenuta. Dove il telo si muove molto quella nota rimbomba, dove resta fermo sparisce: spostati lì e te ne accorgi."
-        case .alti: "I medi escono larghi, gli alti si stringono in un fascio. Se il fascio non ti prende, gira le casse verso di te. Forma tipica per queste misure, non quella esatta del tuo modello."
-        case .rimbalzi: "Il blu arriva diretto. Gli altri toccano un muro prima di te: più sono rossi, più disturbano. È dove mettere un pannello, una libreria o un tappeto."
+        case .colpo: "Un colpo parte dalle casse, ti raggiunge e poi torna indietro dai muri. Tutto quello che vedi dopo il primo passaggio è la stanza che suona insieme alla musica. Per sapere cosa fare guarda Bassi e Rimbalzi."
+        case .nota: "Quanto è forte quella nota in ogni punto, all'altezza delle orecchie. Trascina te stesso nella stanza e guarda la frase cambiare."
+        case .alti: "Più sali, più il suono si stringe davanti alla cassa. Forma tipica per queste misure, non quella esatta del tuo modello."
+        case .rimbalzi: "Il blu arriva diretto a te. Gli altri toccano qualcosa prima: più sono rossi, più sporcano voci e strumenti."
         }
     }
 }
@@ -25,6 +25,21 @@ enum Sight3D {
             for i in 0..<256 { let v = Double(i) / 127.5 - 1, a: Double = 0.1 + 0.82 * pow(abs(v), 0.7), hex: UInt32 = v < 0 ? 0x1E6FE0 : 0xF0432F; UIColor(hex: hex, CGFloat(a)).setFill(); x.fill(CGRect(x: Double(i), y: 0, width: 1, height: 4)) }
         }
     }()
+    /// Mappa: blu sparisce, verde giusto, rosso rimbomba.
+    private static let traffic: UIImage = {
+        let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = false
+        return UIGraphicsImageRenderer(size: CGSize(width: 256, height: 4), format: f).image { x in
+            for i in 0..<256 { let v = Double(i) / 127.5 - 1; func mix(_ a: SIMD3<Double>, _ b: SIMD3<Double>, _ t: Double) -> SIMD3<Double> { a + (b - a) * max(0, min(1, t)) }
+                let blue = SIMD3<Double>(0.15, 0.42, 0.92), green = SIMD3<Double>(0.2, 0.75, 0.4), red = SIMD3<Double>(0.93, 0.25, 0.2), c = v < 0 ? mix(green, blue, (-v - 0.3) / 0.25) : mix(green, red, (v - 0.25) / 0.2)
+                UIColor(red: CGFloat(c.x), green: CGFloat(c.y), blue: CGFloat(c.z), alpha: 0.72).setFill(); x.fill(CGRect(x: Double(i), y: 0, width: 1, height: 4)) }
+        }
+    }()
+    static func map(_ m: NoteMap, _ to: Pt?) -> SCNNode {
+        let n = SCNNode(), sh = Sheet(m.slice); sh.mat.diffuse.contents = traffic; let g = SCNNode(sh.geometry(0.12) { Float(max(-1, min(1, m.db[$0] / 10))) }); g.renderingOrder = 30; g.castsShadow = false; n.addChildNode(g)
+        // Dove spostarsi: un cerchio bianco che pulsa.
+        if let to { let k = SCNMaterial(); k.lightingModel = .constant; k.diffuse.contents = UIColor(hex: 0xFFFFFF); k.isDoubleSided = true; k.writesToDepthBuffer = false; let q = SCNNode(Mesh.lathe([(0.17, 0), (0.12, 0)], k), to.x, m.slice.z + 0.1, to.y); q.renderingOrder = 40; q.castsShadow = false; q.runAction(.repeatForever(.customAction(duration: 1.4) { node, t in let s = Float(1 + 0.18 * sin(Double(t) / 1.4 * 2 * .pi)); node.scale = SCNVector3(s, 1, s) })); n.addChildNode(q) }
+        return n
+    }
     private static func film() -> SCNMaterial { let m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = ramp; m.isDoubleSided = true; m.writesToDepthBuffer = false; return m }
 
     /// Telo che ondeggia all'altezza delle orecchie.
@@ -57,27 +72,26 @@ enum Sight3D {
         }))
         n.renderingOrder = 30; n.castsShadow = false; return n
     }
-    static func tone(_ w: Tones, _ hz: Double) -> SCNNode {
-        let n = SCNNode(), sh = Sheet(w.slice), k = Sim.freqs.indices.min { abs(log(Sim.freqs[$0] / hz)) < abs(log(Sim.freqs[$1] / hz)) } ?? 0, c = w.slice.count, long = 1.8; var last = -1
-        let re = (0..<c).map { w.re[$0 * Sim.nf + k] }, im = (0..<c).map { w.im[$0 * Sim.nf + k] }, mags = zip(re, im).map { hypot($0, $1) }.sorted(), top = max(1e-6, mags[min(c - 1, c * 95 / 100)])
-        n.runAction(.repeatForever(.customAction(duration: long) { node, t in
-            let f = Int(Double(t) / long * 54); guard f != last else { return }; last = f; let a = Double(f) / 54 * 2 * .pi, cs = Float(cos(a)) / top, sn = Float(sin(a)) / top
-            node.geometry = sh.geometry(0.32) { re[$0] * cs - im[$0] * sn }
-        }))
-        n.renderingOrder = 30; n.castsShadow = false; return n
-    }
     /// Quanto esce in una direzione rispetto a davanti: cono o cupola che si restringe salendo, più la cassa che scherma dietro.
     static func spread(_ hz: Double, _ off: Double, _ cone: Double) -> Double {
         let a = hz < 2500 ? cone : 0.0127, x = 2 * Double.pi * hz / 343 * a * abs(sin(off)); var d = 1.0
         if x > 0.01 { var s = 0.0; for i in 0..<48 { let t = (Double(i) + 0.5) / 48 * .pi; s += cos(t - x * sin(t)) }; d = abs(2 * s / 48 / x) }
         let back = max(0, min(1, log2(hz / 200) / 2)); return d * (1 - back + back * (0.5 + 0.5 * cos(off)))
     }
+    static func toward(_ p: Project, _ n: Int) -> Double { if let f = p.support(.speaker(n)) { return -Double(f.turns) * Double.pi / 2 }; return atan2(p.ear.x - p.speakers[n].x, p.ear.y - p.speakers[n].y) }
+    static func cone(_ p: Project) -> Double { min(0.1, (p.speaker.cones.map(\.mm).max() ?? 165) / 2000 * 0.8) }
+    /// Di quanti gradi la cassa peggiore manca chi ascolta e quanto suono gli arriva.
+    static func aim(_ p: Project, _ hz: Double) -> (degrees: Double, level: Double) {
+        var o = (degrees: 0.0, level: 1.0)
+        for n in p.speakers.indices { let want: Double = atan2(p.ear.x - p.speakers[n].x, p.ear.y - p.speakers[n].y); var d: Double = want - toward(p, n); while d > Double.pi { d -= 2 * Double.pi }; while d < -Double.pi { d += 2 * Double.pi }; let l = spread(hz, abs(d), cone(p)); if l < o.level { o = (abs(d) * 180 / Double.pi, l) } }
+        return o
+    }
     /// Gusci che escono dalle casse e si allargano: il colore dice quanto suono va da quella parte.
     static func beams(_ p: Project, _ hz: Double) -> SCNNode {
-        let all = SCNNode(), cone = min(0.1, (p.speaker.cones.map(\.mm).max() ?? 165) / 2000 * 0.8), U = 40, V = 18
+        let all = SCNNode(), cone = Sight3D.cone(p), U = 40, V = 18
         for n in p.speakers.indices {
             let s = p.speakers[n], dx: Double = p.ear.x - s.x, dy: Double = p.ear.y - s.y, tall: Double = p.speaker.h / 1000, y: Double = p.base(.speaker(n)) + tall * (hz < 2500 ? 0.5 : 0.82), far: Double = min(2.6, max(1.2, hypot(dx, dy)))
-            var toward: Double = atan2(dx, dy); if let f = p.support(.speaker(n)) { toward = -Double(f.turns) * Double.pi / 2 }
+            let toward: Double = Sight3D.toward(p, n)
             var pts: [SCNVector3] = [], uv: [CGPoint] = [], idx: [Int32] = []
             for j in 0...V { let e = (Double(j) / Double(V) - 0.5) * .pi; for i in 0...U { let a = Double(i) / Double(U) * 2 * .pi - .pi, x = cos(e) * sin(a), z = cos(e) * cos(a), off = acos(max(-1, min(1, z))), d = spread(hz, off, cone); pts.append(SCNVector3(x, sin(e), z)); uv.append(CGPoint(x: 0.5 + 0.49 * max(0, min(1, 1 + 20 * log10(max(1e-4, d)) / 18)), y: 0.5)) } }
             for j in 0..<Int32(V) { for i in 0..<Int32(U) { let a = j * Int32(U + 1) + i, b = a + 1, c = a + Int32(U + 1), d = c + 1; idx += [a, c, b, b, c, d] } }
@@ -99,7 +113,7 @@ enum Sight3D {
             o.runAction(.repeatForever(.customAction(duration: wait) { node, t in var q = Double(t) * speed; node.isHidden = q > total; for (i, l) in legs.enumerated() { if q <= l { let v = path[i] + (path[i + 1] - path[i]) * (q / max(1e-6, l)); node.position = SCNVector3(v.x, v.y, v.z); return }; q -= l } })); all.addChildNode(o)
         }
         for n in p.speakers.indices { line([SIMD3(p.speakers[n].x, p.base(.speaker(n)) + p.speaker.h / 1000 * 0.8, p.speakers[n].y), ear], 0x0A84FF, 0.9, 0.009) }
-        for q in e.prefix(10) { let hex: UInt32 = q.db > -8 ? 0xF0432F : q.db > -13 ? 0xF59A23 : 0x9AA3AD; line([up(q.from), up(q.hit), ear], hex, q.db > -13 ? 0.75 : 0.4, 0.006) }
+        for q in e.prefix(6) { let hex: UInt32 = q.db > -8 ? 0xF0432F : q.db > -13 ? 0xF59A23 : 0x9AA3AD; line([up(q.from), up(q.hit), ear], hex, q.db > -13 ? 0.75 : 0.4, 0.006) }
         return all
     }
 }
@@ -107,33 +121,64 @@ enum Sight3D {
 struct SoundPage: View {
     @Environment(Store.self) private var store
     var body: some View {
-        @Bindable var st = store; let m = store.sightMode, p = store.project
+        @Bindable var st = store; let m = store.sightMode
         Page(title: "Vedi il suono") {
-            Section {
-                Picker("Vista", selection: $st.sightMode) { ForEach(SightMode.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented)
-                if m == .nota { SliderRow(label: "Nota", text: "\(num(store.tone, 0)) Hz", value: $st.tone, range: 20...200, step: 1); worst }
-                if m == .alti { slider }
-                if store.sightBusy { HStack(spacing: 10) { ProgressView(); Text("Calcolo l'onda") } }
-            } footer: { Text(m.info) }
-            if m == .rimbalzi { Section { ForEach(Array((store.sight?.echoes ?? []).prefix(8))) { e in echo(e) } } header: { Text("Dal più forte") } footer: { Text("Il numero dice quanto è più debole del suono diretto e dopo quanto arriva. Sotto i -10 dB si può lasciare stare.") } }
-            if m == .alti || m == .colpo { Section { LabeledContent("Confine tra bassi e alti", value: "\(num(Wave.schroeder(p.room), 0)) Hz") } footer: { Text("Sotto comandano le onde: contano posizione, sub e trappole. Sopra comandano i rimbalzi: contano pannelli, tappeti, tende e come sono girate le casse.") } }
+            Section { Picker("Vista", selection: $st.sightMode) { ForEach(SightMode.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented).listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)).listRowBackground(Color.clear) }
+            if store.sightBusy { Section { HStack(spacing: 10) { ProgressView(); Text("Calcolo il suono") } } }
+            switch m {
+            case .colpo: Section { Text(m.info) }
+            case .nota: note
+            case .alti: beam
+            case .rimbalzi: echoes
+            }
         }
         .onAppear { store.see(true) }.onDisappear { store.see(false) }
         .onChange(of: store.sightMode) { _, _ in store.see(true) }
     }
+    // Bassi
+    @ViewBuilder private var note: some View {
+        @Bindable var st = store
+        if let t = store.sight?.tones { let n = NoteMap(t, store.tone), v = n.at(store.project.ear) ?? 0, s = NoteMap.state(v), go = store.project.fixSeat(n)
+            Section { verdict(s == .good ? "checkmark.circle.fill" : "exclamationmark.circle.fill", s == .good ? .green : s == .boom ? .red : .blue, "Dove sei, i " + num(store.tone, 0) + " Hz " + (s == .good ? "si sentono bene" : s == .boom ? "rimbombano" : "spariscono"), go?.say ?? (s == .good ? "Non serve spostarsi per questa nota." : "Nei dintorni non migliora: serve un sub o spostare le casse.")) }
+        }
+        Section { SliderRow(label: "Nota", text: "\(num(store.tone, 0)) Hz", value: $st.tone, range: 20...200, step: 1); worst; legend } footer: { Text(SightMode.nota.info) }
+    }
+    private var legend: some View { HStack(spacing: 16) { dot(.blue, "Sparisce"); dot(.green, "Giusto"); dot(.red, "Rimbomba") }.font(.subheadline) }
+    private func dot(_ c: Color, _ t: String) -> some View { HStack(spacing: 6) { Circle().fill(c).frame(width: 10, height: 10); Text(t) } }
     @ViewBuilder private var worst: some View {
-        if let c = store.curve { let s = Sound(c.sum); HStack(spacing: 10) { if let q = s.peak { Button("Rimbombo, \(num(q.f, 0)) Hz") { store.tone = q.f.rounded() } }; if let q = s.dip { Button("Buco, \(num(q.f, 0)) Hz") { store.tone = q.f.rounded() } } }.buttonStyle(.bordered).font(.subheadline) }
+        if let c = store.curve { let s = Sound(c.sum); if s.peak != nil || s.dip != nil { HStack(spacing: 10) { if let q = s.peak { Button("Rimbombo, \(num(q.f, 0)) Hz") { store.tone = q.f.rounded() } }; if let q = s.dip { Button("Buco, \(num(q.f, 0)) Hz") { store.tone = q.f.rounded() } } }.buttonStyle(.bordered).font(.subheadline) } }
+    }
+    // Voci e alti
+    @ViewBuilder private var beam: some View {
+        let a = Sight3D.aim(store.project, store.high), lost: Double = -20 * log10(max(0.01, a.level)), good = lost < 3
+        let tip: String = good ? "Le casse puntano bene per questa frequenza." : "Le casse guardano \(num(a.degrees, 0))° di lato rispetto a te. Girale verso di te di circa \(num(max(5, a.degrees * 0.7 / 5).rounded() * 5, 0))°."
+        Section { verdict(good ? "checkmark.circle.fill" : "exclamationmark.circle.fill", good ? .green : .orange, good ? "Ti arriva quasi tutto" : "Ne perdi \(num(lost, 0)) dB", tip) }
+        Section { slider } footer: { Text(SightMode.alti.info) }
     }
     private var slider: some View {
-        let f = store.high, name: String = f < 500 ? "voce maschile" : f < 1200 ? "voce, chitarra" : f < 3500 ? "presenza, violini" : f < 8000 ? "piatti, S della voce" : "aria, brillantezza"
+        let f = store.high, name: String = f < 500 ? "Voce maschile" : f < 1200 ? "Voce, chitarra" : f < 3500 ? "Presenza, violini" : f < 8000 ? "Piatti, S della voce" : "Aria, brillantezza"
         return VStack(alignment: .leading, spacing: 8) {
-            HStack { Text(name.prefix(1).uppercased() + name.dropFirst()); Spacer(); Text("\(num(f, 0)) Hz").monospacedDigit().fontWeight(.medium).foregroundStyle(Color.blue) }
+            HStack { Text(name); Spacer(); Text("\(num(f, 0)) Hz").monospacedDigit().fontWeight(.medium).foregroundStyle(Color.blue) }
             Slider(value: Binding(get: { log2(store.high / 200) }, set: { v in let q = 200 * pow(2, (v * 6).rounded() / 6), r = q < 1000 ? (q / 10).rounded() * 10 : (q / 100).rounded() * 100; if r != store.high { store.high = r } }), in: 0...6.3) { Text("Frequenza") }
         }.padding(.vertical, 2)
     }
-    private func echo(_ e: Echo) -> some View {
-        let c: Color = e.db > -8 ? .red : e.db > -13 ? .orange : .secondary, side: String = e.speaker == 0 ? "cassa sinistra" : "cassa destra"
-        return HStack { VStack(alignment: .leading, spacing: 2) { Text(e.place); Text(side + ", dopo " + num(e.ms) + " ms").font(.subheadline).foregroundStyle(Color.secondary) }; Spacer(); Text(num(e.db, 0) + " dB").monospacedDigit().fontWeight(.semibold).foregroundStyle(c) }
+    // Rimbalzi: uno per posto, il più forte
+    @ViewBuilder private var echoes: some View {
+        let all = store.sight?.echoes ?? [], p = store.project, list = all.reduce(into: [Echo]()) { o, e in if !o.contains(where: { p.placeName($0) == p.placeName(e) }) { o.append(e) } }, bad = list.filter { $0.db > -10 }
+        Section { verdict(bad.isEmpty ? "checkmark.circle.fill" : "exclamationmark.circle.fill", bad.isEmpty ? .green : .orange, bad.isEmpty ? "Nessun rimbalzo disturba" : bad.count == 1 ? "Un rimbalzo da sistemare" : "\(bad.count) rimbalzi da sistemare", bad.first.map { "Comincia da qui: " + p.placeName($0).lowercased() + "." } ?? "Voci e strumenti restano puliti.") } footer: { Text(SightMode.rimbalzi.info) }
+        ForEach(list.prefix(5)) { e in Section { echo(e) } }
+    }
+    @ViewBuilder private func echo(_ e: Echo) -> some View {
+        let p = store.project, c = p.cure(e), ok = e.db <= -10, tone: Color = e.db > -8 ? .red : ok ? .green : .orange
+        VStack(alignment: .leading, spacing: 4) {
+            HStack { Text(p.placeName(e)).fontWeight(.semibold); Spacer(); Text(ok ? "A posto" : e.db > -8 ? "Forte" : "Si sente").font(.subheadline.weight(.semibold)).foregroundStyle(tone) }
+            if !ok { Text(c.say) }
+            Text(num(e.db, 0) + " dB, " + num(e.ms) + " ms dopo il suono diretto").font(.footnote).foregroundStyle(Color.secondary)
+        }.padding(.vertical, 2)
+        if !ok, c.pad { Button("Metti un pannello qui", systemImage: "plus.square.fill") { withAnimation { store.edit { $0.pad(e) } } } }
+    }
+    private func verdict(_ icon: String, _ c: Color, _ t: String, _ d: String) -> some View {
+        HStack(alignment: .top, spacing: 13) { Image(systemName: icon).font(.title3).foregroundStyle(c); VStack(alignment: .leading, spacing: 3) { Text(t).font(.headline); Text(d).foregroundStyle(Color.secondary).fixedSize(horizontal: false, vertical: true) } }.padding(.vertical, 4)
     }
 }
 struct ExamPage: View {

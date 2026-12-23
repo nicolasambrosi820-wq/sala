@@ -596,16 +596,20 @@ struct LearnSection: View {
     private var tuned: Bool { store.project.room.damp != 1 || store.project.low != 1 }
     var body: some View {
         Section {
-            if let v = store.learning { VStack(alignment: .leading, spacing: 10) { Text("Confronto calcolo e realtà"); ProgressView(value: v) }.padding(.vertical, 4) } else { MainButton(title: "Impara dalla mia stanza", icon: "brain") { store.learn() } }
-            if let t = store.learned { Text(t).foregroundStyle(tuned ? Color.green : Color.orange) }
-            if tuned { values }
-        } header: { Text("Stanza vera") } footer: { Text(note) }
+            if let v = store.learning { VStack(alignment: .leading, spacing: 10) { Text("Confronto calcolo e realtà"); ProgressView(value: v) }.padding(.vertical, 4) } else { MainButton(title: tuned ? "Impara di nuovo" : "Impara dalla mia stanza", icon: "brain") { store.learn() } }
+        } header: { Text("Rendi veri i consigli") } footer: { Text("Il calcolo usa muri e casse da manuale, i tuoi sono diversi. Qui Sala li corregge finché il blu somiglia all'arancio. Il suono in casa non cambia, cambiano i consigli.") }
+        if store.learned != nil || tuned {
+            Section {
+                if let t = store.learned { Text(t).foregroundStyle(tuned ? Color.green : Color.orange) }
+                if tuned { Button("Cosa mi conviene fare", systemImage: "arrow.right.circle.fill") { store.panel = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { store.panel = .improve; store.compare() } }.fontWeight(.semibold); values }
+            } footer: { Text(note) }
+        }
     }
     @ViewBuilder private var values: some View {
-        let p = store.project, walls: String = num(p.room.damp) + " volte il manuale", low: String = num(p.speaker.f3 * p.low, 0) + " Hz, non " + num(p.speaker.f3, 0)
-        LabeledContent("I muri assorbono", value: walls); LabeledContent("Le casse scendono a", value: low); Button("Torna ai valori da manuale") { store.unlearn() }
+        let p = store.project, walls: String = p.room.damp > 1.2 ? "più del previsto" : "come previsto", low: String = num(p.speaker.f3 * p.low, 0) + " Hz, dichiarati " + num(p.speaker.f3, 0)
+        LabeledContent("I tuoi muri assorbono", value: walls); LabeledContent("Le casse scendono a", value: low); Button("Torna ai valori da manuale") { store.unlearn() }
     }
-    private var note: String { store.takes.count == 1 ? "Hai misurato un punto. Con due o tre punti diversi impara meglio: sposta te nella stanza, metti lì il microfono e rifai." : "Hai misurato \(store.takes.count) punti della stanza." }
+    private var note: String { store.takes.count == 1 ? "Hai misurato un punto. Il prossimo fallo dove ti siedi davvero: sposta te nella stanza, metti lì il microfono e rifai." : "Hai misurato \(store.takes.count) punti della stanza." }
 }
 struct MeasurePanel: View {
     @Environment(Store.self) private var store

@@ -138,6 +138,8 @@ do {
     let speed = 2 / (arrive(3) - arrive(1)); check("onda in orario", abs(speed - 343) < 35, speed); p.speakers = [Pt(x: 0.4, y: 0.4), Pt(x: 2.2, y: 0.4)]
     let e = Wave.echoes(p); check("rimbalzi sui muri", e.count >= 10 && e.allSatisfy { q in guard q.place.hasPrefix("Parete"), let i = Int(q.place.dropFirst(7)) else { return q.ms > 0 }; return q.ms > 0 && Sim.segment(q.hit.x, q.hit.y, p.room.poly[i - 1], p.room.poly[p.room.next(i - 1)]) < 1e-6 }, e.count)
     let w = Wave.tones(p)!, c = p.curve(Sim.solve(p)!), k = Int(w.slice.map[Int((p.ear.y - w.slice.y0) / w.slice.sy) * w.slice.nx + Int((p.ear.x - w.slice.x0) / w.slice.sx)]); let d = (0..<Sim.nf).map { abs(dB(Double(hypot(w.re[k * Sim.nf + $0], w.im[k * Sim.nf + $0]))) - c.sum[$0]) }.reduce(0, +) / Double(Sim.nf); check("onda uguale alla curva", d < 1, d)
+    var tried = 0, better = 0; for hz in [35.0, 45, 55, 65, 80, 100] { let m = NoteMap(w, hz); if let g = p.fixSeat(m) { tried += 1; if abs(m.at(g.to)!) < abs(m.at(p.ear)!) { better += 1 }; print("  ", hz, m.at(p.ear)!, g.say) } }; check("spostarsi serve", tried > 0 && tried == better, (tried, better))
+    print("  ", e.map { p.placeName($0) }); var z = p; let bad = e.first { p.cure($0).pad }!; z.pad(bad); check("pannello calma il rimbalzo", Wave.echoes(z).first { $0.wall == bad.wall && $0.speaker == bad.speaker }!.db < bad.db - 2)
     var q = p; q.addTraps(); let a = Wave.decay(p)[0].s, b = Wave.decay(q)[0].s; check("trappole accorciano le note", b < a * 0.7, (a, b)); check("esame completo", Exam.items(p, Sim.solve(p), Wave.decay(p)).count == 8)
 }
 // Auto vere: tabella completa e abitacolo sensato.

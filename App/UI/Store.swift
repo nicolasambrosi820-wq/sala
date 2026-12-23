@@ -23,9 +23,13 @@ import SwiftUI
     var tone = 50.0 { didSet { if tone != oldValue { sight?.tone = tone; sight?.stamp += 1 } } }
     var high = 2000.0 { didSet { if high != oldValue { sight?.tone = high; sight?.stamp += 1 } } }
     @ObservationIgnored private var sightJob = 0
+    @ObservationIgnored private var sightKey: String?
+    /// La mappa delle note non dipende da dove sei seduto.
+    private var keyNoEar: String { let p = project; return "\(p.room)\(p.earZ)\(p.speakers)\(p.speaker)\(p.subs)\(p.subLook)\(p.filter)\(p.rests)\(p.low)\(p.speakerZ)\(p.box)" }
     func see(_ on: Bool) {
         sightJob += 1; let job = sightJob, m = sightMode, p = project; guard on, p.car == nil else { sight = nil; sightBusy = false; return }
-        sight = Sight(mode: m, stamp: job * 1000, tone: m == .alti ? high : tone, pulse: nil, tones: nil, echoes: m == .rimbalzi ? Wave.echoes(p) : []); guard m == .colpo || m == .nota else { sightBusy = false; return }
+        let keep = m == .nota && sightKey == keyNoEar && sight?.mode == .nota ? sight?.tones : nil; if m == .nota { sightKey = keyNoEar }
+        sight = Sight(mode: m, stamp: job * 1000, tone: m == .alti ? high : tone, pulse: nil, tones: keep, echoes: m == .rimbalzi ? Wave.echoes(p) : []); guard m == .colpo || m == .nota, keep == nil else { sightBusy = false; return }
         sightBusy = true; DispatchQueue.global(qos: .userInitiated).async { let u = m == .colpo ? Wave.pulse(p) : nil, t = m == .nota ? Wave.tones(p) : nil; DispatchQueue.main.async { guard self.sightJob == job else { return }; self.sightBusy = false; self.sight?.pulse = u; self.sight?.tones = t; self.sight?.stamp += 1 } }
     }
     /// Avanzamento e risultato dell'apprendimento.
@@ -37,7 +41,7 @@ import SwiftUI
             let r = Learn.fit(p, t) { v in DispatchQueue.main.async { if self.learning != nil { self.learning = v } } }
             DispatchQueue.main.async {
                 self.learning = nil; guard self.current == id, let r else { return }
-                if r.after < r.before - 0.4 { self.edit { $0.room.damp = r.damp; $0.low = r.low }; self.learned = "Prima sbagliavo di \(num(r.before)) dB, adesso di \(num(r.after)). I consigli usano già la tua stanza vera." }
+                if r.after < r.before - 0.4 { self.edit { $0.room.damp = r.damp; $0.low = r.low; $0.eqOn = false }; self.learned = "Fatto. Da adesso i consigli valgono per la tua stanza, non per una da manuale. Errore da \(num(r.before)) a \(num(r.after)) dB." }
                 else { self.learned = "Non riesco ad avvicinarmi alla misura. Controlla le misure della stanza, le casse scelte e il punto in cui hai messo il microfono." }
             }
         }
