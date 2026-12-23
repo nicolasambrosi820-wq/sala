@@ -37,7 +37,7 @@ enum Glow {
     }
     static func lamp(_ r: Room, _ side: (x: Double, y: Double)) -> [Float] {
         // In alto dalla parte da cui guardi: le ombre cadono verso i muri di fondo.
-        let b = r.bounds, w = b.x1 - b.x0, l = b.y1 - b.y0, m = max(w, l); return [(b.x0 + b.x1) / 2 + side.x * m * 0.42, (b.y0 + b.y1) / 2 + side.y * m * 0.42, max(4.2, m * 0.95), max(2.4, m * 0.62), 0.58].map(Float.init)
+        let b = r.bounds, w = b.x1 - b.x0, l = b.y1 - b.y0, m = max(w, l); return [(b.x0 + b.x1) / 2 + side.x * m * 0.6, (b.y0 + b.y1) / 2 + side.y * m * 0.6, max(3.7, m * 0.78), max(1.3, m * 0.32), 0.62].map(Float.init)
     }
     /// Una superficie piana divisa in `nu` per `nv` punti. Lavora a strisce, una per ogni nucleo.
     static func plane(_ o: SIMD3<Double>, _ u: SIMD3<Double>, _ v: SIMD3<Double>, _ n: SIMD3<Double>, _ nu: Int, _ nv: Int, _ box: [Float], _ lamp: [Float], _ rays: Int) -> Shade {

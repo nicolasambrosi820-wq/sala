@@ -167,7 +167,7 @@ struct FilmTestPage: View {
     private var way: String { store.film.out == .cuffie ? "Con cuffie qualsiasi senti le tue casse dove stanno nella stanza. Mostra solo quello che il tuo impianto fa davvero." : store.film.lanes > 2 ? "Escono \(store.film.lanes) canali." : "Collega il telefono all'ampli. Col cavo stereo o AirPlay escono 2 canali: per laterali e dietro serve l'uscita HDMI verso il sintoampli." }
     private func row(_ s: FilmScene, _ on: Bool) -> some View {
         Button { if on { store.film.stop() } else { store.sit(true); store.film.play(s, store.project) } } label: {
-            HStack { IconRow(title: s.name, detail: s.info, icon: s.icon, color: s == .elicottero ? .indigo : .orange); Spacer(); if store.film.busy && !on { ProgressView() } else { Image(systemName: on ? "stop.circle.fill" : "play.circle.fill").font(.title).foregroundStyle(Color.blue) } }.contentShape(.rect)
+            HStack { IconRow(title: s.name, detail: s.info, icon: s.icon, color: s == .elicottero ? .indigo : .orange); Spacer(); if store.film.busy && !on { ProgressView() } else { Image(systemName: on ? "stop.circle.fill" : "play.circle.fill").font(.title).foregroundStyle(Theme.ink) } }.contentShape(.rect)
         }.buttonStyle(.plain).disabled(store.film.busy)
     }
 }

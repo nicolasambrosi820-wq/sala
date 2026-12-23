@@ -170,13 +170,13 @@ enum Surf {
         guard let g = bitmap(px, N, N) else { return nil }; let i = UIImage(cgImage: g); cache[name] = i; return i
     }
     /// Rovere chiaro: una venatura sola, niente assi incollate sui mobili.
-    private static let plank: UIImage? = Bundle.main.url(forResource: "rovere", withExtension: "jpg").flatMap { UIImage(contentsOfFile: $0.path(percentEncoded: false)) }
+    static let plank: UIImage? = Bundle.main.url(forResource: "rovere", withExtension: "jpg").flatMap { UIImage(contentsOfFile: $0.path(percentEncoded: false)) }
     static func oak(_ hex: UInt32 = 0xD2A877) -> SCNMaterial { let m = pbr(hex, 0.5); if let i = hex == 0xD2A877 ? plank ?? paint(grain, hex, 0.62, "rovere\(hex)") : paint(grain, hex, 0.62, "rovere\(hex)") { m.diffuse.contents = i; m.diffuse.wrapS = .repeat; m.diffuse.wrapT = .repeat; m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 8 }; return coat(m, 0.2, 0.35) }
     /// Assi lunghe del pavimento: due per fila, otto file, con la fuga appena visibile.
     static func planks(_ hex: UInt32) -> UIImage? {
         let name = "assi\(hex)"; if let i = cache[name] { return i }; let W = 1024, H = 512, rows = 8; var px = [UInt8](repeating: 255, count: W * H * 4), r = RNG(s: 21); let c = [Float(hex >> 16 & 255), Float(hex >> 8 & 255), Float(hex & 255)], tint: [Float] = [1, 1.15, 1.4]
         for row in 0..<rows {
-            let cut = Int(r.next() * Double(W)), tone = [Float(r.next() - 0.5) * 0.09, Float(r.next() - 0.5) * 0.09], slide = [Int(r.next() * 512), Int(r.next() * 512)], h = H / rows
+            let cut = Int(r.next() * Double(W)), tone = [Float(r.next() - 0.5) * 0.17, Float(r.next() - 0.5) * 0.17], slide = [Int(r.next() * 512), Int(r.next() * 512)], h = H / rows
             for y in 0..<h { for x in 0..<W {
                 let u = (x - cut + W) % W, n = u < W / 2 ? 0 : 1, g = grain[((y * 3 + slide[n]) % 512) * 512 + (x / 2 + slide[1 - n]) % 512], edge = y == 0 || u % (W / 2) == 0; let k: Float = tone[n] + (g - 0.5) * 0.3 - (edge ? 0.13 : 0), o = ((row * h + y) * W + x) * 4
                 for j in 0..<3 { px[o + j] = UInt8(max(0, min(255, c[j] * (1 + k * tint[j])))) }
@@ -191,13 +191,11 @@ enum Surf {
         for q in [m.multiply] { q.mappingChannel = 1; q.wrapS = .clamp; q.wrapT = .clamp }; m.multiply.contents = UIColor.white; m.diffuse.intensity = night ? 0.3 : 1; return m
     }
     /// Da quanta luce arriva al colore dell'ombra: calda e mai nera.
-    static func shade(_ s: Shade, _ low: Double = 0.4) -> CGImage? {
-        var px = [UInt8](repeating: 255, count: s.w * s.h * 4); let lo: [Double] = [low, low * 0.97, low * 0.98]
-        for i in 0..<(s.w * s.h) { let t: Double = min(1, max(0, Double(s.v[i]) * 1.03)), k: Double = pow(t, 0.85); for j in 0..<3 { let c: Double = lo[j] + (1 - lo[j]) * k; px[i * 4 + j] = UInt8(255 * c) } }
+    static func shade(_ s: Shade, _ low: Double = 0.4, gain: Double = 1) -> CGImage? {
+        var px = [UInt8](repeating: 255, count: s.w * s.h * 4); let lo: [Double] = [low, low * 0.955, low * 0.9], g: [Double] = [gain, pow(gain, 1.12), pow(gain, 1.3)]
+        for i in 0..<(s.w * s.h) { let t: Double = min(1, max(0, Double(s.v[i]) * 1.03)), k: Double = pow(t, 0.85); for j in 0..<3 { let c: Double = lo[j] + (1 - lo[j]) * k; px[i * 4 + j] = UInt8(255 * c * g[j]) } }
         return bitmap(px, s.w, s.h)
     }
-    /// Le pareti salgono piene e in alto diventano vetro.
-    static func rise(_ tall: Double) -> String { "#pragma transparent\n#pragma body\nfloat4 dove = scn_frame.inverseViewTransform * float4(_surface.position, 1.0);\nfloat su = smoothstep(0.26, 1.0, dove.y / \(String(format: "%.3f", max(0.5, tall))));\nfloat velo = 1.0 - 0.88 * su;\n_output.color.rgb *= velo;\n_output.color.a *= velo;" }
     static func cloth(_ h: UInt32) -> SCNMaterial { let m = pbr(h, 0.95); relief(m, .cloth, 0.35, scale: 7); return m }
     /// Quello che si specchia nelle superfici lucide: di giorno finestre chiare, di sera lampade calde nel buio.
     static let studio = around(false), evening = around(true)
@@ -254,14 +252,12 @@ enum Stock {
         for j in 0..<3 { let sh = UInt32(16 - j * 8), a = Double(hex >> sh & 255) + 2, b = Double(from >> sh & 255) + 2, k = min(1.5, a / b); let t: [UInt8] = (0..<256).map { UInt8(min(255, Double($0) * k)) }; var o = j; while o < px.count { px[o] = t[Int(px[o])]; o += 4 } }
         guard let q = Surf.bitmap(px, w, h) else { return i }; let r = UIImage(cgImage: q); looks[key] = r; return r
     }
-    static func skin(_ name: String, _ i: UIImage?) -> SCNMaterial {
-        let m = SCNMaterial(); m.lightingModel = .physicallyBased; m.diffuse.contents = UIColor.black; m.emission.contents = i; m.emission.mipFilter = .linear; m.emission.maxAnisotropy = 8; m.emission.intensity = Surf.night ? 0.36 : 1; m.metalness.contents = 0 as NSNumber
-        if let u = Bundle.main.url(forResource: name + "_g", withExtension: "jpg") { m.roughness.contents = UIImage(contentsOfFile: u.path(percentEncoded: false)); m.roughness.mipFilter = .linear } else { m.roughness.contents = 0.6 as NSNumber }; m.isDoubleSided = true; return m
-    }
+    /// Luce già dentro il colore, riflessi dal vivo sopra. La stoffa non riflette quasi niente.
+    private static func skin(_ k: FurnitureKind, _ i: UIImage?) -> SCNMaterial { let r: Double = switch k { case .divano, .poltrona, .letto, .lettoDoppio: 0.97; case .pianta: 0.6; default: 0.4 }; return Gloss.current.skin(0xFFFFFF, r, map: i, baked: true) }
     /// `nil` se quel mobile non ha un modello: allora si disegna a pezzi.
     static func node(_ f: Furniture) -> SCNNode? {
         let name = f.kind.rawValue; guard let q = load(name) else { return nil }; let s = f.kind.size
         let g = SCNGeometry(sources: [SCNGeometrySource(vertices: q.p), SCNGeometrySource(normals: q.n), SCNGeometrySource(textureCoordinates: q.uv)], elements: [SCNGeometryElement(indices: q.fixed, primitiveType: .triangles), SCNGeometryElement(indices: q.dyed, primitiveType: .triangles)])
-        g.materials = [skin(name, image(name, nil, 0)), skin(name, image(name, f.color, base(f.kind)))]; let n = SCNNode(g); n.scale = SCNVector3(f.w / s.w, f.h / s.h, f.d / s.d); let o = SCNNode(); o.addChildNode(n); return o
+        g.materials = [skin(f.kind, image(name, nil, 0)), skin(f.kind, image(name, f.color, base(f.kind)))]; let n = SCNNode(g); n.scale = SCNVector3(f.w / s.w, f.h / s.h, f.d / s.d); let o = SCNNode(); o.addChildNode(n); return o
     }
 }

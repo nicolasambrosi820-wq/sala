@@ -127,7 +127,7 @@ struct Favorite: Codable, Identifiable {
             let files = (try? fm.contentsOfDirectory(at: Self.folder, includingPropertiesForKeys: nil)) ?? []
             entries = files.filter { $0.pathExtension == "json" }.compactMap { u in (try? Data(contentsOf: u)).flatMap(Self.read).map { Entry(id: u.deletingPathExtension().lastPathComponent, name: $0.name ?? "La mia stanza", car: $0.project.car != nil) } }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
             let last = UserDefaults.standard.string(forKey: "progetto") ?? ""; current = entries.contains { $0.id == last } ? last : entries.first?.id ?? ""
-            if current.isEmpty { current = UUID().uuidString; entries = [Entry(id: current, name: "La mia stanza")] } else { load() }
+            if current.isEmpty { current = UUID().uuidString; entries = [Entry(id: current, name: "La mia stanza")]; project = .fresh } else { load() }
         }
         project.tidy(); solve()
     }
@@ -136,13 +136,13 @@ struct Favorite: Codable, Identifiable {
         if !Room.valid(project.room.poly) { project.room = Room() }
     }
     private func show(_ id: String) {
-        flush(); arranging = false; see(false); film.stop(); seat = false; seeCabin(false); panel = nil; current = id; UserDefaults.standard.set(id, forKey: "progetto"); undoStack = []; lastEdit = (0, .distantPast); selected = nil; heat = nil; fixes = nil; note = nil; part = nil; step = nil; open = false; referenceCurve = nil; solution = nil; curve = nil; solvedKey = nil; field = nil; fieldKey = ""; touched = false
+        flush(); arranging = false; see(false); film.stop(); seat = false; seeCabin(false); panel = nil; tab = .better; noting = false; board = false; current = id; UserDefaults.standard.set(id, forKey: "progetto"); undoStack = []; lastEdit = (0, .distantPast); selected = nil; heat = nil; fixes = nil; note = nil; part = nil; step = nil; open = false; referenceCurve = nil; solution = nil; curve = nil; solvedKey = nil; field = nil; fieldKey = ""; touched = false
         load(); project.tidy(); solve()
     }
     func openProject(_ id: String) { if id != current { show(id) } }
     private func add(_ s: Saved) { let id = UUID().uuidString; guard let d = try? JSONEncoder().encode(s) else { return }; try? d.write(to: Self.file(id), options: .atomic); entries.append(Entry(id: id, name: s.name ?? "Progetto", car: s.project.car != nil)); show(id) }
     private func free(_ n: String) -> String { var k = 2, r = n; while entries.contains(where: { $0.name == r }) { r = "\(n) \(k)"; k += 1 }; return r }
-    func newProject() { add(Saved(name: free("Nuova stanza"), project: .start)) }
+    func newProject() { add(Saved(name: free("Nuova stanza"), project: .fresh)) }
     func newCar() { var p = Project(); p.car = Car(); p.box = Build.sized(p.box, litres: 30); p.box.back = .vaschetta; p.box.watt = 300; panel = nil; add(Saved(name: free("La mia auto"), project: p)) }
     func duplicate() { flush(); add(Saved(name: free(name + " copia"), project: project, reference: reference, takes: takes)) }
     func rename(_ n: String) { let t = n.trimmingCharacters(in: .whitespacesAndNewlines); guard !t.isEmpty, let k = entries.firstIndex(where: { $0.id == current }) else { return }; entries[k].name = t; save() }
@@ -179,20 +179,53 @@ struct Favorite: Codable, Identifiable {
     var step: Int?
     var shopBox: Box { shop == .sub ? project.box : project.mainBox }
     var shopWoofer: Woofer { shop == .sub ? project.woofer : project.mainWoofer }
-    func openShop(_ s: Shop) { arranging = false; shop = s; panel = .build }
+    /// In che parte dell'app sei.
+    private(set) var tab = Tab.better
+    /// La nota sotto il dito, dentro Migliora.
+    var noting = false
+    func go(_ t: Tab) {
+        panel = nil; selected = nil; clearHeat(); noting = false; arranging = false; board = false; step = nil; open = false; if t != .better { film.stop(); see(false); trail = nil }; if t == .build { sit(false) }; tab = t; consult()
+        if t == .build { let k = shop == .sub ? project.phaseSub : project.phaseMain, n = shop == .sub ? 4 : 5; if k == n { step = shop == .sub ? project.stepSub : project.stepMain }; board = shop == .casse && k == 3 }
+    }
+    func openShop(_ s: Shop) { shop = s; go(.build) }
+    /// Semplice: parole e centimetri. Esperto: anche numeri, curve ed esportazioni.
+    var expert = UserDefaults.standard.bool(forKey: "esperto") || CommandLine.arguments.contains("-esperto") { didSet { UserDefaults.standard.set(expert, forKey: "esperto"); if !expert { noting = false } } }
+    var trust: Trust { Trust(project, measured: measured != nil) }
+    /// Avanti o indietro nelle domande iniziali. L'ultima ti fa mettere le cose al loro posto.
+    func ask(_ k: Int?) {
+        if let old = project.ask, (k ?? 9) > old { mark(["stanza", "casse", "sub", "ampli", "posto"][min(4, old)]) }
+        edit("domande") { $0.ask = k }; panel = nil; selected = nil; arranging = k == 4; if k == nil { go(.better) }
+    }
+    /// Quello che hai costruito è già in uso?
+    var placed: Bool { let p = project; if let c = p.car { return shop == .sub ? c.sub && p.subModel == nil : c.frontW == p.mainWoofer }; return shop == .sub ? p.subModel == nil && !p.subs.isEmpty : p.speaker == p.mainLook }
+    func place() { let sub = shop == .sub; edit { p in if p.car != nil { if sub { p.car?.sub = true; p.subModel = nil } else { p.car?.frontW = p.mainWoofer; p.car?.front = p.mainWoofer.name }; return }; if sub { p.subModel = nil; if p.subs.isEmpty { p.subs.append(Sub(x: p.room.bounds.x1, y: p.room.bounds.y0)) } } else { p.speaker = p.mainLook }; p.tidy() } }
     /// Segna un passo della guida come fatto, senza entrare in Annulla.
     func mark(_ id: String) { guard !project.done.contains(id) else { return }; project.done.append(id); save() }
     private(set) var fixes: [Project.Fix]?
     private(set) var fixing = false
-    @ObservationIgnored private var adviceTask: DispatchWorkItem?
-    /// I consigli seguono la stanza da soli, appena smetti di spostare le cose. Solo se li stai guardando: il resto del tempo la batteria riposa.
-    func advise(after s: Double = 1.2) {
-        adviceTask?.cancel(); guard project.car == nil, panel == .improve, fixes == nil else { return }
-        let w = DispatchWorkItem { [weak self] in guard let self, self.panel == .improve, self.fixes == nil, !self.fixing, !self.busy, self.key == self.solvedKey else { return }; self.compare() }; adviceTask = w; DispatchQueue.main.asyncAfter(deadline: .now() + s, execute: w)
+    /// Richiude la proposta e torna al problema.
+    func dropFixes() { fixes = nil; note = nil }
+    /// Lo spostamento da mostrare sul pavimento.
+    private(set) var trail: Trail?
+    @ObservationIgnored private var consultJob: DispatchWorkItem?
+    /// Quando la stanza sta ferma cerca da solo la mossa migliore. Solo se la stai guardando.
+    func consult() {
+        consultJob?.cancel(); if project.plan.isEmpty, trail != nil { trail = nil }
+        guard tab == .better, project.car == nil, project.ask == nil, project.plan.isEmpty, fixes == nil else { return }
+        let w = DispatchWorkItem { [weak self] in guard let self, self.tab == .better, self.project.plan.isEmpty, self.fixes == nil, !self.fixing, !self.busy, self.key == self.solvedKey else { return }; self.compare() }; consultJob = w; DispatchQueue.main.asyncAfter(deadline: .now() + 0.7, execute: w)
+    }
+    /// Il rimedio che rende di più per la fatica che chiede, se la differenza si sente.
+    var best: Project.Fix? { guard let f = fixes, let now = curve?.flat else { return nil }; return ranked(f).first { $0.id != "tutto" && now - $0.flat > 0.5 } }
+    /// Cosa si sposta fra un progetto e l'altro.
+    static func trail(_ a: Project, _ b: Project) -> Trail? {
+        let half = b.subLook.w / 2000
+        for (k, s) in b.subs.enumerated() { let to = Pt(x: s.x, y: s.y); if k >= a.subs.count { return Trail(from: nil, to: to, half: half + 0.12) }; let d = hypot(a.subs[k].x - s.x, a.subs[k].y - s.y); if d > 0.05 { return Trail(from: Pt(x: a.subs[k].x, y: a.subs[k].y), to: to, half: half) } }
+        for (p, q) in zip(a.speakers, b.speakers) where hypot(p.x - q.x, p.y - q.y) > 0.05 { return Trail(from: p, to: q, half: b.speaker.w / 2000) }
+        return nil
     }
     func compare() {
         guard let s = solution, !fixing else { return }; mark("consigli"); fixing = true; fixes = nil; let p = project
-        DispatchQueue.global(qos: .userInitiated).async { let f = p.fixes(s); DispatchQueue.main.async { self.fixing = false; if self.project == p { withAnimation { self.fixes = f } } else { self.advise() } } }
+        DispatchQueue.global(qos: .userInitiated).async { let f = p.fixes(s); DispatchQueue.main.async { self.fixing = false; if self.project == p { withAnimation { self.fixes = f }; self.trail = self.best.flatMap { Store.trail(p, $0.project) } } else { self.consult() } } }
     }
     private var key: Key { let p = project; return Key(poly: p.room.poly, ceiling: p.room.ceiling, mats: p.room.walls + [p.room.floor, p.room.top], solid: p.room.furniture.filter { $0.kind.solid }, pads: p.room.panels, ear: p.ear, z: [p.earZ, p.speaker.h, p.subLook.h] + p.heights, holes: p.room.openings.map { o in var q = o; q.curtain = nil; q.drawn = nil; return q }, damp: p.room.damp) }
 
@@ -207,7 +240,7 @@ struct Favorite: Codable, Identifiable {
     func dragging(_ i: Item, to p: Pt) -> Pt { let q = project.drop(i, at: p); project.move(i, to: q); if i != .ear, let s = solution { curve = project.curve(s) }; return q }
     func beginDrag(_ i: Item) { undoStack.append(project); lastEdit = (0, .distantPast); selected = i; if heat != nil { heat = nil } }
     func endDrag() { if undoStack.last == project { undoStack.removeLast() }; changed() }
-    private func changed() { if let i = selected, project.position(i) == nil { selected = nil }; note = nil; fixes = nil; advise(); if seat, project.car != nil { seat = false }; if cabinKey != nil { seeCabin(project.car != nil) }; if film.show != nil { film.stop() }; if heat != nil { heat = nil }; if sight != nil { see(true) }; save(); if key != solvedKey { solve() } else { refresh(); listen() } }
+    private func changed() { if let i = selected, project.position(i) == nil { selected = nil }; note = nil; fixes = nil; if seat, project.car != nil { seat = false }; if cabinKey != nil { seeCabin(project.car != nil) }; if film.show != nil { film.stop() }; if heat != nil { heat = nil }; if sight != nil { see(true) }; save(); if key != solvedKey { solve() } else { refresh(); listen(); consult() } }
     private func refresh() { guard let s = solution else { return }; curve = project.curve(s) }
     private func solve() {
         // In auto la stanza non c'entra: niente calcolo inutile.
@@ -216,7 +249,7 @@ struct Favorite: Codable, Identifiable {
         queue.async { [weak self] in
             guard let self, DispatchQueue.main.sync(execute: { () -> Bool in guard t == self.ticket else { return false }; stop.pointee = 0; return true }) else { return }
             let s = Sim.solve(p, stop: UnsafePointer(stop)); let rc = self.referenceCurve == nil ? ref.flatMap { r in Sim.solve(r).map { r.curve($0) } } : nil
-            DispatchQueue.main.async { guard t == self.ticket else { return }; self.busy = false; if s == nil { self.curve = nil }; if let rc { self.referenceCurve = rc }; if let s { self.solution = s; self.solvedKey = k; self.refresh(); self.advise(); self.listen() } }
+            DispatchQueue.main.async { guard t == self.ticket else { return }; self.busy = false; if s == nil { self.curve = nil }; if let rc { self.referenceCurve = rc }; if let s { self.solution = s; self.solvedKey = k; self.refresh(); self.listen(); self.consult() } }
         }
     }
     func save() { saveTask?.cancel(); guard !demo, !current.isEmpty else { return }; let w = DispatchWorkItem { [weak self] in self?.write() }; saveTask = w; DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: w) }
@@ -226,7 +259,7 @@ struct Favorite: Codable, Identifiable {
 
     /// Spunta una cosa fatta davvero. Quando sono tutte fatte l'elenco si chiude da solo.
     func tick(_ id: String) { var p = project; guard let k = p.plan.firstIndex(where: { $0.id == id }) else { return }; p.plan[k].done.toggle(); project = p; save() }
-    func dropPlan() { project.plan = []; save() }
+    func dropPlan() { project.plan = []; save(); trail = nil; consult() }
     // Azioni
     var movingSub: Int { if case .sub(let n) = selected { n } else { 0 } }
     func toggleHeat() { if heat != nil { heat = nil } else if let s = solution { heat = project.heat(s, moving: movingSub) } }
@@ -249,7 +282,7 @@ struct Favorite: Codable, Identifiable {
         edit { p in p.apply(f); p.tidy(); if let s, p.subs.count > had { for k in had..<p.subs.count { p = p.optimized(s, moving: k) } } }
     }
     /// Usa un rimedio e dice cosa è cambiato.
-    func use(_ f: Project.Fix) { let old = curve?.flat ?? f.flat, was = project; edit { $0 = f.project; $0.plan = f.project.steps(from: was) }; note = "\(f.name): fatto. Scarto da \(num(old)) a \(num(f.flat)) dB." }
+    func use(_ f: Project.Fix) { let old = curve?.flat ?? f.flat, was = project; defer { trail = Store.trail(was, f.project) }; edit { $0 = f.project; $0.plan = f.project.steps(from: was) }; note = "\(f.name): fatto. Scarto da \(num(old)) a \(num(f.flat)) dB." }
     func align() { guard let s = solution else { return }; let f = project.aligned(s); edit { $0.filter = f } }
     func correct() -> Bool {
         guard let s = solution else { return false }; var p = project; p.eqOn = false
