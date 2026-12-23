@@ -48,7 +48,7 @@ struct Template: Identifiable {
     var id: String; var name: String; var info: String; var sub: Bool; var kind: BoxKind; var driver: String; var litres: Double; var fb = 0.0; var port = 0.0; var ports = 1; var tweeter = ""; var fc = 2500.0; var slope = Slope.lr4
     static let all = [
         Template(id: "musica", name: "Il preciso", info: "Chiuso da 12 pollici. Bassi asciutti, il più facile da costruire.", sub: true, kind: .chiusa, driver: "dayton__rss315hf_4__4ohm", litres: 60),
-        Template(id: "compatto", name: "Il compatto", info: "Reflex da 10 pollici per stanze piccole. Scende tanto per quanto è grande.", sub: true, kind: .reflex, driver: "sbacoustics__sw26dac76_8__8ohm", litres: 50, fb: 25, port: 10),
+        Template(id: "compatto", name: "Il compatto", info: "Reflex da 10 pollici per stanze piccole. Scende tanto per quanto è grande.", sub: true, kind: .reflex, driver: "sbacoustics__sw26dac76_8__8ohm", litres: 55, fb: 25, port: 10),
         Template(id: "cinema", name: "Il cinema", info: "Reflex da 15 pollici. Per film e stanze grandi, serve spazio.", sub: true, kind: .reflex, driver: "dayton__rss390hf_4__4ohm", litres: 170, fb: 20, port: 15),
         Template(id: "festa", name: "La festa", info: "Reflex da 15 pollici ad alta efficienza. Fortissimo, scende meno.", sub: true, kind: .reflex, driver: "eighteensound__15nlw4500__8ohm", litres: 95, fb: 42, port: 15, ports: 2),
         Template(id: "scrivania", name: "Da scrivania", info: "Chiuse da 5 pollici, piccole e pulite. Meglio con un sub.", sub: false, kind: .chiusa, driver: "sbacoustics__sb13pfcr25_8__8ohm", litres: 8, tweeter: "SB Acoustics SB26STC-C000-4", fc: 2600),
@@ -57,12 +57,11 @@ struct Template: Identifiable {
     ]
     /// Riempie solo la parte di Officina che riguarda: la stanza non si tocca.
     func apply(_ p: inout Project, _ drivers: [Driver]) -> Bool {
-        guard let w = drivers.first(where: { $0.id == driver })?.woofer else { return false }
-        var b = Box(kind: kind); b.t = sub ? 2.2 : 1.9; b.wood = sub ? .betulla : .mdf; b.watt = min(w.pe, sub ? (id == "compatto" ? 180 : 400) : 80); b.braces = sub ? 2 : 1; b = Build.auto(b, w)
+        guard let d = drivers.first(where: { $0.id == driver }), let w = d.woofer else { return false }
+        var b = Box(kind: kind); b.t = sub ? 2.2 : 1.9; b.wood = sub ? .betulla : .mdf; b.watt = min(w.pe, sub ? (id == "compatto" ? 140 : 400) : 80); b.braces = sub ? 2 : 1; b.hole = d.hole ?? 0; b.rim = d.out ?? 0; b.depth = d.depth ?? 0; b = Build.auto(b, w, main: !sub)
         b.loss = max(0.5, (litres * 0.05).rounded()); b = Build.sized(b, litres: litres); if fb > 0 { b.fb = fb; b.port = port; b.ports = ports }
-        if id == "torre" { b.w = 21; b.h = 95; b.d = 20; while b.litres < litres { b.d += 0.5 } }
-        // Il cono deve starci sul fronte.
-        let need = (w.sd / .pi).squareRoot() * 2.44 + 2 * b.t; if b.w < need { b.w = need.rounded(.up); b.d = 14; while b.litres < litres { b.d += 0.5 } }
+        if id == "torre" { b.w = 21; b.h = 95 }
+        b = Build.fit(b, w, main: !sub, litres: litres, keep: true)
         if sub { p.woofer = w; p.box = b; p.stepSub = 0 } else { p.mainWoofer = w; p.mainBox = b; p.tweeter = tweeter; p.passive = Passive(slope: slope, fc: fc, ohm: 8); p.stepMain = 0 }
         return true
     }

@@ -260,7 +260,7 @@ struct Project: Codable, Equatable {
     var prices: [String: Double] = [:]
 
     /// Le casse costruite, come modello da mettere nella stanza.
-    var mainLook: SpeakerModel { let k = Project.grow(mainBox); return SpeakerModel(brand: "", name: "Le tue casse", h: mainBox.h * 10 * k, w: mainBox.w * 10 * k, d: mainBox.d * 10 * k, f3: max(15, Audio.f3(mainWoofer, mainBox).rounded()), cones: [Cone(mm: 25, y: 0.83), Cone(mm: (mainWoofer.sd / .pi).squareRoot() * 22, y: 0.38)]) }
+    var mainLook: SpeakerModel { let k = Project.grow(mainBox); return SpeakerModel(brand: "", name: "Le tue casse", h: mainBox.h * 10 * k, w: mainBox.w * 10 * k, d: mainBox.d * 10 * k, f3: max(15, Audio.f3(mainWoofer, mainBox).rounded()), order: mainBox.kind == .chiusa ? 2 : 4, cones: [Cone(mm: 25, y: 0.83), Cone(mm: (mainWoofer.sd / .pi).squareRoot() * 22, y: 0.38)]) }
     /// La tromba ripiegata ingrandisce la cassa: il suo volume si aggiunge a quello della camera.
     static func grow(_ b: Box) -> Double { b.kind == .tromba ? cbrt((b.w * b.h * b.d / 1000 + Build.hornLitres(b) * 1.25) / (b.w * b.h * b.d / 1000)) : 1 }
     /// Il sub da disegnare: modello scelto o cassa progettata.
@@ -364,6 +364,9 @@ extension Project {
     /// Allarga la libreria quanto basta per farci stare la cassa in basso.
     mutating func adapt(_ id: UUID, to i: Item) { guard let n = room.furniture.firstIndex(where: { $0.id == id }) else { return }; let c = body(i); room.furniture[n].low = max(room.furniture[n].low, c.h + 0.05); room.furniture[n].w = max(room.furniture[n].w, c.w + 0.12); room.furniture[n].d = max(room.furniture[n].d, c.d + 0.04); room.furniture[n].h = max(room.furniture[n].h, room.furniture[n].low + 0.4); seat(i, Rest(on: id, level: 0)) }
     var items: [Item] { speakers.indices.map { .speaker($0) } + subs.indices.map { .sub($0) } + room.furniture.map { .furniture($0.id) } + extras.map { .extra($0.id) } }
+    /// Spazio fino al soffitto nel punto più basso sopra l'oggetto.
+    func clearance(_ x: Double, _ y: Double, _ a: Double, _ b: Double) -> Double { [(-1.0, -1.0), (1, -1), (1, 1), (-1, 1)].map { room.height(x + $0.0 * a, y + $0.1 * b) }.min() ?? room.ceiling.high }
+    func under(_ i: Item, _ x: Double, _ y: Double, _ a: Double, _ b: Double) -> Bool { guard room.ceiling.kind != .flat, case .furniture(let id) = i, let f = room.furniture.first(where: { $0.id == id }), f.kind != .tappeto else { return true }; return f.z + f.h <= clearance(x, y, a, b) + 0.001 }
     /// Vero se in quel punto entrerebbe dentro un altro oggetto.
     func collides(_ i: Item, _ x: Double, _ y: Double, against: [Item]? = nil) -> Bool {
         guard let s = span(i) else { return false }; let (a, b) = half(i)
@@ -403,7 +406,7 @@ extension Project {
         var o = Pt(x: lim(p.x, B.x0 + a, B.x1 - a), y: lim(p.y, B.y0 + b, B.y1 - b))
         // Vicino al muro si appoggia.
         if case .furniture = i { if o.x - B.x0 - a < 0.1 { o.x = B.x0 + a } else if B.x1 - a - o.x < 0.1 { o.x = B.x1 - a }; if o.y - B.y0 - b < 0.1 { o.y = B.y0 + b } else if B.y1 - b - o.y < 0.1 { o.y = B.y1 - b } }
-        func ok(_ x: Double, _ y: Double) -> Bool { fits(x, y, a, b) && !collides(i, x, y, against: against) }
+        func ok(_ x: Double, _ y: Double) -> Bool { fits(x, y, a, b) && !collides(i, x, y, against: against) && under(i, x, y, a, b) }
         if ok(o.x, o.y) { return o }
         var r = 0.04
         while r < 8 { for k in 0..<36 { let t = Double(k) * .pi / 18, x = o.x + r * cos(t), y = o.y + r * sin(t); if ok(x, y) { return Pt(x: x, y: y) } }; r += 0.04 }
@@ -412,13 +415,15 @@ extension Project {
     }
     mutating func tidy() {
         room.panels = room.panels.filter { room.poly.indices.contains($0.wall) }.map { q in var p = q; if p.kind != .trappola { let w = p.kind.size.w / 2, l = room.length(p.wall); p.s = min(max(w, l - w), max(w, p.s)); p.z = min(max(0.62, room.ceiling.high - 0.62), max(0.62, p.z)) }; return p }
-        room.openings = room.openings.filter { room.poly.indices.contains($0.wall) }.map { q in var o = q; let l = room.length(o.wall); o.w = min(o.w, max(0.3, l - 0.1)); o.s = min(max(o.w / 2, l - o.w / 2), max(o.w / 2, o.s)); return o }
+        room.openings = room.openings.filter { room.poly.indices.contains($0.wall) }.map { q in var o = q; let l = room.length(o.wall); o.w = min(o.w, max(0.3, l - 0.1)); o.s = min(max(o.w / 2, l - o.w / 2), max(o.w / 2, o.s)); let top = [o.s - o.w / 2, o.s, o.s + o.w / 2].map { v -> Double in let q = room.onWall(o.wall, v); return room.height(q.x, q.y) }.min() ?? room.ceiling.high; o.z = min(o.z, max(0, top - 0.35)); o.h = min(o.h, max(0.3, top - o.z - 0.02)); return o }
         rests = rests.filter { k, r in guard let f = room.furniture.first(where: { $0.id == r.on }) else { return false }; let i: Item = k.hasPrefix("sub") ? .sub(Int(k.dropFirst(3)) ?? 0) : .speaker(Int(k.dropFirst(5)) ?? 0); return position(i) != nil && seats(i, on: f).contains { $0.rest == r && $0.fits } }
         for k in room.furniture.indices {
             room.furniture[k].z = min(room.furniture[k].z, max(0, room.ceiling.high - room.furniture[k].h))
             let done = room.furniture[..<k].map { Item.furniture($0.id) }, i = Item.furniture(room.furniture[k].id), p = Pt(x: room.furniture[k].x, y: room.furniture[k].y); var q = placed(i, p, against: done); let h = half(i)
             if !fits(q.x, q.y, h.0, h.1) { room.furniture[k].turns += 1; q = placed(i, p, against: done); let n = half(i); if !fits(q.x, q.y, n.0, n.1) { room.furniture[k].turns -= 1 } }
             move(i, to: q)
+            // Se sotto lo spiovente non c'è posto da nessuna parte, il mobile si abbassa.
+            let n = half(i), top = clearance(q.x, q.y, n.0, n.1); if room.furniture[k].kind != .tappeto, room.furniture[k].z + room.furniture[k].h > top { room.furniture[k].z = min(room.furniture[k].z, max(0, top - room.furniture[k].h)); if room.furniture[k].h > top { room.furniture[k].h = max(0.2, top - 0.02) } }
         }
         var done = room.furniture.map { Item.furniture($0.id) }
         for n in speakers.indices { speakers[n] = placed(.speaker(n), speakers[n], against: done); done.append(.speaker(n)) }
@@ -436,16 +441,16 @@ extension Project {
         if kind == .pianta || kind == .tavolo { move(i, to: placed(i, kind == .tavolo ? Pt(x: cx, y: cy) : Pt(x: b.x0, y: b.y0))); return }
         if kind != .tappeto { for t in [0, 3, 1, 2] {
             room.furniture[k].turns = t; let (w, d) = half(i), along = t % 2 == 0, lo = along ? b.x0 + w : b.y0 + d, hi = along ? b.x1 - w : b.y1 - d; if lo > hi { continue }
-            for s in stride(from: 0.0, through: 1, by: 0.05) { let v = lo + (hi - lo) * s, p = along ? Pt(x: v, y: t == 0 ? b.y0 + d : b.y1 - d) : Pt(x: t == 3 ? b.x0 + w : b.x1 - w, y: v); if fits(p.x, p.y, w, d), !collides(i, p.x, p.y) { move(i, to: p); return } }
+            for s in stride(from: 0.0, through: 1, by: 0.05) { let v = lo + (hi - lo) * s, p = along ? Pt(x: v, y: t == 0 ? b.y0 + d : b.y1 - d) : Pt(x: t == 3 ? b.x0 + w : b.x1 - w, y: v); if fits(p.x, p.y, w, d), !collides(i, p.x, p.y), under(i, p.x, p.y, w, d) { move(i, to: p); return } }
         }; room.furniture[k].turns = 0 }
         move(i, to: placed(i, Pt(x: cx, y: cy)))
     }
 }
 
 enum Catalog {
-    private static func s(_ b: String, _ n: String, _ h: Double, _ w: Double, _ d: Double, _ f: Double, _ c: [(Double, Double)]) -> SpeakerModel { SpeakerModel(brand: b, name: n, h: h, w: w, d: d, f3: f, cones: c.map { Cone(mm: $0.0, y: $0.1) }) }
+    private static func s(_ b: String, _ n: String, _ h: Double, _ w: Double, _ d: Double, _ f: Double, _ c: [(Double, Double)]) -> SpeakerModel { SpeakerModel(brand: b, name: n, h: h, w: w, d: d, f3: f, order: 4, cones: c.map { Cone(mm: $0.0, y: $0.1) }) }
     private static func u(_ b: String, _ n: String, _ h: Double, _ w: Double, _ d: Double, _ f: Double, _ inch: Double, _ o: Int = 2) -> SpeakerModel { SpeakerModel(brand: b, name: n, h: h, w: w, d: d, f3: f, order: o, cones: [Cone(mm: inch * 25.4, y: 0.5)]) }
-    /// Misure in mm e limite basso dichiarato dal produttore.
+    /// Misure in mm e limite basso dichiarato dal produttore. Hanno tutte il reflex.
     static let speakers: [SpeakerModel] = [
         s("B&W", "685 S2", 345, 190, 324, 52, [(25, 0.82), (165, 0.42)]), s("B&W", "686 S2", 315, 160, 229, 62, [(25, 0.82), (130, 0.5)]), s("B&W", "683 S2", 985, 190, 364, 52, [(25, 0.93), (150, 0.8), (165, 0.6), (165, 0.4)]),
         s("B&W", "685", 340, 198, 331, 49, [(25, 0.82), (165, 0.42)]), s("B&W", "686", 265, 170, 284, 55, [(25, 0.82), (130, 0.42)]), s("B&W", "684", 985, 198, 340, 44, [(25, 0.93), (165, 0.79), (165, 0.59)]), s("B&W", "703 S2", 990, 200, 300, 46, [(25, 0.93), (150, 0.8), (165, 0.6), (165, 0.4)]),

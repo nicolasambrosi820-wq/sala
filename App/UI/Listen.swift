@@ -15,6 +15,16 @@ import UniformTypeIdentifiers
     @ObservationIgnored private var engine: AVAudioEngine?
     @ObservationIgnored private var nodes: [AVAudioPlayerNode] = []
     @ObservationIgnored private var job = 0
+    @ObservationIgnored private var watch: [NSObjectProtocol] = []
+    /// Una telefonata o le cuffie staccate fermano tutto, tasto compreso.
+    init() {
+        let c = NotificationCenter.default
+        watch.append(c.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] _ in self?.stop() })
+        watch.append(c.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] n in
+            let why = n.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt; if why == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue { self?.stop() }
+        })
+    }
+    deinit { watch.forEach { NotificationCenter.default.removeObserver($0) } }
 
     func load(_ u: URL, _ curves: [[Double]]) {
         let ok = u.startAccessingSecurityScopedResource(); defer { if ok { u.stopAccessingSecurityScopedResource() } }

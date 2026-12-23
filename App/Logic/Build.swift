@@ -30,7 +30,7 @@ enum Enclosure {
     }
     /// Tromba esponenziale a fette coniche, caricata dalla bocca su pavimento.
     static func horn(_ b: Box, _ f: Double) -> (z: Cx, flow: Cx) {
-        let n = 40, k = 2 * Double.pi * f / c, L = b.horn, dx = L / Double(n), s0 = b.throat / 1e4, s1 = b.mouth / 1e4, m = log(s1 / s0) / L, a = (s1 / .pi).squareRoot(), z0 = rho * c / s1, ka = k * a
+        let n = 40, k = 2 * Double.pi * f / c, L = b.horn, dx = L / Double(n), s0 = b.throat / 1e4, s1 = Build.mouth(b) / 1e4, m = log(s1 / s0) / L, a = (s1 / .pi).squareRoot(), z0 = rho * c / s1, ka = k * a
         // Pistone su piano: approssimazione con il giusto comportamento in basso e in alto.
         let rr = ka * ka / 2 / (1 + ka * ka / 2), xx = 0.85 * ka / (1 + 0.6 * ka * ka)
         var p = Cx(z0 * rr, z0 * xx), q = Cx(1)
@@ -59,7 +59,7 @@ enum Build {
         let iw = b.w - 2 * b.t, id = b.d - 2 * b.t, ih = b.h - 2 * b.t
         var p = [Piece(name: "Fronte", w: b.w, h: b.h, n: 1), Piece(name: "Retro", w: b.w, h: b.h, n: 1), Piece(name: "Fianchi", w: id, h: b.h, n: 2), Piece(name: "Sopra e sotto", w: iw, h: id, n: 2)]
         if b.kind == .passabanda { p.append(Piece(name: "Divisorio con altoparlante", w: iw, h: ih, n: 1)) }
-        if b.slotted, b.kind == .reflex || b.kind == .passabanda { let l = min(max(5, Audio.portLength(b)), id - b.slot - 1); p.append(Piece(name: "Condotto a feritoia", w: iw, h: (l * 2).rounded() / 2, n: 1)) }
+        if b.slotted, b.kind == .reflex || b.kind == .passabanda { let l = max(3, min(max(5, Audio.portLength(b)), id - b.slot - 1)); p.append(Piece(name: "Condotto a feritoia", w: iw, h: (l * 2).rounded() / 2, n: 1)) }
         if b.braces > 0 { p.append(Piece(name: "Rinforzi a cornice", w: iw + (b.joint == .fresata ? 1.2 : 0), h: b.kind == .passabanda ? id / 2 : id, n: b.braces)) }
         return p
     }
@@ -90,12 +90,14 @@ enum Build {
         return r
     }
     /// Sezione della tromba a passi regolari.
-    static func profile(_ b: Box, steps: Int = 8) -> [(Double, Double)] { (0...steps).map { let x = Double($0) / Double(steps); return (x * b.horn, b.throat * pow(b.mouth / b.throat, x)) } }
-    static func hornLitres(_ b: Box) -> Double { let m = log(b.mouth / b.throat) / b.horn; return (b.mouth - b.throat) / 1e4 / max(0.001, m) * 1000 }
+    /// La bocca non può essere più stretta della gola.
+    static func mouth(_ b: Box) -> Double { max(b.mouth, b.throat * 1.1) }
+    static func profile(_ b: Box, steps: Int = 8) -> [(Double, Double)] { (0...steps).map { let x = Double($0) / Double(steps); return (x * b.horn, b.throat * pow(mouth(b) / b.throat, x)) } }
+    static func hornLitres(_ b: Box) -> Double { let m = log(mouth(b) / b.throat) / b.horn; return (mouth(b) - b.throat) / 1e4 / max(0.001, m) * 1000 }
     /// Frequenza più bassa che la tromba guida bene: sotto taglia il profilo o la lunghezza.
-    static func hornLimit(_ b: Box) -> Double { max(343 * log(b.mouth / b.throat) / b.horn / (4 * .pi), 343 / (4 * (b.horn + 0.6 * (b.mouth / 1e4 / .pi).squareRoot()))) }
+    static func hornLimit(_ b: Box) -> Double { max(343 * log(mouth(b) / b.throat) / b.horn / (4 * .pi), 343 / (4 * (b.horn + 0.6 * (mouth(b) / 1e4 / .pi).squareRoot()))) }
     /// Punto di partenza giusto per l'altoparlante, con le formule classiche.
-    static func auto(_ b: Box, _ w: Woofer) -> Box {
+    static func auto(_ b: Box, _ w: Woofer, main: Bool = false) -> Box {
         var q = b; let shut: Double = w.qts < 0.62 ? w.vas / (pow(0.707 / w.qts, 2) - 1) : w.vas * 1.5, cap = 400.0, d = (w.sd / .pi).squareRoot() * 2; var v = min(cap, max(3, shut))
         q.port = max(4, (d * 0.36).rounded()); q.ports = 1; q.slot = max(1.5, (.pi * q.port * q.port / 4 / max(10, q.w - 2 * q.t) * 2).rounded() / 2)
         switch b.kind {
@@ -104,10 +106,46 @@ enum Build {
         case .passabanda: let fc = w.fs * (1 + w.vas / v).squareRoot(); q.rear = 0.5; q.fb = min(120, (fc * 2).rounded() / 2); v *= 2
         case .tromba: v = min(cap, max(4, w.vas / 4)); q.throat = (w.sd * 0.6 / 10).rounded() * 10; q.mouth = min(8000, max(1500, (w.sd * 8 / 100).rounded() * 100)); q.horn = min(5, max(0.6, (343 / (4 * w.fs * 1.3) * 10).rounded() / 10))
         }
-        q.loss = max(0.5, (v * 0.05).rounded()); q = sized(q, litres: v)
-        // Il cono deve starci sul fronte, con un bordo.
-        let need = d * 1.22 + 2 * q.t; if min(q.w, q.h) < need { q.w = need.rounded(.up); q.h = max(q.h, q.w); q.d = 12; while q.litres < v, q.d < 120 { q.d += 0.5 } }
+        q.loss = max(0.5, (v * 0.05).rounded()); return fit(sized(q, litres: v), w, main: main, litres: v)
+    }
+    /// Dove vanno le cose sul fronte, dal basso: condotto, cono, tweeter. `least` è l'altezza minima per farci stare tutto.
+    static func front(_ b: Box, _ w: Woofer, main: Bool) -> (port: Double, cone: Double, tweeter: Double, least: Double) {
+        let s = speakerHole(w, b), band = b.kind == .passabanda, vent = b.kind == .reflex || band, tw = main ? 11.4 : 0, flare = b.port * 1.3
+        let port: Double = b.slotted ? b.t + b.slot / 2 : band && !main ? b.h / 2 : b.t + 1 + flare / 2
+        let low: Double = !vent ? 1 : b.slotted ? 2 * b.t + b.slot : b.t + 1 + flare
+        if band { let l = max(max(s.hole + 1, s.rim) + 2 * b.t + 1, main ? low + tw + 2 : flare + 2 * b.t + 2); return (port, b.h / 2, max(low + 6.2, min(b.h - 6.2, b.h * 0.83)), l) }
+        // Il foro resta sempre dentro lo spessore di fondo e coperchio.
+        let edge: Double = max(1, b.t + 0.5 - (s.rim - s.hole) / 2), floor: Double = vent ? low + 1 : edge, least = floor + s.rim + tw + edge
+        let lo = floor + s.rim / 2, hi = b.h - edge - tw - s.rim / 2, want = main ? b.h * 0.38 : vent ? b.h * 0.62 : b.h / 2, cone = max(lo, min(hi, want))
+        return (port, cone, max(cone + s.rim / 2 + 6.2, min(b.h - 6.2, b.h * 0.83)), least)
+    }
+    static func wide(_ b: Box, _ w: Woofer) -> Double {
+        let s = speakerHole(w, b), vent = b.kind == .reflex || b.kind == .passabanda, n = Double(b.ports), cone: Double = max(s.rim + 1, s.hole + 2 * b.t + 0.5)
+        let tubes: Double = vent && !b.slotted ? b.port * (1.4 * (n - 1) + 1.3) + 2 * b.t + 1 : 0
+        return max(b.kind == .passabanda ? max(cone, s.rim + 2 * b.t + 1) : cone, tubes, b.back == .piastra ? b.back.cut.w + 2 * b.t + 1 : 0)
+    }
+    /// Profondità minima: magnete più due dita d'aria dietro.
+    static func deep(_ b: Box, _ w: Woofer) -> Double { let m = b.depth > 20 ? b.depth / 10 : speakerHole(w, b).hole * 0.45, r = b.kind == .passabanda ? max(0.2, min(0.8, b.rear)) : 1; return (m + 2) / r + 2 * b.t }
+    /// Allarga la cassa quanto basta perché cono, condotto e tweeter ci stiano davvero, e sistema il condotto.
+    static func fit(_ b: Box, _ w: Woofer, main: Bool, litres v: Double, keep: Bool = false) -> Box {
+        var q = b, grown = keep; let vent = b.kind == .reflex || b.kind == .passabanda, cone = (w.sd / .pi).squareRoot() * 2; func up(_ x: Double) -> Double { (x * 2).rounded(.up) / 2 }
+        func shape() { q.w = max(b.w, up(wide(q, w))); q.h = max(b.h, up(front(q, w, main: main).least)); if q.back == .piastra { q.h = max(q.h, up(q.back.cut.h + 2 * q.t + 2)) }; q.d = up(deep(q, w)); while q.litres < v, q.d < 150 { q.d += 0.5 } }
+        shape(); guard vent else { return q }
+        for _ in 0..<160 {
+            let p = portPlan(q)
+            if p.length < 3 { grown = true; if q.slotted { if q.slot >= 20 { break }; q.slot += 0.5 } else if q.port >= 25 { if q.ports >= 4 { break }; q.ports += 1 } else { q.port += 0.5 }; shape() }
+            else if !p.fits { if !grown, q.slotted ? q.slot > 2 : q.port > max(5, cone * 0.27) { if q.slotted { q.slot -= 0.5 } else { q.port -= 0.5 }; shape() } else if q.d < 150 { q.d += 1 } else { break } }
+            else { break }
+        }
         return q
+    }
+    /// Cosa non torna nelle misure scelte a mano. Vuoto se si può costruire.
+    static func problems(_ b: Box, _ w: Woofer, main: Bool) -> [String] {
+        var o: [String] = []; let W = wide(b, w), H = front(b, w, main: main).least, D = deep(b, w)
+        if b.w < W - 0.05 { o.append("Troppo stretta: servono almeno \(num2(W)) cm.") }; if b.h < H - 0.05 { o.append("Troppo bassa: per farci stare tutto servono \(num2(H)) cm.") }; if b.d < D - 0.05 { o.append("Poco profonda per questo altoparlante: servono \(num2(D)) cm.") }
+        if b.kind == .reflex || b.kind == .passabanda { let p = portPlan(b); if p.length <= 1 { o.append("Condotto troppo stretto per questo accordo: allargalo.") } else if !p.fits { o.append("Il condotto, \(num2(p.length)) cm, non ci sta neanche col gomito.") } }
+        if b.kind == .tromba, b.mouth <= b.throat { o.append("La bocca deve essere più grande della gola.") }
+        return o
     }
     /// Dimensioni esterne per ottenere un volume utile, con proporzioni che evitano risonanze uguali.
     static func sized(_ b: Box, litres v: Double) -> Box { var q = b; let r = (1.0, 1.26, 0.8); var lo = 10.0, hi = 200.0; for _ in 0..<40 { let k = (lo + hi) / 2; q.w = k * r.2 * 1.1; q.h = k * r.1; q.d = k; if (q.w - 2 * q.t) * (q.h - 2 * q.t) * (q.d - 2 * q.t) / 1000 - q.loss - q.back.litres < v { lo = k } else { hi = k } }; q.w = (q.w * 2).rounded() / 2; q.h = (q.h * 2).rounded() / 2; q.d = (q.d * 2).rounded() / 2; return q }
@@ -130,22 +168,30 @@ extension Build {
     /// Fronte, retro e un fianco con le quote per tagliare.
     static func drawings(_ b: Box, _ w: Woofer, main: Bool) -> [Drawing] {
         let s = speakerHole(w, b), port = b.kind == .reflex || b.kind == .passabanda, cx = b.w / 2; var f: [Cut] = [], out: [Drawing] = []
-        let cy = main ? b.h * 0.38 : port ? min(b.h - b.t - s.rim / 2 - 1.5, b.h * 0.62) : b.h / 2
+let at = front(b, w, main: main), cy = at.cone
         if b.kind != .passabanda { if b.sink > 0 { f.append(Cut(id: "svasatura", x: cx, y: cy, w: s.rim, h: s.rim, round: true, deep: b.sink, note: "Svasatura")) }; f.append(Cut(id: "cono", x: cx, y: cy, w: s.hole, h: s.hole, round: true, deep: 0, note: "Altoparlante")) }
-        if main { f.append(Cut(id: "tweeter", x: cx, y: b.h * 0.83, w: 7.2, h: 7.2, round: true, deep: 0, note: "Tweeter, guarda la scheda")) }
-        if port { if b.slotted { f.append(Cut(id: "feritoia", x: cx, y: b.t + b.slot / 2, w: b.w - 2 * b.t, h: b.slot, round: false, deep: 0, note: "Feritoia")) } else { for i in 0..<b.ports { f.append(Cut(id: "tubo\(i)", x: cx + (Double(i) - Double(b.ports - 1) / 2) * b.port * 1.4, y: b.kind == .passabanda ? b.h / 2 : b.t + b.port / 2 + 2, w: b.port + 0.6, h: b.port + 0.6, round: true, deep: 0, note: "Tubo")) } } }
+        if main { f.append(Cut(id: "tweeter", x: cx, y: at.tweeter, w: 7.2, h: 7.2, round: true, deep: 0, note: "Tweeter, guarda la scheda")) }
+        if port { if b.slotted { f.append(Cut(id: "feritoia", x: cx, y: b.t + b.slot / 2, w: b.w - 2 * b.t, h: b.slot, round: false, deep: 0, note: "Feritoia")) } else { for i in 0..<b.ports { f.append(Cut(id: "tubo\(i)", x: cx + (Double(i) - Double(b.ports - 1) / 2) * b.port * 1.4, y: at.port, w: b.port + 0.6, h: b.port + 0.6, round: true, deep: 0, note: "Tubo")) } } }
         out.append(Drawing(name: "Fronte", w: b.w, h: b.h, cuts: f))
         let c = b.back.cut; out.append(Drawing(name: "Retro", w: b.w, h: b.h, cuts: [Cut(id: "retro", x: cx, y: b.back == .piastra ? min(b.h - b.t - c.h / 2 - 2, b.h * 0.6) : b.t + c.h / 2 + 5, w: c.w, h: c.h, round: b.back.round, deep: 0, note: b.back.name)]))
         if b.kind == .passabanda { out.append(Drawing(name: "Divisorio", w: b.w - 2 * b.t, h: b.h - 2 * b.t, cuts: [Cut(id: "cono", x: cx - b.t, y: b.h / 2 - b.t, w: s.hole, h: s.hole, round: true, deep: 0, note: "Altoparlante")])) }
         if b.braces > 0 {
             let id = b.d - 2 * b.t, iw = b.w - 2 * b.t
-            if b.joint == .fresata { out.append(Drawing(name: "Fianchi, lato interno", w: id, h: b.h, cuts: braceHeights(b).enumerated().map { Cut(id: "sede\($0.offset)", x: id / 2, y: $0.element, w: id, h: b.t, round: false, deep: 0.6, note: "Fresata per il rinforzo") })) }
+            if b.joint == .fresata { out.append(Drawing(name: "Fianchi, lato interno", w: id, h: b.h, cuts: braceHeights(b, w, main: main).enumerated().map { Cut(id: "sede\($0.offset)", x: id / 2, y: $0.element, w: id, h: b.t, round: false, deep: 0.6, note: "Fresata per il rinforzo") })) }
             let l = max(4, min(id, iw) * 0.18); out.append(Drawing(name: "Rinforzo", w: iw + (b.joint == .fresata ? 1.2 : 0), h: b.kind == .passabanda ? id / 2 : id, cuts: [Cut(id: "finestra", x: (iw + (b.joint == .fresata ? 1.2 : 0)) / 2, y: (b.kind == .passabanda ? id / 2 : id) / 2, w: iw - 2 * l, h: max(2, (b.kind == .passabanda ? id / 2 : id) - 2 * l), round: false, deep: 0, note: "Finestra per l'aria")]))
         }
         return out
     }
     /// Altezza dei rinforzi, evitando cono e condotto quando si può.
-    static func braceHeights(_ b: Box) -> [Double] { (0..<b.braces).map { i in b.braces == 1 ? b.h * 0.3 : b.t + (b.h - 2 * b.t) * Double(i + 1) / Double(b.braces + 1) } }
+    static func braceHeights(_ b: Box, _ w: Woofer, main: Bool) -> [Double] {
+        let at = front(b, w, main: main), s = speakerHole(w, b), lo = b.t * 1.5 + 2, hi = b.h - lo, vent = b.kind == .reflex, port = b.slotted ? 2 * b.t + b.slot + b.t : at.port + b.port / 2 + b.t; var done: [Double] = []
+        func free(_ y: Double) -> Bool { abs(y - at.cone) > s.hole / 2 + b.t / 2 + 0.3 && (!vent || y > port) && done.allSatisfy { abs($0 - y) > b.t + 4 } }
+        for i in 0..<b.braces {
+            let want = b.braces == 1 ? b.h * 0.3 : b.t + (b.h - 2 * b.t) * Double(i + 1) / Double(b.braces + 1); var y = min(hi, max(lo, want))
+            for k in 0...200 { let a = Double(k) * 0.5; if y + a <= hi, free(y + a) { y += a; break }; if y - a >= lo, free(y - a) { y -= a; break } }; done.append(y)
+        }
+        return done.sorted()
+    }
 }
 
 // MARK: quanto fa col DSP
@@ -190,7 +236,7 @@ enum DSP {
         if p.eqOn { r += p.eq.map { ("\($0.g) dB a \($0.f) Hz", bell($0)) } }
         return r
     }
-    static func mini(_ p: Project) -> String { biquads(p).enumerated().map { i, b in let v = b.1.map { String(format: "%.12f", $0) }; return "biquad\(i + 1),\nb0=\(v[0]),\nb1=\(v[1]),\nb2=\(v[2]),\na1=\(String(format: "%.12f", -b.1[3])),\na2=\(String(format: "%.12f", -b.1[4]))" }.joined(separator: ",\n") }
+    static func mini(_ p: Project, fs: Double = 48000) -> String { biquads(p, fs: fs).enumerated().map { i, b in let v = b.1.map { String(format: "%.12f", $0) }; return "biquad\(i + 1),\nb0=\(v[0]),\nb1=\(v[1]),\nb2=\(v[2]),\na1=\(String(format: "%.12f", -b.1[3])),\na2=\(String(format: "%.12f", -b.1[4]))" }.joined(separator: ",\n") }
     static func camilla(_ p: Project) -> String {
         let bs = biquads(p); var s = "filters:\n"
         for (i, b) in bs.enumerated() { s += "  sub\(i + 1): # \(b.0)\n    type: Biquad\n    parameters: { type: Free, b0: \(b.1[0]), b1: \(b.1[1]), b2: \(b.1[2]), a1: \(b.1[3]), a2: \(b.1[4]) }\n" }
@@ -298,13 +344,11 @@ enum Chooser {
             if !w.sub, (d.hi ?? 0) < 2500 || d.inches > 10 { continue }
             if let b = w.budget, let c = prices[d.id], c > b { continue }
             if let m = w.depth, (d.depth ?? 999) > m { continue }; if w.low4, (d.ohm ?? 8) > 4.5 { continue }
-            // Il cono deve starci sul fronte.
-            let side = (d.out ?? d.mm * 1.05) / 10 + 3
             var best: Pick?
             for k in w.kind.map({ [$0] }) ?? [.chiusa, .reflex] { for v in [1.0, 0.7, 0.45] {
-                var b = Box(kind: k); b.t = w.sub ? 2.2 : 1.9; b.loss = w.litres * 0.04; b.watt = min(w.amp, t.pe); b.port = w.sub ? 10 : 5; b.throat = t.sd * 0.6; b.mouth = t.sd * 5; b = Build.sized(b, litres: w.litres * v); if b.w < side { b.d = max(15, b.d * b.w / side); b.w = side }
+                var b = Box(kind: k); b.t = w.sub ? 2.2 : 1.9; b.loss = w.litres * 0.04; b.watt = min(w.amp, t.pe); b.port = w.sub ? 10 : 5; b.throat = t.sd * 0.6; b.mouth = t.sd * 5; b.hole = d.hole ?? 0; b.rim = d.out ?? 0; b.depth = d.depth ?? 0; b.slot = 2; b = Build.fit(Build.sized(b, litres: w.litres * v), t, main: !w.sub, litres: w.litres * v); if b.litres > w.litres * 1.08 { continue }; let base = b
                 for fb in k == .chiusa || k == .tromba ? [0] : [w.low * 0.85, w.low, w.low * 1.2] {
-                    if fb > 0 { b.fb = fb; b.ports = 1; let L = Audio.portLength(b); if L < 3 { continue }; if L > 90 { b.port *= 0.75; if Audio.portLength(b) > 90 { continue } } }
+                    b = base; if fb > 0 { b.fb = fb; b = Build.fit(b, t, main: !w.sub, litres: base.litres); if b.litres > w.litres * 1.08 || !Build.portPlan(b).fits { continue } }
                     let m = band.indices.map { i -> (Double, String) in let q = Enclosure.maxSPL(t, b, band[i], watt: b.watt); return (q.db + g[i], q.limit) }
                     let lo = m.map(\.0).min()!, peak = m.map(\.0).max()!, rough = max(0, peak - lo - 12) * 0.4
                     // Gonfiore vicino all'accordo o Q troppo alto: suona male, si paga.

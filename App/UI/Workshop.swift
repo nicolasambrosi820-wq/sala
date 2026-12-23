@@ -48,7 +48,7 @@ final class BoxView: StageView {
         func punch(_ n: SCNNode, _ d: Build.Drawing) { for c in d.cuts { let x: Double = (c.x - d.w / 2) * k, y: Double = (c.y - d.h / 2) * k; for s in c.deep > 0 ? [1.0] : [-1.0, 1] { let z: Double = s * (t / 2 + (c.deep > 0 ? 0.0012 : 0.002)); if c.round { let q = SCNNode(Mesh.lathe([(c.w / 2 * k, 0), (0.0001, 0)], c.deep > 0 ? Surf.pbr(0x8A6A48, 0.8) : hollow), x, y, z); q.eulerAngles.x = .pi / 2; n.addChildNode(q) } else { n.addChildNode(.box(c.w * k, c.h * k, 0.002, 0.0005, hollow, x, y, z)) } } } }
         punch(front, plan[0])
         if !band { part(cone, 0, low, D / 2 + 0.003 - sunk, SIMD3(0, 0, e * 1.7), 6) }
-        if tw { let q = Objects3D.driver(0.027, tweeter: true, .dark); q.scale = SCNVector3(sc, sc, sc); let g = SCNNode(); g.addChildNode(q); part(g, 0, H * 0.33, D / 2 + 0.003, SIMD3(0, 0, e * 1.7), 6) }
+        if tw { let q = Objects3D.driver(0.027, tweeter: true, .dark); q.scale = SCNVector3(sc, sc, sc); let g = SCNNode(); g.addChildNode(q); part(g, 0, ((plan[0].cuts.first { $0.id == "tweeter" }?.y ?? b.h * 0.83) - b.h / 2) * k, D / 2 + 0.003, SIMD3(0, 0, e * 1.7), 6) }
         part(front, 0, 0, D / 2 - t / 2, SIMD3(0, 0, e), 4); let rearBoard = board(W, H, t, m), kit = plan[1].cuts[0], kx: Double = (kit.x - b.w / 2) * k, ky: Double = (kit.y - b.h / 2) * k; punch(rearBoard, plan[1]); part(rearBoard, 0, 0, -D / 2 + t / 2, SIMD3(0, 0, -e), 3)
         let plate = SCNNode(), dark = Surf.pbr(0x1D1E21, 0.45), gold = Surf.pbr(0xDDB45C, 0.24, metal: 0.95)
         switch b.back {
@@ -62,9 +62,9 @@ final class BoxView: StageView {
         case .passante: let n = SCNNode.rod(1.1 * k, 2 * k, dark, 0, 0, -k); n.eulerAngles.x = .pi / 2; plate.addChildNode(n)
         }
         part(plate, kx, ky, -D / 2 - 0.002, SIMD3(0, 0, -e * 1.5), 5)
-        for s in [-1.0, 1] { let flank = board(t, H - 0.002, D - 2 * t, m); if b.joint == .fresata { for y in Build.braceHeights(b) { flank.addChildNode(.box(0.003, t, D - 2 * t, 0.0005, Surf.pbr(0x6B4F33, 0.85), -s * (t / 2 + 0.0005), (y - b.h / 2) * k, 0)) } }; part(flank, s * (W / 2 - t / 2), 0, 0, SIMD3(s * e, 0, 0), 1); part(board(W - 2 * t, t, D - 2 * t, m), 0, s * (H / 2 - t / 2), 0, SIMD3(0, s * e, 0), s < 0 ? 1 : 2) }
+        for s in [-1.0, 1] { let flank = board(t, H - 0.002, D - 2 * t, m); if b.joint == .fresata { for y in Build.braceHeights(b, w, main: tw) { flank.addChildNode(.box(0.003, t, D - 2 * t, 0.0005, Surf.pbr(0x6B4F33, 0.85), -s * (t / 2 + 0.0005), (y - b.h / 2) * k, 0)) } }; part(flank, s * (W / 2 - t / 2), 0, 0, SIMD3(s * e, 0, 0), 1); part(board(W - 2 * t, t, D - 2 * t, m), 0, s * (H / 2 - t / 2), 0, SIMD3(0, s * e, 0), s < 0 ? 1 : 2) }
         if band { let z = -D / 2 + t + (D - 2 * t) * b.rear; part(board(W - 2 * t, H - 2 * t, t, inner), 0, 0, z, SIMD3(0, 0, 0), 2); part(cone, 0, 0, z + t / 2, SIMD3(0, 0, e * 0.35), 2) }
-        for y in Build.braceHeights(b) { // cornice: quattro listelli, con la finestra per l'aria
+        for y in Build.braceHeights(b, w, main: tw) { // cornice: quattro listelli, con la finestra per l'aria
             let g = SCNNode(), a = W - 2 * t, d = D - 2 * t, l = min(a, d) * 0.18
             g.add(.box(a, t, l, 0.008, inner, 0, 0, d / 2 - l / 2), .box(a, t, l, 0.008, inner, 0, 0, -d / 2 + l / 2), .box(l, t, d - 2 * l, 0.008, inner, a / 2 - l / 2, 0, 0), .box(l, t, d - 2 * l, 0.008, inner, -a / 2 + l / 2, 0, 0)); part(g, 0, (y - b.h / 2) * k, 0, SIMD3(0, 0, 0), 2)
         }
@@ -81,7 +81,7 @@ final class BoxView: StageView {
                     if pl.elbow {
                         let c = r * 1.5, path: [SIMD3<Double>] = (0...10).map { let a = Double($0) / 10 * .pi / 2; return SIMD3(0, c - c * cos(a), -s1 - c * sin(a)) } + [SIMD3(0, c + max(0.02, bend - c), -s1 - c)]; g.addChildNode(SCNNode(Mesh.tube(path, r * 1.02, black, sides: 36))); let end = SCNNode(Mesh.lathe([(r * 1.02, -r * 0.3), (r * 1.08, -r * 0.08), (r * 1.3, 0.004)], black), 0, c + max(0.02, bend - c), -s1 - c); g.addChildNode(end)
                     }
-                    part(g, (Double(i) - Double(n - 1) / 2) * r * 2.8, band ? 0 : -H / 2 + r + 2 * k + t, D / 2 + 0.002, SIMD3(0, 0, e * 1.35), 4)
+                    part(g, (Double(i) - Double(n - 1) / 2) * r * 2.8, ((plan[0].cuts.first { $0.id == "tubo0" }?.y ?? b.h / 2) - b.h / 2) * k, D / 2 + 0.002, SIMD3(0, 0, e * 1.35), 4)
                 }
             }
         }
@@ -200,7 +200,8 @@ struct BoxStep: View {
                 Picker("Tipo", selection: store.bind(bk.appending(path: \.kind))) { ForEach(BoxKind.allCases) { Text($0.name).tag($0) } }.pickerStyle(.menu)
                 BuildCurve(woofer: w, box: b, graph: .risposta, top: sub ? 200 : 1000).frame(height: 130)
             } footer: { Text(b.kind.info) }
-            Section { MainButton(title: "Calcola le misure giuste", icon: "ruler") { withAnimation { store.edit { $0[keyPath: bk] = Build.auto(b, w) } } } }
+            Section { MainButton(title: "Calcola le misure giuste", icon: "ruler") { withAnimation { store.edit { $0[keyPath: bk] = Build.auto(b, w, main: !sub) } } } }
+            let bad = Build.problems(b, w, main: !sub); if !bad.isEmpty { Section { ForEach(bad, id: \.self) { Label($0, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) } } }
             Section("Misure esterne") { row("Larghezza", "cm", \.w, 12...150); row("Altezza", "cm", \.h, 12...200); row("Profondità", "cm", \.d, 12...150); row("Litri occupati dentro", "l", \.loss, 0...80) }
             if b.kind == .reflex || b.kind == .passabanda {
                 let pl = Build.portPlan(b), v = (b.watt * w.re).squareRoot(), air = (0...30).map { Enclosure.at(w, b, 12 * pow(8, Double($0) / 30), volts: v).air }.max() ?? 0
@@ -292,10 +293,10 @@ struct ResultStep: View {
             LabeledContent("Livello a \(num(ref, 0)) Hz, a 1 m", value: "\(num(top.db, 0)) dB")
             LabeledContent("Si ferma per", value: top.limit == "corsa" ? "corsa del cono" : top.limit == "tubo" ? "aria nel tubo" : "potenza")
             LabeledContent("Corsa massima") { Text("\(num(x)) di \(num(w.xmax)) mm").foregroundStyle(x > w.xmax ? Color.orange : Color.secondary) }
-            if vent { LabeledContent("Lunghezza del tubo") { Text(L > 1 ? "\(num(L)) cm" : "Tubo troppo stretto").foregroundStyle(L > 1 && L < b.d - 2 * b.t - b.port ? Color.secondary : Color.orange) }; LabeledContent("Aria nel tubo") { Text("\(num(air, 0)) m/s").foregroundStyle(air > 20 ? Color.orange : Color.secondary) } }
+            if vent { LabeledContent("Lunghezza del tubo") { Text(L > 1 ? "\(num(L)) cm" : "Tubo troppo stretto").foregroundStyle(Build.portPlan(b).fits ? Color.secondary : Color.orange) }; LabeledContent("Aria nel tubo") { Text("\(num(air, 0)) m/s").foregroundStyle(air > 20 ? Color.orange : Color.secondary) } }
             NumberRow(label: "Potenza dell'ampli", unit: "W", value: store.number(bk.appending(path: \.watt), 1...5000), digits: 0, range: 1...5000)
         } footer: {
-            let warn = [x > w.xmax ? "Il cono esce dalla sua corsa: meno potenza, cassa più piccola o filtro in basso." : nil, vent && air > 20 ? "Il tubo soffia: fallo più largo o mettine due." : nil, vent && L >= b.d - 2 * b.t - b.port ? "Il tubo non ci sta dritto: serve un gomito o un diametro più piccolo." : nil].compactMap { $0 }
+            let warn = [x > w.xmax ? "Il cono esce dalla sua corsa: meno potenza, cassa più piccola o filtro in basso." : nil, vent && air > 20 ? "Il tubo soffia: fallo più largo o mettine due." : nil, vent && !Build.portPlan(b).fits ? "Il condotto non ci sta: guarda la pagina Cassa." : nil].compactMap { $0 }
             if !warn.isEmpty { Text(warn.joined(separator: " ")).foregroundStyle(Color.orange) }
         }
     }
@@ -345,6 +346,7 @@ struct CutPanel: View {
                 Picker("Rinforzi", selection: store.bind(bk.appending(path: \.joint))) { ForEach(Joint.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented)
                 Toggle("Cono a filo", isOn: Binding(get: { box.sink > 0 }, set: { v in store.edit { $0[keyPath: bk].sink = v ? 0.6 : 0 } }))
             } footer: { Text(box.wood.info + (box.joint == .fresata ? " Le fresate da 6 mm tengono i rinforzi in posizione e raddoppiano la presa della colla." : "")) }
+            let bad = Build.problems(box, sub ? store.project.woofer : store.project.mainWoofer, main: !sub); if !bad.isEmpty { Section { ForEach(bad, id: \.self) { Label($0, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) } } header: { Text("Prima di tagliare") } }
             Section { ForEach(plans) { d in VStack(alignment: .leading, spacing: 8) { Text(d.name).font(.subheadline.weight(.semibold)); DrawingView(drawing: d); ForEach(d.cuts) { c in Text(line(c)).font(.footnote).foregroundStyle(Color.secondary) } }.padding(.vertical, 4) } } header: { Text("Fori e fresate") } footer: { Text(box.hole > 0 ? "Foro preso dalla scheda dell'altoparlante. Distanze dal bordo sinistro e dal basso, guardando il pannello da fuori." : "Foro stimato dal cono: misura il tuo altoparlante prima di tagliare. Distanze dal bordo sinistro e dal basso.") }
             Section { ForEach(ps) { p in LabeledContent("\(p.n * n) × \(p.name)", value: "\(num(p.w)) × \(num(p.h)) cm") } } header: { Text("Pezzi per \(n) \(n == 1 ? "cassa" : "casse")") } footer: { Text(box.kind == .tromba ? "Solo la camera dietro il cono. Le pieghe della tromba vanno disegnate sullo spazio che hai, seguendo la tabella delle sezioni." : "Misure con fronte e retro a tutta larghezza. Il foro si prende dalla scheda dell'altoparlante.") }
             Section {
@@ -468,7 +470,7 @@ struct DriverDetail: View {
         let d = driver, v: [(String, Double?, String, Int)] = [("Diametro", d.mm > 0 ? d.inches : nil, "pollici", 1), ("Impedenza", d.ohm, "Ω", 0), ("Fs", d.fs, "Hz", 1), ("Qts", d.qts, "", 2), ("Vas", d.vas, "l", 1), ("Sd", d.sd, "cm²", 0), ("Xmax", d.xmax, "mm", 1), ("Potenza AES", d.pe, "W", 0), ("Sensibilità", d.sens, "dB", 1), ("Arriva fino a", d.hi, "Hz", 0), ("Foro", d.hole, "mm", 0), ("Diametro esterno", d.out, "mm", 0), ("Profondità", d.depth, "mm", 0), ("Peso", d.kg, "kg", 1)]
         return v.compactMap { r in r.1.map { (r.0, num($0, r.3) + (r.2.isEmpty ? "" : " " + r.2)) } }
     }
-    private func use() { guard let w = driver.woofer else { return }; store.edit { p in var b = pick?.box ?? Build.auto(sub ? p.box : p.mainBox, w); let old = sub ? p.box : p.mainBox; b.hole = driver.hole ?? 0; b.rim = driver.out ?? 0; b.depth = driver.depth ?? 0; b.back = old.back; b.joint = old.joint; b.wood = old.wood; b.reach = 0
+    private func use() { guard let w = driver.woofer else { return }; store.edit { p in let old = sub ? p.box : p.mainBox; var b = pick?.box ?? old; b.hole = driver.hole ?? 0; b.rim = driver.out ?? 0; b.depth = driver.depth ?? 0; b.back = old.back; b.joint = old.joint; b.wood = old.wood; b.braces = old.braces; b.reach = 0; b = pick == nil ? Build.auto(b, w, main: !sub) : Build.fit(b, w, main: !sub, litres: b.litres)
             if sub { p.woofer = w; p.box = b } else { p.mainWoofer = w; p.mainBox = b }; p.tidy() }; done = true }
 }
 struct DriverList: View {

@@ -56,7 +56,7 @@ jobs:
       - name: Schermate
         if: steps.turno.outputs.mio == 'si'
         continue-on-error: true
-        timeout-minutes: 20
+        timeout-minutes: 35
         run: bash Tests/shots.sh
       - name: Salva le foto
         if: always() && steps.turno.outputs.mio == 'si'

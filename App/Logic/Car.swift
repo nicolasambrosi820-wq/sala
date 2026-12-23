@@ -49,7 +49,7 @@ extension Car {
     func depth(_ w: Woofer, _ b: Box) -> Double { let c = curve(w, b).sum, m = zip(Self.freqs, c).filter { $0.0 > 40 && $0.0 < 120 }.map(\.1), a = m.reduce(0, +) / Double(m.count); return zip(Self.freqs, c).first { $0.1 > a - 6 }?.0 ?? 18 }
     /// Corrente chiesta all'impianto dell'auto con ampli in classe D, e cavo per una caduta sotto il 3%.
     static func wiring(_ watt: Double, metres: Double = 5) -> (amps: Double, mm2: Double, fuse: Double) {
-        let a = watt / (13.8 * 0.8), need = 2 * 0.0175 * metres * a * 0.55 / (13.8 * 0.03), sizes = [4.0, 6, 10, 16, 21, 25, 35, 50, 70], s = sizes.first { $0 >= need } ?? 70, fuses = [15.0, 20, 25, 30, 40, 50, 60, 80, 100, 125, 150, 200, 250]; return (a, s, fuses.first { $0 >= a } ?? 250)
+        let a = watt / (13.8 * 0.8), need = 2 * 0.0175 * metres * a * 0.55 / (13.8 * 0.03), sizes = [4.0, 6, 10, 16, 21, 25, 35, 50, 70], s = sizes.first { $0 >= need } ?? 70, fuses = [15.0, 20, 25, 30, 40, 50, 60, 80, 100, 125, 150, 200, 250]; return (a, s, fuses.first { $0 >= a } ?? (a / 50).rounded(.up) * 50)
     }
     var totalWatt: Double { (rear ? 4 : 2) * frontWatt }
 }

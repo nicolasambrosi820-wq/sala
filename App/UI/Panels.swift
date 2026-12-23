@@ -159,7 +159,7 @@ struct NumberRow: View {
             if open {
                 Ruler(tick: s.tick, range: r, major: 10, value: $value)
                 HStack(spacing: 6) {
-                    if typing { TextField(label, value: $value, format: .number.precision(.fractionLength(0...digits))).keyboardType(.decimalPad).multilineTextAlignment(.center).focused($on).frame(height: 34).background(RoundedRectangle(cornerRadius: 10).fill(Color(uiColor: UIColor(hex: 0xEFF1F5)))); Button("Fine") { on = false; typing = false }.fontWeight(.semibold).buttonStyle(.borderless) }
+                    if typing { TextField(label, value: Binding(get: { value }, set: { value = min(r.upperBound, max(r.lowerBound, $0)) }), format: .number.precision(.fractionLength(0...digits))).keyboardType(.decimalPad).multilineTextAlignment(.center).focused($on).frame(height: 34).background(RoundedRectangle(cornerRadius: 10).fill(Color(uiColor: UIColor(hex: 0xEFF1F5)))); Button("Fine") { on = false; typing = false }.fontWeight(.semibold).buttonStyle(.borderless) }
                     else {
                         ForEach(picks, id: \.self) { q in Button(show(q)) { withAnimation(.smooth(duration: 0.3)) { value = q } }.font(.footnote.weight(.medium)).buttonStyle(.bordered).controlSize(.small).lineLimit(1).minimumScaleFactor(0.7) }
                         Spacer(minLength: 0); Button("Scrivi il numero", systemImage: "keyboard") { typing = true; on = true }.labelStyle(.iconOnly).buttonStyle(.borderless)
@@ -373,8 +373,8 @@ struct PlanEditor: View {
         for o in near { if abs(o.x - p.x) < 0.12 { q.x = o.x }; if abs(o.y - p.y) < 0.12 { q.y = o.y } }
         var w = v; w[i] = q; if q != v[i], Room.valid(w) { store.edit("angolo") { $0.room.poly = w } }
     }
-    private func split(_ i: Int) { store.edit { p in let a = p.room.poly[i], b = p.room.poly[p.room.next(i)]; p.room.poly.insert(Pt(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2), at: i + 1); p.room.walls.insert(p.room.walls[i], at: i + 1); let half = p.room.length(i); for k in p.room.panels.indices { if p.room.panels[k].wall > i { p.room.panels[k].wall += 1 } else if p.room.panels[k].wall == i, p.room.panels[k].kind != .trappola, p.room.panels[k].s > half { p.room.panels[k].wall += 1; p.room.panels[k].s -= half } } } }
-    private func remove(_ i: Int) { store.edit { p in var w = p.room.poly; w.remove(at: i); if Room.valid(w) { p.room.poly = w; p.room.walls.remove(at: i); p.room.panels.removeAll { $0.wall == i }; for k in p.room.panels.indices where p.room.panels[k].wall > i { p.room.panels[k].wall -= 1 }; p.tidy() } } }
+    private func split(_ i: Int) { store.edit { p in let a = p.room.poly[i], b = p.room.poly[p.room.next(i)]; p.room.poly.insert(Pt(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2), at: i + 1); p.room.walls.insert(p.room.walls[i], at: i + 1); let half = p.room.length(i); for k in p.room.panels.indices { if p.room.panels[k].wall > i { p.room.panels[k].wall += 1 } else if p.room.panels[k].wall == i, p.room.panels[k].kind != .trappola, p.room.panels[k].s > half { p.room.panels[k].wall += 1; p.room.panels[k].s -= half } }; for k in p.room.openings.indices { if p.room.openings[k].wall > i { p.room.openings[k].wall += 1 } else if p.room.openings[k].wall == i, p.room.openings[k].s > half { p.room.openings[k].wall += 1; p.room.openings[k].s -= half } }; p.tidy() } }
+    private func remove(_ i: Int) { store.edit { p in var w = p.room.poly; w.remove(at: i); if Room.valid(w) { p.room.poly = w; p.room.walls.remove(at: i); p.room.panels.removeAll { $0.wall == i }; for k in p.room.openings.indices where p.room.openings[k].wall >= i && p.room.openings[k].wall > 0 { p.room.openings[k].wall -= 1 }; for k in p.room.panels.indices where p.room.panels[k].wall > i { p.room.panels[k].wall -= 1 }; p.tidy() } } }
 }
 
 struct SystemPanel: View {
@@ -502,7 +502,7 @@ struct SpeakersPage: View {
                 Button("Costruiscile in Officina", systemImage: "hammer") { store.openShop(.casse) }
                 Picker("Finitura", selection: store.bind(\.speakerFinish)) { ForEach(Finish.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented)
             }
-            Section { NumberRow(label: "Casse da terra", unit: "m", value: store.number(\.speakerZ, 0...2.5), range: 0...2.5); NumberRow(label: "Orecchie da terra", unit: "m", value: store.number(\.earZ, 0.4...2.2), range: 0.4...2.2) }
+            Section { if let f = p.support(.speaker(0)) { LabeledContent("Casse da terra", value: "\(num(p.base(.speaker(0)), 2)) m, su \(f.kind.name.lowercased())") } else { NumberRow(label: "Casse da terra", unit: "m", value: store.number(\.speakerZ, 0...2.5), range: 0...2.5) }; NumberRow(label: "Orecchie da terra", unit: "m", value: store.number(\.earZ, 0.4...2.2), range: 0.4...2.2) }
             Section {
                 LabeledContent("Tra le casse", value: "\(num(d(p.speakers[0], p.speakers[1]), 2)) m"); LabeledContent("Tu e la sinistra", value: "\(num(d(p.speakers[0], p.ear), 2)) m"); LabeledContent("Tu e la destra", value: "\(num(d(p.speakers[1], p.ear), 2)) m")
                 Button("Metti a triangolo", systemImage: "triangle") { triangle() }
@@ -618,7 +618,7 @@ struct MeasurePanel: View {
                 else { Button("Salva questa disposizione come A", systemImage: "square.and.arrow.down") { store.saveReference() }.disabled(store.curve == nil) }
             } header: { Text("Confronto") } footer: { Text("Salva, cambia qualcosa e guarda le due curve insieme.") }
         }
-        .sensoryFeedback(.success, trigger: meter.phase == .done)
+        .sensoryFeedback(.success, trigger: meter.phase == .done).onDisappear { meter.cancel() }
     }
     private var export: String { "Preamp: 0 dB\n" + store.project.eq.enumerated().map { "Filter \($0.offset + 1): ON PK Fc \($0.element.f) Hz Gain \($0.element.g) dB Q \($0.element.q)" }.joined(separator: "\n") }
 }

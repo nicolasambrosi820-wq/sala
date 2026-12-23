@@ -130,4 +130,22 @@ for (yaw, pitch, known) in [(0.25, 0.12, true), (0.25, 0.12, false), (0.0, 0.05,
     let r = PhotoRoom(corners: [shot(0, 0, HH), shot(W, 0, HH), shot(W, 0, 0), shot(0, 0, 0)], size: (4032, 3024), focal: known ? f : nil, height: HH)
     let q = r?.floor(shot(1.2, 1.1, 0)), v = r?.wall(shot(3, 0, 1)), b = r?.project(1.2, 1.1, 0), t = shot(1.2, 1.1, 0); print("  foto", r?.width ?? 0, r?.camera ?? (0, 0, 0), q ?? Pt(x: 0, y: 0)); check("foto \(yaw) \(known)", r != nil && abs(r!.width - W) < 0.02 && abs(r!.camera.y - 3.9) < 0.03 && abs(q!.x - 1.2) < 0.02 && abs(q!.y - 1.1) < 0.02 && abs(v!.x - 3) < 0.02 && abs(v!.y - 1) < 0.02 && hypot(b!.x - t.x, b!.y - t.y) < 3)
 }
+do { let m = Catalog.speakers[0], c = dB(Audio.rolloff(m, m.f3).abs), o = dB(Audio.rolloff(m, m.f3 / 2).abs); check("reflex cala di 24 dB", abs(c + 3) < 0.1 && abs(o + 24) < 1 && dB(Audio.rolloff(m, 200).abs) > -0.1, (c, o)) }
+// Misura con ritardo di AirPlay e un po' di rumore: un picco a 60 Hz deve uscire giusto.
+do {
+    let fs = 48000.0, x = Audio.sweep(fs), A = pow(10, 12.0 / 40), w = 2 * Double.pi * 60 / fs, al = sin(w) / 8, a0 = 1 + al / A, c = -2 * cos(w) / a0; var z1 = 0.0, z2 = 0.0, rec = [Float](repeating: 0, count: Int(fs * 10)); let d = Int(2.8 * fs)
+    for i in rec.indices { let v = i >= d && i - d < x.count ? Double(x[i - d]) : 0, y = (1 + al * A) / a0 * v + z1; z1 = c * v - c * y + z2; z2 = (1 - al * A) / a0 * v - (1 - al / A) / a0 * y; rec[i] = Float(y * 0.3 + 0.0005 * Double.random(in: -1...1)) }
+    let m = Audio.analyse(rec, x, fs); func at(_ f: Double) -> Double { m[Audio.mf.indices.min { abs(Audio.mf[$0] - f) < abs(Audio.mf[$1] - f) }!] }
+    check("misura con airplay", abs(at(60) - at(180) - 12) < 1 && abs(at(25) - at(180)) < 1, (at(60) - at(180), at(25) - at(180)))
+}
+// Ogni altoparlante, ogni cassa: i fori devono starci e non toccarsi.
+if let d = try? Data(contentsOf: URL(fileURLWithPath: "App/drivers.json")) {
+    let all = try! JSONDecoder().decode([Driver].self, from: d).filter { $0.woofer != nil }; var out = 0, hit = 0, port = 0, total = 0
+    for q in all { let w = q.woofer!; for k in BoxKind.allCases { for m in [false, true] {
+        var b = Box(kind: k); b.hole = q.hole ?? 0; b.rim = q.out ?? 0; b.depth = q.depth ?? 0; b = Build.auto(b, w, main: m); total += 1; if !Build.problems(b, w, main: m).isEmpty { port += 1 }
+        let p = Build.drawings(b, w, main: m); for r in p { for c in r.cuts where c.x - c.w / 2 < -0.01 || c.x + c.w / 2 > r.w + 0.01 || c.y - c.h / 2 < -0.01 || c.y + c.h / 2 > r.h + 0.01 { out += 1 } }
+        let cs = p[0].cuts.filter { $0.deep == 0 }; for i in cs.indices { for j in cs.indices where j > i { let a = cs[i], c = cs[j]; if hypot(a.x - c.x, a.y - c.y) < (a.w + c.w) / 2 { hit += 1 } } }
+    } } }
+    print("  casse provate", total, "fuori", out, "sovrapposti", hit, "condotti impossibili", port); check("fori di tutto il catalogo", out == 0 && hit == 0 && port < total / 200)
+}
 print(bad == 0 ? "TUTTO BENE" : "\(bad) ERRORI"); exit(bad == 0 ? 0 : 1)

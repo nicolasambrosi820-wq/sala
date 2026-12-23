@@ -129,6 +129,11 @@ enum Audio {
         let v = b.kind == .passabanda ? b.litres * (1 - b.rear) : b.litres, a = b.mouthArea, raw: Double = 30000 * a / (b.fb * b.fb * v), d: Double = b.slotted ? (4 * a / .pi).squareRoot() : b.port; return raw - (b.slotted ? 0.85 : 0.732) * d }
 static func panels(_ b: Box) -> [(String, Double, Double)] { Build.pieces(b).map { ($0.name, $0.w, $0.h) } }
 
+    /// Come cala una cassa in basso: 12 dB per ottava se è chiusa, 24 se ha il tubo reflex. Al limite dichiarato è a -3 dB.
+    static func rolloff(_ m: SpeakerModel, _ f: Double) -> Cx {
+        let w = 2 * Double.pi * f, c = 2 * Double.pi * m.f3; func two(_ q: Double) -> Cx { Cx(-w * w) / poly([c * c, c / q, 1], w) }
+        return m.order == 4 ? two(0.5412) * two(1.3066) : two(0.7071)
+    }
     static func filter(_ s: Slope, high: Bool, _ fc: Double, _ f: Double) -> Cx {
         let w = f / fc, one = (high ? Cx(0, w) : Cx(1)) / Cx(1, w)
         func two(_ q: Double) -> Cx { (high ? Cx(-w * w) : Cx(1)) / Cx(1 - w * w, w / q) }
@@ -176,6 +181,8 @@ static func panels(_ b: Box) -> [(String, Double, Double)] { Build.pieces(b).map
         var v: [Double] = []; for i in 1..<(Sim.nf - 1) where Sim.freqs[i] >= 25 && Sim.freqs[i] <= 120 { v.append((d[i - 1] + d[i] * 2 + d[i + 1]) / 4) }
         let m = v.reduce(0, +) / Double(v.count); return (v.reduce(0) { $0 + ($1 - m) * ($1 - m) } / Double(v.count)).squareRoot()
     }
+    /// Livello medio tra 60 e 160 Hz: lì microfono e casse sono affidabili, serve a sovrapporre misura e calcolo.
+    static func level(_ f: [Double], _ d: [Double]) -> Double { var s = 0.0, n = 0.0; for i in f.indices.dropFirst() where f[i] >= 60 && f[i] <= 160 { let w = log(f[i] / f[i - 1]); s += d[i] * w; n += w }; return n > 0 ? s / n : 0 }
     static func mean(_ f: [Double], _ d: [Double]) -> Double { let v = zip(f, d).filter { $0.0 > 25 && $0.0 < 150 }.map(\.1); return v.isEmpty ? 0 : v.reduce(0, +) / Double(v.count) }
 
     // MARK: misura
@@ -217,11 +224,11 @@ extension Project {
     func parts(_ s: Solution, split: Bool? = nil) -> (main: [Cx], gain: [Cx], eq: [Double]) {
         // Senza sub le casse suonano intere: tagliarle toglierebbe i bassi e basta.
         let cut = filter.on && (split ?? !subs.isEmpty)
-        let cells = speakers.indices.map { s.cell(min(1 + $0, s.layers.count - 1), speakers[$0]) }, sr = subResponse(), x = filter, wm = 2 * Double.pi * speaker.f3
+        let cells = speakers.indices.map { s.cell(min(1 + $0, s.layers.count - 1), speakers[$0]) }, sr = subResponse(), x = filter
         var main: [Cx] = [], gain: [Cx] = [], eqv: [Double] = []
         for (i, f) in Sim.freqs.enumerated() {
             let w = 2 * Double.pi * f; var m = cells.reduce(Cx(0)) { $0 + s.value($1, i) } * 0.5.squareRoot()
-            m = m * (Cx(-w * w) / Audio.poly([wm * wm, wm / 0.7071, 1], w)); if cut { m = m * Audio.filter(x.slope, high: true, x.fc, f) }
+            m = m * Audio.rolloff(speaker, f); if cut { m = m * Audio.filter(x.slope, high: true, x.fc, f) }
             var g = sr[i]; if cut { g = g * Audio.filter(x.slope, high: false, x.fc, f) }
             if subModel == nil { g = g * Reach.gain(woofer, box, f) }
             let k = pow(10, x.gain / 20) * (x.invert ? -1 : 1), ph = -w * x.delay / 1000; g = g * Cx(k * cos(ph), k * sin(ph))

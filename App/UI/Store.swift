@@ -47,7 +47,7 @@ import SwiftUI
         if !Room.valid(project.room.poly) { project.room = Room() }
     }
     private func show(_ id: String) {
-        flush(); current = id; UserDefaults.standard.set(id, forKey: "progetto"); undoStack = []; lastEdit = (0, .distantPast); selected = nil; heat = nil; fixes = nil; note = nil; part = nil; step = nil; open = false; referenceCurve = nil; solution = nil; curve = nil; solvedKey = nil
+        flush(); panel = nil; current = id; UserDefaults.standard.set(id, forKey: "progetto"); undoStack = []; lastEdit = (0, .distantPast); selected = nil; heat = nil; fixes = nil; note = nil; part = nil; step = nil; open = false; referenceCurve = nil; solution = nil; curve = nil; solvedKey = nil
         load(); project.tidy(); solve()
     }
     func openProject(_ id: String) { if id != current { show(id) } }
@@ -76,7 +76,9 @@ import SwiftUI
         guard let base = try? JSONSerialization.jsonObject(with: JSONEncoder().encode(Saved(project: Project()))), let old = try? JSONSerialization.jsonObject(with: d) else { return nil }
         guard var all = merge(base, old) as? [String: Any] else { return nil }
         if let r = (old as? [String: Any])?["reference"] as? [String: Any], let p = (base as? [String: Any])?["project"] { all["reference"] = merge(p, r) }
-        guard let j = try? JSONSerialization.data(withJSONObject: all) else { return nil }; return try? JSONDecoder().decode(Saved.self, from: j)
+        guard let j = try? JSONSerialization.data(withJSONObject: all) else { return nil }; guard var r = try? JSONDecoder().decode(Saved.self, from: j) else { return nil }
+        // Le casse del catalogo prendono sempre i dati aggiornati.
+        if let m = Catalog.speakers.first(where: { $0.id == r.project.speaker.id }) { r.project.speaker = m }; return r
     }
     /// Cosa si sta guardando: un pannello solo alla volta, stesso posto per tutto.
     var panel: Panel?
@@ -111,14 +113,15 @@ import SwiftUI
     private func changed() { if let i = selected, project.position(i) == nil { selected = nil }; note = nil; fixes = nil; if heat != nil { heat = nil }; save(); if key != solvedKey { solve() } else { refresh() } }
     private func refresh() { guard let s = solution else { return }; curve = project.curve(s) }
     private func solve() {
+        // In auto la stanza non c'entra: niente calcolo inutile.
+        if project.car != nil { ticket += 1; stop.pointee = 1; busy = false; solvedKey = key; return }
         ticket += 1; stop.pointee = 1; busy = true; let t = ticket, p = project, k = key, ref = reference, stop = stop
         queue.async { [weak self] in
-            guard let self, t == self.latest() else { return }; stop.pointee = 0
+            guard let self, DispatchQueue.main.sync(execute: { () -> Bool in guard t == self.ticket else { return false }; stop.pointee = 0; return true }) else { return }
             let s = Sim.solve(p, stop: UnsafePointer(stop)); let rc = self.referenceCurve == nil ? ref.flatMap { r in Sim.solve(r).map { r.curve($0) } } : nil
             DispatchQueue.main.async { guard t == self.ticket else { return }; self.busy = false; if s == nil { self.curve = nil }; if let rc { self.referenceCurve = rc }; if let s { self.solution = s; self.solvedKey = k; self.refresh() } }
         }
     }
-    private func latest() -> Int { DispatchQueue.main.sync { ticket } }
     func save() { saveTask?.cancel(); guard !demo, !current.isEmpty else { return }; let w = DispatchWorkItem { [weak self] in self?.write() }; saveTask = w; DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: w) }
     private func write() { saveTask = nil; let s = Saved(name: name, project: project, measured: measured, reference: reference), u = Self.file(current); DispatchQueue.global(qos: .utility).sync { if let d = try? JSONEncoder().encode(s) { try? d.write(to: u, options: .atomic) } } }
     /// Prima di cambiare progetto o uscire dall'app: niente modifiche perse.
@@ -130,6 +133,8 @@ import SwiftUI
     func clearHeat() { if heat != nil { heat = nil } }
     var note: String?
     var photo = false
+    /// La foto crea un progetto nuovo solo se arrivi in fondo.
+    var photoNew = false
     var furnitureOpen: UUID?
     /// Posto, livello, ritardo e fase in un tocco solo.
     func optimize() {
@@ -166,12 +171,14 @@ import SwiftUI
         guard !running else { return }; phase = .running(0)
         AVAudioApplication.requestRecordPermission { ok in DispatchQueue.main.async { if ok { self.record(play) } else { self.phase = .failed("Il microfono non è permesso. Lo attivi in Impostazioni > Sala.") } } }
     }
+    /// Se esci a metà il microfono si spegne subito.
+    func cancel() { if running { finish(.idle) } }
     private func finish(_ p: Phase) { engine?.inputNode.removeTap(onBus: 0); engine?.stop(); engine = nil; try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation); phase = p }
     private func record(_ play: Bool) {
         do {
             let s = AVAudioSession.sharedInstance(); try s.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker, .allowAirPlay, .allowBluetoothA2DP]); try s.setActive(true)
             let e = AVAudioEngine(); engine = e; let input = e.inputNode, f = input.outputFormat(forBus: 0), fs = f.sampleRate; guard fs > 0, f.channelCount > 0 else { throw CocoaError(.featureUnsupported) }
-            let x = Audio.sweep(fs), total = Int(fs * (play ? 7 : 20)), box = Tape(total)
+            let x = Audio.sweep(fs), total = Int(fs * (play ? 10 : 20)), box = Tape(total)
             input.installTap(onBus: 0, bufferSize: 4096, format: f) { [weak self] b, _ in
                 guard let d = b.floatChannelData?[0] else { return }; let full = box.add(d, Int(b.frameLength)), part = Double(box.count) / Double(total)
                 DispatchQueue.main.async { guard let self, self.running, self.engine != nil else { return }; if full { self.finish(.running(1)); self.analyse(box.data, x, fs) } else { self.phase = .running(part) } }

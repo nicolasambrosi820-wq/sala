@@ -77,6 +77,7 @@ struct PadEditor: View {
 }
 struct DSPPanel: View {
     @Environment(Store.self) private var store
+    @State private var rate = 48000.0
     var body: some View {
         let p = store.project, f = DSP.biquads(p)
         PanelForm {
@@ -86,7 +87,7 @@ struct DSPPanel: View {
                 ForEach(f.indices, id: \.self) { i in LabeledContent("\(i + 1)", value: f[i].0) }
                 LabeledContent("Livello", value: "\(num(p.filter.gain)) dB"); LabeledContent("Ritardo", value: "\(num(p.filter.delay, 2)) ms"); LabeledContent("Fase", value: p.filter.invert ? "invertita" : "normale")
             } header: { Text("Catena del sub") } footer: { Text("La protezione taglia le frequenze che muovono il cono senza farsi sentire. Con il reflex mettila poco sotto l'accordo.") }
-            Section { ShareLink("miniDSP, coefficienti", item: DSP.mini(p)); ShareLink("CamillaDSP, per il PC Linux", item: DSP.camilla(p)) } header: { Text("Esporta") } footer: { Text("Calcolati a 48 kHz. Le correzioni valgono sia per il sub sia per le casse: mettile su tutti i canali. Molti miniDSP lavorano a 96 kHz: se il tuo è uno di quelli non usare questi coefficienti, scrivi a mano frequenze e dB dell'elenco.") }
+            Section { Picker("Il tuo miniDSP", selection: $rate) { Text("48 kHz").tag(48000.0); Text("96 kHz").tag(96000.0) }; ShareLink("miniDSP, coefficienti", item: DSP.mini(p, fs: rate)); ShareLink("CamillaDSP, per il PC Linux", item: DSP.camilla(p)) } header: { Text("Esporta") } footer: { Text("Scegli la frequenza a cui lavora il tuo miniDSP, è scritta nella sua scheda: con quella sbagliata i filtri finiscono fuori posto. CamillaDSP è a 48 kHz. Le correzioni vanno su tutti i canali, sub e casse.") }
         }
         .navigationTitle("DSP").navigationBarTitleDisplayMode(.inline)
     }

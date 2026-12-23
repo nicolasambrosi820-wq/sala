@@ -178,6 +178,7 @@ struct PhotoRoomView: View {
     }
     private func finish() {
         guard let r = solved else { return }; let kx = width / r.width
+        if store.photoNew { store.photoNew = false; store.newProject() }
         store.edit { p in
             p.room.poly = RoomShape.rettangolo.points(max(1.5, width), max(1.5, depth)); p.room.walls = [.muro, .muro, .muro, .muro]; p.room.ceiling = Ceiling(kind: .flat, high: height, low: min(1.6, height)); p.room.panels = []; p.room.openings = []; p.room.wallColor = wallColor; p.room.floorColor = floorColor; p.rests = [:]
             p.room.furniture = things.map { f in var g = f; g.x *= kx; return g }
