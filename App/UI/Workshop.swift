@@ -175,7 +175,7 @@ struct BoxStep: View {
             }
         }
     }
-    private func row(_ t: String, _ u: String, _ k: WritableKeyPath<Box, Double>, _ r: ClosedRange<Double>) -> some View { NumberRow(label: t, unit: u, value: store.number(bk.appending(path: k), r), digits: 1) }
+    private func row(_ t: String, _ u: String, _ k: WritableKeyPath<Box, Double>, _ r: ClosedRange<Double>) -> some View { NumberRow(label: t, unit: u, value: store.number(bk.appending(path: k), r), digits: 1, range: r) }
 }
 struct ResultStep: View {
     let sub: Bool
@@ -202,7 +202,7 @@ struct ResultStep: View {
             LabeledContent("Si ferma per", value: top.limit == "corsa" ? "corsa del cono" : top.limit == "tubo" ? "aria nel tubo" : "potenza")
             LabeledContent("Corsa massima") { Text("\(num(x)) di \(num(w.xmax)) mm").foregroundStyle(x > w.xmax ? Color.orange : Color.secondary) }
             if vent { LabeledContent("Lunghezza del tubo") { Text(L > 1 ? "\(num(L)) cm" : "Tubo troppo stretto").foregroundStyle(L > 1 && L < b.d - 2 * b.t - b.port ? Color.secondary : Color.orange) }; LabeledContent("Aria nel tubo") { Text("\(num(air, 0)) m/s").foregroundStyle(air > 20 ? Color.orange : Color.secondary) } }
-            NumberRow(label: "Potenza dell'ampli", unit: "W", value: store.number(bk.appending(path: \.watt), 1...5000), digits: 0)
+            NumberRow(label: "Potenza dell'ampli", unit: "W", value: store.number(bk.appending(path: \.watt), 1...5000), digits: 0, range: 1...5000)
         } footer: {
             let warn = [x > w.xmax ? "Il cono esce dalla sua corsa: meno potenza, cassa più piccola o filtro in basso." : nil, vent && air > 20 ? "Il tubo soffia: fallo più largo o mettine due." : nil, vent && L >= b.d - 2 * b.t - b.port ? "Il tubo non ci sta dritto: serve un gomito o un diametro più piccolo." : nil].compactMap { $0 }
             if !warn.isEmpty { Text(warn.joined(separator: " ")).foregroundStyle(Color.orange) }
@@ -256,10 +256,10 @@ struct CutPanel: View {
             Section {
                 ForEach(l.sheets.indices, id: \.self) { i in VStack(alignment: .leading, spacing: 8) { Text("Foglio \(i + 1)").font(.subheadline.weight(.semibold)); SheetView(spots: l.sheets[i], w: sw, h: sh) }.padding(.vertical, 4) }
                 if !l.tooBig.isEmpty { Label("Non entra nel foglio: \(l.tooBig.joined(separator: ", "))", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
-                NumberRow(label: "Lato lungo", unit: "cm", value: $sw, digits: 0); NumberRow(label: "Lato corto", unit: "cm", value: $sh, digits: 0)
+                NumberRow(label: "Lato lungo", unit: "cm", value: $sw, digits: 0, range: 50...400, quick: [122, 244, 250, 280]); NumberRow(label: "Lato corto", unit: "cm", value: $sh, digits: 0, range: 30...250, quick: [61, 122, 125, 207])
             } header: { Text("Come tagliare") } footer: { Text("Conta 4 mm di lama per ogni taglio.") }
             Section("Spesa e peso") {
-                NumberRow(label: "Prezzo di un foglio", unit: "€", value: $price); if price > 0 { LabeledContent("Legno", value: "\(num(price * Double(l.sheets.count), 2)) €") }
+                NumberRow(label: "Prezzo di un foglio", unit: "€", value: $price, zero: "Da scrivere"); if price > 0 { LabeledContent("Legno", value: "\(num(price * Double(l.sheets.count), 2)) €") }
                 LabeledContent("Peso del legno, per cassa", value: "\(num(Build.weight(box))) kg")
             }
             Section("Altro materiale, per cassa") { ForEach(Build.extras(box), id: \.0) { e in LabeledContent(e.0, value: e.1) } }
@@ -295,15 +295,15 @@ struct ChooserPanel: View {
     var body: some View {
         PanelForm {
             Section {
-                NumberRow(label: "Litri al massimo", unit: "l", value: $wish.litres, digits: 0)
+                NumberRow(label: "Litri al massimo", unit: "l", value: $wish.litres, digits: 0, range: 3...400)
                 SliderRow(label: "Deve scendere a", text: "\(num(wish.low, 0)) Hz", value: $wish.low, range: sub ? 15...60 : 35...120, step: 1)
                 SliderRow(label: "Diametro massimo", text: "\(num(wish.maxInch)) pollici", value: $wish.maxInch, range: 4...21, step: 0.5)
-                NumberRow(label: "Potenza dell'ampli", unit: "W", value: $wish.amp, digits: 0)
+                NumberRow(label: "Potenza dell'ampli", unit: "W", value: $wish.amp, digits: 0, range: 5...3000)
                 Picker("Cassa", selection: $wish.kind) { Text("La migliore").tag(BoxKind?.none); Text("Chiusa").tag(BoxKind?.some(.chiusa)); Text("Reflex").tag(BoxKind?.some(.reflex)) }
                 Picker("Marca", selection: $wish.brand) { Text("Tutte").tag(String?.none); ForEach(Drivers.brands, id: \.self) { Text($0).tag(String?.some($0)) } }
-                NumberRow(label: "Prezzo massimo (0 = libero)", unit: "€", value: Binding(get: { wish.budget ?? 0 }, set: { wish.budget = $0 > 0 ? $0 : nil }), digits: 0)
+                NumberRow(label: "Prezzo massimo", unit: "€", value: Binding(get: { wish.budget ?? 0 }, set: { wish.budget = $0 > 0 ? $0 : nil }), digits: 0, zero: "Libero")
             } header: { Text("Cosa cerchi") } footer: { Text("I prezzi cambiano ogni giorno, quindi non sono inclusi: li scrivi tu nella scheda di ogni altoparlante e il filtro usa quelli.") }
-            Section { Button(busy ? "Provo \(Drivers.all.count) altoparlanti…" : "Trova i migliori per la mia stanza", systemImage: "wand.and.sparkles", action: run).fontWeight(.semibold).disabled(busy) }
+            Section { MainButton(title: busy ? "Li provo tutti" : "Trova i migliori", icon: "wand.and.sparkles", busy: busy, action: run) }
             if let r = picks {
                 Section { if r.isEmpty { Text("Nessuno ci riesce. Dai più litri o alza la frequenza.").foregroundStyle(.secondary) }; ForEach(r) { q in NavigationLink { DriverDetail(driver: q.driver, sub: sub, pick: q) } label: { PickRow(pick: q, price: store.project.prices[q.driver.id]) } } } header: { Text("Consigliati, dal migliore") } footer: { Text("Per ognuno ho provato casse diverse e calcolato quanto forte suona nel tuo punto d'ascolto. " + Drivers.credit) }
             }
@@ -329,7 +329,7 @@ struct DriverDetail: View {
             if let q = pick, let w = d.woofer { Section { BuildCurve(woofer: w, box: q.box, graph: .risposta, top: sub ? 200 : 1000).frame(height: 150); LabeledContent("Cassa", value: "\(q.box.kind.name), \(num(q.box.litres, 0)) litri"); LabeledContent("Scende fino a", value: "\(num(q.f3, 0)) Hz"); if q.box.kind == .reflex { LabeledContent("Accordo", value: "\(num(q.box.fb, 0)) Hz") }; LabeledContent("Livello dove ascolti", value: "\(num(q.db, 0)) dB") } header: { Text("Nella tua stanza") } }
             Section { if d.woofer != nil { Button(done ? "In uso" : "Usa questo altoparlante", systemImage: done ? "checkmark" : "plus") { use() }.fontWeight(.semibold) } else { Text("Il produttore non pubblica tutti i parametri: non si può simulare.").foregroundStyle(.secondary) } }
             Section("Prezzo") {
-                NumberRow(label: "Quanto costa", unit: "€", value: Binding(get: { store.project.prices[d.id] ?? 0 }, set: { v in store.edit("prezzo") { $0.prices[d.id] = v > 0 ? v : nil } }))
+                NumberRow(label: "Quanto costa", unit: "€", value: Binding(get: { store.project.prices[d.id] ?? 0 }, set: { v in store.edit("prezzo") { $0.prices[d.id] = v > 0 ? v : nil } }), zero: "Da scrivere")
                 if let u = search { Link(destination: u) { Label("Cerca il prezzo", systemImage: "cart") } }
                 if let u = d.url.flatMap(URL.init(string:)) { Link(destination: u) { Label("Scheda del produttore", systemImage: "doc.text") } }
             }

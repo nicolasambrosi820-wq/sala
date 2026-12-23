@@ -58,25 +58,128 @@ struct PanelForm<C: View>: View {
     var body: some View { Form { Group { content() }.listRowBackground(Color.white) }.scrollContentBackground(.hidden).contentMargins(.top, 6, for: .scrollContent).listSectionSpacing(18).background(Color(uiColor: UIColor(hex: 0xF2F3F6))) }
 }
 
-/// Riga con un numero: tastierino, unità e tasto Fine.
+/// Quanto vale uno scatto e fin dove si va, in base all'unità.
+struct Scale {
+    var step: Double, tick: Double, range: ClosedRange<Double>, quick: [Double]
+    static func of(_ unit: String, _ v: Double) -> Scale {
+        switch unit {
+        case "m": Scale(step: 0.05, tick: 0.01, range: 0...30, quick: [])
+        case "cm": Scale(step: 1, tick: 0.5, range: 0...500, quick: [])
+        case "mm": Scale(step: 0.5, tick: 0.5, range: 0...100, quick: [])
+        case "cm²": v > 1500 ? Scale(step: 100, tick: 50, range: 0...20000, quick: []) : Scale(step: 10, tick: 5, range: 0...20000, quick: [])
+        case "Hz": v >= 300 ? Scale(step: 50, tick: 10, range: 0...20000, quick: []) : Scale(step: 1, tick: 0.5, range: 0...500, quick: [])
+        case "l": v < 20 ? Scale(step: 0.5, tick: 0.5, range: 0...1000, quick: [10, 20, 40, 60, 100]) : Scale(step: 5, tick: 1, range: 0...1000, quick: [20, 40, 60, 100, 150])
+        case "W": Scale(step: 10, tick: 5, range: 0...5000, quick: [50, 100, 200, 300, 500])
+        case "€": v > 200 ? Scale(step: 10, tick: 5, range: 0...10000, quick: [0, 50, 100, 200, 400]) : Scale(step: 5, tick: 1, range: 0...10000, quick: [0, 50, 100, 200, 400])
+        case "dB": Scale(step: 0.5, tick: 0.5, range: 0...130, quick: [84, 87, 90, 93])
+        case "Ω": Scale(step: 0.1, tick: 0.1, range: 0...50, quick: [])
+        default: Scale(step: 0.01, tick: 0.01, range: 0...5, quick: [])
+        }
+    }
+}
+/// Meno, valore, più. Il numero si trascina di lato, si tocca per aprire il righello.
+struct ValuePill: View {
+    var label: String, text: String, step: Double, tick: Double, range: ClosedRange<Double>
+    @Binding var value: Double
+    var open = false
+    var tap: () -> Void = {}
+    @State private var from: Double?
+    @GestureState private var scrubbing = false
+    var body: some View {
+        HStack(spacing: 0) {
+            key("minus", -1)
+            Text(text).fontWeight(.medium).monospacedDigit().foregroundStyle(open || scrubbing ? Color.white : Color.blue).lineLimit(1).minimumScaleFactor(0.7).frame(minWidth: 66, minHeight: 34).padding(.horizontal, 4).background(RoundedRectangle(cornerRadius: 10).fill(open || scrubbing ? Color.blue : Color.clear)).contentShape(.rect)
+                .onTapGesture(perform: tap)
+                .highPriorityGesture(DragGesture(minimumDistance: 6).updating($scrubbing) { _, s, _ in s = true }.onChanged { v in
+                    guard abs(v.translation.width) > abs(v.translation.height) || from != nil else { return }
+                    if from == nil { from = value }; let n = (Double(v.translation.width) / 7).rounded(); set((from ?? value) + n * tick)
+                }.onEnded { _ in from = nil })
+            key("plus", 1)
+        }
+        .background(Capsule().fill(Color(uiColor: UIColor(hex: 0xEFF1F5)))).fixedSize()
+        .sensoryFeedback(.selection, trigger: value)
+        .onChange(of: scrubbing) { _, on in if !on { from = nil } }
+        .accessibilityElement(children: .ignore).accessibilityLabel(Text(label)).accessibilityValue(Text(text)).accessibilityAdjustableAction { d in switch d { case .increment: move(1); case .decrement: move(-1); default: break } }
+    }
+    private func key(_ i: String, _ d: Double) -> some View {
+        Button { move(d) } label: { Image(systemName: i).font(.system(size: 14, weight: .bold)).foregroundStyle(Color.blue).frame(width: 40, height: 36).contentShape(.rect) }.buttonStyle(.plain).buttonRepeatBehavior(.enabled).disabled(d < 0 ? value <= range.lowerBound : value >= range.upperBound)
+    }
+    /// Uno scatto porta sempre su un numero tondo.
+    private func move(_ d: Double) { let q = value / step; set((d > 0 ? floor(q + 1.0001) : ceil(q - 1.0001)) * step) }
+    private func set(_ v: Double) { let q = (min(range.upperBound, max(range.lowerBound, v)) / tick).rounded() * tick, r = (q * 1000).rounded() / 1000; if abs(r - value) > 1e-7 { value = r } }
+}
+/// Righello che scorre sotto il dito, come una rotella.
+struct Ruler: View {
+    var tick: Double, range: ClosedRange<Double>, major: Int
+    @Binding var value: Double
+    @State private var from: Double?
+    private let gap = 9.0
+    @State private var run = 0
+    /// Dopo la spinta continua un po' e rallenta, come una rotella.
+    private func glide(_ a: Double, _ b: Double) {
+        run += 1; let mine = run; guard abs(b - a) > tick * 2 else { return }
+        Task { @MainActor in for i in 1...28 { try? await Task.sleep(for: .milliseconds(16)); guard run == mine, from == nil else { return }; let t = Double(i) / 28; put(a + (b - a) * (1 - pow(1 - t, 3))) } }
+    }
+    var body: some View {
+        Canvas { x, s in
+            let W = Double(s.width), H = Double(s.height), c = value / tick, n = Int(W / gap / 2) + 2, base = Int(c.rounded())
+            for k in (base - n)...(base + n) {
+                let v = Double(k) * tick; if v < range.lowerBound - 1e-9 || v > range.upperBound + 1e-9 { continue }
+                let px = W / 2 + (Double(k) - c) * gap, big = k % major == 0, mid = k % (major / 2) == 0, fade = max(0, 1 - abs(px - W / 2) / (W / 2)), h = big ? 24.0 : mid ? 17 : 11
+                var p = Path(); p.move(to: CGPoint(x: px, y: 8)); p.addLine(to: CGPoint(x: px, y: 8 + h)); x.stroke(p, with: .color(.primary.opacity((big ? 0.75 : 0.35) * fade)), style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
+                if big { x.draw(Text(num(v, 2)).font(.caption2).foregroundStyle(Color.secondary.opacity(fade)), at: CGPoint(x: px, y: H - 1), anchor: .bottom) }
+            }
+            var p = Path(); p.move(to: CGPoint(x: W / 2, y: 2)); p.addLine(to: CGPoint(x: W / 2, y: 36)); x.stroke(p, with: .color(.blue), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+        }
+        .frame(height: 54).contentShape(.rect)
+        .highPriorityGesture(DragGesture(minimumDistance: 3).onChanged { v in
+            if from == nil { from = value; run += 1 }; put((from ?? value) - Double(v.translation.width) / gap * tick)
+        }.onEnded { v in let now = (from ?? value) - Double(v.translation.width) / gap * tick, end = (from ?? value) - Double(v.predictedEndTranslation.width) / gap * tick; from = nil; glide(now, end) })
+        .accessibilityHidden(true)
+    }
+    private func put(_ v: Double) { let q = (min(range.upperBound, max(range.lowerBound, v)) / tick).rounded() * tick, r = (q * 1000).rounded() / 1000; if abs(r - value) > 1e-7 { value = r } }
+}
+/// Riga con un numero, uguale in tutta l'app. `zero` è la parola da mostrare quando vale 0.
 struct NumberRow: View {
     var label: String, unit: String
     @Binding var value: Double
     var digits = 2
+    var range: ClosedRange<Double>?
+    var quick: [Double]?
+    var zero: String?
+    @State private var open = false
+    @State private var typing = false
     @FocusState private var on: Bool
     var body: some View {
-        LabeledContent(label) {
-            HStack(spacing: 5) { TextField(label, value: $value, format: .number.precision(.fractionLength(0...digits))).keyboardType(.decimalPad).multilineTextAlignment(.trailing).focused($on).frame(minWidth: 60).foregroundStyle(.tint).monospacedDigit(); Text(unit).foregroundStyle(.secondary) }
+        let s = Scale.of(unit, value), r = range ?? s.range, picks = (quick ?? s.quick).filter { r.contains($0) }
+        VStack(spacing: 10) {
+            HStack(spacing: 10) { Text(label).fixedSize(horizontal: false, vertical: true); Spacer(minLength: 4); ValuePill(label: label, text: show(value), step: s.step, tick: s.tick, range: r, value: $value, open: open) { withAnimation(.snappy(duration: 0.28)) { open.toggle(); typing = false } } }
+            if open {
+                Ruler(tick: s.tick, range: r, major: 10, value: $value)
+                HStack(spacing: 6) {
+                    if typing { TextField(label, value: $value, format: .number.precision(.fractionLength(0...digits))).keyboardType(.decimalPad).multilineTextAlignment(.center).focused($on).frame(height: 34).background(RoundedRectangle(cornerRadius: 10).fill(Color(uiColor: UIColor(hex: 0xEFF1F5)))); Button("Fine") { on = false; typing = false }.fontWeight(.semibold).buttonStyle(.borderless) }
+                    else {
+                        ForEach(picks, id: \.self) { q in Button(show(q)) { withAnimation(.smooth(duration: 0.3)) { value = q } }.font(.footnote.weight(.medium)).buttonStyle(.bordered).controlSize(.small).lineLimit(1).minimumScaleFactor(0.7) }
+                        Spacer(minLength: 0); Button("Scrivi il numero", systemImage: "keyboard") { typing = true; on = true }.labelStyle(.iconOnly).buttonStyle(.borderless)
+                    }
+                }
+            }
         }
-        .contentShape(.rect).onTapGesture { on = true }
-        .toolbar { ToolbarItemGroup(placement: .keyboard) { if on { Spacer(); Button("Fine") { on = false }.fontWeight(.semibold) } } }
+        .padding(.vertical, 1)
     }
+    private func show(_ v: Double) -> String { if v == 0, let zero { return zero }; return unit.isEmpty ? num(v, digits) : "\(num(v, digits)) \(unit)" }
 }
 struct SliderRow: View {
     var label: String, text: String
     @Binding var value: Double
     var range: ClosedRange<Double>, step: Double
-    var body: some View { VStack(alignment: .leading, spacing: 4) { HStack { Text(label); Spacer(); Text(text).monospacedDigit().foregroundStyle(.secondary) }; Slider(value: Binding(get: { value }, set: { v in let q = (v / step).rounded() * step; if q != value { value = q } }), in: range) { Text(label) } }.padding(.vertical, 2) }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 10) { Text(label).fixedSize(horizontal: false, vertical: true); Spacer(minLength: 4); ValuePill(label: label, text: text, step: step, tick: step, range: range, value: $value) }
+            Slider(value: Binding(get: { value }, set: { v in let q = (v / step).rounded() * step; if q != value { value = q } }), in: range) { Text(label) }.accessibilityHidden(true)
+        }
+        .padding(.vertical, 2)
+    }
 }
 
 struct RoomPanel: View {
@@ -100,12 +203,12 @@ struct RoomPanel: View {
         return Page(title: "Forma e misure") {
             Section {
                 Menu { ForEach(RoomShape.allCases) { s in Button(s.name) { apply(s) } } } label: { LabeledContent("Parti da una forma") { Image(systemName: "chevron.up.chevron.down").font(.footnote) } }
-                NumberRow(label: "Larghezza", unit: "m", value: side(true)); NumberRow(label: "Profondità", unit: "m", value: side(false))
+                NumberRow(label: "Larghezza", unit: "m", value: side(true), range: 1.5...15); NumberRow(label: "Profondità", unit: "m", value: side(false), range: 1.5...15)
             } footer: { Text("Nella pianta: trascina gli angoli, + ne aggiunge uno, tieni premuto per toglierlo.") }
             Section("Soffitto") {
                 Picker("Forma", selection: store.bind(\.room.ceiling.kind)) { ForEach(CeilingKind.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented)
-                NumberRow(label: r.ceiling.kind == .flat ? "Altezza" : "Punto più alto", unit: "m", value: store.number(\.room.ceiling.high, 1.8...6))
-                if r.ceiling.kind != .flat { NumberRow(label: "Punto più basso", unit: "m", value: store.number(\.room.ceiling.low, 0.8...6)); Toggle("Pendenza sull'altro lato", isOn: Binding(get: { !store.project.room.ceiling.alongX }, set: { v in store.edit { $0.room.ceiling.alongX = !v; $0.tidy() } })) }
+                NumberRow(label: r.ceiling.kind == .flat ? "Altezza" : "Punto più alto", unit: "m", value: store.number(\.room.ceiling.high, 1.8...6), range: 1.8...6)
+                if r.ceiling.kind != .flat { NumberRow(label: "Punto più basso", unit: "m", value: store.number(\.room.ceiling.low, 0.8...6), range: 0.8...6); Toggle("Pendenza sull'altro lato", isOn: Binding(get: { !store.project.room.ceiling.alongX }, set: { v in store.edit { $0.room.ceiling.alongX = !v; $0.tidy() } })) }
             }
         }
     }
@@ -171,7 +274,9 @@ struct FurniturePage: View {
     private func set(_ f: @escaping (inout Furniture) -> Void) { store.edit("mobile") { p in if let k = p.room.furniture.firstIndex(where: { $0.id == id }) { f(&p.room.furniture[k]); p.tidy() } } }
     private func value(_ k: WritableKeyPath<Furniture, Double>) -> Binding<Double> { Binding(get: { index.map { store.project.room.furniture[$0][keyPath: k] } ?? 0 }, set: { v in set { $0[keyPath: k] = v } }) }
     private func whole(_ k: WritableKeyPath<Furniture, Int>) -> Binding<Int> { Binding(get: { index.map { store.project.room.furniture[$0][keyPath: k] } ?? 1 }, set: { v in set { $0[keyPath: k] = v } }) }
-    private func row(_ t: String, _ k: WritableKeyPath<Furniture, Double>, _ r: ClosedRange<Double>) -> some View { NumberRow(label: t, unit: "m", value: Binding(get: { value(k).wrappedValue }, set: { v in set { $0[keyPath: k] = min(r.upperBound, max(r.lowerBound, v)); if $0.kind == .tv, k == \.w { $0.h = $0.w * 0.577 } } })) }
+    private func row(_ t: String, _ k: WritableKeyPath<Furniture, Double>, _ r: ClosedRange<Double>) -> some View { NumberRow(label: t, unit: "m", value: Binding(get: { value(k).wrappedValue }, set: { v in set { $0[keyPath: k] = min(r.upperBound, max(r.lowerBound, v)); if $0.kind == .tv, k == \.w { $0.h = $0.w * 0.577 } } }), range: r, quick: k == \.w ? widths : []) }
+    /// Larghezze che si trovano davvero nei negozi.
+    private var widths: [Double] { switch index.map({ store.project.room.furniture[$0].kind }) { case .letto: [0.8, 0.9, 1, 1.2]; case .lettoDoppio: [1.4, 1.6, 1.7, 1.8]; case .libreria: [0.4, 0.6, 0.8, 1.2]; case .armadio: [1, 1.5, 2, 2.5]; case .divano: [1.6, 1.9, 2.2, 2.6]; case .mobileTV: [1.2, 1.5, 1.8, 2.4]; case .scrivania, .tavolo: [1, 1.2, 1.4, 1.6]; case .tv: [0.95, 1.23, 1.44, 1.66]; default: [] } }
 }
 struct OpeningsPage: View {
     @Environment(Store.self) private var store
@@ -371,9 +476,9 @@ struct AmpPage: View {
         Page(title: "Amplificatore") {
             Section {
                 Stepper("Canali: \(p.amp.channels)", value: store.bind(\.amp.channels), in: 1...16)
-                NumberRow(label: "Watt per canale", unit: "W", value: store.number(\.amp.watt, 1...2000), digits: 0)
+                NumberRow(label: "Watt per canale", unit: "W", value: store.number(\.amp.watt, 1...2000), digits: 0, range: 1...2000)
                 Picker("Con casse da", selection: store.bind(\.amp.ohm)) { Text("4 Ω").tag(4.0); Text("6 Ω").tag(6.0); Text("8 Ω").tag(8.0) }.pickerStyle(.segmented)
-                NumberRow(label: "Sensibilità delle casse", unit: "dB", value: store.number(\.sens, 75...110), digits: 1)
+                NumberRow(label: "Sensibilità delle casse", unit: "dB", value: store.number(\.sens, 75...110), digits: 1, range: 75...110)
             } footer: { Text("La sensibilità è scritta sulla scheda delle casse. Usa i watt dichiarati a \(num(p.amp.ohm, 0)) Ω.") }
             Section {
                 check(p.amp.channels >= need, "Canali", p.amp.channels >= need ? "Bastano: ne servono \(need)" : "Ne servono \(need), ne mancano \(need - p.amp.channels)")
@@ -395,7 +500,7 @@ struct SpeakersPage: View {
                 Button("Costruiscile in Officina", systemImage: "hammer") { store.openShop(.casse) }
                 Picker("Finitura", selection: store.bind(\.speakerFinish)) { ForEach(Finish.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented)
             }
-            Section { NumberRow(label: "Casse da terra", unit: "m", value: store.number(\.speakerZ, 0...2.5)); NumberRow(label: "Orecchie da terra", unit: "m", value: store.number(\.earZ, 0.4...2.2)) }
+            Section { NumberRow(label: "Casse da terra", unit: "m", value: store.number(\.speakerZ, 0...2.5), range: 0...2.5); NumberRow(label: "Orecchie da terra", unit: "m", value: store.number(\.earZ, 0.4...2.2), range: 0.4...2.2) }
             Section {
                 LabeledContent("Tra le casse", value: "\(num(d(p.speakers[0], p.speakers[1]), 2)) m"); LabeledContent("Tu e la sinistra", value: "\(num(d(p.speakers[0], p.ear), 2)) m"); LabeledContent("Tu e la destra", value: "\(num(d(p.speakers[1], p.ear), 2)) m")
                 Button("Metti a triangolo", systemImage: "triangle") { triangle() }
@@ -425,11 +530,11 @@ struct FreeSize: View {
     var body: some View {
         PanelForm {
             Section { row("Altezza", \.h, 100...1800); row("Larghezza", \.w, 80...800); row("Profondità", \.d, 80...900) } header: { Text("Misure") }
-            Section { NumberRow(label: "Scende fino a", unit: "Hz", value: Binding(get: { store.project.speaker.f3 }, set: { v in store.edit("f3") { $0.speaker = custom($0.speaker); $0.speaker.f3 = min(150, max(15, v)) } }), digits: 0) } footer: { Text("È il numero più basso della risposta in frequenza scritta sulla scheda della cassa.") }
+            Section { NumberRow(label: "Scende fino a", unit: "Hz", value: Binding(get: { store.project.speaker.f3 }, set: { v in store.edit("f3") { $0.speaker = custom($0.speaker); $0.speaker.f3 = min(150, max(15, v)) } }), digits: 0, range: 15...150) } footer: { Text("È il numero più basso della risposta in frequenza scritta sulla scheda della cassa.") }
         }
         .navigationTitle("Dimensioni libere").navigationBarTitleDisplayMode(.inline)
     }
-    private func row(_ t: String, _ k: WritableKeyPath<SpeakerModel, Double>, _ r: ClosedRange<Double>) -> some View { NumberRow(label: t, unit: "cm", value: Binding(get: { store.project.speaker[keyPath: k] / 10 }, set: { v in store.edit(k) { $0.speaker = custom($0.speaker); $0.speaker[keyPath: k] = min(r.upperBound, max(r.lowerBound, v * 10)); $0.tidy() } }), digits: 1) }
+    private func row(_ t: String, _ k: WritableKeyPath<SpeakerModel, Double>, _ r: ClosedRange<Double>) -> some View { NumberRow(label: t, unit: "cm", value: Binding(get: { store.project.speaker[keyPath: k] / 10 }, set: { v in store.edit(k) { $0.speaker = custom($0.speaker); $0.speaker[keyPath: k] = min(r.upperBound, max(r.lowerBound, v * 10)); $0.tidy() } }), digits: 1, range: r.lowerBound / 10...r.upperBound / 10) }
     private func custom(_ m: SpeakerModel) -> SpeakerModel { var q = m; q.brand = ""; q.name = "Su misura"; return q }
 }
 
@@ -475,8 +580,8 @@ struct WooferPanel: View {
         PanelForm {
             Section { TextField("Nome", text: store.bind(key.appending(path: \.name))) }
             Section {
-                NumberRow(label: "Fs", unit: "Hz", value: store.number(key.appending(path: \.fs), 5...200), digits: 1); NumberRow(label: "Qts", unit: "", value: store.number(key.appending(path: \.qts), 0.1...2)); NumberRow(label: "Qes", unit: "", value: store.number(key.appending(path: \.qes), 0.1...3)); NumberRow(label: "Vas", unit: "l", value: store.number(key.appending(path: \.vas), 1...1000), digits: 1)
-                NumberRow(label: "Re", unit: "Ω", value: store.number(key.appending(path: \.re), 0.5...20)); NumberRow(label: "Sd", unit: "cm²", value: store.number(key.appending(path: \.sd), 20...2500), digits: 1); NumberRow(label: "Xmax", unit: "mm", value: store.number(key.appending(path: \.xmax), 1...60), digits: 1)
+                NumberRow(label: "Fs", unit: "Hz", value: store.number(key.appending(path: \.fs), 5...200), digits: 1, range: 5...200); NumberRow(label: "Qts", unit: "", value: store.number(key.appending(path: \.qts), 0.1...2), range: 0.1...2); NumberRow(label: "Qes", unit: "", value: store.number(key.appending(path: \.qes), 0.1...3), range: 0.1...3); NumberRow(label: "Vas", unit: "l", value: store.number(key.appending(path: \.vas), 1...1000), digits: 1, range: 1...1000)
+                NumberRow(label: "Re", unit: "Ω", value: store.number(key.appending(path: \.re), 0.5...20), range: 0.5...20); NumberRow(label: "Sd", unit: "cm²", value: store.number(key.appending(path: \.sd), 20...2500), digits: 1, range: 20...2500); NumberRow(label: "Xmax", unit: "mm", value: store.number(key.appending(path: \.xmax), 1...60), digits: 1, range: 1...60)
             } header: { Text("Parametri") } footer: { Text("Sono i parametri di Thiele e Small, li trovi sulla scheda dell'altoparlante.") }
         }
         .navigationTitle("Altoparlante").navigationBarTitleDisplayMode(.inline)
@@ -525,7 +630,7 @@ struct CrossoverForm: View {
             PanelForm {
                 Section { FilterCurve(passive: p).frame(height: 150) } footer: { Text("Blu il woofer, arancio il tweeter.") }
                 Section {
-                    SliderRow(label: "Taglio", text: "\(num(p.fc, 0)) Hz", value: Binding(get: { log10(store.project.passive.fc) }, set: { v in store.edit("fc") { let f = pow(10, v); $0.passive.fc = f < 1000 ? (f / 10).rounded() * 10 : (f / 50).rounded() * 50 } }), range: log10(300)...log10(8000), step: 0.005)
+                    NumberRow(label: "Taglio", unit: "Hz", value: store.number(\.passive.fc, 300...8000), digits: 0, range: 300...8000, quick: [2000, 2500, 3000, 3500])
                     Picker("Pendenza", selection: store.bind(\.passive.slope)) { ForEach(Slope.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented)
                     Picker("Altoparlanti", selection: store.bind(\.passive.ohm)) { Text("4 Ω").tag(4.0); Text("6 Ω").tag(6.0); Text("8 Ω").tag(8.0) }.pickerStyle(.segmented)
                 } footer: { Text(p.slope == .lr2 ? "Con 12 dB collega il tweeter con + e − scambiati." : "") }

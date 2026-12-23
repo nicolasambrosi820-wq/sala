@@ -183,6 +183,8 @@ struct HomeView: View {
             case "long", "longfix":
                 store.edit { p in p.room.poly = [Pt(x: 0, y: 0), Pt(x: 4.36, y: 0), Pt(x: 4.36, y: 2.2), Pt(x: 5, y: 2.2), Pt(x: 5, y: 4.1), Pt(x: 4.3, y: 4.1), Pt(x: 4.3, y: 7.15), Pt(x: 0, y: 7.15)]; p.room.walls = p.room.poly.map { _ in .muro }; p.room.ceiling.high = 2.7; p.subs = []; p.tidy() }
                 if CommandLine.arguments[k + 1] == "longfix" { store.panel = .room }
+            case "size": store.selected = store.project.room.furniture.first.map { .furniture($0.id) }; if let f = store.project.room.furniture.first { store.panel = .furniture(f.id) }
+            case "choose": store.openShop(.sub)
             case "film": store.edit { $0.phantom = true; $0.apply(.s51) }; store.panel = .system
             case "photo": store.photo = true
             case "steps": store.openShop(.sub); store.edit { $0.stepSub = 4 }; DispatchQueue.main.asyncAfter(deadline: .now() + 2) { store.step = 4 }

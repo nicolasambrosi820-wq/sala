@@ -114,7 +114,7 @@ struct PhotoRoomView: View {
         .padding(18).frame(maxWidth: 560).glassEffect(.regular, in: .rect(cornerRadius: 28)).padding(12)
     }
     private func go(_ t: String, _ i: String, _ f: @escaping () -> Void) -> some View { Button(action: f) { HStack(spacing: 9) { Text(t); Image(systemName: i) }.font(.headline).frame(maxWidth: .infinity, minHeight: 34) }.buttonStyle(.glassProminent) }
-    private func field(_ t: String, _ v: Binding<Double>, _ then: @escaping () -> Void) -> some View { HStack { Text(t); Spacer(); Text("\(num(v.wrappedValue, 2)) m").monospacedDigit().foregroundStyle(Color.secondary); Stepper(t, value: Binding(get: { v.wrappedValue }, set: { v.wrappedValue = (min(15, max(1.5, $0)) * 100).rounded() / 100; then() }), in: 1.5...15, step: 0.05).labelsHidden() } }
+    private func field(_ t: String, _ v: Binding<Double>, _ then: @escaping () -> Void) -> some View { NumberRow(label: t, unit: "m", value: Binding(get: { v.wrappedValue }, set: { v.wrappedValue = min(15, max(1.5, $0)); then() }), range: 1.5...15, quick: t.hasPrefix("Altezza") ? [2.4, 2.7, 3, 3.3] : []) }
     private var order: [FurnitureKind] { found + FurnitureKind.allCases.filter { !found.contains($0) } }
 
     private func back() { problem = nil; first = nil; switch stage { case .pick: dismiss(); case .corners: stage = .pick; item = nil; case .sizes: stage = .corners; case .things: stage = .sizes } }
