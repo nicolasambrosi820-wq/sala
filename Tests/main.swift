@@ -146,6 +146,8 @@ do {
     var sh = p; let before = Wave.echoes(sh).filter { $0.wall == 1 && $0.speaker == 1 }.count, h = Wave.echoes(sh).first { $0.wall == 1 && $0.speaker == 1 }; if let h { sh.room.furniture = [Furniture(kind: .armadio, x: h.hit.x - 0.8, y: h.hit.y)]; check("l'armadio fa ombra", before == 1 && !Wave.echoes(sh).contains { $0.wall == 1 && $0.speaker == 1 }) } else { check("l'armadio fa ombra", false) }
     var q = p; q.addTraps(); let a = Wave.decay(p)[0].s, b = Wave.decay(q)[0].s; check("trappole accorciano le note", b < a * 0.7, (a, b)); check("esame completo", Exam.items(p, Sim.solve(p), Wave.decay(p)).count == 8)
 }
+// Guida iniziale: un passo alla volta, chi ha già fatto non la rivede.
+do { var p = Project(); check("guida parte dalla stanza", p.nextStep(measured: false)?.id == "stanza"); p.room.poly[1].x = 5; check("guida poi casse", p.nextStep(measured: false)?.id == "casse"); p.done = ["casse", "posto", "consigli"]; check("guida poi misura", p.nextStep(measured: false)?.id == "misura" && p.nextStep(measured: true) == nil); p.car = Car(); check("niente guida in auto", p.nextStep(measured: false) == nil) }
 // Auto vere: tabella completa e abitacolo sensato.
 do {
     check("catalogo auto", CarSpec.all.count == 56 && Set(CarSpec.all.map(\.id)).count == 56 && CarSpec.all.allSatisfy { $0.size.l > 3.4 && $0.size.l < 5 && $0.size.base > 2.2 && $0.front >= 130 }, CarSpec.all.count)

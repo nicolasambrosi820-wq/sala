@@ -1,22 +1,41 @@
 import SwiftUI
 
+/// Suono: prima cosa si sente, poi cosa fare, poi gli strumenti.
 struct ImprovePanel: View {
     @Environment(Store.self) private var store
     var body: some View {
-        let p = store.project
         PanelForm {
             Section { CurveView(full: true); if let c = store.curve { Text(Sound(c.sum).meaning).foregroundStyle(Color.secondary) } }
-            if store.fixes == nil, let n = store.note { Section { Label(n, systemImage: "checkmark.circle.fill").foregroundStyle(Color.green) } }
-            if let f = store.fixes, let now = store.curve?.flat { Section { ForEach(ranked(f)) { q in FixRow(fix: q, now: now, best: q.id == ranked(f).first?.id) } } header: { Text("Cosa puoi fare") } footer: { Text("Tocca un rimedio per provarlo nella stanza, puoi sempre annullare. I dB dicono di quanto i bassi si scostano dal piatto: meno è meglio.") } }
-            else { Section { MainButton(title: store.fixing ? "Provo tutto sulla tua stanza" : "Trova come migliorare", icon: "wand.and.sparkles", busy: store.fixing) { store.compare() }.disabled(store.solution == nil) } footer: { Text(p.subs.isEmpty ? "Prova un sub, pannelli e DSP e ti dice quanto guadagni con ognuno." : "Prova posizione, secondo sub, pannelli e DSP e ti dice quanto guadagni con ognuno.") } }
+            advice
             Section {
-                NavigationLink { SoundPage() } label: { IconRow(title: "Vedi il suono", detail: "L'onda che esce dalle casse, in 3D", icon: "dot.radiowaves.left.and.right", color: .pink) }
-                NavigationLink { ExamPage() } label: { IconRow(title: "Esame d'ascolto", detail: "Scena, rimbalzi, simmetria, durata", icon: "checklist", color: .teal) }
-                NavigationLink { ListenPage() } label: { IconRow(title: "Ascolta la differenza", detail: "In cuffia, con un tuo brano", icon: "headphones") }
-                NavigationLink { PadsPage() } label: { IconRow(title: "Pannelli acustici", detail: "Rimbombo \(num(p.room.reverb, 2)) s", icon: "square.grid.2x2.fill", color: .purple) }
-                NavigationLink { MeasurePanel().navigationTitle("Misura").navigationBarTitleDisplayMode(.inline) } label: { IconRow(title: "Misura col microfono", detail: store.measured == nil ? "Mai fatta" : "Fatta", icon: "mic.fill", color: .orange) }
-                NavigationLink { DSPPanel() } label: { IconRow(title: "Filtri per il DSP", detail: p.eqOn ? "\(p.eq.count) correzioni attive" : "Nessuna correzione", icon: "slider.vertical.3", color: .green) }
-            }
+                NavigationLink { MeasurePanel() } label: { IconRow(title: "Misura la stanza", detail: measure, icon: "mic.fill", color: .orange) }
+                NavigationLink { SoundPage() } label: { IconRow(title: "Vedi il suono", detail: "In 3D, dove rimbomba e dove sparisce", icon: "dot.radiowaves.left.and.right", color: .pink) }
+                NavigationLink { ExamPage() } label: { IconRow(title: "Controlla l'ascolto", detail: "Scena, voce, rimbalzi", icon: "checklist", color: .teal) }
+                NavigationLink { DSPPanel() } label: { IconRow(title: "Correggi col DSP", detail: store.project.eqOn ? "Attivo" : "Spento", icon: "slider.vertical.3", color: .green) }
+                NavigationLink { ListenPage() } label: { IconRow(title: "Prima e dopo", detail: "Ascolta e confronta", icon: "headphones") }
+            } header: { Text("Strumenti") }
+        }
+    }
+    private var measure: String { let p = store.project; return store.takes.isEmpty ? "Rende veri i consigli" : p.room.damp != 1 || p.low != 1 ? "Fatta, i consigli sono i tuoi" : "Fatta" }
+    @ViewBuilder private var advice: some View {
+        if store.fixes == nil, let n = store.note { Section { Label(n, systemImage: "checkmark.circle.fill").foregroundStyle(Color.green) } }
+        if let f = store.fixes, let now = store.curve?.flat {
+            let list = ranked(f), top = Array(list.filter { $0.id != "tutto" }.prefix(2))
+            Section {
+                ForEach(top) { q in FixRow(fix: q, now: now, best: q.id == top.first?.id) }
+                NavigationLink { FixesPage() } label: { Text("Tutti i rimedi") }
+            } header: { Text("Cosa ti conviene") } footer: { Text("Toccane uno per provarlo nella stanza. Puoi sempre annullare.") }
+        } else { Section { MainButton(title: store.fixing ? "Provo tutto sulla tua stanza" : "Cosa posso migliorare?", icon: "wand.and.sparkles", busy: store.fixing) { store.compare() }.disabled(store.solution == nil) } }
+    }
+}
+struct FixesPage: View {
+    @Environment(Store.self) private var store
+    var body: some View {
+        Page(title: "Tutti i rimedi") {
+            if let f = store.fixes, let now = store.curve?.flat {
+                Section { ForEach(ranked(f)) { q in FixRow(fix: q, now: now, best: false) } }
+                Details { ForEach(ranked(f)) { q in LabeledContent(q.name, value: "\(num(now)) → \(num(q.flat)) dB") }; Text("Di quanto i bassi si scostano dal piatto tra 25 e 120 Hz. Meno è meglio.").font(.footnote).foregroundStyle(Color.secondary) }
+            } else { Section { Label(store.note ?? "Applicato.", systemImage: "checkmark.circle.fill").foregroundStyle(Color.green) } }
         }
     }
 }
@@ -27,7 +46,7 @@ struct PadsPage: View {
     var body: some View {
         let p = store.project
         Page(title: "Pannelli acustici") {
-            Section { LabeledContent("Rimbombo della stanza") { Text("\(num(p.room.reverb, 2)) s").foregroundStyle(p.room.reverb > 0.6 ? Color.orange : Color.secondary) } } footer: { Text("In casa si sta bene tra 0,3 e 0,5 secondi.") }
+            Section { Text(p.room.reverb > 0.6 ? "La stanza è viva: l'eco copre le voci. Servono materiali morbidi." : p.room.reverb < 0.25 ? "La stanza è già molto spenta." : "L'eco è giusta per ascoltare musica."); LabeledContent("Durata dell'eco") { Text("\(num(p.room.reverb)) s, bene tra 0,3 e 0,5").foregroundStyle(p.room.reverb > 0.6 ? Color.orange : Color.secondary) } }
             Section { MainButton(title: "Mettili nei punti migliori", icon: "sparkles") { withAnimation { store.edit { $0.addTraps(); $0.addReflections() } } } }
             Section {
                 ForEach(p.room.panels) { q in NavigationLink { PadEditor(id: q.id) } label: { LabeledContent(q.kind.name) { Text(q.kind == .trappola ? "Angolo \(q.wall + 1)" : "Parete \(q.wall + 1)") } } }.onDelete { s in store.edit { $0.room.panels.remove(atOffsets: s) } }
@@ -50,7 +69,6 @@ struct FixRow: View {
                     HStack(spacing: 8) { Text(fix.name).fontWeight(.semibold); if best, good { Text("Il migliore").font(.caption.weight(.semibold)).foregroundStyle(Color.green).padding(.horizontal, 8).padding(.vertical, 3).background(Capsule().fill(Color.green.opacity(0.14))) } }
                     if !fix.act.isEmpty { Text(fix.act).fixedSize(horizontal: false, vertical: true) }
                     Text(fix.say).font(.subheadline).foregroundStyle(Color.secondary).fixedSize(horizontal: false, vertical: true)
-                    Text("Scarto da \(num(now)) a \(num(fix.flat)) dB").font(.footnote).monospacedDigit().foregroundStyle(good ? Color.green : Color.secondary)
                 }
                 Spacer(minLength: 0)
             }
@@ -84,20 +102,31 @@ struct PadEditor: View {
     }
     private func bind<V: Equatable>(_ k: Int, _ p: WritableKeyPath<AcousticPanel, V>) -> Binding<V> { Binding(get: { let a = store.project.room.panels; return (a.indices.contains(k) ? a[k] : AcousticPanel(kind: .spesso, wall: 0))[keyPath: p] }, set: { v in store.edit(p) { if $0.room.panels.indices.contains(k) { $0.room.panels[k][keyPath: p] = v } } }) }
 }
+/// Tutto il DSP in un posto: si calcola, si accende, si esporta.
 struct DSPPanel: View {
     @Environment(Store.self) private var store
     @State private var rate = 48000.0
+    @State private var flat = false
     var body: some View {
-        let p = store.project, f = DSP.biquads(p)
+        let p = store.project
         PanelForm {
             Section { CurveView(full: true) }
-            Section {
-                SliderRow(label: "Protezione del sub", text: "\(num(p.lowCut, 0)) Hz", value: store.bind(\.lowCut), range: 8...40, step: 1)
-                ForEach(f.indices, id: \.self) { i in LabeledContent("\(i + 1)", value: f[i].0) }
-                LabeledContent("Livello", value: "\(num(p.filter.gain)) dB"); LabeledContent("Ritardo", value: "\(num(p.filter.delay, 2)) ms"); LabeledContent("Fase", value: p.filter.invert ? "invertita" : "normale")
-            } header: { Text("Catena del sub") } footer: { Text("La protezione taglia le frequenze che muovono il cono senza farsi sentire. Con il reflex mettila poco sotto l'accordo.") }
-            Section { Picker("Il tuo miniDSP", selection: $rate) { Text("48 kHz").tag(48000.0); Text("96 kHz").tag(96000.0) }; ShareLink("miniDSP, coefficienti", item: DSP.mini(p, fs: rate)); ShareLink("CamillaDSP, per il PC Linux", item: DSP.camilla(p)) } header: { Text("Esporta") } footer: { Text("Scegli la frequenza a cui lavora il tuo miniDSP, è scritta nella sua scheda: con quella sbagliata i filtri finiscono fuori posto. CamillaDSP è a 48 kHz. Le correzioni vanno su tutti i canali, sub e casse.") }
+            Section { MainButton(title: p.eq.isEmpty ? "Calcola la correzione" : "Ricalcola", icon: "wand.and.sparkles") { flat = !store.correct() }.disabled(store.solution == nil) } footer: { Text(source) }
+            if flat { Section { Text("Non ci sono rimbombi da abbassare.") } }
+            if !p.eq.isEmpty { Section { Toggle("Correzione attiva", isOn: store.bind(\.eqOn)); Text(p.eq.count == 1 ? "Abbassa un rimbombo." : "Abbassa \(p.eq.count) rimbombi.").foregroundStyle(Color.secondary) } footer: { Text("Il DSP abbassa quello che c'è di troppo. I bassi che mancano non li crea.") } }
+            if !p.eq.isEmpty || !p.subs.isEmpty { export(p) }
+            Details { details(p) }
         }
         .navigationTitle("DSP").navigationBarTitleDisplayMode(.inline)
     }
+    private var source: String { store.measured != nil ? "Dalla tua misura, per il punto in cui sei." : "Dal calcolo, per il punto in cui sei. Con una misura è più precisa." }
+    private func export(_ p: Project) -> some View {
+        Section { if !p.eq.isEmpty { ShareLink("Equalizzatore, formato REW", item: text(p)) }; ShareLink("CamillaDSP", item: DSP.camilla(p)); ShareLink("miniDSP", item: DSP.mini(p, fs: rate)); Picker("Il tuo miniDSP lavora a", selection: $rate) { Text("48 kHz").tag(48000.0); Text("96 kHz").tag(96000.0) } } header: { Text("Manda al tuo impianto") }
+    }
+    @ViewBuilder private func details(_ p: Project) -> some View {
+        ForEach(p.eq, id: \.self) { b in LabeledContent("\(num(b.f)) Hz") { Text("\(num(b.g)) dB, Q \(num(b.q))").monospacedDigit() } }
+        if !p.subs.isEmpty { let f = DSP.biquads(p); SliderRow(label: "Protezione del sub", text: "\(num(p.lowCut, 0)) Hz", value: store.bind(\.lowCut), range: 8...40, step: 1); ForEach(f.indices, id: \.self) { i in LabeledContent("Filtro \(i + 1)", value: f[i].0) }; LabeledContent("Livello e ritardo", value: "\(num(p.filter.gain)) dB, \(num(p.filter.delay, 2)) ms"); LabeledContent("Fase", value: p.filter.invert ? "invertita" : "normale") }
+        Text("Le correzioni vanno su tutti i canali. CamillaDSP è a 48 kHz. Con la frequenza sbagliata i filtri del miniDSP finiscono fuori posto.").font(.footnote).foregroundStyle(Color.secondary)
+    }
+    private func text(_ p: Project) -> String { "Preamp: 0 dB\n" + p.eq.enumerated().map { "Filter \($0.offset + 1): ON PK Fc \($0.element.f) Hz Gain \($0.element.g) dB Q \($0.element.q)" }.joined(separator: "\n") }
 }

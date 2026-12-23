@@ -36,10 +36,11 @@ struct HomeView: View {
     private var compact: Bool { width == .compact }
     private var building: Bool { panel == .build }
     private var auto: Bool { store.project.car != nil }
+    private var step: GuideStep? { store.project.nextStep(measured: !store.takes.isEmpty) }
 
     var body: some View {
         GeometryReader { g in
-            let sheet: Double = Double(g.size.height) * 0.48 + 20, side = Double(g.safeAreaInsets.trailing), low: Double = compact && panel != nil ? sheet : showsCard ? 190 : 100, p = store.project
+            let sheet: Double = Double(g.size.height) * 0.48 + 20, side = Double(g.safeAreaInsets.trailing), low: Double = compact && panel != nil ? sheet : !showsCard ? 100 : step != nil && store.selected == nil ? 262 : 190, p = store.project
             ZStack {
                 Color(uiColor: UIColor(hex: 0xEEF0F3)).ignoresSafeArea()
                 Group { if auto { CarStage(inset: low, side: side) } else { RoomStage(inset: low, side: side) } }.ignoresSafeArea().opacity(building ? 0 : 1).allowsHitTesting(!building).id(store.current)
@@ -109,17 +110,29 @@ struct HomeView: View {
     private var controls: some View {
         GlassEffectContainer(spacing: 14) {
             VStack(spacing: 10) {
+                if showsCard, store.selected == nil, let s = step { guide(s).glassEffect(.regular.interactive(), in: .rect(cornerRadius: 26)).transition(.opacity) }
                 if showsCard { Group { if let i = store.selected, i != .ear { selection(i) } else { sound } }
                     .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 26)).transition(.opacity) }
                 HStack(spacing: 0) {
                     dock(auto ? "Auto" : "Stanza", auto ? "car.side" : "square.split.bottomrightquarter", .room)
                     dock("Impianto", "hifispeaker.2", .system)
+                    dock("Suono", "waveform", .improve)
                     dock("Officina", "hammer", .build)
                 }
-                .padding(6).glassEffect(.regular.interactive(), in: .capsule).frame(maxWidth: 340)
+                .padding(6).glassEffect(.regular.interactive(), in: .capsule).frame(maxWidth: 420)
             }
         }
         .frame(maxWidth: 440).padding(.horizontal, 14).padding(.bottom, 6).animation(.snappy(duration: 0.28), value: store.selected).animation(.snappy(duration: 0.28), value: panel)
+    }
+    /// Il prossimo passo per chi comincia. La x lo salta.
+    private func guide(_ s: GuideStep) -> some View {
+        HStack(spacing: 12) {
+            Button { go(s) } label: { HStack(spacing: 13) { Image(systemName: s.icon).font(.system(size: 17, weight: .semibold)).foregroundStyle(.white).frame(width: 38, height: 38).background(Circle().fill(Color.blue)); VStack(alignment: .leading, spacing: 1) { Text(s.title).font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary).lineLimit(1).minimumScaleFactor(0.8); Text("\(s.n) di \(Project.guide.count). \(s.detail)").font(.footnote).foregroundStyle(Color.secondary).lineLimit(1).minimumScaleFactor(0.8) }; Spacer(minLength: 0) }.contentShape(.rect) }.buttonStyle(.plain)
+            tool("Salta", "xmark") { withAnimation { store.mark(s.id) } }
+        }.padding(.leading, 14).padding(.trailing, 6).padding(.vertical, 8)
+    }
+    private func go(_ s: GuideStep) {
+        switch s.id { case "stanza": store.panel = .room; case "casse": store.panel = .system; case "posto": store.top = true; case "consigli": store.panel = .improve; store.compare(); default: store.panel = .improve }
     }
     /// La curva è il tasto per migliorare i bassi.
     private var sound: some View {

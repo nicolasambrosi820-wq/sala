@@ -10,7 +10,7 @@ struct CurveView: View {
             HStack(alignment: .firstTextBaseline) {
                 Text(title).font(full ? .headline : .subheadline.weight(.semibold)).contentTransition(.numericText()).lineLimit(1).minimumScaleFactor(0.8)
                 Spacer(minLength: 8)
-                if store.busy { ProgressView().controlSize(.mini) } else if let c = store.curve, cursor == nil, Sound(c.sum).low <= 36 { Text("\(num(c.flat)) dB").font(.subheadline).monospacedDigit().foregroundStyle(tone(c.flat)).lineLimit(1) }
+                if store.busy { ProgressView().controlSize(.mini) } else if full, let c = store.curve, cursor == nil, Sound(c.sum).low <= 36 { Text("\(num(c.flat)) dB").font(.subheadline).monospacedDigit().foregroundStyle(tone(c.flat)).lineLimit(1) }
             }
             chart.frame(height: full ? 150 : 46)
             if full, store.referenceCurve != nil || store.measured != nil { legend }

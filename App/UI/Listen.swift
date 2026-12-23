@@ -68,7 +68,7 @@ struct ListenPage: View {
     @State private var choosing = false
     var body: some View {
         let names = ["Originale", "Adesso", "Dopo"]
-        Page(title: "Ascolta la differenza") {
+        Page(title: "Prima e dopo") {
             Section {
                 VStack(spacing: 16) {
                     Text(player.title).font(.headline).lineLimit(1)
@@ -77,12 +77,20 @@ struct ListenPage: View {
                 }
                 .frame(maxWidth: .infinity).padding(.vertical, 10)
             } footer: { Text(what) }
+            compare
             Section { Button("Scegli un tuo brano", systemImage: "music.note") { choosing = true }; if let f = player.failed { Text(f).foregroundStyle(.orange) } } footer: { Text("Usa cuffie buone: gli altoparlanti del telefono non fanno i bassi. Simula i bassi della stanza, non il rimbombo.") }
         }
         .fileImporter(isPresented: $choosing, allowedContentTypes: [.audio]) { r in if case .success(let u) = r { player.load(u, curves) } }
         .onAppear { player.prepare(curves); if store.fixes == nil { store.compare() } }
         .onChange(of: store.fixes?.count) { _, n in if n != nil { player.prepare(curves) } }
         .onDisappear { player.stop() }.sensoryFeedback(.selection, trigger: player.pick)
+    }
+    /// Due disposizioni salvate a confronto.
+    private var compare: some View {
+        Section {
+            if store.referenceCurve != nil { CurveView(full: true); Button("Scambia con quella salvata", systemImage: "arrow.left.arrow.right") { withAnimation { store.swapReference() } }; Button("Togli il confronto", role: .destructive) { store.dropReference() } }
+            else { Button("Salva la disposizione di adesso", systemImage: "square.and.arrow.down") { store.saveReference() }.disabled(store.curve == nil) }
+        } header: { Text("Confronta due disposizioni") } footer: { Text(store.referenceCurve == nil ? "Salvala, sposta qualcosa e guarda le due curve insieme." : "Grigia quella salvata, blu quella di adesso.") }
     }
     private var best: Project.Fix? { store.fixes?.min { $0.flat < $1.flat } }
     private var curves: [[Double]] { ([store.curve.map { c in c.sum.map { $0 - c.mean } }, best?.curve] as [[Double]?]).compactMap { $0 } }

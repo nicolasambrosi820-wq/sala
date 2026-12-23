@@ -185,19 +185,20 @@ struct ExamPage: View {
     @Environment(Store.self) private var store
     @State private var decay: [(hz: Double, s: Double)] = []
     @State private var busy = true
+    @State private var open = false
     var body: some View {
-        let list = Exam.items(store.project, store.solution, decay), good = list.filter(\.ok).count
-        Page(title: "Esame d'ascolto") {
-            Section { HStack(alignment: .firstTextBaseline) { Text("\(good) su \(list.count)").font(.largeTitle.weight(.bold)).monospacedDigit(); Text("a posto").foregroundStyle(Color.secondary); Spacer(); if busy { ProgressView() } } }
-            Section { ForEach(list.sorted { !$0.ok && $1.ok }) { i in row(i) } } footer: { Text("Tutto calcolato dal disegno: più è preciso, più vale. Gli intervalli sono quelli usati di solito per l'ascolto in casa.") }
-            Section { NavigationLink { SoundPage() } label: { Label("Vedi il suono in 3D", systemImage: "dot.radiowaves.left.and.right") }; NavigationLink { PadsPage() } label: { Label("Pannelli acustici", systemImage: "square.grid.2x2") } }
+        let list = Exam.items(store.project, store.solution, decay), bad = list.filter { !$0.ok }, good = list.filter(\.ok)
+        Page(title: "Controlla l'ascolto") {
+            Section { HStack { Text(bad.isEmpty ? "Tutto a posto" : bad.count == 1 ? "Una cosa da sistemare" : "\(bad.count) cose da sistemare").font(.headline); Spacer(); if busy { ProgressView() } } }
+            if !bad.isEmpty { Section { ForEach(bad) { row($0) } } }
+            if !good.isEmpty { Section { DisclosureGroup("A posto: \(good.count)", isExpanded: $open) { ForEach(good) { row($0) } } } }
         }
         .onAppear { let p = store.project; busy = true; DispatchQueue.global(qos: .userInitiated).async { let d = Wave.decay(p); DispatchQueue.main.async { decay = d; busy = false } } }
     }
     private func row(_ i: Exam.Item) -> some View {
         HStack(alignment: .top, spacing: 13) {
             Image(systemName: i.icon).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white).frame(width: 34, height: 34).background(RoundedRectangle(cornerRadius: 9).fill(i.ok ? Color.green : Color.orange))
-            VStack(alignment: .leading, spacing: 3) { HStack { Text(i.title).fontWeight(.semibold); Spacer(); Text(i.value).monospacedDigit().foregroundStyle(i.ok ? Color.green : Color.orange) }; Text(i.tip).font(.subheadline).foregroundStyle(Color.secondary).fixedSize(horizontal: false, vertical: true) }
+            VStack(alignment: .leading, spacing: 3) { HStack { Text(i.title).fontWeight(.semibold); Spacer(); Text(i.value).font(.subheadline).monospacedDigit().foregroundStyle(Color.secondary) }; Text(i.tip).font(.subheadline).foregroundStyle(Color.secondary).fixedSize(horizontal: false, vertical: true) }
         }.padding(.vertical, 3)
     }
 }

@@ -22,7 +22,7 @@ struct PanelView: View {
         }
         .id(panel)
     }
-    private var title: String { switch panel { case .room: auto ? "Auto" : "Stanza"; case .system: "Impianto"; case .improve: "Migliora"; case .build: "Officina"; case .wall(let i): "Parete \(i + 1)"; case .furniture: "Mobile" } }
+    private var title: String { switch panel { case .room: auto ? "Auto" : "Stanza"; case .system: "Impianto"; case .improve: "Suono"; case .build: "Officina"; case .wall(let i): "Parete \(i + 1)"; case .furniture: "Mobile" } }
 }
 
 /// Riga con icona, titolo e riassunto: è il mattone di tutti i pannelli.
@@ -42,6 +42,12 @@ struct Page<C: View>: View {
     var title: String
     @ViewBuilder var content: () -> C
     var body: some View { PanelForm(content: content).navigationTitle(title).navigationBarTitleDisplayMode(.inline) }
+}
+/// Il tecnico sta qui dentro, chiuso finché non lo apri.
+struct Details<C: View>: View {
+    @ViewBuilder var content: () -> C
+    @State private var open = false
+    var body: some View { Section { DisclosureGroup(isExpanded: $open) { content() } label: { Text("Dettagli").foregroundStyle(Color.secondary) } } }
 }
 /// Azione principale, una sola per pannello.
 struct MainButton: View {
@@ -190,14 +196,14 @@ struct RoomPanel: View {
         let r = store.project.room, b = r.bounds
         PanelForm {
             Section { PlanEditor().frame(height: 270).listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8)) }
-            Section { Button { store.photo = true } label: { IconRow(title: "Crea da una foto", detail: "Misure, colori e mobili", icon: "camera.fill", color: .teal) }.buttonStyle(.plain) }
             Section {
                 NavigationLink { size } label: { IconRow(title: "Forma e misure", detail: "\(num(b.x1 - b.x0, 2)) × \(num(b.y1 - b.y0, 2)) m, alta \(num(r.ceiling.high, 2))", icon: "ruler") }
-                NavigationLink { materials } label: { IconRow(title: "Materiali", detail: "\(r.floor.name), \((r.walls.first ?? .muro).name.lowercased())", icon: "square.stack.3d.up.fill", color: .orange) }
+                NavigationLink { materials } label: { IconRow(title: "Materiali e colori", detail: "\(r.floor.name), \((r.walls.first ?? .muro).name.lowercased())", icon: "square.stack.3d.up.fill", color: .orange) }
                 NavigationLink { OpeningsPage() } label: { IconRow(title: "Porte e finestre", detail: r.openings.isEmpty ? "Nessuna" : r.openings.map(\.name).joined(separator: ", "), icon: "door.left.hand.closed", color: .gray) }
                 NavigationLink { things } label: { IconRow(title: "Mobili", detail: r.furniture.isEmpty ? "Nessuno" : "\(r.furniture.count) nella stanza", icon: "sofa.fill", color: .green) }
                 NavigationLink { PadsPage() } label: { IconRow(title: "Pannelli acustici", detail: r.panels.isEmpty ? "Nessuno" : "\(r.panels.count) montati", icon: "square.grid.2x2.fill", color: .purple) }
             }
+            Section { Button { store.photo = true } label: { IconRow(title: "Rifalla da una foto", detail: "Misure, colori e mobili", icon: "camera.fill", color: .teal) }.buttonStyle(.plain) }
         }
     }
     private var size: some View {
@@ -206,17 +212,18 @@ struct RoomPanel: View {
             Section {
                 Menu { ForEach(RoomShape.allCases) { s in Button(s.name) { apply(s) } } } label: { LabeledContent("Parti da una forma") { Image(systemName: "chevron.up.chevron.down").font(.footnote) } }
                 NumberRow(label: "Larghezza", unit: "m", value: side(true), range: 1.5...15); NumberRow(label: "Profondità", unit: "m", value: side(false), range: 1.5...15)
-            } footer: { Text("Nella pianta: trascina gli angoli, + ne aggiunge uno, tieni premuto per toglierlo.") }
+            } footer: { Text("Gli angoli si trascinano nella pianta. + ne aggiunge uno, tieni premuto per toglierlo.") }
             Section("Soffitto") {
                 Picker("Forma", selection: store.bind(\.room.ceiling.kind)) { ForEach(CeilingKind.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented)
                 NumberRow(label: r.ceiling.kind == .flat ? "Altezza" : "Punto più alto", unit: "m", value: store.number(\.room.ceiling.high, 1.8...6), range: 1.8...6)
                 if r.ceiling.kind != .flat { NumberRow(label: "Punto più basso", unit: "m", value: store.number(\.room.ceiling.low, 0.8...6), range: 0.8...6); Toggle("Pendenza sull'altro lato", isOn: Binding(get: { !store.project.room.ceiling.alongX }, set: { v in store.edit { $0.room.ceiling.alongX = !v; $0.tidy() } })) }
             }
         }
+        .onDisappear { store.mark("stanza") }
     }
     private var materials: some View {
         let r = store.project.room
-        return Page(title: "Materiali") {
+        return Page(title: "Materiali e colori") {
             Section("Colori") { ColorRow(label: "Pareti", start: (r.walls.first ?? .muro).hex, value: store.bind(\.room.wallColor)); ColorRow(label: "Pavimento", start: r.floor.hex, value: store.bind(\.room.floorColor)) }
             Section { MatPicker(label: "Pavimento", mat: store.bind(\.room.floor)); MatPicker(label: "Soffitto", mat: store.bind(\.room.top)) }
             Section { ForEach(r.poly.indices, id: \.self) { i in MatPicker(label: "Parete \(i + 1), \(num(r.length(i), 2)) m", mat: wall(i)) } } footer: { Text("Puoi anche toccare una parete nella stanza.") }
@@ -380,19 +387,17 @@ struct PlanEditor: View {
 struct SystemPanel: View {
     @Environment(Store.self) private var store
     var body: some View {
-        let p = store.project, f = p.filter
+        let p = store.project, film = p.format.parts[0] > 2
         PanelForm {
-            Section { NavigationLink { FormatPage() } label: { IconRow(title: "Formato", detail: p.formatName + (p.format.atmos ? " Atmos" : p.format.parts[0] > 2 ? ", film" : ", musica"), icon: "square.grid.3x3.middle.filled", color: .purple) } }
             Section {
                 NavigationLink { SpeakersPage() } label: { IconRow(title: "Casse", detail: p.speaker.full, icon: "hifispeaker.2.fill") }
-                NavigationLink { SubPage() } label: { IconRow(title: p.subs.count > 1 ? "\(p.subs.count) sub" : "Sub", detail: p.subs.isEmpty ? "Nessuno" : p.subModel?.full ?? "Il tuo, \(p.box.kind.name.lowercased()) da \(num(p.box.litres, 0)) litri", icon: "hifispeaker.fill", color: .orange) }
-                NavigationLink { TuningPage() } label: { IconRow(title: "Taglio e livelli", detail: p.subs.isEmpty ? "Serve un sub, casse intere" : f.on ? "\(num(f.fc, 0)) Hz, sub a \(num(f.gain)) dB" : "Spento", icon: "slider.horizontal.3", color: .green) }
+                NavigationLink { SubPage() } label: { IconRow(title: p.subs.count > 1 ? "\(p.subs.count) sub" : "Sub", detail: p.subs.isEmpty ? "Nessuno" : p.subModel?.full ?? "Il tuo, dall'Officina", icon: "hifispeaker.fill", color: .orange) }
                 NavigationLink { AmpPage() } label: { IconRow(title: "Amplificatore", detail: "\(p.amp.channels) canali da \(num(p.amp.watt, 0)) W", icon: "bolt.fill", color: .gray) }
             }
-            if p.format.parts[0] > 2 { Section { NavigationLink { FilmPage() } label: { IconRow(title: "Guida film", detail: "Schermo e sintoampli", icon: "film.fill", color: .red) } } }
             Section {
-                MainButton(title: p.subs.isEmpty ? "Aggiungi un sub al posto giusto" : "Sistema il sub da solo", icon: "wand.and.sparkles") { withAnimation { store.optimize() } }.disabled(store.solution == nil)
-            } footer: { Text(store.note ?? "Trova il posto, il livello e il ritardo migliori per dove ascolti.") }
+                NavigationLink { FormatPage() } label: { IconRow(title: "Stereo, 5.1 o Atmos", detail: p.formatName + (p.format.atmos ? " Atmos" : film ? ", film" : ", musica"), icon: "square.grid.3x3.middle.filled", color: .purple) }
+                if film { NavigationLink { FilmPage() } label: { IconRow(title: "Guida film", detail: "Schermo e sintoampli", icon: "film.fill", color: .red) } }
+            }
         }
     }
 }
@@ -497,16 +502,13 @@ struct SpeakersPage: View {
         let p = store.project
         Page(title: "Casse") {
             Section {
-                NavigationLink { CatalogView(title: "Modelli", list: Catalog.speakers, current: p.speaker) { m in store.edit { $0.speaker = m; $0.tidy() } } } label: { LabeledContent("Modello") { Text(p.speaker.full).lineLimit(1) } }
-                NavigationLink("Dimensioni libere") { FreeSize(sub: false) }
-                Button("Costruiscile in Officina", systemImage: "hammer") { store.openShop(.casse) }
+                NavigationLink { CatalogView(title: "Modelli", list: Catalog.speakers, current: p.speaker) { m in store.edit { $0.speaker = m; $0.tidy() }; store.mark("casse") } } label: { LabeledContent("Modello") { Text(p.speaker.full).lineLimit(1) } }
+                NavigationLink("Non c'è? Scrivi le misure") { FreeSize(sub: false).onDisappear { store.mark("casse") } }
                 Picker("Finitura", selection: store.bind(\.speakerFinish)) { ForEach(Finish.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented)
             }
-            Section { if let f = p.support(.speaker(0)) { LabeledContent("Casse da terra", value: "\(num(p.base(.speaker(0)), 2)) m, su \(f.kind.name.lowercased())") } else { NumberRow(label: "Casse da terra", unit: "m", value: store.number(\.speakerZ, 0...2.5), range: 0...2.5) }; NumberRow(label: "Orecchie da terra", unit: "m", value: store.number(\.earZ, 0.4...2.2), range: 0.4...2.2) }
-            Section {
-                LabeledContent("Tra le casse", value: "\(num(d(p.speakers[0], p.speakers[1]), 2)) m"); LabeledContent("Tu e la sinistra", value: "\(num(d(p.speakers[0], p.ear), 2)) m"); LabeledContent("Tu e la destra", value: "\(num(d(p.speakers[1], p.ear), 2)) m")
-                Button("Metti a triangolo", systemImage: "triangle") { triangle() }
-            } footer: { Text("Stessa distanza tra te e le casse. Poi riallinea il sub.") }
+            Section { if let f = p.support(.speaker(0)) { LabeledContent("Appoggiate su", value: f.kind.name.lowercased()) } else { NumberRow(label: "Altezza da terra", unit: "m", value: store.number(\.speakerZ, 0...2.5), range: 0...2.5) }; NumberRow(label: "Le tue orecchie", unit: "m", value: store.number(\.earZ, 0.4...2.2), range: 0.4...2.2) } footer: { Text("Da terra. Seduti sul divano di solito è circa 1 metro.") }
+            Section { Button("Mettimi alla distanza giusta", systemImage: "triangle") { triangle() } } footer: { Text("Forma un triangolo con lati uguali tra te e le due casse.") }
+            Details { LabeledContent("Tra le casse", value: "\(num(d(p.speakers[0], p.speakers[1]), 2)) m"); LabeledContent("Tu e la sinistra", value: "\(num(d(p.speakers[0], p.ear), 2)) m"); LabeledContent("Tu e la destra", value: "\(num(d(p.speakers[1], p.ear), 2)) m"); LabeledContent("Scendono fino a", value: "\(num(p.speaker.f3 * p.low, 0)) Hz") }
         }
     }
     private func d(_ a: Pt, _ b: Pt) -> Double { hypot(a.x - b.x, a.y - b.y) }
@@ -545,35 +547,31 @@ struct SubPage: View {
     var body: some View {
         let p = store.project
         Page(title: "Sub") {
+            Section { MainButton(title: p.subs.isEmpty ? "Aggiungi un sub al posto giusto" : "Trova il posto migliore", icon: "wand.and.sparkles") { withAnimation { store.optimize() } }.disabled(store.solution == nil) } footer: { Text(store.note ?? "Sceglie posto, livello e ritardo per dove ascolti.") }
             Section {
                 Stepper("Quanti: \(p.subs.count)", value: Binding(get: { store.project.subs.count }, set: setCount), in: 0...4)
-                Picker("Tipo", selection: Binding(get: { p.subModel == nil }, set: { own in store.edit { $0.subModel = own ? nil : Catalog.subs[0]; $0.tidy() } })) { Text("Lo costruisco").tag(true); Text("Già pronto").tag(false) }.pickerStyle(.segmented)
-                if let m = p.subModel { NavigationLink { CatalogView(title: "Modelli", list: Catalog.subs, current: m) { n in store.edit { $0.subModel = n; $0.tidy() } } } label: { LabeledContent("Modello") { Text(m.full).lineLimit(1) } } }
-                else { Button("Apri in Officina", systemImage: "hammer") { store.openShop(.sub) } }
-                Picker("Finitura", selection: store.bind(\.subFinish)) { ForEach(Finish.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented)
+                if !p.subs.isEmpty { kind(p) }
             }
-            Section { Toggle("Colora il pavimento", isOn: Binding(get: { store.heat != nil }, set: { _ in store.toggleHeat() })).disabled(store.solution == nil) } footer: { Text("Verde: qui il sub suona più regolare dove ascolti.") }
+            if !p.subs.isEmpty {
+                Section { Toggle("Colora il pavimento", isOn: Binding(get: { store.heat != nil }, set: { _ in store.toggleHeat() })).disabled(store.solution == nil) } footer: { Text("Verde dove il sub suona meglio per te.") }
+                Details { tuning }
+            }
         }
         .onDisappear { store.clearHeat() }
     }
-    private func setCount(_ n: Int) { store.selected = nil; store.edit { p in while p.subs.count > n { p.subs.removeLast() }; let b = p.room.bounds, c = [Pt(x: b.x1, y: b.y0), Pt(x: b.x0, y: b.y1), Pt(x: b.x1, y: b.y1), Pt(x: b.x0, y: b.y0)]; while p.subs.count < n { let q = c[p.subs.count % 4]; p.subs.append(Sub(x: q.x, y: q.y)) }; p.tidy() } }
-}
-struct TuningPage: View {
-    @Environment(Store.self) private var store
-    var body: some View {
-        let f = store.project.filter
-        Page(title: "Taglio e livelli") {
-            Section { CurveView(full: true) }
-            Section {
-                Toggle("Dividi tra sub e casse", isOn: store.bind(\.filter.on))
-                if f.on { SliderRow(label: "Frequenza", text: "\(num(f.fc, 0)) Hz", value: store.bind(\.filter.fc), range: 40...160, step: 5); Picker("Pendenza", selection: store.bind(\.filter.slope)) { ForEach(Slope.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented) }
-            }
-            Section {
-                SliderRow(label: "Livello del sub", text: "\(num(f.gain)) dB", value: store.bind(\.filter.gain), range: -15...15, step: 0.5); SliderRow(label: "Ritardo", text: "\(num(f.delay, 2)) ms", value: store.bind(\.filter.delay), range: 0...25, step: 0.25); Toggle("Fase invertita", isOn: store.bind(\.filter.invert))
-                Button("Allinea senza spostarlo", systemImage: "wand.and.sparkles") { withAnimation { store.align() } }.disabled(store.project.subs.isEmpty || store.solution == nil)
-            }
-        }
+    @ViewBuilder private func kind(_ p: Project) -> some View {
+        Picker("Tipo", selection: Binding(get: { p.subModel == nil }, set: { own in store.edit { $0.subModel = own ? nil : Catalog.subs[0]; $0.tidy() } })) { Text("Già pronto").tag(false); Text("Lo costruisco").tag(true) }.pickerStyle(.segmented)
+        if let m = p.subModel { NavigationLink { CatalogView(title: "Modelli", list: Catalog.subs, current: m) { n in store.edit { $0.subModel = n; $0.tidy() } } } label: { LabeledContent("Modello") { Text(m.full).lineLimit(1) } } } else { Button("Apri in Officina", systemImage: "hammer") { store.openShop(.sub) } }
+        Picker("Finitura", selection: store.bind(\.subFinish)) { ForEach(Finish.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented)
     }
+    @ViewBuilder private var tuning: some View {
+        let f = store.project.filter
+        Toggle("Dividi i bassi tra sub e casse", isOn: store.bind(\.filter.on))
+        if f.on { SliderRow(label: "Taglio", text: "\(num(f.fc, 0)) Hz", value: store.bind(\.filter.fc), range: 40...160, step: 5); Picker("Pendenza", selection: store.bind(\.filter.slope)) { ForEach(Slope.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented) }
+        SliderRow(label: "Livello", text: "\(num(f.gain)) dB", value: store.bind(\.filter.gain), range: -15...15, step: 0.5); SliderRow(label: "Ritardo", text: "\(num(f.delay, 2)) ms", value: store.bind(\.filter.delay), range: 0...25, step: 0.25); Toggle("Fase invertita", isOn: store.bind(\.filter.invert))
+        Button("Allinea senza spostarlo", systemImage: "wand.and.sparkles") { withAnimation { store.align() } }.disabled(store.solution == nil)
+    }
+    private func setCount(_ n: Int) { store.selected = nil; store.edit { p in while p.subs.count > n { p.subs.removeLast() }; let b = p.room.bounds, c = [Pt(x: b.x1, y: b.y0), Pt(x: b.x0, y: b.y1), Pt(x: b.x1, y: b.y1), Pt(x: b.x0, y: b.y0)]; while p.subs.count < n { let q = c[p.subs.count % 4]; p.subs.append(Sub(x: q.x, y: q.y)) }; p.tidy() } }
 }
 struct WooferPanel: View {
     let key: WritableKeyPath<Project, Woofer>
@@ -614,35 +612,26 @@ struct LearnSection: View {
 struct MeasurePanel: View {
     @Environment(Store.self) private var store
     @State private var meter = Meter()
-    @State private var flatAlready = false
+    @State private var remote = false
     var body: some View {
-        let p = store.project
-        PanelForm {
-            Section { CurveView(full: true) }
+        Page(title: "Misura la stanza") {
+            if store.measured != nil { Section { CurveView(full: true) } }
             Section {
-                switch meter.phase {
-                case .running(let v): VStack(alignment: .leading, spacing: 10) { Label("Ascolto la stanza, resta in silenzio", systemImage: "waveform").symbolEffect(.variableColor.iterative); ProgressView(value: v) }.padding(.vertical, 4)
-                default:
-                    Button("Avvia la misura", systemImage: "mic.fill") { meter.start(play: true) }
-                    if let u = Meter.file() { ShareLink("Manda il suono all'impianto", item: u); Button("Ascolta soltanto, per 20 secondi", systemImage: "ear") { meter.start(play: false) } }
-                }
-                if case .failed(let t) = meter.phase { Label(t, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
-            } header: { Text("Misura vera") } footer: { Text("Collega l'impianto, metti il microfono dove tieni la testa e parti a volume medio. Sotto i 30 Hz è solo indicativa.") }
-            if store.measured != nil { Section { Button("Cancella la misura", role: .destructive) { store.forget(); meter.phase = .idle } } }
+                if case .running(let v) = meter.phase { VStack(alignment: .leading, spacing: 10) { Label("Ascolto la stanza, resta in silenzio", systemImage: "waveform").symbolEffect(.variableColor.iterative); ProgressView(value: v) }.padding(.vertical, 4) }
+                else { MainButton(title: store.measured == nil ? "Avvia la misura" : "Misura di nuovo", icon: "mic.fill") { meter.start(play: true) } }
+            } footer: { Text("Collega questo dispositivo all'impianto e tienilo dove tieni la testa. Volume medio, tutti zitti per 10 secondi.") }
+            if case .failed(let t) = meter.phase { Section { Label(t, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange) } }
             if !store.takes.isEmpty { LearnSection() }
             Section {
-                Button(store.measured == nil ? "Correggi dalla simulazione" : "Correggi dalla misura", systemImage: "wand.and.sparkles") { flatAlready = !store.correct() }.disabled(store.solution == nil)
-                if flatAlready { Text("Non ci sono picchi da abbassare.").foregroundStyle(.secondary) }
-                if !p.eq.isEmpty { Toggle("Correzione attiva", isOn: store.bind(\.eqOn)); ForEach(p.eq, id: \.self) { b in LabeledContent("\(num(b.f)) Hz") { Text("\(num(b.g)) dB, Q \(num(b.q))").monospacedDigit() } }; ShareLink("Esporta i filtri", item: export) }
-            } header: { Text("Correzione") } footer: { Text("Abbassa solo i picchi. Esporta i filtri e caricali nel tuo equalizzatore.") }
-            Section {
-                if let r = store.referenceCurve { LabeledContent("A, salvata", value: "\(num(r.flat)) dB"); LabeledContent("B, adesso", value: "\(num(store.curve?.flat ?? 0)) dB"); Button("Scambia A e B", systemImage: "arrow.left.arrow.right") { store.swapReference() }; Button("Togli il confronto", role: .destructive) { store.dropReference() } }
-                else { Button("Salva questa disposizione come A", systemImage: "square.and.arrow.down") { store.saveReference() }.disabled(store.curve == nil) }
-            } header: { Text("Confronto") } footer: { Text("Salva, cambia qualcosa e guarda le due curve insieme.") }
+                DisclosureGroup("Non arriva il cavo?", isExpanded: $remote) {
+                    Text("Manda il suono al PC o a un altro telefono collegato all'impianto. Poi tocca Ascolta e fallo partire subito.").foregroundStyle(Color.secondary)
+                    if let u = Meter.file() { ShareLink("1. Manda il suono", item: u) }; Button("2. Ascolta per 20 secondi", systemImage: "ear") { meter.start(play: false) }.disabled(meter.running)
+                }
+            }
+            if store.measured != nil { Section { Button("Cancella questa misura", role: .destructive) { store.forget(); meter.phase = .idle } } }
         }
         .sensoryFeedback(.success, trigger: meter.phase == .done).onDisappear { meter.cancel() }
     }
-    private var export: String { "Preamp: 0 dB\n" + store.project.eq.enumerated().map { "Filter \($0.offset + 1): ON PK Fc \($0.element.f) Hz Gain \($0.element.g) dB Q \($0.element.q)" }.joined(separator: "\n") }
 }
 
 struct CrossoverForm: View {

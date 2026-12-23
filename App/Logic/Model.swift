@@ -252,6 +252,8 @@ struct Project: Codable, Equatable {
     /// Limite basso delle casse rispetto a quello dichiarato. Lo decide la misura.
     var low = 1.0
     var stepSub = 0
+    /// Passi della guida già fatti o saltati.
+    var done: [String] = []
     var car: Car?
     var stepMain = 0
     var format = Format.stereo

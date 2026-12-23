@@ -110,19 +110,15 @@ struct BuildPanel: View {
             Section {
                 HStack(spacing: 0) { fact("\(num(Audio.f3(w, b), 0)) Hz", "scende a"); fact("\(num(b.litres, 0)) l", "volume"); fact("\(num(Enclosure.maxSPL(w, b, sub ? 30 : 60, watt: b.watt).db, 0)) dB", "a \(sub ? 30 : 60) Hz") }.padding(.vertical, 6)
             }
-            Section { NavigationLink { TemplatesPage(sub: sub) } label: { IconRow(title: "Progetti pronti", detail: "Parti da uno già calcolato", icon: "star.fill", color: .yellow) } }
+            Section { NavigationLink { TemplatesPage(sub: sub) } label: { IconRow(title: "Parti da un progetto pronto", detail: "Già calcolato, poi lo cambi", icon: "star.fill", color: .yellow) } }
             Section {
                 NavigationLink { SpeakerStep(sub: sub) } label: { IconRow(title: "Altoparlante", detail: w.name, icon: "1.circle.fill") }
-                NavigationLink { BoxStep(sub: sub) } label: { IconRow(title: "Cassa", detail: "\(b.kind.name), \(num(b.w)) × \(num(b.h)) × \(num(b.d)) cm", icon: "2.circle.fill", color: .orange) }
-                if !sub { NavigationLink { CrossoverForm() } label: { IconRow(title: "Crossover", detail: "\(num(p.passive.fc, 0)) Hz, \(p.passive.slope.name)", icon: "3.circle.fill", color: .green) } }
-                NavigationLink { BackStep(sub: sub) } label: { IconRow(title: "Retro e ampli", detail: b.back.name, icon: sub ? "3.circle.fill" : "4.circle.fill", color: .red) }
-                NavigationLink { CutPanel(sub: sub) } label: { IconRow(title: "Legno, fori e tagli", detail: "\(b.wood.name), \(num(b.t * 10, 0)) mm", icon: sub ? "4.circle.fill" : "5.circle.fill", color: .purple) }
-                NavigationLink { AssemblyPage(sub: sub) } label: { IconRow(title: "Montaggio", detail: done == 0 ? "Passo per passo" : "Passo \(done + 1) di 8", icon: sub ? "5.circle.fill" : "6.circle.fill", color: .teal) }
+                NavigationLink { BoxStep(sub: sub) } label: { IconRow(title: "Cassa", detail: "\(b.kind.name) da \(num(b.litres, 0)) litri", icon: "2.circle.fill", color: .orange) }
+                if !sub { NavigationLink { CrossoverForm() } label: { IconRow(title: "Crossover", detail: "\(num(p.passive.fc, 0)) Hz", icon: "3.circle.fill", color: .green) } }
+                NavigationLink { CutPanel(sub: sub) } label: { IconRow(title: "Tagli e fori", detail: "\(b.wood.name), \(num(b.t * 10, 0)) mm", icon: sub ? "3.circle.fill" : "4.circle.fill", color: .purple) }
+                NavigationLink { AssemblyPage(sub: sub) } label: { IconRow(title: "Montaggio", detail: done == 0 ? "Passo per passo" : "Passo \(done + 1) di 8", icon: sub ? "4.circle.fill" : "5.circle.fill", color: .teal) }
             }
-            Section {
-                NavigationLink { ResultStep(sub: sub) } label: { IconRow(title: "Come suona", detail: "Grafici e limiti", icon: "waveform", color: .gray) }
-                if sub { NavigationLink { ReachStep() } label: { IconRow(title: "Quanto fa col DSP", detail: b.reach > 0 && b.kind == .chiusa ? "Spinto fino a \(num(b.reach, 0)) Hz" : "Livello vero a 16, 20, 30 Hz", icon: "slider.vertical.3", color: .green) } }
-            }
+            Section { NavigationLink { ResultStep(sub: sub) } label: { IconRow(title: "Come suona", detail: "Quanto forte e quanto in basso", icon: "waveform", color: .gray) } }
             Section { if used { Label(p.car == nil ? "È nella stanza" : "È in auto", systemImage: "checkmark.circle.fill").foregroundStyle(Color.green) } else { MainButton(title: p.car == nil ? "Mettilo nella stanza" : "Mettilo in auto", icon: "square.and.arrow.down") { use() } } }
         }
     }
@@ -202,6 +198,7 @@ struct BoxStep: View {
             } footer: { Text(b.kind.info) }
             Section { MainButton(title: "Calcola le misure giuste", icon: "ruler") { withAnimation { store.edit { $0[keyPath: bk] = Build.auto(b, w, main: !sub) } } } }
             let bad = Build.problems(b, w, main: !sub); if !bad.isEmpty { Section { ForEach(bad, id: \.self) { Label($0, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) } } }
+            Section { NavigationLink { BackStep(sub: sub) } label: { LabeledContent("Retro e ampli", value: b.back.name) } }
             Section("Misure esterne") { row("Larghezza", "cm", \.w, 12...150); row("Altezza", "cm", \.h, 12...200); row("Profondità", "cm", \.d, 12...150); row("Litri occupati dentro", "l", \.loss, 0...80) }
             if b.kind == .reflex || b.kind == .passabanda {
                 let pl = Build.portPlan(b), v = (b.watt * w.re).squareRoot(), air = (0...30).map { Enclosure.at(w, b, 12 * pow(8, Double($0) / 30), volts: v).air }.max() ?? 0
@@ -254,7 +251,7 @@ struct ReachStep: View {
                     if b.reach > 0 { SliderRow(label: "Fino a", text: "\(num(b.reach, 0)) Hz", value: store.bind(\.box.reach), range: 10...max(20, c.f.rounded()), step: 1); LabeledContent("Spinta massima", value: "\(num(push)) dB"); LabeledContent("Watt in più in fondo", value: "\(num(pow(10, push / 10), 0)) volte"); ReachCurve(woofer: w, box: b).frame(height: 140) }
                 } header: { Text("Filtro") } footer: { Text(b.reach > 0 ? "Grigio com'è, blu col DSP. È già nella curva della stanza e nei filtri per miniDSP e CamillaDSP." : "Da sola scende fino a \(num(c.f, 0)) Hz circa. Il DSP la allunga, ma ogni 3 dB raddoppia i watt.") }
             } else { Section { Text("Sotto l'accordo, \(num(b.fb, 0)) Hz, il cono gira a vuoto: qui il DSP non deve spingere ma tagliare. La protezione è già tra i filtri.").foregroundStyle(Color.secondary) } }
-            Section { NavigationLink { DSPPanel() } label: { Label("Filtri da esportare", systemImage: "square.and.arrow.up") } }
+            Section {} footer: { Text("I filtri da mandare all'impianto sono in Suono, Correggi col DSP.") }
         }
     }
 }
@@ -278,6 +275,7 @@ struct ResultStep: View {
     var body: some View {
         let b = store.shopBox, w = store.shopWoofer
         Page(title: "Come suona") {
+            if sub { Section { NavigationLink { ReachStep() } label: { IconRow(title: "Quanto fa col DSP", detail: b.reach > 0 && b.kind == .chiusa ? "Spinto fino a \(num(b.reach, 0)) Hz" : "Volume vero a 16, 20 e 30 Hz", icon: "slider.vertical.3", color: .green) } } }
             Section {
                 Picker("Grafico", selection: $graph) { ForEach(Graph.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented)
                 BuildCurve(woofer: w, box: b, graph: graph, top: sub ? 200 : 1000).frame(height: 165)
@@ -361,7 +359,7 @@ struct CutPanel: View {
             Section("Altro materiale, per cassa") { ForEach(Build.extras(box), id: \.0) { e in LabeledContent(e.0, value: e.1) } }
             Section { ShareLink("Condividi la distinta", item: text(ps, l.sheets.count, n)) }
         }
-        .navigationTitle("Legno, fori e tagli").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle("Tagli e fori").navigationBarTitleDisplayMode(.inline)
     }
     private var plans: [Build.Drawing] { let w: Woofer = sub ? store.project.woofer : store.project.mainWoofer; return Build.drawings(box, w, main: !sub) }
     private func line(_ c: Build.Cut) -> String {

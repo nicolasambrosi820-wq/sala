@@ -127,10 +127,12 @@ import SwiftUI
     var shopBox: Box { shop == .sub ? project.box : project.mainBox }
     var shopWoofer: Woofer { shop == .sub ? project.woofer : project.mainWoofer }
     func openShop(_ s: Shop) { shop = s; panel = .build }
+    /// Segna un passo della guida come fatto, senza entrare in Annulla.
+    func mark(_ id: String) { guard !project.done.contains(id) else { return }; project.done.append(id); save() }
     private(set) var fixes: [Project.Fix]?
     private(set) var fixing = false
     func compare() {
-        guard let s = solution, !fixing else { return }; fixing = true; fixes = nil; let p = project
+        guard let s = solution, !fixing else { return }; mark("consigli"); fixing = true; fixes = nil; let p = project
         DispatchQueue.global(qos: .userInitiated).async { let f = p.fixes(s); DispatchQueue.main.async { self.fixing = false; if self.project == p { withAnimation { self.fixes = f } } } }
     }
     private var key: Key { let p = project; return Key(poly: p.room.poly, ceiling: p.room.ceiling, mats: p.room.walls + [p.room.floor, p.room.top], solid: p.room.furniture.filter { $0.kind.solid }, pads: p.room.panels, ear: p.ear, z: [p.earZ, p.speaker.h, p.subLook.h] + p.heights, holes: p.room.openings, damp: p.room.damp) }
@@ -141,7 +143,7 @@ import SwiftUI
         if k != lastEdit.key || Date.now.timeIntervalSince(lastEdit.at) > 1.2 { undoStack.append(project); if undoStack.count > 50 { undoStack.removeFirst() } }
         lastEdit = (k, .now); project = p; changed()
     }
-    func undo() { guard let p = undoStack.popLast() else { return }; lastEdit = (0, .distantPast); project = p; if let s = selected, p.position(s) == nil { selected = nil }; changed() }
+    func undo() { guard var p = undoStack.popLast() else { return }; p.done = project.done; lastEdit = (0, .distantPast); project = p; if let s = selected, p.position(s) == nil { selected = nil }; changed() }
     /// Durante il trascinamento: aggiorna la curva senza riempire "annulla".
     func dragging(_ i: Item, to p: Pt) -> Pt { let q = project.drop(i, at: p); project.move(i, to: q); if i != .ear, let s = solution { curve = project.curve(s) }; return q }
     func beginDrag(_ i: Item) { undoStack.append(project); lastEdit = (0, .distantPast); selected = i; if heat != nil { heat = nil } }
@@ -187,7 +189,9 @@ import SwiftUI
     func align() { guard let s = solution else { return }; let f = project.aligned(s); edit { $0.filter = f } }
     func correct() -> Bool {
         guard let s = solution else { return false }; var p = project; p.eqOn = false
-        let b = measured.map { Audio.autoEQ(Audio.mf, $0) } ?? Audio.autoEQ(Sim.freqs, p.curve(s).sum, 20, 160); edit { $0.eq = b; $0.eqOn = !b.isEmpty }; return !b.isEmpty
+        // Sotto il limite delle casse non c'è niente da tagliare: solo rumore del microfono.
+        let floor = p.subs.isEmpty ? max(20, p.speaker.f3 * p.low * 0.75) : 20.0
+        let b = measured.map { Audio.autoEQ(Audio.mf, $0, floor, 180) } ?? Audio.autoEQ(Sim.freqs, p.curve(s).sum, floor, 160); edit { $0.eq = b; $0.eqOn = !b.isEmpty }; return !b.isEmpty
     }
     func saveReference() { reference = project; referenceCurve = curve; save() }
     func swapReference() { guard let r = reference else { return }; let c = curve, p = project; edit { $0 = r }; reference = p; referenceCurve = c; selected = nil; save() }
