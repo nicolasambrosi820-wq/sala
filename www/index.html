@@ -1,0 +1,31 @@
+<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>Sala</title>
+<meta name="claude:search" content="App per progettare il suono di una stanza. Si disegna la pianta, si trascinano casse e subwoofer in una vista 3D e si vede la curva dei bassi nel punto d'ascolto. Contiene progetto della cassa, crossover, misura ed equalizzazione. Aspetto bianco e traslucido.">
+<style>
+:root{color-scheme:light;--ink:#1d1d1f;--soft:#6e6e73;--blue:#0071e3;--line:rgba(0,0,0,.1);--fill:rgba(120,120,128,.12);--top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}html,body{height:100%;margin:0;overflow:hidden}
+body{font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Helvetica Neue",sans-serif;color:var(--ink);background:#eef0f3;-webkit-user-select:none;user-select:none}
+#gl{position:fixed;inset:0;touch-action:none;display:block}
+.glass{background:rgba(255,255,255,.62);-webkit-backdrop-filter:blur(30px) saturate(190%);backdrop-filter:blur(30px) saturate(190%);border:1px solid rgba(255,255,255,.75);box-shadow:0 8px 32px rgba(0,0,0,.1)}
+#bar{position:fixed;top:calc(12px + var(--top));left:12px;border-radius:24px;display:flex;align-items:center;gap:2px;padding:4px 6px 4px 16px;z-index:3}
+#bar b{font-size:17px;margin-right:6px}#busy{position:fixed;top:calc(20px + var(--top));right:16px;font-size:13px;color:var(--soft);z-index:3;opacity:0;transition:opacity .2s}#busy.on{opacity:1}
+button,input,select{font:inherit;color:inherit}button{border:0;background:var(--fill);border-radius:12px;min-height:44px;padding:8px 14px;font-weight:600;cursor:pointer}button.p{background:var(--blue);color:#fff}button.t{background:none;color:var(--blue);padding:8px 10px}button:disabled{opacity:.35}:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+#sheet{position:fixed;left:8px;right:8px;bottom:calc(8px + var(--bot));height:56%;border-radius:28px;display:flex;flex-direction:column;overflow:hidden;z-index:2;transition:height .28s cubic-bezier(.3,.8,.3,1)}
+#sheet.low{height:236px}#sheet.high{height:calc(100% - 84px - var(--top) - var(--bot))}
+#grab{min-height:26px;padding:0;background:none;border-radius:0;flex:none;width:100%}#grab::before{content:"";display:block;width:38px;height:5px;border-radius:3px;background:rgba(60,60,67,.3);margin:auto}
+#plot{height:124px;width:100%;flex:none;display:block;padding:0 12px;touch-action:none}#info{padding:0 18px 4px;font-size:14px;color:var(--soft);flex:none}#info b{color:var(--ink)}
+#body{overflow-y:auto;flex:1;padding:6px 18px 18px;-webkit-overflow-scrolling:touch}
+#tabs{display:flex;flex:none;padding:6px;border-top:1px solid var(--line)}#tabs button{flex:1;background:none;padding:2px;font-size:13px;color:var(--soft);min-height:46px}#tabs button.on{background:rgba(0,113,227,.12);color:var(--blue)}
+h2{font-size:22px;margin:10px 0 6px;letter-spacing:-.02em}h3{font-size:16px;margin:18px 0 6px}p{margin:6px 0}.s{font-size:14px;color:var(--soft)}
+.seg{display:flex;background:var(--fill);border-radius:12px;padding:2px;margin:8px 0}.seg button{flex:1;background:none;min-height:40px;padding:4px 6px;font-size:14px}.seg button.on{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.14)}
+.f{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;border-bottom:1px solid var(--line)}.f input[type=number],.f select{border:0;background:var(--fill);border-radius:10px;min-height:38px;padding:4px 10px;text-align:right;width:104px;font-size:16px;user-select:text;-webkit-user-select:text}.f select{width:auto;max-width:62%}.f.hit{background:rgba(0,113,227,.12);border-radius:10px;padding:0 8px}.f output{font-weight:600;text-align:right}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.list{display:grid;gap:8px}.it{display:flex;align-items:center;gap:12px;text-align:left;font-weight:500;background:rgba(255,255,255,.6);width:100%}.it svg{flex:none}.it span{flex:1}.it small{display:block;color:var(--soft);font-size:13px}.it.on{box-shadow:inset 0 0 0 2px var(--blue)}
+#plan{width:100%;height:250px;touch-action:none;background:rgba(255,255,255,.5);border-radius:16px;display:block}#plan text{font-size:13px;fill:var(--soft)}
+.sw{width:26px;height:26px;border-radius:50%;border:1px solid var(--line);flex:none}input[type=search]{width:100%;border:0;background:var(--fill);border-radius:12px;min-height:42px;padding:6px 14px;margin:6px 0;font-size:16px}
+input[type=range]{width:100%;accent-color:var(--blue);height:34px}
+@media(min-width:760px){#sheet,#sheet.low,#sheet.high{left:auto;right:14px;top:calc(14px + var(--top));bottom:calc(14px + var(--bot));height:auto;width:380px}#grab{display:none}#plot{height:190px;margin-top:12px}#busy{right:412px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<canvas id="gl" aria-label="Stanza in 3D"></canvas>
+<div id="bar" class="glass"><b>Sala</b><button class="t" id="undo" aria-label="Annulla l'ultima modifica">Annulla</button><button class="t" id="view">Dall'alto</button></div><div id="busy" role="status">Calcolo…</div>
+<section id="sheet" class="glass"><button id="grab" aria-label="Alza o abbassa il pannello"></button><svg id="plot" role="img" aria-label="Curva dei bassi nel punto d'ascolto"></svg><div id="info"></div><div id="body"></div><nav id="tabs"></nav></section>
+<script src="app.js"></script></body></html>
