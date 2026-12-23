@@ -180,6 +180,8 @@ struct Project: Codable, Equatable {
     var mainWoofer = Woofer(name: "Woofer da 6,5 pollici", fs: 45, qts: 0.38, qes: 0.42, vas: 25, re: 5.8, sd: 135, xmax: 5, pe: 60)
     var tweeter = "Tweeter da 1 pollice"
     var lowCut = 18.0
+    var stepSub = 0
+    var stepMain = 0
     var format = Format.stereo
     var extras: [Extra] = []
     var amp = Amp()
@@ -211,7 +213,7 @@ extension Project {
     mutating func move(_ i: Item, to p: Pt) {
         switch i {
         case .ear: ear = p
-        case .extra(let c): if let k = extras.firstIndex(where: { $0.id == c }) { extras[k].x = p.x; extras[k].y = p.y }
+        case .extra(let c): if let k = extras.firstIndex(where: { $0.id == c }) { extras[k].x = p.x; extras[k].y = p.y; extras[k].z = extraZ(extras[k]) }
         case .speaker(let n): if speakers.indices.contains(n) { speakers[n] = p }
         case .sub(let n): if subs.indices.contains(n) { subs[n].x = p.x; subs[n].y = p.y }
         case .furniture(let id): if let k = room.furniture.firstIndex(where: { $0.id == id }) { room.furniture[k].x = p.x; room.furniture[k].y = p.y }
@@ -240,7 +242,8 @@ extension Project {
     /// Da terra a dove arriva, per sapere cosa si tocca davvero.
     private func span(_ i: Item) -> (Double, Double)? {
         switch i {
-        case .ear, .extra: return nil
+        case .ear: return nil
+        case .extra(let c): guard let e = extras.first(where: { $0.id == c }), !e.ch.top else { return nil }; return (e.z - 0.15, e.z + 0.15)
         case .speaker: return (0, speakerZ + speaker.h / 1000)
         case .sub: return (0, subLook.h / 1000)
         case .furniture(let id): guard let f = room.furniture.first(where: { $0.id == id }), f.kind != .tappeto else { return nil }; return (0, f.kind.size.h)
@@ -248,7 +251,7 @@ extension Project {
     }
     /// La cassa sta sopra un mobile: niente piedistallo.
     func onFurniture(_ k: Int) -> Bool { let c = speakers[k]; return room.furniture.contains { f in let (a, b) = half(.furniture(f.id)); return f.kind != .tappeto && abs(c.x - f.x) < a && abs(c.y - f.y) < b && speakerZ >= f.kind.size.h - 0.03 } }
-    var items: [Item] { speakers.indices.map { .speaker($0) } + subs.indices.map { .sub($0) } + room.furniture.map { .furniture($0.id) } }
+    var items: [Item] { speakers.indices.map { .speaker($0) } + subs.indices.map { .sub($0) } + room.furniture.map { .furniture($0.id) } + extras.map { .extra($0.id) } }
     /// Vero se in quel punto entrerebbe dentro un altro oggetto.
     func collides(_ i: Item, _ x: Double, _ y: Double, against: [Item]? = nil) -> Bool {
         guard let s = span(i) else { return false }; let (a, b) = half(i)
@@ -257,6 +260,7 @@ extension Project {
             // Cassa appoggiata sopra un mobile: va bene.
             if case .speaker = i, case .furniture = o, speakerZ >= t.1 - 0.03 { return false }
             if case .speaker = o, case .furniture = i, speakerZ >= s.1 - 0.03 { return false }
+            if t.0 >= s.1 - 0.005 || s.0 >= t.1 - 0.005 { return false }
             return abs(x - q.x) < a + c - 0.005 && abs(y - q.y) < b + d - 0.005
         }
     }
@@ -275,6 +279,7 @@ extension Project {
         return o
     }
     mutating func tidy() {
+        room.panels = room.panels.filter { room.poly.indices.contains($0.wall) }.map { q in var p = q; if p.kind != .trappola { let w = p.kind.size.w / 2, l = room.length(p.wall); p.s = min(max(w, l - w), max(w, p.s)); p.z = min(max(0.62, room.ceiling.high - 0.62), max(0.62, p.z)) }; return p }
         for k in room.furniture.indices {
             let done = room.furniture[..<k].map { Item.furniture($0.id) }, i = Item.furniture(room.furniture[k].id), p = Pt(x: room.furniture[k].x, y: room.furniture[k].y); var q = placed(i, p, against: done); let h = half(i)
             if !fits(q.x, q.y, h.0, h.1) { room.furniture[k].turns += 1; q = placed(i, p, against: done); let n = half(i); if !fits(q.x, q.y, n.0, n.1) { room.furniture[k].turns -= 1 } }

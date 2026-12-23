@@ -12,13 +12,25 @@ enum Drivers {
 
 /// Cassa smontabile in 3D.
 final class BoxView: StageView {
-    private var sig = "", open = 0.0, moving: [(SCNNode, SCNVector3, SIMD3<Double>)] = [], framed = false, size = CGSize.zero, R = 1.0
-    func show(_ b: Box, _ w: Woofer, _ f: Finish, tweeter: Bool, open o: Double) {
+    private var sig = "", open = 0.0, moving: [(SCNNode, SCNVector3, SIMD3<Double>, Int)] = [], step: Int?, framed = false, size = CGSize.zero, R = 1.0
+    func show(_ b: Box, _ w: Woofer, _ f: Finish, tweeter: Bool, open o: Double, step s2: Int?) {
         let s = "\(b)\(w.sd)\(f)\(tweeter)"
         if s != sig { let first = sig.isEmpty; sig = s; build(b, w, f, tweeter); open = -1; if !first, framed { frame(animated: true) } }
+        if let k = s2 { assemble(k); return }; if step != nil { step = nil; moving.forEach { $0.0.opacity = 1 }; open = -2 }
         guard o != open else { return }; let jump = open < 0; open = o
         SCNTransaction.begin(); SCNTransaction.animationDuration = jump ? 0 : 0.55; SCNTransaction.animationTimingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-        for (n, p, d) in moving { n.position = SCNVector3(Double(p.x) + d.x * o, Double(p.y) + d.y * o, Double(p.z) + d.z * o) }
+        for m in moving { m.0.position = place(m, o) }
+        SCNTransaction.commit()
+    }
+    private func place(_ m: (SCNNode, SCNVector3, SIMD3<Double>, Int), _ o: Double) -> SCNVector3 { SCNVector3(Double(m.1.x) + m.2.x * o, Double(m.1.y) + m.2.y * o, Double(m.1.z) + m.2.z * o) }
+    /// I pezzi del passo entrano al loro posto, quelli dopo non si vedono ancora.
+    private func assemble(_ k: Int) {
+        guard step != k else { return }; step = k; open = -2
+        SCNTransaction.begin(); SCNTransaction.disableActions = true
+        for m in moving { let now = m.3 == k && k > 0; m.0.position = place(m, k == 0 || now ? 1 : 0); m.0.opacity = k == 0 || m.3 < k ? 1 : 0; if now { m.0.opacity = 0.01 } }
+        SCNTransaction.commit(); SCNTransaction.flush(); guard k > 0 else { return }
+        SCNTransaction.begin(); SCNTransaction.animationDuration = 1.1; SCNTransaction.animationTimingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        for m in moving where m.3 == k { m.0.position = place(m, 0); m.0.opacity = 1 }
         SCNTransaction.commit()
     }
     func frame(animated: Bool) { limits = 1...40; go(az: 0.6, el: 0.36, dist: fit(R), target: SIMD3(0, 0, 0), animated: animated) }
@@ -26,27 +38,27 @@ final class BoxView: StageView {
     /// Tutto è scalato perché il lato più lungo misuri 2: luci e ombre restano uguali per ogni misura.
     private func build(_ b: Box, _ w: Woofer, _ f: Finish, _ tw: Bool) {
         world.childNodes.forEach { $0.removeFromParentNode() }; moving = []; let long = max(b.w, max(b.h, b.d)), k = 2 / long, W = b.w * k, H = b.h * k, D = b.d * k, t = b.t * k, m = Surf.finish(f), inner = Surf.textured(.wood, 0xD8B98E, 0.6, scale: 0.8), e = 0.75
-        func part(_ n: SCNNode, _ x: Double, _ y: Double, _ z: Double, _ d: SIMD3<Double>) { n.position = SCNVector3(x, y, z); world.addChildNode(n); moving.append((n, n.position, d)) }
+        step = nil; func part(_ n: SCNNode, _ x: Double, _ y: Double, _ z: Double, _ d: SIMD3<Double>, _ order: Int) { n.position = SCNVector3(x, y, z); world.addChildNode(n); moving.append((n, n.position, d, order)) }
         func board(_ a: Double, _ h: Double, _ d: Double, _ mm: SCNMaterial) -> SCNNode { let n = SCNNode(); n.addChildNode(.box(a, h, d, 0.012, mm, 0, 0, 0)); return n }
         let front = board(W, H, t, m), dia = (w.sd / .pi).squareRoot() * 2 * 1.1 / 100, cone = SCNNode(), band = b.kind == .passabanda
         let dr = Objects3D.driver(min(dia, min(b.w, b.h) / 100 * 0.93 / 1.13), tweeter: false, .dark), sc = Float(k * 100); dr.scale = SCNVector3(sc, sc, sc); cone.addChildNode(dr); let mag = dia * k * 100 * 0.3; let motor = SCNNode.rod(mag, mag * 0.75, Surf.pbr(0x2A2B2F, 0.35, metal: 0.6), 0, 0, -mag * 1.25); motor.eulerAngles.x = .pi / 2; cone.addChildNode(motor)
         let low = b.kind == .chiusa && !tw ? 0.0 : tw ? -H * 0.12 : H * 0.12
-        if !band { part(cone, 0, low, D / 2 + 0.003, SIMD3(0, 0, e * 1.7)) }
-        if tw { let q = Objects3D.driver(0.027, tweeter: true, .dark); q.scale = SCNVector3(sc, sc, sc); let g = SCNNode(); g.addChildNode(q); part(g, 0, H * 0.33, D / 2 + 0.003, SIMD3(0, 0, e * 1.7)) }
-        part(front, 0, 0, D / 2 - t / 2, SIMD3(0, 0, e)); part(board(W, H, t, m), 0, 0, -D / 2 + t / 2, SIMD3(0, 0, -e))
-        for s in [-1.0, 1] { part(board(t, H - 0.002, D - 2 * t, m), s * (W / 2 - t / 2), 0, 0, SIMD3(s * e, 0, 0)); part(board(W - 2 * t, t, D - 2 * t, m), 0, s * (H / 2 - t / 2), 0, SIMD3(0, s * e, 0)) }
-        if band { let z = -D / 2 + t + (D - 2 * t) * b.rear; part(board(W - 2 * t, H - 2 * t, t, inner), 0, 0, z, SIMD3(0, 0, 0)); part(cone, 0, 0, z + t / 2, SIMD3(0, 0, e * 0.35)) }
+        if !band { part(cone, 0, low, D / 2 + 0.003, SIMD3(0, 0, e * 1.7), 6) }
+        if tw { let q = Objects3D.driver(0.027, tweeter: true, .dark); q.scale = SCNVector3(sc, sc, sc); let g = SCNNode(); g.addChildNode(q); part(g, 0, H * 0.33, D / 2 + 0.003, SIMD3(0, 0, e * 1.7), 6) }
+        part(front, 0, 0, D / 2 - t / 2, SIMD3(0, 0, e), 4); part(board(W, H, t, m), 0, 0, -D / 2 + t / 2, SIMD3(0, 0, -e), 3)
+        for s in [-1.0, 1] { part(board(t, H - 0.002, D - 2 * t, m), s * (W / 2 - t / 2), 0, 0, SIMD3(s * e, 0, 0), 1); part(board(W - 2 * t, t, D - 2 * t, m), 0, s * (H / 2 - t / 2), 0, SIMD3(0, s * e, 0), s < 0 ? 1 : 2) }
+        if band { let z = -D / 2 + t + (D - 2 * t) * b.rear; part(board(W - 2 * t, H - 2 * t, t, inner), 0, 0, z, SIMD3(0, 0, 0), 2); part(cone, 0, 0, z + t / 2, SIMD3(0, 0, e * 0.35), 2) }
         for i in 0..<b.braces { // cornice: quattro listelli
             let y = H * (Double(i + 1) / Double(b.braces + 1) - 0.5) * (b.braces == 1 && !tw ? 0.9 : 1) - (b.braces == 1 ? H * 0.22 : 0), g = SCNNode(), a = W - 2 * t, d = D - 2 * t, l = min(a, d) * 0.18
-            g.add(.box(a, t, l, 0.008, inner, 0, 0, d / 2 - l / 2), .box(a, t, l, 0.008, inner, 0, 0, -d / 2 + l / 2), .box(l, t, d - 2 * l, 0.008, inner, a / 2 - l / 2, 0, 0), .box(l, t, d - 2 * l, 0.008, inner, -a / 2 + l / 2, 0, 0)); part(g, 0, max(-H / 2 + 2.5 * t, y), 0, SIMD3(0, 0, 0))
+            g.add(.box(a, t, l, 0.008, inner, 0, 0, d / 2 - l / 2), .box(a, t, l, 0.008, inner, 0, 0, -d / 2 + l / 2), .box(l, t, d - 2 * l, 0.008, inner, a / 2 - l / 2, 0, 0), .box(l, t, d - 2 * l, 0.008, inner, -a / 2 + l / 2, 0, 0)); part(g, 0, max(-H / 2 + 2.5 * t, y), 0, SIMD3(0, 0, 0), 2)
         }
         if b.kind == .reflex || band {
             let r = b.port / 2 * k, L = max(0.05, min(Audio.portLength(b) * k, D * 1.6)), black = Surf.pbr(0x1B1C1F, 0.45), n = max(1, b.ports)
-            for i in 0..<n { let g = SCNNode(), tube = SCNNode(Mesh.lathe([(r * 1.22, 0.012), (r, 0), (r, -L)], black)); tube.eulerAngles.x = .pi / 2; g.addChildNode(tube); let hole = SCNMaterial(); hole.lightingModel = .constant; hole.diffuse.contents = UIColor(hex: 0x0B0B0C); let h = SCNNode(Mesh.lathe([(r * 0.99, -L * 0.6), (0.0001, -L * 0.6)], hole)); h.eulerAngles.x = .pi / 2; g.addChildNode(h); part(g, (Double(i) - Double(n - 1) / 2) * r * 2.8, band ? 0 : -H / 2 + r + 2 * t, D / 2 + 0.006, SIMD3(0, 0, e * 1.35)) }
+            for i in 0..<n { let g = SCNNode(), tube = SCNNode(Mesh.lathe([(r * 1.22, 0.012), (r, 0), (r, -L)], black)); tube.eulerAngles.x = .pi / 2; g.addChildNode(tube); let hole = SCNMaterial(); hole.lightingModel = .constant; hole.diffuse.contents = UIColor(hex: 0x0B0B0C); let h = SCNNode(Mesh.lathe([(r * 0.99, -L * 0.6), (0.0001, -L * 0.6)], hole)); h.eulerAngles.x = .pi / 2; g.addChildNode(h); part(g, (Double(i) - Double(n - 1) / 2) * r * 2.8, band ? 0 : -H / 2 + r + 2 * t, D / 2 + 0.006, SIMD3(0, 0, e * 1.35), 4) }
         }
         R = hypot(W, hypot(H, D)) / 2 + e * 0.55
         if b.kind == .tromba { // la tromba distesa, vista com'è prima di piegarla
-            let pr = Build.profile(b, steps: 30), q = pr.map { (($0.1 / .pi).squareRoot() * k, $0.0 * 100 * k) }, n = SCNNode(Mesh.lathe(q, Surf.finish(f))); n.eulerAngles.x = .pi / 2; part(n, 0, low, D / 2, SIMD3(0, 0, e)); R = max(R, (b.horn * 100 * k + D) / 2 * 1.05)
+            let pr = Build.profile(b, steps: 30), q = pr.map { (($0.1 / .pi).squareRoot() * k, $0.0 * 100 * k) }, n = SCNNode(Mesh.lathe(q, Surf.finish(f))); n.eulerAngles.x = .pi / 2; part(n, 0, low, D / 2, SIMD3(0, 0, e), 7); R = max(R, (b.horn * 100 * k + D) / 2 * 1.05)
             for i in moving.indices { moving[i].1.z -= Float(b.horn * 100 * k / 2) }
         }
         aimSun(SIMD3(0, 0, 0), R * 1.5); scene?.rootNode.childNode(withName: "terra", recursively: false)?.isHidden = true
@@ -54,9 +66,9 @@ final class BoxView: StageView {
     }
 }
 struct BoxStage: UIViewRepresentable {
-    var box: Box, woofer: Woofer, finish: Finish, tweeter: Bool, open: Double, inset: Double, side: Double
+    var box: Box, woofer: Woofer, finish: Finish, tweeter: Bool, open: Double, step: Int?, inset: Double, side: Double
     func makeUIView(context: Context) -> BoxView { let v = BoxView(); v.topInset = 100; v.setInset(inset, side: side, animated: false); return v }
-    func updateUIView(_ v: BoxView, context: Context) { v.show(box, woofer, finish, tweeter: tweeter, open: open); if v.setInset(inset, side: side, animated: true) { v.frame(animated: true) } }
+    func updateUIView(_ v: BoxView, context: Context) { v.show(box, woofer, finish, tweeter: tweeter, open: open, step: step); if v.setInset(inset, side: side, animated: true) { v.frame(animated: true) } }
 }
 
 struct BuildPanel: View {
@@ -69,19 +81,65 @@ struct BuildPanel: View {
             Section {
                 HStack(spacing: 0) { fact("\(num(Audio.f3(w, b), 0)) Hz", "scende a"); fact("\(num(b.litres, 0)) l", "volume"); fact("\(num(Enclosure.maxSPL(w, b, sub ? 30 : 60, watt: b.watt).db, 0)) dB", "a \(sub ? 30 : 60) Hz") }.padding(.vertical, 6)
             }
+            Section { NavigationLink { TemplatesPage(sub: sub) } label: { IconRow(title: "Progetti pronti", detail: "Parti da uno già calcolato", icon: "star.fill", color: .yellow) } }
             Section {
                 NavigationLink { SpeakerStep(sub: sub) } label: { IconRow(title: "Altoparlante", detail: w.name, icon: "1.circle.fill") }
                 NavigationLink { BoxStep(sub: sub) } label: { IconRow(title: "Cassa", detail: "\(b.kind.name), \(num(b.w)) × \(num(b.h)) × \(num(b.d)) cm", icon: "2.circle.fill", color: .orange) }
                 if !sub { NavigationLink { CrossoverForm() } label: { IconRow(title: "Crossover", detail: "\(num(p.passive.fc, 0)) Hz, \(p.passive.slope.name)", icon: "3.circle.fill", color: .green) } }
                 NavigationLink { CutPanel(sub: sub) } label: { IconRow(title: "Legno e tagli", detail: "\(b.wood.name), \(num(b.t * 10, 0)) mm", icon: sub ? "3.circle.fill" : "4.circle.fill", color: .purple) }
+                NavigationLink { AssemblyPage(sub: sub) } label: { IconRow(title: "Montaggio", detail: done == 0 ? "Passo per passo" : "Passo \(done + 1) di 8", icon: sub ? "4.circle.fill" : "5.circle.fill", color: .teal) }
                 NavigationLink { ResultStep(sub: sub) } label: { IconRow(title: "Come suona", detail: "Grafici e limiti", icon: "waveform", color: .gray) }
             }
             Section { MainButton(title: used ? "È nella stanza" : "Mettilo nella stanza", icon: used ? "checkmark" : "square.and.arrow.down") { use() }.disabled(used) }
         }
     }
+    private var done: Int { store.shop == .sub ? store.project.stepSub : store.project.stepMain }
     private func fact(_ v: String, _ t: String) -> some View { VStack(spacing: 2) { Text(v).font(.title3.weight(.semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7); Text(t).font(.footnote).foregroundStyle(Color.secondary) }.frame(maxWidth: .infinity) }
     private var used: Bool { let p = store.project; return store.shop == .sub ? p.subModel == nil && !p.subs.isEmpty : p.speaker == p.mainLook }
     private func use() { let sub = store.shop == .sub; store.edit { p in if sub { p.subModel = nil; if p.subs.isEmpty { p.subs.append(Sub(x: p.room.bounds.x1, y: p.room.bounds.y0)) } } else { p.speaker = p.mainLook }; p.tidy() } }
+}
+struct TemplatesPage: View {
+    let sub: Bool
+    @Environment(Store.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        Page(title: "Progetti pronti") {
+            Section { ForEach(Template.all.filter { $0.sub == sub }) { t in
+                Button { withAnimation { store.edit { p in _ = t.apply(&p, Drivers.all) } }; dismiss() } label: { VStack(alignment: .leading, spacing: 3) { HStack { Text(t.name).font(.headline); Spacer(); Text("\(t.kind.name), \(num(t.litres, 0)) l").font(.subheadline).foregroundStyle(Color.secondary) }; Text(t.info).font(.subheadline).foregroundStyle(Color.secondary) }.foregroundStyle(Color.primary).padding(.vertical, 4).contentShape(.rect) }.buttonStyle(.plain)
+            } } footer: { Text("Sostituisce quello che hai in Officina, la stanza non cambia. Misure calcolate dall'app: prima di tagliare fai una prova a secco.") }
+            Section("Per ispirarti") {
+                link("Paul Carmody, piani gratuiti", "https://www.sites.google.com/site/undefinition/diy2"); link("Trombe per bassi, raccolta diyAudio", "https://www.diyaudio.com/archive/oldwiki/index.php@page=Bass+Horn+projects+online.html"); link("Galleria di progetti Parts Express", "https://projectgallery.parts-express.com/category/speaker-projects")
+            }
+        }
+    }
+    @ViewBuilder private func link(_ t: String, _ u: String) -> some View { if let u = URL(string: u) { Link(destination: u) { Label(t, systemImage: "safari") } } }
+}
+struct AssemblyPage: View {
+    let sub: Bool
+    @Environment(Store.self) private var store
+    private var key: WritableKeyPath<Project, Int> { sub ? \.stepSub : \.stepMain }
+    var body: some View {
+        let all = Build.steps(store.shopBox, main: !sub), k = min(all.count - 1, max(0, store.project[keyPath: key]))
+        Page(title: "Montaggio") {
+            Section {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 5) { ForEach(all.indices, id: \.self) { i in Capsule().fill(i <= k ? Color.blue : Color.primary.opacity(0.1)).frame(height: 5) } }
+                    Text("Passo \(k + 1) di \(all.count)").font(.subheadline).foregroundStyle(Color.secondary)
+                    Text(all[k].title).font(.title3.weight(.semibold)); Text(all[k].text)
+                }
+                .padding(.vertical, 6)
+            }
+            Section {
+                HStack(spacing: 12) {
+                    Button { go(k - 1) } label: { Label("Indietro", systemImage: "chevron.left").frame(maxWidth: .infinity, minHeight: 34) }.buttonStyle(.glass).disabled(k == 0)
+                    Button { go(k + 1) } label: { Label(k == all.count - 1 ? "Finito" : "Fatto", systemImage: "checkmark").frame(maxWidth: .infinity, minHeight: 34) }.buttonStyle(.glassProminent).disabled(k == all.count - 1)
+                }
+                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)).listRowBackground(Color.clear)
+            } footer: { Text("Il passo resta salvato nel progetto.") }
+        }
+        .onAppear { store.step = k }.onDisappear { store.step = nil }.sensoryFeedback(.impact(weight: .medium), trigger: k)
+    }
+    private func go(_ i: Int) { guard i >= 0, i < 8 else { return }; withAnimation { store.edit("passo") { $0[keyPath: key] = i } }; store.step = i }
 }
 struct SpeakerStep: View {
     let sub: Bool

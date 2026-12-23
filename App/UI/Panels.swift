@@ -126,7 +126,7 @@ struct RoomPanel: View {
         }
     }
     private func wall(_ i: Int) -> Binding<Mat> { Binding(get: { let w = store.project.room.walls; return w.indices.contains(i) ? w[i] : .muro }, set: { v in store.edit { if $0.room.walls.indices.contains(i) { $0.room.walls[i] = v } } }) }
-    private func apply(_ s: RoomShape) { store.selected = nil; store.edit { p in let b = p.room.bounds; p.room.poly = s.points(b.x1 - b.x0, b.y1 - b.y0); let m = p.room.walls.first ?? .muro; p.room.walls = p.room.poly.map { _ in m }; p.tidy() } }
+    private func apply(_ s: RoomShape) { store.selected = nil; store.edit { p in let b = p.room.bounds; p.room.poly = s.points(b.x1 - b.x0, b.y1 - b.y0); let m = p.room.walls.first ?? .muro; p.room.walls = p.room.poly.map { _ in m }; p.room.panels = []; p.tidy() } }
     private func side(_ x: Bool) -> Binding<Double> {
         Binding(get: { let b = store.project.room.bounds; return x ? b.x1 - b.x0 : b.y1 - b.y0 }, set: { v in store.edit(x ? "larghezza" : "profondità") { p in let b = p.room.bounds, k = min(15, max(1.5, v)) / (x ? b.x1 - b.x0 : b.y1 - b.y0); p.room.poly = p.room.poly.map { x ? Pt(x: b.x0 + ($0.x - b.x0) * k, y: $0.y) : Pt(x: $0.x, y: b.y0 + ($0.y - b.y0) * k) }; p.tidy() } })
     }
@@ -192,8 +192,8 @@ struct PlanEditor: View {
         for o in near { if abs(o.x - p.x) < 0.12 { q.x = o.x }; if abs(o.y - p.y) < 0.12 { q.y = o.y } }
         var w = v; w[i] = q; if q != v[i], Room.valid(w) { store.edit("angolo") { $0.room.poly = w } }
     }
-    private func split(_ i: Int) { store.edit { p in let a = p.room.poly[i], b = p.room.poly[p.room.next(i)]; p.room.poly.insert(Pt(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2), at: i + 1); p.room.walls.insert(p.room.walls[i], at: i + 1) } }
-    private func remove(_ i: Int) { store.edit { p in var w = p.room.poly; w.remove(at: i); if Room.valid(w) { p.room.poly = w; p.room.walls.remove(at: i); p.tidy() } } }
+    private func split(_ i: Int) { store.edit { p in let a = p.room.poly[i], b = p.room.poly[p.room.next(i)]; p.room.poly.insert(Pt(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2), at: i + 1); p.room.walls.insert(p.room.walls[i], at: i + 1); let half = p.room.length(i); for k in p.room.panels.indices { if p.room.panels[k].wall > i { p.room.panels[k].wall += 1 } else if p.room.panels[k].wall == i, p.room.panels[k].kind != .trappola, p.room.panels[k].s > half { p.room.panels[k].wall += 1; p.room.panels[k].s -= half } } } }
+    private func remove(_ i: Int) { store.edit { p in var w = p.room.poly; w.remove(at: i); if Room.valid(w) { p.room.poly = w; p.room.walls.remove(at: i); p.room.panels.removeAll { $0.wall == i }; for k in p.room.panels.indices where p.room.panels[k].wall > i { p.room.panels[k].wall -= 1 }; p.tidy() } } }
 }
 
 struct SystemPanel: View {
@@ -201,7 +201,7 @@ struct SystemPanel: View {
     var body: some View {
         let p = store.project, f = p.filter
         PanelForm {
-            Section { NavigationLink { FormatPage() } label: { IconRow(title: "Formato", detail: "\(p.format.rawValue), \(p.format.info.lowercased())", icon: "square.grid.3x3.middle.filled", color: .purple) } }
+            Section { NavigationLink { FormatPage() } label: { IconRow(title: "Formato", detail: p.formatName + (p.format.atmos ? " Atmos" : p.format.parts[0] > 2 ? ", film" : ", musica"), icon: "square.grid.3x3.middle.filled", color: .purple) } }
             Section {
                 NavigationLink { SpeakersPage() } label: { IconRow(title: "Casse", detail: p.speaker.full, icon: "hifispeaker.2.fill") }
                 NavigationLink { SubPage() } label: { IconRow(title: p.subs.count > 1 ? "\(p.subs.count) sub" : "Sub", detail: p.subs.isEmpty ? "Nessuno" : p.subModel?.full ?? "Il tuo, \(p.box.kind.name.lowercased()) da \(num(p.box.litres, 0)) litri", icon: "hifispeaker.fill", color: .orange) }
@@ -222,8 +222,8 @@ struct FormatPage: View {
             Section {
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                     ForEach(Format.allCases) { f in
-                        let on = f == p.format
-                        Button { withAnimation { store.edit { $0.apply(f) } } } label: { VStack(spacing: 3) { Text(f.rawValue).font(.title3.weight(.semibold)).monospacedDigit(); Text(f.atmos ? "Atmos" : f.parts[0] == 2 ? "Musica" : "Film").font(.footnote).opacity(0.75) }.foregroundStyle(on ? Color.white : Color.primary).frame(maxWidth: .infinity, minHeight: 66).background(RoundedRectangle(cornerRadius: 16).fill(on ? Color.blue : Color.white)) }.buttonStyle(.plain)
+                        let on = f.rawValue == p.formatName
+                        Button { withAnimation { store.use(f) } } label: { VStack(spacing: 3) { Text(f.rawValue).font(.title3.weight(.semibold)).monospacedDigit(); Text(f.atmos ? "Atmos" : f.parts[0] == 2 ? "Musica" : "Film").font(.footnote).opacity(0.75) }.foregroundStyle(on ? Color.white : Color.primary).frame(maxWidth: .infinity, minHeight: 66).background(RoundedRectangle(cornerRadius: 16).fill(on ? Color.blue : Color.white)) }.buttonStyle(.plain)
                     }
                 }
                 .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)).listRowBackground(Color.clear)

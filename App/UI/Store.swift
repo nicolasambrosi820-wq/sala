@@ -20,15 +20,53 @@ import SwiftUI
     @ObservationIgnored private var solvedKey: Key?
     @ObservationIgnored private var saveTask: DispatchWorkItem?
     @ObservationIgnored private let stop = UnsafeMutablePointer<Int32>.allocate(capacity: 1)
-    private struct Saved: Codable { var project: Project; var measured: [Double]? = nil; var reference: Project? = nil }
+    private struct Saved: Codable { var name: String? = nil; var project: Project; var measured: [Double]? = nil; var reference: Project? = nil }
     private struct Key: Equatable { var poly: [Pt]; var ceiling: Ceiling; var mats: [Mat]; var solid: [Furniture]; var pads: [AcousticPanel]; var ear: Pt; var z: [Double] }
-    private static let file = URL.documentsDirectory.appending(path: "progetto.json")
+    struct Entry: Identifiable, Equatable { var id: String; var name: String }
+    private static let folder = URL.documentsDirectory.appending(path: "progetti")
+    private static func file(_ id: String) -> URL { folder.appending(path: id + ".json") }
+    private(set) var entries: [Entry] = []
+    private(set) var current = ""
+    var name: String { entries.first { $0.id == current }?.name ?? "Progetto" }
+    private let demo = CommandLine.arguments.contains("-demo")
 
     init() {
-        stop.pointee = 0
-        if !CommandLine.arguments.contains("-demo"), let d = try? Data(contentsOf: Self.file), let s = Self.read(d), Room.valid(s.project.room.poly) { project = s.project; measured = s.measured; reference = s.reference }
-        project.tidy()
-        solve()
+        stop.pointee = 0; let fm = FileManager.default; try? fm.createDirectory(at: Self.folder, withIntermediateDirectories: true)
+        // Il progetto unico delle versioni vecchie diventa il primo dell'elenco.
+        let old = URL.documentsDirectory.appending(path: "progetto.json"); if !demo, fm.fileExists(atPath: old.path(percentEncoded: false)) { try? fm.moveItem(at: old, to: Self.file("primo")) }
+        if demo { entries = [Entry(id: "demo", name: "La mia stanza")]; current = "demo" } else {
+            let files = (try? fm.contentsOfDirectory(at: Self.folder, includingPropertiesForKeys: nil)) ?? []
+            entries = files.filter { $0.pathExtension == "json" }.compactMap { u in (try? Data(contentsOf: u)).flatMap(Self.read).map { Entry(id: u.deletingPathExtension().lastPathComponent, name: $0.name ?? "La mia stanza") } }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+            let last = UserDefaults.standard.string(forKey: "progetto") ?? ""; current = entries.contains { $0.id == last } ? last : entries.first?.id ?? ""
+            if current.isEmpty { current = UUID().uuidString; entries = [Entry(id: current, name: "La mia stanza")] } else { load() }
+        }
+        project.tidy(); solve()
+    }
+    private func load() {
+        let s = (try? Data(contentsOf: Self.file(current))).flatMap(Self.read); project = s?.project ?? Project(); measured = s?.measured; reference = s?.reference
+        if !Room.valid(project.room.poly) { project.room = Room() }
+    }
+    private func show(_ id: String) {
+        flush(); current = id; UserDefaults.standard.set(id, forKey: "progetto"); undoStack = []; lastEdit = (0, .distantPast); selected = nil; heat = nil; fixes = nil; note = nil; part = nil; step = nil; open = false; referenceCurve = nil; solution = nil; curve = nil; solvedKey = nil
+        load(); project.tidy(); solve()
+    }
+    func openProject(_ id: String) { if id != current { show(id) } }
+    private func add(_ s: Saved) { let id = UUID().uuidString; guard let d = try? JSONEncoder().encode(s) else { return }; try? d.write(to: Self.file(id), options: .atomic); entries.append(Entry(id: id, name: s.name ?? "Progetto")); show(id) }
+    private func free(_ n: String) -> String { var k = 2, r = n; while entries.contains(where: { $0.name == r }) { r = "\(n) \(k)"; k += 1 }; return r }
+    func newProject() { add(Saved(name: free("Nuova stanza"), project: Project())) }
+    func duplicate() { flush(); add(Saved(name: free(name + " copia"), project: project, measured: measured, reference: reference)) }
+    func rename(_ n: String) { let t = n.trimmingCharacters(in: .whitespacesAndNewlines); guard !t.isEmpty, let k = entries.firstIndex(where: { $0.id == current }) else { return }; entries[k].name = t; save() }
+    func deleteCurrent() { guard entries.count > 1 else { return }; saveTask?.cancel(); saveTask = nil; let id = current; entries.removeAll { $0.id == id }; current = ""; show(entries[0].id); try? FileManager.default.removeItem(at: Self.file(id)) }
+    /// File da mandare a un amico.
+    func export() -> URL? {
+        let safe = name.map { $0.isLetter || $0.isNumber || $0 == " " ? $0 : "-" }, u = URL.temporaryDirectory.appending(path: String(safe) + ".sala")
+        guard let d = try? JSONEncoder().encode(Saved(name: name, project: project, measured: measured, reference: reference)) else { return nil }; do { try d.write(to: u, options: .atomic); return u } catch { return nil }
+    }
+    var problem: String?
+    func receive(_ u: URL) {
+        let ok = u.startAccessingSecurityScopedResource(); defer { if ok { u.stopAccessingSecurityScopedResource() } }
+        guard let d = try? Data(contentsOf: u), d.count < 5_000_000, let s = Self.read(d), Room.valid(s.project.room.poly) else { problem = "Questo file non è un progetto di Sala."; return }
+        var q = s; q.name = free(s.name ?? "Progetto ricevuto"); panel = nil; add(q)
     }
     /// I progetti salvati da versioni vecchie non hanno i campi nuovi: si riempiono con quelli di partenza.
     private static func read(_ d: Data) -> Saved? {
@@ -44,6 +82,8 @@ import SwiftUI
     var board = false
     var part: String?
     var open = false
+    /// Passo del montaggio mostrato in 3D.
+    var step: Int?
     var shopBox: Box { shop == .sub ? project.box : project.mainBox }
     var shopWoofer: Woofer { shop == .sub ? project.woofer : project.mainWoofer }
     func openShop(_ s: Shop) { shop = s; panel = .build }
@@ -66,21 +106,21 @@ import SwiftUI
     func dragging(_ i: Item, to p: Pt) -> Pt { let q = project.placed(i, p); project.move(i, to: q); if i != .ear, let s = solution { curve = project.curve(s) }; return q }
     func beginDrag(_ i: Item) { undoStack.append(project); lastEdit = (0, .distantPast); selected = i; if heat != nil { heat = nil } }
     func endDrag() { if undoStack.last == project { undoStack.removeLast() }; changed() }
-    private func changed() { note = nil; fixes = nil; if heat != nil { heat = nil }; save(); if key != solvedKey { solve() } else { refresh() } }
+    private func changed() { if let i = selected, project.position(i) == nil { selected = nil }; note = nil; fixes = nil; if heat != nil { heat = nil }; save(); if key != solvedKey { solve() } else { refresh() } }
     private func refresh() { guard let s = solution else { return }; curve = project.curve(s) }
     private func solve() {
         ticket += 1; stop.pointee = 1; busy = true; let t = ticket, p = project, k = key, ref = reference, stop = stop
         queue.async { [weak self] in
-            guard let self, t == self.current() else { return }; stop.pointee = 0
+            guard let self, t == self.latest() else { return }; stop.pointee = 0
             let s = Sim.solve(p, stop: UnsafePointer(stop)); let rc = self.referenceCurve == nil ? ref.flatMap { r in Sim.solve(r).map { r.curve($0) } } : nil
-            DispatchQueue.main.async { guard t == self.ticket else { return }; self.busy = false; if let rc { self.referenceCurve = rc }; if let s { self.solution = s; self.solvedKey = k; self.refresh() } }
+            DispatchQueue.main.async { guard t == self.ticket else { return }; self.busy = false; if s == nil { self.curve = nil }; if let rc { self.referenceCurve = rc }; if let s { self.solution = s; self.solvedKey = k; self.refresh() } }
         }
     }
-    private func current() -> Int { DispatchQueue.main.sync { ticket } }
-    func save() {
-        saveTask?.cancel(); let s = Saved(project: project, measured: measured, reference: reference)
-        let w = DispatchWorkItem { if let d = try? JSONEncoder().encode(s) { try? d.write(to: Self.file, options: .atomic) } }; saveTask = w; DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 0.5, execute: w)
-    }
+    private func latest() -> Int { DispatchQueue.main.sync { ticket } }
+    func save() { saveTask?.cancel(); guard !demo, !current.isEmpty else { return }; let w = DispatchWorkItem { [weak self] in self?.write() }; saveTask = w; DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: w) }
+    private func write() { saveTask = nil; let s = Saved(name: name, project: project, measured: measured, reference: reference), u = Self.file(current); DispatchQueue.global(qos: .utility).sync { if let d = try? JSONEncoder().encode(s) { try? d.write(to: u, options: .atomic) } } }
+    /// Prima di cambiare progetto o uscire dall'app: niente modifiche perse.
+    func flush() { if saveTask != nil { saveTask?.cancel(); write() } }
 
     // Azioni
     var movingSub: Int { if case .sub(let n) = selected { n } else { 0 } }
@@ -91,6 +131,11 @@ import SwiftUI
     func optimize() {
         guard let s = solution, let old = curve?.flat else { return }; let n = movingSub, had = project.subs, p = project.optimized(s, moving: n); edit { $0 = p }; let new = p.curve(s).flat
         note = old - new < 0.1 ? "È già nel posto migliore." : (p.subs == had ? "Il posto andava bene, ho sistemato livello e ritardo" : "Spostato e allineato") + ": scarto da \(num(old)) a \(num(new)) dB."
+    }
+    /// Cambia formato e, se arrivano sub nuovi, li mette subito al posto giusto.
+    func use(_ f: Format) {
+        let had = project.subs.count, s = solution
+        edit { p in p.apply(f); p.tidy(); if let s, p.subs.count > had { for k in had..<p.subs.count { p = p.optimized(s, moving: k) } } }
     }
     func align() { guard let s = solution else { return }; let f = project.aligned(s); edit { $0.filter = f } }
     func correct() -> Bool {

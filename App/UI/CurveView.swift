@@ -32,8 +32,8 @@ struct CurveView: View {
     private var chart: some View {
         GeometryReader { g in
             Canvas { x, s in draw(&x, s) }
-                .contentShape(.rect)
-                .gesture(DragGesture(minimumDistance: full ? 0 : 1000).onChanged { v in let l = 28.0, t = (v.location.x - l) / max(1, g.size.width - l); cursor = max(0, min(Sim.nf - 1, Int((t * Double(Sim.nf - 1)).rounded()))) }.onEnded { _ in cursor = nil })
+                .contentShape(.rect).allowsHitTesting(full)
+                .gesture(LongPressGesture(minimumDuration: 0.12).sequenced(before: DragGesture(minimumDistance: 0)).onChanged { q in guard case .second(true, let d) = q, let v = d else { return }; let l = 28.0, t = (v.location.x - l) / max(1, g.size.width - l); cursor = max(0, min(Sim.nf - 1, Int((t * Double(Sim.nf - 1)).rounded()))) }.onEnded { _ in cursor = nil })
         }
         .sensoryFeedback(.selection, trigger: cursor)
     }

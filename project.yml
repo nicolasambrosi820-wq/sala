@@ -6,7 +6,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "4.1"
+    MARKETING_VERSION: "5.0"
     CURRENT_PROJECT_VERSION: "1"
     OTHER_SWIFT_FLAGS: "$(inherited) -Xfrontend -solver-expression-time-threshold=600"
 targets:
@@ -34,6 +34,16 @@ targets:
         CADisableMinimumFrameDurationOnPhone: true
         ITSAppUsesNonExemptEncryption: false
         NSMicrophoneUsageDescription: Serve solo quando avvii una misura, per sentire come suona la stanza.
+        LSSupportsOpeningDocumentsInPlace: true
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: com.nicolasambrosi.sala.progetto
+            UTTypeDescription: Progetto di Sala
+            UTTypeConformsTo: [public.data, public.content]
+            UTTypeTagSpecification: { public.filename-extension: [sala] }
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Progetto di Sala
+            LSHandlerRank: Owner
+            LSItemContentTypes: [com.nicolasambrosi.sala.progetto]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UISupportedInterfaceOrientations~ipad:
           - UIInterfaceOrientationPortrait

@@ -44,6 +44,14 @@ extension Project {
         while subs.count < f.subs { let b = room.bounds; subs.append(subs.isEmpty ? Sub(x: b.x1, y: b.y0) : Sub(x: b.x0, y: b.y1)) }
         extras = []; arrange()
     }
+    /// Formato vero, contando i sub che ci sono adesso.
+    var formatName: String { "\(format.parts[0]).\(subs.count)" + (format.tops > 0 ? ".\(format.tops)" : "") }
+    /// In alto segue il soffitto, la centrale si appoggia al mobile che trova sotto.
+    func extraZ(_ e: Extra) -> Double {
+        if e.ch.top { return room.height(e.x, e.y) }
+        if e.ch == .c { let t = room.furniture.filter { f in let (a, b) = half(.furniture(f.id)); return f.kind != .tappeto && f.kind.size.h < 1.1 && abs(f.x - e.x) < a + 0.05 && abs(f.y - e.y) < b + 0.05 }.map(\.kind.size.h).max(); return t.map { $0 + 0.09 } ?? 0.6 }
+        return max(0.3, min(earZ + 0.25, room.height(e.x, e.y) - 0.2))
+    }
     /// Ogni cassa al suo angolo, il più lontano possibile ma dentro la stanza.
     mutating func arrange() {
         let f = front, L = speakers.isEmpty ? 2 : speakers.map { hypot($0.x - ear.x, $0.y - ear.y) }.reduce(0, +) / Double(speakers.count), wide = speakers.count > 1 ? hypot(speakers[0].x - speakers[1].x, speakers[0].y - speakers[1].y) / 2 : 1
@@ -54,7 +62,7 @@ extension Project {
                 while k > 0.05 { p = Pt(x: ear.x + f.x * a * k - f.y * wide * (c.left ? -1 : 1) * min(1, k + 0.2), y: ear.y + f.y * a * k + f.x * wide * (c.left ? -1 : 1) * min(1, k + 0.2)); if fits(p.x, p.y, 0.13, 0.13) { break }; k -= 0.05 }
                 return Extra(ch: c, x: p.x, y: p.y, z: room.height(p.x, p.y))
             }
-            let p = c == .c ? ray(0, max: L * 0.97) : ray(c.left ? -t.best : t.best, max: 6); return Extra(ch: c, x: p.x, y: p.y, z: c == .c ? min(earZ, max(0.6, speakerZ)) : min(earZ + 0.25, room.height(p.x, p.y) - 0.2))
+            let p = c == .c ? ray(0, max: L * 0.97) : ray(c.left ? -t.best : t.best, max: 6); var e = Extra(ch: c, x: p.x, y: p.y, z: 0); e.z = extraZ(e); return e
         }
         // A sinistra di chi ascolta ci va la prima cassa.
         if speakers.count > 1, angle(speakers[0]) > angle(speakers[1]) { speakers.swapAt(0, 1) }

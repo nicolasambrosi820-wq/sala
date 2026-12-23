@@ -184,10 +184,10 @@ extension Project {
             room.panels.append(AcousticPanel(kind: kind, wall: i, s: v, z: min(h - 0.62, max(0.75, z))))
         } }
     }
-    struct Fix: Identifiable { var id: String; var name: String; var detail: String; var flat: Double; var reverb: Double; var project: Project }
+    struct Fix: Identifiable { var curve: [Double] = []; var id: String; var name: String; var detail: String; var flat: Double; var reverb: Double; var project: Project }
     /// Prova ogni rimedio sulla stanza vera e dice quanto migliora.
     func fixes(_ s: Solution) -> [Fix] {
-        func fix(_ id: String, _ n: String, _ d: String, _ p: Project, _ q: Solution) -> Fix { Fix(id: id, name: n, detail: d, flat: p.curve(q).flat, reverb: p.room.reverb, project: p) }
+        func fix(_ id: String, _ n: String, _ d: String, _ p: Project, _ q: Solution) -> Fix { { let c = p.curve(q); return Fix(curve: c.sum.map { $0 - c.mean }, id: id, name: n, detail: d, flat: c.flat, reverb: p.room.reverb, project: p) }() }
         func dsp(_ p: Project, _ q: Solution) -> Project { var r = p; r.eqOn = false; let c = r.curve(q).sum; r.eq = Audio.autoEQ(Sim.freqs, c, 20, 160); r.eqOn = !r.eq.isEmpty; return r }
         var out: [Fix] = []
         let moved = optimized(s, moving: 0); out.append(fix("posto", "Sposta e allinea il sub", "Gratis. Cambia posto, livello, ritardo e fase.", moved, s))

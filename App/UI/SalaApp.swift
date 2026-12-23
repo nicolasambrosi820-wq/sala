@@ -1,8 +1,21 @@
 import SwiftUI
+import UniformTypeIdentifiers
+
+extension UTType { static let sala = UTType(exportedAs: "com.nicolasambrosi.sala.progetto") }
+
+/// Il file si scrive solo quando lo mandi davvero.
+struct ProjectFile: Transferable {
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(exportedContentType: .sala) { (_: ProjectFile) in
+            guard let u = await MainActor.run(body: { Store.shared.export() }) else { throw CocoaError(.fileWriteUnknown) }
+            return SentTransferredFile(u)
+        }
+    }
+}
 
 @main struct SalaApp: App {
     @State private var store = Store.shared
-    var body: some Scene { WindowGroup { HomeView().environment(store).preferredColorScheme(.light).tint(.blue).environment(\.locale, Locale(identifier: "it_IT")) } }
+    var body: some Scene { WindowGroup { HomeView().environment(store).onOpenURL { store.receive($0) }.preferredColorScheme(.light).tint(.blue).environment(\.locale, Locale(identifier: "it_IT")) } }
 }
 
 enum Panel: Hashable { case room, system, improve, build, wall(Int) }
@@ -10,7 +23,14 @@ enum Panel: Hashable { case room, system, improve, build, wall(Int) }
 struct HomeView: View {
     @Environment(Store.self) private var store
     @Environment(\.horizontalSizeClass) private var width
+    @Environment(\.scenePhase) private var phase
     private var panel: Panel? { store.panel }
+    /// Ultimo pannello aperto: mentre si chiude non deve cambiare contenuto.
+    @State private var shown = Panel.room
+    @State private var naming = false
+    @State private var importing = false
+    @State private var deleting = false
+    @State private var title = ""
     private var compact: Bool { width == .compact }
     private var building: Bool { panel == .build }
 
@@ -23,7 +43,7 @@ struct HomeView: View {
                 if building {
                     Group {
                         if store.board { BoardStage(passive: p.passive, inset: low, side: side) }
-                        else { BoxStage(box: store.shopBox, woofer: store.shopWoofer, finish: store.shop == .sub ? p.subFinish : p.speakerFinish, tweeter: store.shop == .casse, open: store.open ? 1 : 0, inset: low, side: side) }
+                        else { BoxStage(box: store.shopBox, woofer: store.shopWoofer, finish: store.shop == .sub ? p.subFinish : p.speakerFinish, tweeter: store.shop == .casse, open: store.open ? 1 : 0, step: store.step, inset: low, side: side) }
                     }
                     .ignoresSafeArea().transition(.opacity)
                 }
@@ -36,12 +56,18 @@ struct HomeView: View {
         }
         .ignoresSafeArea(.keyboard)
         .inspector(isPresented: Binding(get: { panel != nil }, set: { if !$0 { close() } })) {
-            PanelView(panel: panel ?? .room, close: close)
+            PanelView(panel: panel ?? shown, close: close)
                 .inspectorColumnWidth(min: 340, ideal: 380, max: 440)
                 .presentationDetents([.fraction(0.48), .large]).presentationBackgroundInteraction(.enabled(upThrough: .fraction(0.48))).presentationDragIndicator(.visible).presentationContentInteraction(.scrolls)
         }
         .sensoryFeedback(.selection, trigger: store.selected).sensoryFeedback(.selection, trigger: store.part)
         .sensoryFeedback(.impact(weight: .light), trigger: panel)
+        .onChange(of: panel) { _, n in if let n { shown = n } }
+        .onChange(of: phase) { _, n in if n != .active { store.flush() } }
+        .alert("Nome del progetto", isPresented: $naming) { TextField("Nome", text: $title); Button("Annulla", role: .cancel) {}; Button("Salva") { store.rename(title) } }
+        .alert("Eliminare \(store.name)?", isPresented: $deleting) { Button("Annulla", role: .cancel) {}; Button("Elimina", role: .destructive) { withAnimation { store.deleteCurrent() } } } message: { Text("Non si può recuperare.") }
+        .alert("Non riesco ad aprirlo", isPresented: Binding(get: { store.problem != nil }, set: { if !$0 { store.problem = nil } })) { Button("Ok") {} } message: { Text(store.problem ?? "") }
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.sala, .json]) { r in if case .success(let u) = r { store.receive(u) } }
         .onAppear(perform: shot)
     }
     /// Con il pannello aperto restano solo i nomi: la curva è già lì.
@@ -51,6 +77,7 @@ struct HomeView: View {
     private var bar: some View {
         GlassEffectContainer(spacing: 12) {
             HStack(spacing: 12) {
+                if panel == nil { projects.transition(.scale.combined(with: .opacity)) }
                 if !store.undoStack.isEmpty { Button("Annulla", systemImage: "arrow.uturn.backward") { withAnimation { store.undo() } }.transition(.scale.combined(with: .opacity)).sensoryFeedback(.impact(weight: .light), trigger: store.undoStack.count) }
                 Spacer()
                 if building { if !store.board { Button(store.open ? "Chiudi la cassa" : "Smonta", systemImage: store.open ? "cube.fill" : "square.3.layers.3d") { store.open.toggle() }.sensoryFeedback(.impact(weight: .medium), trigger: store.open) } }
@@ -59,6 +86,16 @@ struct HomeView: View {
             .labelStyle(.iconOnly).font(.title3).buttonStyle(.glass).buttonBorderShape(.circle).controlSize(.large)
         }
         .padding(.horizontal, 16).padding(.top, 4).animation(.snappy, value: store.undoStack.isEmpty)
+    }
+    /// Tutto quello che riguarda i progetti sta dietro il nome.
+    private var projects: some View {
+        Menu {
+            Section { ForEach(store.entries) { e in Button(e.name, systemImage: e.id == store.current ? "checkmark" : "cube") { withAnimation { store.openProject(e.id) } } } }
+            Section { Button("Nuovo", systemImage: "plus") { withAnimation { store.newProject() } }; Button("Duplica", systemImage: "plus.square.on.square") { store.duplicate() }; Button("Rinomina", systemImage: "pencil") { title = store.name; naming = true } }
+            Section { ShareLink("Condividi", item: ProjectFile(), preview: SharePreview(store.name)); Button("Apri un file", systemImage: "folder") { importing = true } }
+            if store.entries.count > 1 { Button("Elimina", systemImage: "trash", role: .destructive) { deleting = true } }
+        } label: { HStack(spacing: 6) { Text(store.name).font(.headline).lineLimit(1); Image(systemName: "chevron.down").font(.footnote.weight(.semibold)) }.foregroundStyle(Color.primary).padding(.horizontal, 16).frame(height: 44).frame(maxWidth: 210) }
+            .glassEffect(.regular.interactive(), in: .capsule).fixedSize()
     }
     private var controls: some View {
         GlassEffectContainer(spacing: 14) {
@@ -98,7 +135,7 @@ struct HomeView: View {
                 tool("Ruota", "rotate.right") { store.edit { p in if let k = p.room.furniture.firstIndex(where: { $0.id == id }) { p.room.furniture[k].turns = (p.room.furniture[k].turns + 1) % 4; p.tidy() } } }
                 tool("Elimina", "trash") { store.selected = nil; store.edit { $0.room.furniture.removeAll { $0.id == id } } }
             } else if case .sub(let n) = i {
-                tool("Ruota", "rotate.right") { store.edit { p in p.subs[n].turns = (p.subs[n].turns + 1) % 4; p.tidy() } }
+                tool("Ruota", "rotate.right") { store.edit { p in guard p.subs.indices.contains(n) else { return }; p.subs[n].turns = (p.subs[n].turns + 1) % 4; p.tidy() } }
                 tool("Modifica", "slider.horizontal.3") { store.panel = .system }
             } else { tool("Modifica", "slider.horizontal.3") { store.panel = .system } }
             tool("Chiudi", "xmark") { store.selected = nil }
@@ -119,9 +156,10 @@ struct HomeView: View {
             switch CommandLine.arguments[k + 1] {
             case "room": store.panel = .room
             case "system": store.edit { $0.apply(.s714) }; store.panel = .system
-            case "atmos": store.edit { $0.apply(.s724) }
+            case "atmos": store.use(.s724)
             case "build": store.openShop(.sub); DispatchQueue.main.asyncAfter(deadline: .now() + 2) { store.open = true }
             case "main": store.openShop(.casse)
+            case "steps": store.openShop(.sub); store.edit { $0.stepSub = 4 }; DispatchQueue.main.asyncAfter(deadline: .now() + 2) { store.step = 4 }
             case "xo": store.openShop(.casse); DispatchQueue.main.asyncAfter(deadline: .now() + 1) { store.board = true }
             case "improve": store.panel = .improve; DispatchQueue.main.asyncAfter(deadline: .now() + 4) { store.compare() }
             case "select": store.selected = .sub(0)
