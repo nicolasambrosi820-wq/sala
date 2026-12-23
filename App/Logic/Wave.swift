@@ -7,7 +7,7 @@ struct Pulse { var slice: Slice; var frames: Int; var dt: Double; var data: [Flo
 /// Una nota tenuta: ampiezza e fase in ogni punto, per tutte le frequenze.
 struct Tones { var slice: Slice; var re: [Float]; var im: [Float] }
 /// Un rimbalzo: da quale cassa, dove tocca, quanto ritarda e quanto è più debole del suono diretto.
-struct Echo: Identifiable { var speaker: Int; var place: String; var wall: Int?; var along = 0.0; var from: SIMD3<Double>; var hit: SIMD3<Double>; var ms: Double; var db: Double; var id: String { "\(speaker)\(place)" } }
+struct Echo: Identifiable { var speaker: Int; var place: String; var wall: Int?; var along = 0.0; var top = false; var thing: FurnitureKind?; var from: SIMD3<Double>; var hit: SIMD3<Double>; var ms: Double; var db: Double; var id: String { "\(speaker)\(place)" } }
 
 enum Wave {
     private static func slice(_ g: Sim.Grid, _ z: Double) -> (Slice, [Int32]) {
@@ -54,9 +54,21 @@ enum Wave {
     static func echoes(_ p: Project) -> [Echo] {
         let r = p.room, ear = SIMD3(p.ear.x, p.ear.y, p.earZ), pads = r.pads(\.mid) + r.holes; var o: [Echo] = []
         func len(_ v: SIMD3<Double>) -> Double { (v * v).sum().squareRoot() }
-        func clear(_ a: SIMD3<Double>, _ b: SIMD3<Double>) -> Bool { (1..<20).allSatisfy { let t = Double($0) / 20 * 0.98 + 0.01, q = a + (b - a) * t; return r.contains(q.x, q.y) } }
+        // Mobili come scatole: riflettono, assorbono e fanno ombra. Di tavoli e scrivanie conta solo il piano.
+        struct Block { var k: FurnitureKind; var lo: SIMD3<Double>; var hi: SIMD3<Double> }
+        let blocks = r.furniture.filter { $0.kind != .tappeto && $0.kind != .pianta }.map { f -> Block in let (a, b) = p.half(.furniture(f.id)), z1 = f.z + f.h, z0 = f.kind == .tavolo || f.kind == .scrivania ? z1 - 0.04 : f.z; return Block(k: f.kind, lo: SIMD3(f.x - a, f.y - b, z0), hi: SIMD3(f.x + a, f.y + b, z1)) }
+        func inside(_ q: SIMD3<Double>, _ b: Block) -> Bool { q.x > b.lo.x && q.x < b.hi.x && q.y > b.lo.y && q.y < b.hi.y && q.z > b.lo.z && q.z < b.hi.z }
+        var live = blocks
+        /// Il tratto passa dentro un mobile? Si accorcia un po' ai capi: toccarlo non è attraversarlo.
+        func blocked(_ a: SIMD3<Double>, _ c: SIMD3<Double>) -> Bool {
+            let v = c - a; return live.contains { b in if inside(a, b) || inside(c, b) { return true }; var t0 = 0.004, t1 = 0.996
+                for i in 0..<3 { if abs(v[i]) < 1e-9 { if a[i] <= b.lo[i] || a[i] >= b.hi[i] { return false } } else { let p = (b.lo[i] - a[i]) / v[i], q = (b.hi[i] - a[i]) / v[i]; t0 = max(t0, min(p, q)); t1 = min(t1, max(p, q)) } }
+                return t1 - t0 > 0.006 }
+        }
+        func soak(_ k: FurnitureKind, _ top: Bool) -> Double { switch k { case .divano, .poltrona: 0.6; case .letto, .lettoDoppio: 0.55; case .libreria: top ? 0.1 : 0.4; default: 0.08 } }
+        func clear(_ a: SIMD3<Double>, _ b: SIMD3<Double>) -> Bool { !blocked(a, b) && (1..<20).allSatisfy { let t = Double($0) / 20 * 0.98 + 0.01, q = a + (b - a) * t; return r.contains(q.x, q.y) } }
         for n in p.speakers.indices {
-            let s = SIMD3(p.speakers[n].x, p.speakers[n].y, p.base(.speaker(n)) + p.speaker.h / 1000 * 0.8), direct = len(s - ear)
+            let s = SIMD3(p.speakers[n].x, p.speakers[n].y, p.base(.speaker(n)) + p.speaker.h / 1000 * 0.8), direct = len(s - ear); live = blocks.filter { !inside(s, $0) && !inside(ear, $0) }
             func push(_ name: String, _ hit: SIMD3<Double>, _ alpha: Double, _ wall: Int? = nil, _ along: Double = 0) {
                 // Le casse mandano voci e alti in avanti: quello che va dietro o di lato parte già più debole.
                 let d = len(hit - s) + len(ear - hit), u = hit - s, w = ear - s, turn = (u * w).sum() / max(1e-6, len(u) * len(w)), aim = 20 * log10(max(0.12, 0.5 + 0.5 * turn)); o.append(Echo(speaker: n, place: name, wall: wall, along: along, from: s, hit: hit, ms: (d - direct) / 343 * 1000, db: 20 * log10(direct / d) + 10 * log10(max(0.001, 1 - alpha)) + aim)) }
@@ -68,9 +80,17 @@ enum Wave {
                 let pull = SIMD3(hit.x + nx * 0.03 * (d > 0 ? 1 : -1), hit.y + ny * 0.03 * (d > 0 ? 1 : -1), hit.z); guard clear(s, pull), clear(pull, ear) else { continue }
                 var alpha = base.mid; for q in pads where q.wall == i && v >= q.s0 && v <= q.s1 && hit.z >= q.z0 && hit.z <= q.z1 { alpha = max(alpha, q.a) }; push("Parete \(i + 1)", hit, alpha, i, v)
             }
+            for b in live {
+                for i in 0..<3 { for up in i == 2 ? [true] : [true, false] {
+                    let plane = up ? b.hi[i] : b.lo[i], d = (s[i] - plane) * (up ? 1 : -1), e = (ear[i] - plane) * (up ? 1 : -1); guard d > 0.02, e > 0.02 else { continue }
+                    let t = d / (d + e); var hit = s + (ear - s) * t; hit[i] = plane; let u = (i + 1) % 3, w = (i + 2) % 3; guard hit[u] > b.lo[u], hit[u] < b.hi[u], hit[w] > b.lo[w], hit[w] < b.hi[w] else { continue }
+                    var off = hit; off[i] += up ? 0.004 : -0.004; guard r.contains(off.x, off.y), clear(s, off), clear(off, ear) else { continue }
+                    push(b.k.name, hit, soak(b.k, i == 2)); o[o.count - 1].thing = b.k; o[o.count - 1].top = i == 2
+                } }
+            }
             let t0 = s.z / (s.z + ear.z), f = SIMD3(s.x + (ear.x - s.x) * t0, s.y + (ear.y - s.y) * t0, 0), rug = r.furniture.contains { q in q.kind == .tappeto && { let (a, b) = p.half(.furniture(q.id)); return abs(q.x - f.x) < a && abs(q.y - f.y) < b }() }
-            push("Pavimento", f, rug ? 0.35 : r.floor.mid)
-            if r.ceiling.kind == .flat { let H = r.ceiling.high, t1 = (H - s.z) / (2 * H - s.z - ear.z); push("Soffitto", SIMD3(s.x + (ear.x - s.x) * t1, s.y + (ear.y - s.y) * t1, H), r.top.mid) }
+            if clear(s, f + SIMD3(0, 0, 0.004)), clear(f + SIMD3(0, 0, 0.004), ear) { push("Pavimento", f, rug ? 0.35 : r.floor.mid) }
+            if r.ceiling.kind == .flat { let H = r.ceiling.high, t1 = (H - s.z) / (2 * H - s.z - ear.z), c = SIMD3(s.x + (ear.x - s.x) * t1, s.y + (ear.y - s.y) * t1, H), under = c - SIMD3(0, 0, 0.004); if clear(s, under), clear(under, ear) { push("Soffitto", c, r.top.mid) } }
         }
         return o.sorted { $0.db > $1.db }
     }
@@ -108,12 +128,17 @@ extension Project {
     }
     /// Nome di casa di un rimbalzo, non il numero della parete.
     func placeName(_ e: Echo) -> String {
+        if let k = e.thing { return e.top ? "Piano: " + k.name.lowercased() : k.name + ", di lato" }
         guard let w = e.wall else { return e.place }
         let thing: String = room.openings.first { $0.wall == w && abs($0.s - e.along) < $0.w / 2 }.map { $0.kind == .finestra ? "Vetrata" : "Porta" } ?? (room.walls.indices.contains(w) && room.walls[w] == .vetro ? "Vetrata" : "Muro")
         let a = angle(Pt(x: e.hit.x, y: e.hit.y)); return thing + (abs(a) < 25 ? " dietro le casse" : abs(a) > 140 ? " alle tue spalle" : a < 0 ? " a sinistra" : " a destra")
     }
     /// Cosa mettere lì per calmarlo.
     func cure(_ e: Echo) -> (say: String, pad: Bool) {
+        if let k = e.thing {
+            let on = support(.speaker(e.speaker))?.kind == k
+            if e.top { return (on ? "Porta le casse a filo del bordo davanti, o alzale su piedini inclinati verso di te." : "Copri il piano con un panno spesso quando ascolti.", false) }; return ("Spostalo di mezzo metro o appoggiaci qualcosa di morbido.", false)
+        }
         guard let w = e.wall else { return e.place == "Pavimento" ? ("Un tappeto spesso davanti alle casse.", false) : ("Un pannello a soffitto, se puoi forarlo.", false) }
         if placeName(e).hasPrefix("Vetrata") { return ("Una tenda pesante da chiudere quando ascolti.", false) }; if placeName(e).hasPrefix("Porta") { return ("Chiudi la porta o lasciala del tutto aperta.", false) }
         let half = PanelKind.spesso.size.w / 2; return e.along > half && e.along < room.length(w) - half ? ("Un pannello o una libreria in quel punto.", true) : ("Una libreria o una tenda in quell'angolo.", false)
