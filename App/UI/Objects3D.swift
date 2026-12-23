@@ -34,6 +34,19 @@ enum Objects3D {
         }
         return g
     }
+    /// Cassa da parete, da soffitto o centrale.
+    static func extra(_ e: Extra, _ f: Finish) -> SCNNode {
+        let g = SCNNode(), m = Surf.finish(f)
+        if e.ch.top {
+            g.add(.rod(0.115, 0.018, Surf.pbr(0xFBFBFA, 0.5), 0, e.z - 0.009, 0)); let d = driver(0.15, tweeter: false, .dark); d.eulerAngles.x = .pi / 2; d.position = SCNVector3(0, e.z - 0.02, 0); g.addChildNode(d)
+            let line = SCNMaterial(); line.lightingModel = .constant; line.diffuse.contents = UIColor(hex: 0x0A84FF); line.transparency = 0.35; let r = SCNNode.rod(0.004, e.z, line, 0, e.z / 2, 0), q = SCNNode(Mesh.lathe([(0.1, 0), (0.115, 0)], line), 0, 0.022, 0); r.castsShadow = false; q.castsShadow = false; g.add(r, q); return g
+        }
+        let c = e.ch == .c, w = c ? 0.46 : 0.17, h = c ? 0.17 : 0.28, d = c ? 0.24 : 0.16; g.addChildNode(.box(w, h, d, 0.008, m, 0, e.z, 0)); let z = d / 2 + 0.001
+        for (x, y, s) in c ? [(-0.14, 0.0, 0.12), (0.14, 0, 0.12)] : [(0.0, -0.05, 0.13)] { let n = driver(s, tweeter: false, .dark); n.position = SCNVector3(x, e.z + y, z); g.addChildNode(n) }
+        let t = driver(0.025, tweeter: true, .dark); t.position = SCNVector3(0, e.z + (c ? 0 : 0.085), z); g.addChildNode(t)
+        if c { g.addChildNode(blob(w, d, 0.08, 0.3)); if e.z > 0.75 { g.add(.rod(0.02, e.z - 0.1, Surf.pbr(0x26272A, 0.4, metal: 0.5), 0, (e.z - 0.1) / 2, 0), .box(0.32, 0.018, 0.24, 0.008, Surf.pbr(0x26272A, 0.4, metal: 0.5), 0, 0.009, 0)) } }
+        return g
+    }
     static func stand(_ z: Double, _ m: SpeakerModel) -> SCNNode {
         let g = SCNNode(), k = Surf.pbr(0x26272A, 0.38, metal: 0.5), w = m.w / 1000, d = m.d / 1000
         g.add(.box(max(0.18, w), 0.016, d * 0.85, 0.006, k, 0, z - 0.008, 0), .rod(0.026, z - 0.03, k, 0, z / 2, 0), .box(w + 0.08, 0.018, d, 0.008, k, 0, 0.009, 0)); return g

@@ -64,6 +64,9 @@ do {
     for q in p.room.panels where q.kind != .trappola { check("pannello nella parete", q.s > 0.29 && q.s < p.room.length(q.wall) - 0.29) }
     let t = Date(), f = P.fixes(s); print("  rimedi", Date().timeIntervalSince(t), "s"); for x in f { print("   ", x.name, x.flat, x.reverb) }; check("tutto insieme è il migliore o quasi", f.last!.flat <= f.map(\.flat).min()! + 0.8)
 }
+// Formati
+for f in Format.allCases { var p = P; p.apply(f); let n = p.extras.count, ok = p.extras.filter { p.good($0) }.count; print("  ", f.rawValue, n, "in regola", ok, p.extras.map { "\($0.ch.rawValue) \(Int(p.measured($0)))" }.joined(separator: " ")); check("formato \(f.rawValue)", p.subs.count == f.subs && 2 + n == f.parts[0] + f.tops && p.extras.allSatisfy { p.room.contains($0.x, $0.y) }) }
+do { var p = P; p.speakers = [Pt(x: 1.6, y: 0.4), Pt(x: 3.4, y: 0.4)]; p.room.poly = RoomShape.rettangolo.points(5, 6); p.room.furniture = []; p.ear = Pt(x: 2.5, y: 3.4); p.apply(.s724); check("stanza grande, tutto in regola", p.extras.allSatisfy { p.good($0) }, p.extras.map { Int(p.measured($0)) }); let l = p.extras.first { $0.ch == .sl }!; check("sinistra a sinistra", l.x < 2.5 && p.angle(Pt(x: l.x, y: l.y)) < 0 && p.speakers[0].x < p.speakers[1].x) }
 // DSP: la cascata di biquad fa quello che promette la curva.
 do {
     var p = Q; p.filter.slope = .lr4; let bs = DSP.biquads(p)

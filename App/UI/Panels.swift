@@ -201,16 +201,59 @@ struct SystemPanel: View {
     var body: some View {
         let p = store.project, f = p.filter
         PanelForm {
+            Section { NavigationLink { FormatPage() } label: { IconRow(title: "Formato", detail: "\(p.format.rawValue), \(p.format.info.lowercased())", icon: "square.grid.3x3.middle.filled", color: .purple) } }
             Section {
                 NavigationLink { SpeakersPage() } label: { IconRow(title: "Casse", detail: p.speaker.full, icon: "hifispeaker.2.fill") }
                 NavigationLink { SubPage() } label: { IconRow(title: p.subs.count > 1 ? "\(p.subs.count) sub" : "Sub", detail: p.subs.isEmpty ? "Nessuno" : p.subModel?.full ?? "Il tuo, \(p.box.kind.name.lowercased()) da \(num(p.box.litres, 0)) litri", icon: "hifispeaker.fill", color: .orange) }
                 NavigationLink { TuningPage() } label: { IconRow(title: "Taglio e livelli", detail: f.on ? "\(num(f.fc, 0)) Hz, sub a \(num(f.gain)) dB" : "Spento", icon: "slider.horizontal.3", color: .green) }
+                NavigationLink { AmpPage() } label: { IconRow(title: "Amplificatore", detail: "\(p.amp.channels) canali da \(num(p.amp.watt, 0)) W", icon: "bolt.fill", color: .gray) }
             }
             Section {
                 MainButton(title: "Sistema il sub da solo", icon: "wand.and.sparkles") { withAnimation { store.optimize() } }.disabled(store.solution == nil)
             } footer: { Text(store.note ?? "Trova il posto, il livello e il ritardo migliori per dove ascolti.") }
         }
     }
+}
+struct FormatPage: View {
+    @Environment(Store.self) private var store
+    var body: some View {
+        let p = store.project
+        Page(title: "Formato") {
+            Section {
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+                    ForEach(Format.allCases) { f in
+                        let on = f == p.format
+                        Button { withAnimation { store.edit { $0.apply(f) } } } label: { VStack(spacing: 3) { Text(f.rawValue).font(.title3.weight(.semibold)).monospacedDigit(); Text(f.atmos ? "Atmos" : f.parts[0] == 2 ? "Musica" : "Film").font(.footnote).opacity(0.75) }.foregroundStyle(on ? Color.white : Color.primary).frame(maxWidth: .infinity, minHeight: 66).background(RoundedRectangle(cornerRadius: 16).fill(on ? Color.blue : Color.white)) }.buttonStyle(.plain)
+                    }
+                }
+                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)).listRowBackground(Color.clear)
+            } footer: { Text(p.format.info + ". Le casse vanno da sole al loro posto, poi le trascini nella stanza.") }
+            if !p.extras.isEmpty {
+                Section { ForEach(p.extras) { e in let ok = p.good(e); Button { store.selected = .extra(e.id) } label: { HStack { VStack(alignment: .leading, spacing: 1) { Text(e.ch.name).foregroundStyle(Color.primary); if !ok { Text("Ideale tra \(num(p.target(e.ch).lo, 0)) e \(num(p.target(e.ch).hi, 0))°").font(.subheadline).foregroundStyle(Color.secondary) } }; Spacer(); Text("\(num(p.measured(e), 0))°").monospacedDigit().foregroundStyle(Color.secondary); Image(systemName: ok ? "checkmark.circle.fill" : "exclamationmark.circle.fill").foregroundStyle(ok ? Color.green : Color.orange) }.contentShape(.rect) }.buttonStyle(.plain) } } header: { Text("Angoli da dove ascolti") } footer: { Text("Secondo le guide Dolby. Se uno è arancio, spostati un po' o trascina la cassa: in stanze piccole non sempre ci stanno tutte.") }
+                Section { Button("Rimetti agli angoli giusti", systemImage: "arrow.triangle.2.circlepath") { withAnimation { store.edit { $0.arrange() } } } }
+            }
+        }
+    }
+}
+struct AmpPage: View {
+    @Environment(Store.self) private var store
+    var body: some View {
+        let p = store.project, need = p.channelsNeeded, top = p.level(p.farthest), goal = p.format.parts[0] > 2 ? 100.0 : 95, more = p.amp.watt * pow(10, (goal - top) / 10)
+        Page(title: "Amplificatore") {
+            Section {
+                Stepper("Canali: \(p.amp.channels)", value: store.bind(\.amp.channels), in: 1...16)
+                NumberRow(label: "Watt per canale", unit: "W", value: store.number(\.amp.watt, 1...2000), digits: 0)
+                Picker("Con casse da", selection: store.bind(\.amp.ohm)) { Text("4 Ω").tag(4.0); Text("6 Ω").tag(6.0); Text("8 Ω").tag(8.0) }.pickerStyle(.segmented)
+                NumberRow(label: "Sensibilità delle casse", unit: "dB", value: store.number(\.sens, 75...110), digits: 1)
+            } footer: { Text("La sensibilità è scritta sulla scheda delle casse. Usa i watt dichiarati a \(num(p.amp.ohm, 0)) Ω.") }
+            Section {
+                check(p.amp.channels >= need, "Canali", p.amp.channels >= need ? "Bastano: ne servono \(need)" : "Ne servono \(need), ne mancano \(need - p.amp.channels)")
+                check(top >= goal, "Volume", top >= goal ? "Arriva a \(num(top, 0)) dB dove ascolti" : "Si ferma a \(num(top, 0)) dB. Per \(num(goal, 0)) servono \(num(more, 0)) W")
+                if p.amp.ohm < 6 { check(false, "Impedenza", "Controlla che regga 4 Ω su tutti i canali") }
+            } header: { Text("Ti basta?") } footer: { Text("Calcolato sulla cassa più lontana, \(num(p.farthest, 1)) m, con i picchi in mente. I sub attivi hanno il loro ampli e non contano.") }
+        }
+    }
+    private func check(_ ok: Bool, _ t: String, _ d: String) -> some View { HStack(spacing: 12) { Image(systemName: ok ? "checkmark.circle.fill" : "exclamationmark.circle.fill").font(.title3).foregroundStyle(ok ? Color.green : Color.orange); VStack(alignment: .leading, spacing: 1) { Text(t); Text(d).font(.subheadline).foregroundStyle(Color.secondary) } } }
 }
 struct SpeakersPage: View {
     @Environment(Store.self) private var store

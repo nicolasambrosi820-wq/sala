@@ -180,6 +180,10 @@ struct Project: Codable, Equatable {
     var mainWoofer = Woofer(name: "Woofer da 6,5 pollici", fs: 45, qts: 0.38, qes: 0.42, vas: 25, re: 5.8, sd: 135, xmax: 5, pe: 60)
     var tweeter = "Tweeter da 1 pollice"
     var lowCut = 18.0
+    var format = Format.stereo
+    var extras: [Extra] = []
+    var amp = Amp()
+    var sens = 87.0
     var prices: [String: Double] = [:]
 
     /// Le casse costruite, come modello da mettere nella stanza.
@@ -192,12 +196,13 @@ struct Project: Codable, Equatable {
     }
 }
 
-enum Item: Hashable { case speaker(Int), sub(Int), furniture(UUID), ear }
+enum Item: Hashable { case speaker(Int), sub(Int), extra(String), furniture(UUID), ear }
 
 extension Project {
     func position(_ i: Item) -> Pt? {
         switch i {
         case .ear: ear
+        case .extra(let c): extras.first { $0.id == c }.map { Pt(x: $0.x, y: $0.y) }
         case .speaker(let n): speakers.indices.contains(n) ? speakers[n] : nil
         case .sub(let n): subs.indices.contains(n) ? Pt(x: subs[n].x, y: subs[n].y) : nil
         case .furniture(let id): room.furniture.first { $0.id == id }.map { Pt(x: $0.x, y: $0.y) }
@@ -206,6 +211,7 @@ extension Project {
     mutating func move(_ i: Item, to p: Pt) {
         switch i {
         case .ear: ear = p
+        case .extra(let c): if let k = extras.firstIndex(where: { $0.id == c }) { extras[k].x = p.x; extras[k].y = p.y }
         case .speaker(let n): if speakers.indices.contains(n) { speakers[n] = p }
         case .sub(let n): if subs.indices.contains(n) { subs[n].x = p.x; subs[n].y = p.y }
         case .furniture(let id): if let k = room.furniture.firstIndex(where: { $0.id == id }) { room.furniture[k].x = p.x; room.furniture[k].y = p.y }
@@ -215,6 +221,7 @@ extension Project {
     func half(_ i: Item) -> (Double, Double) {
         switch i {
         case .ear: return (0.12, 0.12)
+        case .extra: return (0.11, 0.11)
         case .speaker: let r = max(speaker.w, speaker.d) / 2000; return (r, r)
         case .sub(let n): let m = subLook, t = subs.indices.contains(n) ? subs[n].turns % 2 : 0; return t == 1 ? (m.d / 2000, m.w / 2000) : (m.w / 2000, m.d / 2000)
         case .furniture(let id):
@@ -233,7 +240,7 @@ extension Project {
     /// Da terra a dove arriva, per sapere cosa si tocca davvero.
     private func span(_ i: Item) -> (Double, Double)? {
         switch i {
-        case .ear: return nil
+        case .ear, .extra: return nil
         case .speaker: return (0, speakerZ + speaker.h / 1000)
         case .sub: return (0, subLook.h / 1000)
         case .furniture(let id): guard let f = room.furniture.first(where: { $0.id == id }), f.kind != .tappeto else { return nil }; return (0, f.kind.size.h)
@@ -276,6 +283,7 @@ extension Project {
         var done = room.furniture.map { Item.furniture($0.id) }
         for n in speakers.indices { speakers[n] = placed(.speaker(n), speakers[n], against: done); done.append(.speaker(n)) }
         for n in subs.indices { let q = placed(.sub(n), Pt(x: subs[n].x, y: subs[n].y), against: done); subs[n].x = q.x; subs[n].y = q.y; done.append(.sub(n)) }
+        for e in extras { let q = placed(.extra(e.id), Pt(x: e.x, y: e.y)); move(.extra(e.id), to: q) }
         ear = placed(.ear, ear); earZ = min(earZ, max(0.4, room.height(ear.x, ear.y) - 0.1))
     }
 }

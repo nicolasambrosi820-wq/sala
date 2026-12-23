@@ -154,6 +154,7 @@ final class RoomView: StageView {
         for (k, s) in p.speakers.enumerated() { put(.speaker(k), "\(p.speaker)\(p.speakerFinish)\(p.speakerZ)\(p.onFurniture(k))", s, atan2(p.ear.x - s.x, p.ear.y - s.y)) { let g = SCNNode(), n = Objects3D.speaker(p.speaker, p.speakerFinish, sub: false); n.position.y = Float(p.speakerZ); g.addChildNode(n); g.addChildNode(Objects3D.blob(p.speaker.w / 1000, p.speaker.d / 1000, 0.09, 0.34)); if p.speakerZ > 0.12, !p.onFurniture(k) { g.addChildNode(Objects3D.stand(p.speakerZ, p.speaker)) }; return g } }
         let look = p.subLook, port = p.subModel == nil && p.box.reflex ? p.box.port / 100 : 0
         for (k, s) in p.subs.enumerated() { put(.sub(k), "\(look)\(p.subFinish)\(port)", Pt(x: s.x, y: s.y), Double(s.turns) * .pi / 2) { let g = SCNNode(), n = Objects3D.speaker(look, p.subFinish, sub: true, port: port); n.position.y = 0.02; g.addChildNode(n); g.addChildNode(Objects3D.blob(look.w / 1000, look.d / 1000, 0.09, 0.42)); for x in [-1.0, 1] { for z in [-1.0, 1] { g.addChildNode(.rod(0.018, 0.022, Surf.pbr(0x111111, 0.8), x * (look.w / 2000 - 0.04), 0.011, z * (look.d / 2000 - 0.04))) } }; return g } }
+        for e in p.extras { put(.extra(e.id), "\(e.ch)\(e.z)\(p.speakerFinish)", Pt(x: e.x, y: e.y), atan2(p.ear.x - e.x, p.ear.y - e.y)) { Objects3D.extra(e, p.speakerFinish) } }
         for f in p.room.furniture { put(.furniture(f.id), f.kind.rawValue, Pt(x: f.x, y: f.y), -Double(f.turns) * .pi / 2) { let g = Objects3D.furniture(f.kind); if f.kind != .tappeto { g.addChildNode(Objects3D.blob(f.kind.size.w, f.kind.size.d, 0.12, 0.34)) }; return g } }
         let look2 = Pt(x: p.speakers.map(\.x).reduce(0, +) / Double(max(1, p.speakers.count)), y: p.speakers.map(\.y).reduce(0, +) / Double(max(1, p.speakers.count)))
         put(.ear, "\(p.earZ)", p.ear, atan2(look2.x - p.ear.x, look2.y - p.ear.y)) { Objects3D.ear(p.earZ) }
@@ -162,7 +163,7 @@ final class RoomView: StageView {
     private func mark(_ i: Item?, _ p: Project) {
         halo.removeFromParentNode(); guard let i, i != .ear, let o = nodes[i]?.node else { return }
         let m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = UIColor(hex: 0x0A84FF); var w = p.speaker.w / 1000, d = p.speaker.d / 1000
-        if case .sub = i { w = p.subLook.w / 1000; d = p.subLook.d / 1000 }; if case .furniture(let id) = i, let f = p.room.furniture.first(where: { $0.id == id }) { w = f.kind.size.w; d = f.kind.size.d }
+        if case .sub = i { w = p.subLook.w / 1000; d = p.subLook.d / 1000 }; if case .extra = i { w = 0.2; d = 0.2 }; if case .furniture(let id) = i, let f = p.room.furniture.first(where: { $0.id == id }) { w = f.kind.size.w; d = f.kind.size.d }
         halo = SCNNode(Mesh.tube(Mesh.outline(w + 0.12, d + 0.12, 0.07), 0.011, m, sides: 10), 0, 0.028, 0); halo.castsShadow = false; o.addChildNode(halo)
     }
     func heat(_ h: Project.Heat?, _ s: Solution?) {
