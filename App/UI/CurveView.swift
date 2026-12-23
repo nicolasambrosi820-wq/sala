@@ -37,7 +37,7 @@ struct CurveView: View {
     }
     private func draw(_ x: inout GraphicsContext, _ s: CGSize) {
         guard let c = store.curve else { return }
-        let l = full ? 28.0 : 0, b = full ? 20.0 : 0, W = s.width - l, H = s.height - b
+        let l: Double = full ? 28 : 0, b: Double = full ? 20 : 0, W: Double = Double(s.width) - l, H: Double = Double(s.height) - b
         func X(_ f: Double) -> Double { l + W * log(f / 16) / log(200 / 16.0) }
         func Y(_ d: Double) -> Double { H * (0.45 - max(-22, min(18, d)) / 40) }
         func path(_ f: [Double], _ d: [Double], _ m: Double) -> Path { var p = Path(); for i in f.indices where f[i] <= 200 { let q = CGPoint(x: X(f[i]), y: Y(d[i] - m)); if p.isEmpty { p.move(to: q) } else { p.addLine(to: q) } }; return p }
@@ -61,9 +61,9 @@ struct FilterCurve: View {
     var passive: Passive
     var body: some View {
         Canvas { x, s in
-            let l = 28.0, b = 20.0, W = s.width - l, H = s.height - b
+            let l = 28.0, b = 20.0, W: Double = Double(s.width) - l, H: Double = Double(s.height) - b
             func X(_ f: Double) -> Double { l + W * log(f / 100) / log(200) }
-            func Y(_ d: Double) -> Double { 6 + (H - 6) * (3 - max(-40, d)) / 43 }
+            func Y(_ d: Double) -> Double { let t: Double = (3 - max(-40, d)) / 43; return 6 + (H - 6) * t }
             for d in [0.0, -20, -40] { var p = Path(); p.move(to: CGPoint(x: l, y: Y(d))); p.addLine(to: CGPoint(x: s.width, y: Y(d))); x.stroke(p, with: .color(.primary.opacity(0.08))); x.draw(Text("\(Int(d))").font(.caption).foregroundStyle(.secondary), at: CGPoint(x: l - 6, y: Y(d)), anchor: .trailing) }
             for (f, t) in [(100.0, "100"), (1000, "1k"), (10000, "10k")] { x.draw(Text(t).font(.caption).foregroundStyle(.secondary), at: CGPoint(x: X(f), y: s.height), anchor: f == 100 ? .bottomLeading : .bottom) }
             for (h, c) in [(false, Color.blue), (true, Color.orange)] { let ps = Audio.parts(passive, high: h); var p = Path(); for i in 0...140 { let f = 100 * pow(200, Double(i) / 140), q = CGPoint(x: X(f), y: Y(dB(Audio.ladder(ps, passive.ohm, f)))); if i == 0 { p.move(to: q) } else { p.addLine(to: q) } }; x.stroke(p, with: .color(c), style: StrokeStyle(lineWidth: 2.6, lineCap: .round, lineJoin: .round)) }

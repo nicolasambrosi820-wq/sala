@@ -250,7 +250,7 @@ struct BoxCurve: View {
     var woofer: Woofer, box: Box
     var body: some View {
         Canvas { x, s in
-            let l = 28.0, b = 20.0, W = s.width - l, H = s.height - b; func X(_ f: Double) -> Double { l + W * log(f / 10) / log(20) }; func Y(_ d: Double) -> Double { 6 + (H - 6) * (6 - max(-30, min(6, d))) / 36 }
+            let l = 28.0, b = 20.0, W: Double = Double(s.width) - l, H: Double = Double(s.height) - b; func X(_ f: Double) -> Double { l + W * log(f / 10) / log(20) }; func Y(_ d: Double) -> Double { let c: Double = max(-30, min(6, d)); return 6 + (H - 6) * ((6 - c) / 36) }
             for d in [0.0, -10, -20] { var p = Path(); p.move(to: CGPoint(x: l, y: Y(d))); p.addLine(to: CGPoint(x: s.width, y: Y(d))); x.stroke(p, with: .color(.primary.opacity(0.08))); x.draw(Text("\(Int(d))").font(.caption).foregroundStyle(.secondary), at: CGPoint(x: l - 6, y: Y(d)), anchor: .trailing) }
             for f in [20.0, 40, 80] { x.draw(Text("\(Int(f))").font(.caption).foregroundStyle(.secondary), at: CGPoint(x: X(f), y: s.height), anchor: .bottom) }; x.draw(Text("200 Hz").font(.caption).foregroundStyle(.secondary), at: CGPoint(x: s.width, y: s.height), anchor: .bottomTrailing)
             var p = Path(); for i in 0...120 { let f = 10 * pow(20, Double(i) / 120), q = CGPoint(x: X(f), y: Y(dB(Audio.response(woofer, box, f).abs))); if i == 0 { p.move(to: q) } else { p.addLine(to: q) } }; x.stroke(p, with: .color(.blue), style: StrokeStyle(lineWidth: 2.8, lineCap: .round, lineJoin: .round))

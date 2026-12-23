@@ -69,7 +69,9 @@ class StageView: SCNView {
         default: break
         }
     }
-    @objc private func onSlide(_ g: UIPanGestureRecognizer) { goal = nil; let t = g.translation(in: self), k = dist * tan(fovY / 2) * 2 / max(1, bounds.height); g.setTranslation(.zero, in: self); target += SIMD3(-cos(az), 0, sin(az)) * (t.x * k) + SIMD3(-sin(az), 0, -cos(az)) * (t.y * k / max(0.4, sin(el))); place() }
+    @objc private func onSlide(_ g: UIPanGestureRecognizer) { goal = nil; let t = g.translation(in: self); g.setTranslation(.zero, in: self)
+        let h: Double = max(1, Double(bounds.height)), k: Double = dist * tan(fovY / 2) * 2 / h, dx: Double = Double(t.x) * k, dy: Double = Double(t.y) * k / max(0.4, sin(el))
+        let c: Double = cos(az), s: Double = sin(az); target.x -= c * dx + s * dy; target.z += s * dx - c * dy; place() }
     @objc private func onPinch(_ g: UIPinchGestureRecognizer) { goal = nil; dist /= g.scale; g.scale = 1; place() }
     @objc private func onTap(_ g: UITapGestureRecognizer) { tap(g.location(in: self)) }
 }
@@ -80,7 +82,7 @@ enum Hit: Equatable { case item(Item), wall(Int), floor, nothing }
 final class RoomView: StageView {
     var onTapHit: (Hit) -> Void = { _ in }, onGrab: (Item) -> Void = { _ in }, onDrag: (Item, Pt) -> Pt = { $1 }, onDrop: () -> Void = {}
     private var nodes: [Item: (sig: String, node: SCNNode)] = [:], walls: [(node: SCNNode, n: SIMD3<Double>, p: SIMD3<Double>)] = [], room: Room?, halo = SCNNode(), heatNode: SCNNode?, held: (Item, SIMD2<Double>, Double)?, framed = false, top = false
-    private var center = SIMD3<Double>(0, 0, 0), radius = 3.0
+    private var middle = SIMD3<Double>(0, 0, 0), radius = 3.0
 
     func show(_ p: Project, selected: Item?, top: Bool, animated: Bool) {
         if room.map({ $0.poly != p.room.poly || $0.ceiling != p.room.ceiling || $0.walls != p.room.walls || $0.floor != p.room.floor }) ?? true {
@@ -88,7 +90,7 @@ final class RoomView: StageView {
         }
         room = p.room; objects(p); mark(selected, p); if top != self.top { self.top = top; frame(animated: animated) }
     }
-    func frame(animated: Bool) { let d = fit(radius) * (top ? 1.02 : 0.98); limits = 1.2...max(20, d * 2.5); go(az: top ? 0 : -0.56, el: top ? 1.5 : 0.62, dist: d, target: top ? SIMD3(center.x, 0, center.z) : center, animated: animated) }
+    func frame(animated: Bool) { let d = fit(radius) * (top ? 1.02 : 0.98); limits = 1.2...max(20, d * 2.5); go(az: top ? 0 : -0.56, el: top ? 1.5 : 0.62, dist: d, target: top ? SIMD3(middle.x, 0, middle.z) : middle, animated: animated) }
     private var lastSize = CGSize.zero
     override func layoutSubviews() {
         super.layoutSubviews(); guard bounds.height > 100, room != nil, bounds.size != lastSize else { return }
@@ -97,7 +99,7 @@ final class RoomView: StageView {
 
     private func build(_ r: Room) {
         walls.forEach { $0.node.removeFromParentNode() }; walls = []; world.childNodes.filter { $0.name == "floor" || $0.name == "lastra" }.forEach { $0.removeFromParentNode() }
-        let b = r.bounds; center = SIMD3((b.x0 + b.x1) / 2, r.ceiling.high * 0.32, (b.y0 + b.y1) / 2); radius = hypot(hypot(b.x1 - b.x0, b.y1 - b.y0), r.ceiling.high * 0.75) / 2; aimSun(SIMD3(center.x, r.ceiling.high * 0.3, center.z), radius * 1.55)
+        let b = r.bounds; middle = SIMD3((b.x0 + b.x1) / 2, r.ceiling.high * 0.32, (b.y0 + b.y1) / 2); radius = hypot(hypot(b.x1 - b.x0, b.y1 - b.y0), r.ceiling.high * 0.75) / 2; aimSun(SIMD3(middle.x, r.ceiling.high * 0.3, middle.z), radius * 1.55)
         let f = SCNNode(Mesh.floor(r.poly, y: 0, Surf.wall(r.floor), scale: 0.62)); f.name = "floor"; world.addChildNode(f)
         let area = r.poly.indices.reduce(0.0) { let a = r.poly[$1], c = r.poly[r.next($1)]; return $0 + a.x * c.y - c.x * a.y }, sg = area > 0 ? 1.0 : -1.0, th = 0.07, edge = Surf.pbr(0xFFFFFF, 0.7), slab = Surf.pbr(0xDADDE1, 0.8); edge.isDoubleSided = true; slab.isDoubleSided = true
         for i in r.poly.indices {
