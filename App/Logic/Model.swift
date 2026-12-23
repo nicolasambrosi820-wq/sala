@@ -26,7 +26,7 @@ enum Mat: String, Codable, CaseIterable, Identifiable {
     /// Assorbimento a 500 Hz: serve per il rimbombo.
     var mid: Double { switch self { case .muro: 0.03; case .mattone: 0.03; case .gesso: 0.05; case .vetro: 0.06; case .legno: 0.1; case .parquet: 0.07; case .piastrelle: 0.015; case .moquette: 0.2; case .tenda: 0.5; case .trappola: 0.9; case .aperto: 1 } }
     var hex: UInt32 {
-        switch self { case .muro: 0xF6F7F8; case .mattone: 0xC98F74; case .gesso: 0xFBFBFA; case .vetro: 0xCFE6F2; case .legno: 0xC79C6B; case .parquet: 0xE8CFA9; case .piastrelle: 0xE9EAE9; case .moquette: 0xCFD2D6; case .tenda: 0xB9C0CC; case .trappola: 0x7D848E; case .aperto: 0xFFFFFF }
+        switch self { case .muro: 0xE9E4DE; case .mattone: 0xC98F74; case .gesso: 0xEFEBE5; case .vetro: 0xCFE6F2; case .legno: 0xC79C6B; case .parquet: 0xCDA97F; case .piastrelle: 0xE9EAE9; case .moquette: 0xCFD2D6; case .tenda: 0xB9C0CC; case .trappola: 0x7D848E; case .aperto: 0xFFFFFF }
     }
     var look: Look {
         switch self { case .muro, .gesso: .plain; case .mattone: .brick; case .vetro: .glass; case .legno, .parquet: .wood; case .piastrelle: .tile; case .moquette, .tenda, .trappola: .cloth; case .aperto: .open }
@@ -191,6 +191,10 @@ struct SpeakerModel: Codable, Equatable, Hashable, Identifiable {
     var brand: String; var name: String; var h: Double; var w: Double; var d: Double; var f3: Double; var order = 2; var cones: [Cone]
     /// s scaffale, f pavimento, m monitor, c centrale, u sub.
     var form: String? = nil
+    /// Come è fatta: `f=` frontale, `c=` mobile, `g=` griglia, `s=` forma, più `guance` e `piede`.
+    var look: String? = nil
+    /// Misure controllate su una scheda tecnica.
+    var seen: Bool? = nil
     var id: String { brand + name }
     var full: String { brand.isEmpty ? name : brand + " " + name }
 }
@@ -278,6 +282,10 @@ struct Project: Codable, Equatable {
     /// Limite basso delle casse rispetto a quello dichiarato. Lo decide la misura.
     var low = 1.0
     var stepSub = 0
+    /// A che punto sei nel percorso di Costruisci.
+    var phaseSub = 0, phaseMain = 0
+    /// Domanda iniziale a cui sei arrivato. Vuoto quando hai finito.
+    var ask: Int?
     /// Passi della guida già fatti o saltati.
     var done: [String] = []
     var car: Car?
@@ -526,9 +534,9 @@ enum Catalog {
     private static let sealed = ["LS3/5a", "P3ESR", "NS-10M", "MixCubes", "5C", "SCM7", "SCM19", "SCM11"], vented = ["PB", "R-1", "SPL-", "PSW", "VTF", "SUB-1", "HS8S", "NS-SW", "LSR", "7040A", "7050C", "KH 750", "T10S", "S10", "Monolith", "SA-CS9", "3060S", "17.8"]
     static func parse(_ t: String) -> [SpeakerModel] {
         t.split(separator: "\n").compactMap { l in
-            let p = l.split(separator: ";", omittingEmptySubsequences: false).map(String.init); guard p.count == 8, let h = Double(p[3]), let w = Double(p[4]), let d = Double(p[5]), let f = Double(p[6]) else { return nil }
+            let p = l.split(separator: ";", omittingEmptySubsequences: false).map(String.init); guard p.count >= 8, let h = Double(p[3]), let w = Double(p[4]), let d = Double(p[5]), let f = Double(p[6]) else { return nil }
             let sub = p[2] == "u", open = sub ? vented.contains { p[1].hasPrefix($0) } : !sealed.contains { p[1].hasPrefix($0) }
-            return SpeakerModel(brand: p[0], name: p[1], h: h, w: w, d: d, f3: f, order: open ? 4 : 2, cones: lay(p[7].split(separator: ",").map(String.init), h, w, p[2]), form: p[2])
+            return SpeakerModel(brand: p[0], name: p[1], h: h, w: w, d: d, f3: f, order: open ? 4 : 2, cones: lay(p[7].split(separator: ",").map(String.init), h, w, p[2]), form: p[2], look: p.count > 8 && !p[8].isEmpty ? p[8] : nil, seen: p.count > 9 && p[9] == "v" ? true : nil)
         }
     }
     /// Mette gli altoparlanti in fila sul frontale, dall'alto in basso o da sinistra a destra, con lo spazio che hanno davvero.

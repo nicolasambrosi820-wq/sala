@@ -160,6 +160,21 @@ do {
     for k in [FurnitureKind.quadro, .quadro, .lampada] { p.add(k) }; p.tidy(); let l = p.room.furniture.last!, q = p.room.furniture.filter { $0.kind == .quadro }; check("lampada al soffitto", abs(l.z + l.h - p.room.ceiling.high) < 1e-6, (l.z, l.h)); check("quadri al muro", q.allSatisfy { let (a, b) = p.half(.furniture($0.id)); return min($0.x - a, $0.y - b, 4.36 - a - $0.x, 5 - b - $0.y) < 0.01 } && hypot(q[0].x - q[1].x, q[0].y - q[1].y) > 0.3, q.map { ($0.x, $0.y, $0.turns) })
     let old = try! JSONDecoder().decode(Opening.self, from: Data("{\"id\":\"\(UUID().uuidString)\",\"kind\":\"finestra\",\"wall\":0,\"s\":1,\"w\":1,\"h\":1,\"z\":1,\"open\":false}".utf8)); check("finestre vecchie si aprono", old.curtain == nil)
 }
+// Domande iniziali: con qualsiasi misura tutto resta dentro la stanza.
+var domande = 0
+for w in [1.8, 2.5, 3.4, 6, 10] { for d in [1.8, 3, 5.5, 12] {
+    var p = Project.fresh; p.subs = [Sub(x: 0.4, y: 1.35, turns: 1)]; p.resize(w, d, 2.5); let b = p.room.bounds; if abs(b.x1 - w) > 1e-9 || abs(b.y1 - d) > 1e-9 { domande += 1 }
+    for q in p.speakers + [p.ear] + p.subs.map({ Pt(x: $0.x, y: $0.y) }) where !(q.x > 0 && q.x < w && q.y > 0 && q.y < d) { domande += 1; print("fuori", w, d, q) }
+    if hypot(p.speakers[0].x - p.speakers[1].x, p.speakers[0].y - p.speakers[1].y) < 0.5 { domande += 1; print("casse vicine", w, d, p.speakers) }
+} }
+check("domande iniziali, stanza di ogni misura", domande == 0, domande)
+do { var p = Project.fresh; for w in [2.0, 9, 3, 4.4] { p.resize(w, 5, 2.6) }; check("misure avanti e indietro", abs(p.ear.x - 2.2) < 0.5, p.ear.x) }
+// Ampli: watt giusti per il carico e verdetto coerente.
+do {
+    let l = Amps.parse((try? String(contentsOfFile: "App/ampli.txt", encoding: .utf8)) ?? ""); check("ampli", l.count > 60 && Set(l.map(\.id)).count == l.count, l.count)
+    check("ampli sensati", l.allSatisfy { $0.w8 >= 10 && $0.w8 <= 500 && ($0.w4 == 0 || $0.w4 >= $0.w8 * 0.9) && $0.w > 100 && $0.h > 40 && $0.d > 90 })
+    var p = Project.start; p.amp.ohm = 4; p.pick(l.first { $0.name == "PM6007" }!); check("watt a 4 ohm", p.amp.watt == 60); p.sens = 80; let no = p.ampOK; p.sens = 95; check("verdetto ampli", !no && p.ampOK, p.ampSay)
+}
 // Test film: potenza costante, elicottero dove le casse lo permettono davvero.
 do {
     var p = Project(); p.room.poly = [Pt(x: 0, y: 0), Pt(x: 5, y: 0), Pt(x: 5, y: 6), Pt(x: 0, y: 6)]; p.room.furniture = []; p.ear = Pt(x: 2.5, y: 3.4); p.speakers = [Pt(x: 1.2, y: 0.6), Pt(x: 3.8, y: 0.6)]; p.tidy(); let st = Rig(p); var ok = true, front = true, last: [Double]?, jump = 0.0

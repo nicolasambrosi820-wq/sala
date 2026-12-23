@@ -44,7 +44,7 @@ struct PhotoRoomView: View {
     private var start: some View {
         VStack(spacing: 18) {
             Spacer(minLength: 0)
-            Image(systemName: "camera.viewfinder").font(.system(size: 64, weight: .medium)).foregroundStyle(Color.blue)
+            Image(systemName: "camera.viewfinder").font(.system(size: 64, weight: .medium)).foregroundStyle(Theme.ink)
             VStack(alignment: .leading, spacing: 12) {
                 Label("Mettiti contro la parete opposta, al centro", systemImage: "1.circle.fill"); Label("Inquadra tutta la parete di fronte, con pavimento e soffitto", systemImage: "2.circle.fill"); Label("Usa l'obiettivo normale o il grandangolo, senza ritagliare la foto", systemImage: "3.circle.fill")
             }

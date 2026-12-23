@@ -12,7 +12,18 @@ struct PanelView: View {
                 case .room: if auto { CarPanel() } else { RoomPanel() }
                 case .system: if auto { CarSystemPanel() } else { SystemPanel() }
                 case .improve: if auto { CarAdvice() } else { ImprovePanel() }
-                case .build: BuildPanel()
+                case .measure: MeasurePanel()
+                case .fixes: FixesPage()
+                case .trust: TrustPage()
+                case .speakers: SpeakersPage()
+                case .sub: SubPage()
+                case .amp: AmpPage()
+                case .format: FormatPage()
+                case .pickSpeaker: CatalogView(title: "Le tue casse", list: Catalog.speakers, current: store.project.speaker, pick: { m in store.edit { $0.speaker = m; $0.speakerFinish = Dress.natural(m); $0.speakerZ = m.form == "f" ? 0 : max(0.5, $0.speakerZ); $0.tidy() }; store.mark("casse"); close() }, role: .cassa)
+                case .pickSub: CatalogView(title: "Il tuo sub", list: Catalog.subs, current: store.project.subModel) { m in store.edit { p in if p.subs.isEmpty { let b = p.room.bounds; p.subs = [Sub(x: b.x0 + 0.4, y: b.y0 + 1.35, turns: 1)] }; p.subModel = m; p.tidy() }; store.ask(3) }
+                case .pickAmp: AmpCatalog(done: close)
+                case .templates: TemplatesPage(sub: store.shop == .sub)
+                case .step(let c): let sub = store.shop == .sub; switch c { case .cono: SpeakerStep(sub: sub); case .cassa: BoxStep(sub: sub); case .incrocio: CrossoverForm(); case .tagli: CutPanel(sub: sub); case .suono: ResultStep(sub: sub) }
                 case .wall(let i): WallPanel(index: i)
                 case .furniture(let id): FurniturePage(id: id)
                 case .item(let i): ItemPage(item: i)
@@ -24,13 +35,13 @@ struct PanelView: View {
         }
         .id(panel)
     }
-    private var title: String { switch panel { case .room: auto ? "Auto" : "Stanza"; case .system: "Impianto"; case .improve: "Ascolta"; case .build: "Costruisci"; case .wall(let i): "Parete \(i + 1)"; case .furniture: "Mobile"; case .listen: "Prima e dopo"; case .item(let i): if case .sub = i { "Sub" } else { "Cassa" } } }
+    private var title: String { switch panel { case .room: auto ? "Auto" : "Stanza"; case .system: "Casse e ampli"; case .improve: "Strumenti"; case .measure: "Misura"; case .fixes: "Tutti i rimedi"; case .trust: "Quanto fidarti"; case .speakers: "Casse"; case .sub: "Sub"; case .amp: "Amplificatore"; case .format: "Musica o film"; case .pickSpeaker: "Le tue casse"; case .pickSub: "Il tuo sub"; case .pickAmp: "Il tuo ampli"; case .templates: "Progetti pronti"; case .step(let c): switch c { case .cono: "Altoparlante"; case .cassa: "Cassa"; case .incrocio: "Crossover"; case .tagli: "Tagli e fori"; case .suono: "Come suona" }; case .wall(let i): "Parete \(i + 1)"; case .furniture: "Mobile"; case .listen: "Prima e dopo"; case .item(let i): if case .sub = i { "Sub" } else { "Cassa" } } }
 }
 
 /// Riga con icona, titolo e riassunto: è il mattone di tutti i pannelli.
 struct IconRow: View {
     var title: String, detail: String, icon: String
-    var color = Color.blue
+    var color = Theme.ink
     var body: some View {
         HStack(spacing: 13) {
             Image(systemName: icon).font(.system(size: 16, weight: .semibold)).foregroundStyle(.white).frame(width: 34, height: 34).background(RoundedRectangle(cornerRadius: 9).fill(color))
@@ -58,7 +69,7 @@ struct MainButton: View {
     let action: () -> Void
     var body: some View {
         Button(action: action) { HStack(spacing: 9) { if busy { ProgressView().tint(.white) } else { Image(systemName: icon) }; Text(title) }.font(.headline).frame(maxWidth: .infinity, minHeight: 34) }
-            .buttonStyle(.glassProminent).disabled(busy).listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)).listRowBackground(Color.clear)
+            .foregroundStyle(Theme.onInk).buttonStyle(.borderedProminent).buttonBorderShape(.roundedRectangle(radius: 14)).disabled(busy).listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)).listRowBackground(Color.clear)
     }
 }
 
@@ -101,7 +112,7 @@ struct ValuePill: View {
     var body: some View {
         HStack(spacing: 0) {
             key("minus", -1)
-            Text(text).fontWeight(.medium).monospacedDigit().foregroundStyle(open || scrubbing ? Color.white : Color.blue).lineLimit(1).minimumScaleFactor(0.7).frame(minWidth: 66, minHeight: 34).padding(.horizontal, 4).background(RoundedRectangle(cornerRadius: 10).fill(open || scrubbing ? Color.blue : Color.clear)).contentShape(.rect)
+            Text(text).fontWeight(.medium).monospacedDigit().foregroundStyle(open || scrubbing ? Color.white : Theme.ink).lineLimit(1).minimumScaleFactor(0.7).frame(minWidth: 66, minHeight: 34).padding(.horizontal, 4).background(RoundedRectangle(cornerRadius: 10).fill(open || scrubbing ? Theme.ink : Color.clear)).contentShape(.rect)
                 .onTapGesture(perform: tap)
                 .highPriorityGesture(DragGesture(minimumDistance: 6).updating($scrubbing) { _, s, _ in s = true }.onChanged { v in
                     guard abs(v.translation.width) > abs(v.translation.height) || from != nil else { return }
@@ -115,7 +126,7 @@ struct ValuePill: View {
         .accessibilityElement(children: .ignore).accessibilityLabel(Text(label)).accessibilityValue(Text(text)).accessibilityAdjustableAction { d in switch d { case .increment: move(1); case .decrement: move(-1); default: break } }
     }
     private func key(_ i: String, _ d: Double) -> some View {
-        Button { move(d) } label: { Image(systemName: i).font(.system(size: 14, weight: .bold)).foregroundStyle(Color.blue).frame(width: 40, height: 36).contentShape(.rect) }.buttonStyle(.plain).buttonRepeatBehavior(.enabled).disabled(d < 0 ? value <= range.lowerBound : value >= range.upperBound)
+        Button { move(d) } label: { Image(systemName: i).font(.system(size: 14, weight: .bold)).foregroundStyle(Theme.ink).frame(width: 40, height: 36).contentShape(.rect) }.buttonStyle(.plain).buttonRepeatBehavior(.enabled).disabled(d < 0 ? value <= range.lowerBound : value >= range.upperBound)
     }
     /// Uno scatto porta sempre su un numero tondo.
     private func move(_ d: Double) { let q = value / step; set((d > 0 ? floor(q + 1.0001) : ceil(q - 1.0001)) * step) }
@@ -231,7 +242,7 @@ struct RoomPanel: View {
         return Page(title: "Materiali e colori") {
             Section("Colori") { ColorRow(label: "Pareti", start: (r.walls.first ?? .muro).hex, value: store.bind(\.room.wallColor)); ColorRow(label: "Pavimento", start: r.floor.hex, value: store.bind(\.room.floorColor)) }
             Section { MatPicker(label: "Pavimento", mat: store.bind(\.room.floor)); MatPicker(label: "Soffitto", mat: store.bind(\.room.top)) }
-            Section { ForEach(r.poly.indices, id: \.self) { i in MatPicker(label: "Parete \(i + 1), \(num(r.length(i), 2)) m", mat: wall(i)) } } footer: { Text("Con la matita accesa puoi anche toccare una parete nella stanza.") }
+            Section { ForEach(r.poly.indices, id: \.self) { i in MatPicker(label: "Parete \(i + 1), \(num(r.length(i), 2)) m", mat: wall(i)) } } footer: { Text("Da Mobili puoi anche toccare una parete nella stanza.") }
         }
     }
     private var things: some View {
@@ -245,7 +256,7 @@ struct RoomPanel: View {
                 Menu("Aggiungi", systemImage: "plus") { ForEach(FurnitureKind.allCases) { k in Button(k.name, systemImage: k.icon) { add(k) } } }
             } footer: { Text("Solo armadio, libreria e mobile TV cambiano i bassi.") }
             let mine = store.saved.filter { $0.role == .mobile }
-            if !mine.isEmpty { Section("I tuoi preferiti") { ForEach(mine) { f in Button { withAnimation { store.place(f) } } label: { HStack { Label(f.name, systemImage: f.furniture?.kind.icon ?? "star"); Spacer(); Image(systemName: "plus.circle.fill").foregroundStyle(Color.blue) }.contentShape(.rect) }.buttonStyle(.plain) }.onDelete { s in s.map { mine[$0] }.forEach(store.unkeep) } } }
+            if !mine.isEmpty { Section("I tuoi preferiti") { ForEach(mine) { f in Button { withAnimation { store.place(f) } } label: { HStack { Label(f.name, systemImage: f.furniture?.kind.icon ?? "star"); Spacer(); Image(systemName: "plus.circle.fill").foregroundStyle(Theme.ink) }.contentShape(.rect) }.buttonStyle(.plain) }.onDelete { s in s.map { mine[$0] }.forEach(store.unkeep) } } }
         }
     }
     private func wall(_ i: Int) -> Binding<Mat> { Binding(get: { let w = store.project.room.walls; return w.indices.contains(i) ? w[i] : .muro }, set: { v in store.edit { if $0.room.walls.indices.contains(i) { $0.room.walls[i] = v } } }) }
@@ -263,7 +274,7 @@ struct ColorRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack { Text(label); Spacer(); if value != nil { Button("Originale") { value = nil }.font(.subheadline).buttonStyle(.borderless) }; ColorPicker(label, selection: Binding(get: { Color(uiColor: UIColor(hex: value ?? start)) }, set: { value = UIColor($0).hex }), supportsOpacity: false).labelsHidden() }
-            HStack(spacing: 7) { ForEach(Self.tints, id: \.self) { t in Button { value = t } label: { Circle().fill(Color(uiColor: UIColor(hex: t))).stroke(value == t ? Color.blue : Color.primary.opacity(0.15), lineWidth: value == t ? 3 : 1).frame(height: 26).frame(maxWidth: .infinity) }.buttonStyle(.plain) } }
+            HStack(spacing: 7) { ForEach(Self.tints, id: \.self) { t in Button { value = t } label: { Circle().fill(Color(uiColor: UIColor(hex: t))).stroke(value == t ? Theme.ink : Color.primary.opacity(0.15), lineWidth: value == t ? 3 : 1).frame(height: 26).frame(maxWidth: .infinity) }.buttonStyle(.plain) } }
         }
         .padding(.vertical, 4)
     }
@@ -343,7 +354,7 @@ struct WallPanel: View {
             Section {
                 ForEach(Mat.allCases) { m in
                     Button { store.edit { if $0.room.walls.indices.contains(index) { $0.room.walls[index] = m } } } label: {
-                        HStack(spacing: 12) { RoundedRectangle(cornerRadius: 8).fill(Color(uiColor: UIColor(hex: m.hex))).strokeBorder(.primary.opacity(0.12)).frame(width: 34, height: 34); Text(m.name).foregroundStyle(Color.primary); Spacer(); if m == now { Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(Color.blue) } }.contentShape(.rect)
+                        HStack(spacing: 12) { RoundedRectangle(cornerRadius: 8).fill(Color(uiColor: UIColor(hex: m.hex))).strokeBorder(.primary.opacity(0.12)).frame(width: 34, height: 34); Text(m.name).foregroundStyle(Color.primary); Spacer(); if m == now { Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(Theme.ink) } }.contentShape(.rect)
                     }.buttonStyle(.plain)
                 }
             }
@@ -404,7 +415,7 @@ struct SystemPanel: View {
             Section {
                 NavigationLink { SpeakersPage() } label: { IconRow(title: "Casse", detail: p.speaker.full, icon: "hifispeaker.2.fill") }
                 NavigationLink { SubPage() } label: { IconRow(title: p.subs.count > 1 ? "\(p.subs.count) sub" : "Sub", detail: p.subs.isEmpty ? "Nessuno" : p.subModel?.full ?? "Quello costruito da te", icon: "hifispeaker.fill", color: .orange) }
-                NavigationLink { AmpPage() } label: { IconRow(title: "Amplificatore", detail: "\(p.amp.channels) canali da \(num(p.amp.watt, 0)) W", icon: "bolt.fill", color: .gray) }
+                NavigationLink { AmpPage() } label: { IconRow(title: "Amplificatore", detail: p.amp.model?.full ?? "\(p.amp.channels) canali da \(num(p.amp.watt, 0)) W", icon: "bolt.fill", color: .gray) }
             }
             Section {
                 NavigationLink { FormatPage() } label: { IconRow(title: "Stereo, 5.1 o Atmos", detail: p.formatName + (p.format.atmos ? " Atmos" : film ? ", film" : ", musica"), icon: "square.grid.3x3.middle.filled", color: .purple) }
@@ -422,11 +433,11 @@ struct FormatPage: View {
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                     ForEach(Format.allCases) { f in
                         let on = f == p.format && f.subs == p.subs.count
-                        Button { withAnimation { store.use(f) } } label: { VStack(spacing: 3) { Text(f.rawValue).font(.title3.weight(.semibold)).monospacedDigit(); Text(f.atmos ? "Atmos" : f.parts[0] == 2 ? "Musica" : "Film").font(.footnote).opacity(0.75) }.foregroundStyle(on ? Color.white : Color.primary).frame(maxWidth: .infinity, minHeight: 66).background(RoundedRectangle(cornerRadius: 16).fill(on ? Color.blue : Theme.cell)) }.buttonStyle(.plain)
+                        Button { withAnimation { store.use(f) } } label: { VStack(spacing: 3) { Text(f.rawValue).font(.title3.weight(.semibold)).monospacedDigit(); Text(f.atmos ? "Atmos" : f.parts[0] == 2 ? "Musica" : "Film").font(.footnote).opacity(0.75) }.foregroundStyle(on ? Color.white : Color.primary).frame(maxWidth: .infinity, minHeight: 66).background(RoundedRectangle(cornerRadius: 16).fill(on ? Theme.ink : Theme.cell)) }.buttonStyle(.plain)
                     }
                 }
                 .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)).listRowBackground(Color.clear)
-            } footer: { Text(p.format.info + ". Le casse vanno da sole al loro posto. Per ritoccarle usa la matita in alto.") }
+            } footer: { Text(p.format.info + ". Le casse vanno da sole al loro posto. Per ritoccarle vai in Stanza, Mobili.") }
             if p.format.parts[0] > 2 {
                 Section {
                     Toggle("Centrale fantasma", isOn: Binding(get: { p.phantom }, set: { v in withAnimation { store.edit { $0.phantom = v; $0.arrange() } } }))
@@ -486,28 +497,60 @@ struct FilmPage: View {
             } header: { Text("Consigli") }
         }
     }
-    private func tip(_ i: String, _ t: String, _ d: String) -> some View { HStack(alignment: .top, spacing: 13) { Image(systemName: i).foregroundStyle(Color.blue).frame(width: 26); VStack(alignment: .leading, spacing: 2) { Text(t).fontWeight(.medium); Text(d).font(.subheadline).foregroundStyle(Color.secondary) } }.padding(.vertical, 2) }
+    private func tip(_ i: String, _ t: String, _ d: String) -> some View { HStack(alignment: .top, spacing: 13) { Image(systemName: i).foregroundStyle(Theme.ink).frame(width: 26); VStack(alignment: .leading, spacing: 2) { Text(t).fontWeight(.medium); Text(d).font(.subheadline).foregroundStyle(Color.secondary) } }.padding(.vertical, 2) }
     private func text(_ p: Project) -> String { "IMPIANTO \(p.formatName)\n" + p.setup.map { "\($0.name): \(num($0.meters, 2)) m" + ($0.id.hasPrefix("sub") ? "" : ", \(num($0.trim)) dB") }.joined(separator: "\n") + "\nCasse: Piccola, taglio \(num(p.filter.fc, 0)) Hz\nLFE: 120 Hz" + (p.phantom ? "\nCentrale: Nessuna" : "") }
 }
 struct AmpPage: View {
     @Environment(Store.self) private var store
     var body: some View {
-        let p = store.project, need = p.channelsNeeded, top = p.level(p.farthest), goal = p.format.parts[0] > 2 ? 100.0 : 95, more = p.amp.watt * pow(10, (goal - top) / 10)
+        let p = store.project, ok = p.ampOK
         Page(title: "Amplificatore") {
             Section {
-                Stepper("Canali: \(p.amp.channels)", value: store.bind(\.amp.channels), in: 1...16)
-                NumberRow(label: "Watt per canale", unit: "W", value: store.number(\.amp.watt, 1...2000), digits: 0, range: 1...2000)
-                Picker("Con casse da", selection: store.bind(\.amp.ohm)) { Text("4 Ω").tag(4.0); Text("6 Ω").tag(6.0); Text("8 Ω").tag(8.0) }.pickerStyle(.segmented)
-                NumberRow(label: "Sensibilità delle casse", unit: "dB", value: store.number(\.sens, 75...110), digits: 1, range: 75...110)
-            } footer: { Text("La sensibilità è scritta sulla scheda delle casse. Usa i watt dichiarati a \(num(p.amp.ohm, 0)) Ω.") }
+                HStack(alignment: .top, spacing: 13) {
+                    Image(systemName: ok ? "checkmark.circle.fill" : "exclamationmark.circle.fill").font(.system(size: 30)).foregroundStyle(ok ? Color.green : Color.orange)
+                    VStack(alignment: .leading, spacing: 3) { Text(ok ? "Ti basta" : "Non ti basta").font(.title3.weight(.semibold)); Text(p.ampSay).foregroundStyle(Color.secondary).fixedSize(horizontal: false, vertical: true) }
+                }.padding(.vertical, 4)
+            }
+            Section { NavigationLink { AmpCatalog() } label: { IconRow(title: p.amp.model?.full ?? "Scegli il tuo", detail: p.amp.model == nil ? "\(Amps.all.count) modelli" : "\(p.amp.channels) canali da \(num(p.amp.watt, 0)) W", icon: "square.stack.fill", color: .gray) } }
             Section {
-                check(p.amp.channels >= need, "Canali", p.amp.channels >= need ? "Bastano: ne servono \(need)" : "Ne servono \(need), ne mancano \(need - p.amp.channels)")
-                check(top >= goal, "Volume", top >= goal ? "Arriva a \(num(top, 0)) dB dove ascolti" : "Si ferma a \(num(top, 0)) dB. Per \(num(goal, 0)) servono \(num(more, 0)) W")
-                if p.amp.ohm < 6 { check(false, "Impedenza", "Controlla che regga 4 Ω su tutti i canali") }
-            } header: { Text("Ti basta?") } footer: { Text("Calcolato sulla cassa più lontana, \(num(p.farthest, 1)) m, con i picchi in mente. I sub attivi hanno il loro ampli e non contano.") }
+                Picker("Le tue casse sono da", selection: Binding(get: { p.amp.ohm }, set: { v in store.edit { q in q.amp.ohm = v; if let m = q.amp.model { q.amp.watt = m.watt(v) } } })) { Text("4 Ω").tag(4.0); Text("6 Ω").tag(6.0); Text("8 Ω").tag(8.0) }
+                NumberRow(label: "Sensibilità delle casse", unit: "dB", value: store.number(\.sens, 75...110), digits: 1, range: 75...110)
+            } footer: { Text("Sono scritte tutte e due sulla scheda o dietro le casse. Con 4 Ω controlla che l'ampli li accetti su tutti i canali.") }
+            Details {
+                Stepper("Canali: \(p.amp.channels)", value: own(\.amp.channels), in: 1...16)
+                NumberRow(label: "Watt per canale", unit: "W", value: Binding(get: { p.amp.watt }, set: { v in store.edit("watt") { $0.amp.watt = min(2000, max(1, v)); $0.amp.model = nil } }), digits: 0, range: 1...2000)
+                Text("Conto fatto sulla cassa più lontana, a \(num(p.farthest, 1)) m. I sub attivi hanno il loro ampli.").font(.footnote).foregroundStyle(Color.secondary)
+            }
         }
     }
-    private func check(_ ok: Bool, _ t: String, _ d: String) -> some View { HStack(spacing: 12) { Image(systemName: ok ? "checkmark.circle.fill" : "exclamationmark.circle.fill").font(.title3).foregroundStyle(ok ? Color.green : Color.orange); VStack(alignment: .leading, spacing: 1) { Text(t); Text(d).font(.subheadline).foregroundStyle(Color.secondary) } } }
+    /// Se scrivi i numeri a mano il modello non vale più.
+    private func own(_ k: WritableKeyPath<Project, Int>) -> Binding<Int> { Binding(get: { store.project[keyPath: k] }, set: { v in store.edit { $0[keyPath: k] = v; $0.amp.model = nil } }) }
+}
+struct AmpCatalog: View {
+    var done: (() -> Void)? = nil
+    @Environment(Store.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    @State private var query = ""
+    @State private var fit = false
+    var body: some View {
+        let words = query.split(separator: " ").map(String.init), p = store.project
+        let list = Amps.all.filter { m in words.allSatisfy { m.full.localizedCaseInsensitiveContains($0) } && (!fit || { var q = p; q.pick(m); return q.ampOK }()) }, brands = list.reduce(into: [String]()) { if $0.last != $1.brand { $0.append($1.brand) } }
+        PanelForm {
+            Section { Toggle("Solo quelli che ti bastano", isOn: $fit) }
+            if list.isEmpty { Section { Text("Nessuno. Scrivi i watt a mano in Dettagli.").foregroundStyle(Color.secondary) } }
+            ForEach(brands, id: \.self) { b in Section(b) { ForEach(list.filter { $0.brand == b }) { m in row(m) } } }
+            Section {} footer: { Text("Watt e misure dichiarati dai produttori. La spunta azzurra indica quelli ricontrollati su una scheda, per gli altri guarda il manuale.") }
+        }
+        .searchable(text: $query, prompt: "Marca o modello").navigationTitle("Amplificatori").navigationBarTitleDisplayMode(.inline)
+    }
+    private func row(_ m: AmpModel) -> some View {
+        Button { store.edit { $0.pick(m) }; store.mark("ampli"); if let done { done() } else { dismiss() } } label: {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) { HStack(spacing: 5) { Text(m.name).foregroundStyle(Color.primary); if m.seen { Image(systemName: "checkmark.seal.fill").font(.footnote).foregroundStyle(Theme.ink).accessibilityLabel(Text("Dati controllati")) } }; Text("\(m.kind.name), \(m.channels) × \(num(m.w8, 0)) W" + (m.w4 > 0 ? ", \(num(m.w4, 0)) W a 4 Ω" : "")).font(.subheadline).foregroundStyle(Color.secondary) }
+                Spacer(minLength: 0); if store.project.amp.model?.id == m.id { Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(Theme.ink) }
+            }.contentShape(.rect)
+        }.buttonStyle(.plain)
+    }
 }
 struct SpeakersPage: View {
     @Environment(Store.self) private var store
@@ -515,7 +558,7 @@ struct SpeakersPage: View {
         let p = store.project
         Page(title: "Casse") {
             Section {
-                NavigationLink { CatalogView(title: "Modelli", list: Catalog.speakers, current: p.speaker, pick: { m in store.edit { $0.speaker = m; $0.tidy() }; store.mark("casse") }, role: .cassa) } label: { LabeledContent("Modello") { Text(p.speaker.full).lineLimit(1) } }
+                NavigationLink { CatalogView(title: "Modelli", list: Catalog.speakers, current: p.speaker, pick: { m in store.edit { $0.speaker = m; $0.speakerFinish = Dress.natural(m); $0.tidy() }; store.mark("casse") }, role: .cassa) } label: { LabeledContent("Modello") { Text(p.speaker.full).lineLimit(1) } }
                 NavigationLink("Non c'è? Scrivi le misure") { FreeSize(sub: false).onDisappear { store.mark("casse") } }
                 Picker("Finitura", selection: store.bind(\.speakerFinish)) { ForEach(Finish.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented)
             }
@@ -539,7 +582,7 @@ struct CatalogView: View {
             if query.isEmpty {
                 if let r = role { mine(r) }
                 if let c = current, list.contains(where: { $0.id == c.id }) { Section("Adesso") { ModelRow(m: c, on: true) { dismiss() } } }
-                Section { ForEach(brands, id: \.0) { b in NavigationLink { BrandPage(brand: b.0, list: list.filter { $0.brand == b.0 }, current: current) { m in pick(m); dismiss() } } label: { LabeledContent(b.0) { Text("\(b.1)").monospacedDigit() } } } } header: { Text("Marche") } footer: { Text("\(list.count) modelli. Le misure sono indicative: se la tua è diversa anche di un centimetro, scrivi quelle che leggi col metro.") }
+                Section { ForEach(brands, id: \.0) { b in NavigationLink { BrandPage(brand: b.0, list: list.filter { $0.brand == b.0 }, current: current) { m in pick(m); dismiss() } } label: { LabeledContent(b.0) { Text("\(b.1)").monospacedDigit() } } } } header: { Text("Marche") } footer: { Text("\(list.count) modelli. La spunta azzurra indica le misure ricontrollate su una scheda. Le altre sono indicative: se la tua è diversa, scrivi quelle che leggi col metro.") }
             } else { Section { ForEach(found) { m in ModelRow(m: m, on: m.id == current?.id) { pick(m); dismiss() } } } }
         }
         .searchable(text: $query, prompt: "Marca o modello").navigationTitle(title).navigationBarTitleDisplayMode(.inline)
@@ -559,8 +602,8 @@ struct ModelRow: View {
         Button(action: pick) {
             HStack(spacing: 14) {
                 Front(m: m).frame(width: 40, height: 56)
-                VStack(alignment: .leading, spacing: 2) { Text(m.name).foregroundStyle(Color.primary); Text("\(num(m.h / 10)) × \(num(m.w / 10)) × \(num(m.d / 10)) cm, da \(num(m.f3, 0)) Hz").font(.subheadline).foregroundStyle(Color.secondary) }
-                Spacer(); if on { Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(Color.blue) }
+                VStack(alignment: .leading, spacing: 2) { HStack(spacing: 5) { Text(m.name).foregroundStyle(Color.primary); if m.seen == true { Image(systemName: "checkmark.seal.fill").font(.footnote).foregroundStyle(Theme.ink).accessibilityLabel(Text("Misure controllate")) } }; Text("\(num(m.h / 10)) × \(num(m.w / 10)) × \(num(m.d / 10)) cm, da \(num(m.f3, 0)) Hz").font(.subheadline).foregroundStyle(Color.secondary) }
+                Spacer(); if on { Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(Theme.ink) }
             }.contentShape(.rect)
         }.buttonStyle(.plain)
     }
@@ -574,8 +617,10 @@ struct Front: View {
     let m: SpeakerModel
     var body: some View {
         Canvas { x, s in
-            let k: Double = min(Double(s.width) / m.w, Double(s.height) / m.h), W: Double = m.w * k, H: Double = m.h * k, x0: Double = (Double(s.width) - W) / 2, y0: Double = Double(s.height) - H, look = Brand.of(m)
-            x.fill(Path(roundedRect: CGRect(x: x0, y: y0, width: W, height: H), cornerRadius: 2.5), with: .color(Color(uiColor: UIColor(hex: 0x2A2C30))))
+            let k: Double = min(Double(s.width) / m.w, Double(s.height) / m.h), W: Double = m.w * k, H: Double = m.h * k, x0: Double = (Double(s.width) - W) / 2, y0: Double = Double(s.height) - H, look = Brand.of(m), dress = Dress(m), corner: Double = dress.shape == .sfera ? min(W, H) / 2 : dress.rounded ? min(W, H) * 0.3 : dress.shape == .smusso ? 5 : 2.5
+            x.fill(Path(roundedRect: CGRect(x: x0, y: y0, width: W, height: H), cornerRadius: corner), with: .color(Color(uiColor: UIColor(hex: dress.cheeks ? dress.side : dress.flat))))
+            if dress.cheeks { x.fill(Path(CGRect(x: x0 + W * 0.1, y: y0, width: W * 0.8, height: H)), with: .color(Color(uiColor: UIColor(hex: dress.flat)))) }
+            if dress.grille != nil { return }
             for c in m.cones {
                 let cx: Double = x0 + (c.x ?? 0.5) * W, cy: Double = y0 + (1 - c.y) * H
                 if c.kind == .panel { x.fill(Path(CGRect(x: x0 + W * 0.1, y: y0 + H * 0.06, width: W * 0.8, height: H * 0.86)), with: .color(Color(uiColor: UIColor(hex: 0x8A8780)))); continue }
@@ -600,7 +645,7 @@ struct ItemPage: View {
                 NavigationLink { catalog } label: { IconRow(title: "Cambia modello", detail: model(p), icon: sub ? "hifispeaker.fill" : "hifispeaker.2.fill", color: sub ? .orange : .blue) }
                 if !extra { Picker("Finitura", selection: store.bind(sub ? \.subFinish : \.speakerFinish)) { ForEach(Finish.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented) }
             }
-            Section { ForEach(walls(p), id: \.0) { q in LabeledContent(q.0, value: q.1) } } header: { Text("Dove sta") } footer: { Text("Per spostarla tocca la matita in alto, poi trascinala.") }
+            Section { ForEach(walls(p), id: \.0) { q in LabeledContent(q.0, value: q.1) } } header: { Text("Dove sta") } footer: { Text("Per spostarla vai in Stanza, Mobili, poi trascinala.") }
             Section {
                 if sub { NavigationLink("Posto, livello e ritardo") { SubPage() } } else if extra { NavigationLink("Formato e angoli") { FormatPage() } } else { NavigationLink("Altezza e distanze") { SpeakersPage() } }
                 if !extra { Button(kept(p) ? "Nei preferiti" : "Salva nei preferiti", systemImage: kept(p) ? "star.fill" : "star") { withAnimation { store.keep(favorite(p)) } } }
@@ -612,7 +657,7 @@ struct ItemPage: View {
         let p = store.project
         if sub { CatalogView(title: "Sub", list: Catalog.subs, current: p.subModel, pick: { m in store.edit { $0.subModel = m; $0.tidy() } }, role: .sub) }
         else if extra { CatalogView(title: "Surround", list: Catalog.speakers, current: p.surround.model, pick: { m in store.edit { $0.surround.model = m } }) }
-        else { CatalogView(title: "Modelli", list: Catalog.speakers, current: p.speaker, pick: { m in store.edit { $0.speaker = m; $0.tidy() }; store.mark("casse") }, role: .cassa) }
+        else { CatalogView(title: "Modelli", list: Catalog.speakers, current: p.speaker, pick: { m in store.edit { $0.speaker = m; $0.speakerFinish = Dress.natural(m); $0.tidy() }; store.mark("casse") }, role: .cassa) }
     }
     private func model(_ p: Project) -> String { if sub { return p.subModel?.full ?? "Quello costruito da te" }; if extra { return p.surround.model?.full ?? "Generiche" }; return p.speaker.full }
     private func favorite(_ p: Project) -> Favorite {
@@ -697,7 +742,7 @@ struct LearnSection: View {
         if store.learned != nil || tuned {
             Section {
                 if let t = store.learned { Text(t).foregroundStyle(tuned ? Color.green : Color.orange) }
-                if tuned { Button("Cosa mi conviene fare", systemImage: "arrow.right.circle.fill") { store.panel = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { store.panel = .improve; store.compare() } }.fontWeight(.semibold); values }
+                if tuned { Button("Cosa mi conviene fare", systemImage: "arrow.right.circle.fill") { store.go(.better); store.compare() }.fontWeight(.semibold); values }
             } footer: { Text(note) }
         }
     }

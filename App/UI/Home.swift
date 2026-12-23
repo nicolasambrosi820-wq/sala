@@ -1,0 +1,257 @@
+import SwiftUI
+
+/// Le tre parti dell'app. Ognuna mostra una scheda sola, con una cosa da fare per volta.
+enum Tab: Hashable { case better, room, build }
+
+/// Il pulsante che dice cosa fare adesso. Uno pieno per schermata, sempre in basso a portata di pollice.
+struct BigButton: View {
+    var title: String, icon: String? = nil, main = true, busy = false
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) { if busy { ProgressView().tint(main ? Theme.onInk : Theme.ink) } else if let icon { Image(systemName: icon) }; Text(title).lineLimit(1).minimumScaleFactor(0.75) }
+                .font(.system(size: 17, weight: .semibold)).foregroundStyle(main ? Theme.onInk : Theme.ink).padding(.horizontal, 12).frame(maxWidth: .infinity, minHeight: 54)
+                .background(RoundedRectangle(cornerRadius: 14).fill(main ? Theme.ink : Theme.quiet)).contentShape(.rect)
+        }.buttonStyle(.plain).disabled(busy)
+    }
+}
+/// Riga che porta a una pagina: icona sottile, nome e cosa c'è adesso.
+struct Line: View {
+    var title: String, value: String, icon: String
+    var last = false
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                Image(systemName: icon).font(.system(size: 19, weight: .regular)).foregroundStyle(Theme.ink).frame(width: 28)
+                Text(title).font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.ink)
+                Spacer(minLength: 8); Text(value).font(.system(size: 16)).foregroundStyle(Theme.soft).lineLimit(1).minimumScaleFactor(0.75)
+                Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.soft)
+            }.frame(minHeight: 54).contentShape(.rect).overlay(alignment: .bottom) { if !last { Theme.line.frame(height: 1).padding(.leading, 42) } }
+        }.buttonStyle(.plain)
+    }
+}
+/// Voce piccola sotto il testo, per le cose che non sono il prossimo passo.
+struct Small: View {
+    var title: String, icon: String
+    let action: () -> Void
+    var body: some View { Button(action: action) { HStack(spacing: 6) { Image(systemName: icon).font(.system(size: 14, weight: .medium)); Text(title).font(.system(size: 15, weight: .medium)).lineLimit(1) }.foregroundStyle(Theme.ink).frame(minHeight: 40).contentShape(.rect) }.buttonStyle(.plain) }
+}
+/// Impaginazione uguale ovunque: titolo grande, una frase, il resto. Sta sullo sfondo, senza riquadro.
+struct Sheetlet<C: View>: View {
+    var title: String, say: String, back: (() -> Void)? = nil
+    @ViewBuilder var content: () -> C
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .top, spacing: 10) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(title).font(.system(size: 28, weight: .bold)).tracking(-0.4).foregroundStyle(Theme.ink).lineLimit(2).minimumScaleFactor(0.75).fixedSize(horizontal: false, vertical: true)
+                    if !say.isEmpty { Text(say).font(.system(size: 17)).foregroundStyle(Theme.soft).lineLimit(4).fixedSize(horizontal: false, vertical: true) }
+                }
+                Spacer(minLength: 0)
+                if let back { Button(action: back) { Image(systemName: "xmark").font(.system(size: 17, weight: .medium)).foregroundStyle(Theme.soft).frame(width: 44, height: 44).contentShape(.rect) }.buttonStyle(.plain).accessibilityLabel(Text("Torna indietro")).padding(.top, -5).padding(.trailing, -12) }
+            }
+            content()
+        }
+        .padding(.horizontal, 24).padding(.top, 14).padding(.bottom, 14).frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+// MARK: Prima apertura
+/// Una domanda per schermata, e la stanza sopra cambia mentre rispondi.
+struct SetupCard: View {
+    let at: Int
+    @Environment(Store.self) private var store
+    var body: some View {
+        let p = store.project, b = p.room.bounds
+        Group {
+            switch at {
+            case 0:
+                Sheetlet(title: "Quanto è grande la stanza?", say: "Misura da muro a muro. Se non è un rettangolo la sistemi dopo.") {
+                    VStack(spacing: 10) { row("Larghezza", b.x1 - b.x0, 1.8...10) { size(w: $0) }; row("Profondità", b.y1 - b.y0, 1.8...12) { size(d: $0) }; row("Altezza", p.room.ceiling.high, 2...4.5) { size(h: $0) } }
+                    HStack(spacing: 10) { BigButton(title: "Da una foto", icon: "camera", main: false) { store.photoNew = false; store.photo = true }; BigButton(title: "Avanti") { store.ask(1) } }
+                }
+            case 1: Sheetlet(title: "Che casse hai?", say: p.done.contains("casse") ? "\(p.speaker.full). \(p.speaker.seen == true ? "Misure ricontrollate sulla scheda." : "Misure indicative, le puoi correggere.")" : "Cercale per marca o modello. Se non ci sono scegli una simile, poi correggi le misure.") { nav { if p.done.contains("casse") { BigButton(title: "Cambia", main: false) { store.panel = .pickSpeaker }; BigButton(title: "Sono queste") { store.ask(2) } } else { BigButton(title: "Cerca le mie", icon: "magnifyingglass") { store.panel = .pickSpeaker } } } }
+            case 2: Sheetlet(title: "Hai un subwoofer?", say: "La cassa grossa che fa solo i bassi. Se non sai cos'è, la risposta è no.") { nav { BigButton(title: "No", main: false) { store.edit { $0.subs = []; $0.tidy() }; store.ask(3) }; BigButton(title: "Sì, lo cerco") { store.panel = .pickSub } } }
+            case 3: Sheetlet(title: p.amp.model.map { $0.full } ?? "Che amplificatore hai?", say: p.amp.model == nil ? "Serve a dirti se basta per le tue casse. Se sono attive, col cavo di corrente, salta." : p.ampSay) { nav { BigButton(title: p.amp.model == nil ? "Salta" : "Cambia", main: false) { if p.amp.model == nil { store.ask(4) } else { store.panel = .pickAmp } }; BigButton(title: p.amp.model == nil ? "Lo cerco" : "Avanti") { if p.amp.model == nil { store.panel = .pickAmp } else { store.ask(4) } } } }
+            default: Sheetlet(title: "Metti tutto al suo posto", say: "Tocca casse, divano e mobili e trascinali dove sono davvero. Le casse e dove ti siedi contano più di tutto.") { nav { BigButton(title: "È così", icon: "checkmark") { store.ask(nil) } } }
+            }
+        }.id(at).transition(.opacity)
+    }
+    private func nav<C: View>(@ViewBuilder _ c: () -> C) -> some View {
+        VStack(alignment: .leading, spacing: 14) { Dots(at: at, of: 5) { k in if k < at { store.ask(k) } }; HStack(spacing: 10) { Button { store.ask(at - 1) } label: { Image(systemName: "chevron.left").font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.ink).frame(width: 54, height: 54).background(RoundedRectangle(cornerRadius: 14).fill(Theme.quiet)).contentShape(.rect) }.buttonStyle(.plain).accessibilityLabel(Text("Indietro")); c() } }
+    }
+    private func size(w: Double? = nil, d: Double? = nil, h: Double? = nil) { let b = store.project.room.bounds; store.edit("misure") { $0.resize(w ?? b.x1 - b.x0, d ?? b.y1 - b.y0, h ?? $0.room.ceiling.high) } }
+    private func row(_ t: String, _ v: Double, _ r: ClosedRange<Double>, _ set: @escaping (Double) -> Void) -> some View {
+        HStack { Text(t).font(.system(size: 17)); Spacer(); ValuePill(label: t, text: "\(num(v, 2)) m", step: 0.1, tick: 0.05, range: r, value: Binding(get: { v }, set: set)) }
+    }
+}
+/// Quanto vale il risultato che stai guardando, e cosa manca per renderlo più vero.
+struct TrustBadge: View {
+    @Environment(Store.self) private var store
+    var body: some View {
+        let t = store.trust
+        Small(title: t.name, icon: t.measured ? "checkmark.seal" : "scope") { store.panel = .trust }.accessibilityHint(Text("Quanto fidarti di questo risultato"))
+    }
+}
+struct TrustPage: View {
+    @Environment(Store.self) private var store
+    var body: some View {
+        let t = store.trust
+        PanelForm {
+            Section { ForEach(t.items) { i in HStack(spacing: 13) { Image(systemName: i.ok ? "checkmark.circle.fill" : "circle.dashed").font(.system(size: 22)).foregroundStyle(i.ok ? Color.green : Color.orange); VStack(alignment: .leading, spacing: 1) { Text(i.name); Text(i.say).font(.subheadline).foregroundStyle(Color.secondary).fixedSize(horizontal: false, vertical: true) } }.padding(.vertical, 2) } }
+            if !t.measured { Section { NavigationLink { MeasurePanel() } label: { IconRow(title: "Misura col telefono", detail: "Il passo che conta di più", icon: "mic.fill", color: .orange) } } }
+            Section { Text("Sala calcola le onde nella tua stanza tra 20 e 200 Hz, dove è la stanza a decidere come suonano i bassi. Muri, porte e mobili veri possono spostare rimbombi e buchi: per questo una misura vale più di qualsiasi calcolo.").foregroundStyle(Color.secondary); Text("Voci e alti dipendono soprattutto dalle casse: lì l'app dà indicazioni, non numeri.").foregroundStyle(Color.secondary) } header: { Text("Cosa può sbagliare") }
+        }
+    }
+}
+
+// MARK: Stanza
+struct RoomCard: View {
+    @Environment(Store.self) private var store
+    var body: some View {
+        let p = store.project, b = p.room.bounds
+        VStack(spacing: 0) {
+            Line(title: "Misure", value: "\(num(b.x1 - b.x0, 2)) × \(num(b.y1 - b.y0, 2)) m", icon: "ruler") { store.panel = .room }
+            Line(title: "Casse", value: p.speaker.full, icon: "hifispeaker") { store.panel = .speakers }
+            Line(title: "Sub", value: p.subs.isEmpty ? "Nessuno" : p.subModel?.full ?? "Costruito da te", icon: "hifispeaker.fill") { store.panel = .sub }
+            Line(title: "Ampli", value: p.amp.model?.full ?? "Da scegliere", icon: "amplifier") { store.panel = .amp }
+            Line(title: "Film", value: p.format == .stereo ? "Solo musica" : p.formatName, icon: "film") { store.panel = .format }
+            Line(title: "Sposta casse e mobili", value: "", icon: "arrow.up.and.down.and.arrow.left.and.right", last: true) { withAnimation(.smooth) { store.arranging = true } }
+        }.padding(.horizontal, 24).padding(.vertical, 6)
+    }
+}
+struct CarCard: View {
+    @Environment(Store.self) private var store
+    var body: some View {
+        Sheetlet(title: "La tua auto", say: "Scegli il modello, poi casse e sub.") {
+            HStack(spacing: 10) { BigButton(title: "Modello", main: false) { store.panel = .room }; BigButton(title: "Casse e ampli") { store.panel = .system } }
+        }
+    }
+}
+
+// MARK: Migliora
+/// Prima il problema, poi la cosa che rende di più, poi i passi da fare davvero. Mai due cose insieme.
+struct BetterCard: View {
+    @Environment(Store.self) private var store
+    var body: some View {
+        let p = store.project, todo = p.plan.firstIndex { !$0.done }
+        Group {
+            if p.car != nil { Sheetlet(title: "La tua auto", say: "Curva, consigli e filtri.") { BigButton(title: "Apri i consigli") { store.panel = .improve } } }
+            else if store.noting { NoteCard() }
+            else if let k = todo { step(p.plan[k], k, p.plan.count) }
+            else if !p.plan.isEmpty { done }
+            else { problem }
+        }.transition(.opacity)
+    }
+    /// Il problema in due parole, una mossa sola, un pulsante.
+    @ViewBuilder private var problem: some View {
+        if let c = store.curve {
+            let s = Sound(c.sum), q = store.best, ready = store.fixes != nil
+            Sheetlet(title: store.expert ? s.title : s.plain, say: s.meaning) {
+                if store.expert { MiniCurve() }
+                Theme.line.frame(height: 1)
+                HStack(alignment: .top, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(!ready ? "Cerco la mossa migliore" : q.map { trim($0.act.isEmpty ? $0.name : $0.act) } ?? "Non c'è niente da spostare").font(.system(size: 18, weight: .semibold)).foregroundStyle(Theme.ink).lineLimit(3).fixedSize(horizontal: false, vertical: true)
+                        Text(!ready ? "Provo tutto sulla tua stanza." : q.map { store.expert ? $0.say : s.plainChange(c.sum, $0.curve) } ?? "Ho provato tutti i rimedi: nessuno cambia in modo che si senta.").font(.system(size: 15)).foregroundStyle(Theme.soft).lineLimit(3).fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 0); if ready { TrustBadge().padding(.top, -10) }
+                }
+                if let q { BigButton(title: "Mostrami come") { withAnimation { store.use(q) } } } else { BigButton(title: ready ? "Misura col telefono" : "Un attimo", busy: !ready) { store.panel = .measure } }
+            }
+        } else { Sheetlet(title: "Ascolto la stanza", say: "Calcolo come suonano i bassi dove ti siedi.") { ProgressView().frame(maxWidth: .infinity, minHeight: 54) } }
+    }
+    private func trim(_ t: String) -> String { t.hasSuffix(".") ? String(t.dropLast()) : t }
+    private func step(_ q: Step, _ k: Int, _ n: Int) -> some View {
+        Sheetlet(title: q.what, say: q.how, back: { withAnimation { store.dropPlan() } }) {
+            Dots(at: k, of: n)
+            HStack(spacing: 10) { BigButton(title: "Annulla", main: false) { withAnimation { store.dropPlan(); store.undo() } }; BigButton(title: "Fatto", icon: "checkmark") { withAnimation { store.tick(q.id) } } }
+        }.id(q.id).sensoryFeedback(.impact(weight: .medium), trigger: k)
+    }
+    private var done: some View {
+        Sheetlet(title: "Fatto tutto", say: "Adesso misura col telefono: vedi se nella stanza vera è andata come nel calcolo.") {
+            HStack(spacing: 10) { BigButton(title: "Più tardi", main: false) { withAnimation { store.dropPlan() } }; BigButton(title: "Misura", icon: "mic.fill") { withAnimation { store.dropPlan() }; store.panel = .measure } }
+        }
+    }
+}
+/// La curva senza numeri: serve solo a riconoscere a colpo d'occhio gobbe e buchi.
+struct MiniCurve: View {
+    @Environment(Store.self) private var store
+    var body: some View {
+        Canvas { x, s in
+            guard let c = store.curve else { return }; let d = Learn.soft(c.sum, 3), W = Double(s.width), H = Double(s.height), f = Sim.freqs
+            func Y(_ v: Double) -> Double { H * 0.5 - 12 * tanh(v / 12) * H / 27 }
+            x.fill(Path(roundedRect: CGRect(x: 0, y: Y(3), width: W, height: Y(-3) - Y(3)), cornerRadius: 5), with: .color(Theme.good.opacity(0.13)))
+            var p = Path(); for i in f.indices where f[i] >= 20 && f[i] <= 200 { let q = CGPoint(x: W * log(f[i] / 20) / log(10), y: Y(d[i] - c.mean)); if p.isEmpty { p.move(to: q) } else { p.addLine(to: q) } }
+            x.stroke(p, with: .linearGradient(Gradient(stops: [.init(color: Color(uiColor: Theme.pair(0xCB4A17, 0xF07A45)), location: 0), .init(color: Color(uiColor: Theme.pair(0x8D897F, 0x9A958B)), location: 0.4), .init(color: Color(uiColor: Theme.pair(0x8D897F, 0x9A958B)), location: 0.6), .init(color: Color(uiColor: Theme.pair(0x3D6FA8, 0x7FA9D8)), location: 1)]), startPoint: CGPoint(x: 0, y: 0), endPoint: CGPoint(x: 0, y: H)), style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+        }.frame(height: 54).accessibilityHidden(true)
+        if store.expert, let c = store.curve { HStack { ForEach([20, 40, 80, 200], id: \.self) { f in Text(f == 200 ? "200 Hz" : "\(f)"); if f != 200 { Spacer() } } }.font(.system(size: 12)).foregroundStyle(Color.secondary).padding(.top, -10).accessibilityHidden(true); HStack(spacing: 8) { Text("Scarto \(num(c.flat)) dB").font(.system(size: 14, weight: .semibold)).monospacedDigit().foregroundStyle(Color.secondary) } }
+    }
+}
+struct Dots: View {
+    var at: Int, of: Int, tap: ((Int) -> Void)? = nil
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 5) { ForEach(0..<max(1, of), id: \.self) { i in Capsule().fill(i <= at ? Theme.ink : Color.primary.opacity(0.13)).frame(height: 5).padding(.vertical, 8).contentShape(.rect).onTapGesture { tap?(i) } } }.padding(.vertical, -8)
+            Text("Passo \(at + 1) di \(of)").font(.system(size: 14)).foregroundStyle(Color.secondary)
+        }.accessibilityElement(children: .ignore).accessibilityLabel(Text("Passo \(at + 1) di \(of)"))
+    }
+}
+
+// MARK: Costruisci
+/// Un passo per volta: quello che c'è adesso, cambialo o vai avanti.
+struct BuildCard: View {
+    enum Phase: CaseIterable { case cosa, cono, cassa, incrocio, tagli, montaggio, fine }
+    @Environment(Store.self) private var store
+    private var sub: Bool { store.shop == .sub }
+    private var list: [Phase] { sub ? [.cosa, .cono, .cassa, .tagli, .montaggio, .fine] : Phase.allCases }
+    private var key: WritableKeyPath<Project, Int> { sub ? \.phaseSub : \.phaseMain }
+    private var at: Int { min(list.count - 1, max(0, store.project[keyPath: key])) }
+    private func move(_ k: Int) { let n = min(list.count - 1, max(0, k)); withAnimation(.smooth) { store.edit("fase") { $0[keyPath: key] = n }; stage(list[n]) } }
+    /// Cosa si vede sopra: la cassa intera, i pezzi o il crossover.
+    private func stage(_ f: Phase) { store.board = f == .incrocio; store.open = false; store.step = f == .montaggio ? now : nil }
+    private var stepKey: WritableKeyPath<Project, Int> { sub ? \.stepSub : \.stepMain }
+    private var steps: Int { Build.steps(store.shopBox, main: !sub).count }
+    private var now: Int { min(steps - 1, max(0, store.project[keyPath: stepKey])) }
+    var body: some View {
+        let b = store.shopBox, w = store.shopWoofer, bad = Build.problems(b, w, main: !sub)
+        Group {
+            switch list[at] {
+            case .cosa:
+                Sheetlet(title: "Cosa costruisci?", say: "Parti da un progetto pronto, oppure vai avanti e scegli tutto tu.") {
+                    dots
+                    @Bindable var st = store
+                    Picker("Cosa costruisci", selection: $st.shop) { Text("Un sub").tag(Shop.sub); Text("Le casse").tag(Shop.casse) }.pickerStyle(.segmented).controlSize(.large)
+                    pair("Progetti pronti", { store.panel = .templates })
+                }
+            case .cono: Sheetlet(title: w.name, say: "È l'altoparlante di adesso. Cambialo, o fatti consigliare quello giusto per la tua stanza.") { dots; pair("Cambia", { store.panel = .step(.cono) }) }
+            case .cassa:
+                Sheetlet(title: "\(b.kind.name), \(num(b.litres, 0)) litri", say: "\(num(b.w, 0)) × \(num(b.h, 0)) × \(num(b.d, 0)) cm. Scende fino a \(num(Audio.f3(w, b), 0)) Hz.") {
+                    dots; if let q = bad.first { Label(q, systemImage: "exclamationmark.triangle.fill").font(.system(size: 15)).foregroundStyle(Color.orange).lineLimit(3).fixedSize(horizontal: false, vertical: true) }
+                    pair("Modifica", { store.panel = .step(.cassa) })
+                }
+            case .incrocio: Sheetlet(title: "Crossover a \(num(store.project.passive.fc, 0)) Hz", say: "Divide i suoni tra woofer e tweeter. Sopra vedi i pezzi da montare.") { dots; pair("Modifica", { store.panel = .step(.incrocio) }) }
+            case .tagli: Sheetlet(title: "Taglia il legno", say: "\(b.wood.name) da \(num(b.t * 10, 0)) mm. Nella pagina trovi misure, fori e come metterli sul foglio.") { dots; pair("Vedi i tagli", { store.panel = .step(.tagli) }) }
+            case .montaggio:
+                let all = Build.steps(b, main: !sub), k = now
+                Sheetlet(title: all[k].title, say: all[k].text) {
+                    dots; Text("Montaggio, \(k + 1) di \(all.count)").font(.system(size: 15, weight: .semibold))
+                    HStack(spacing: 10) { BigButton(title: "Indietro", main: false) { if k == 0 { move(at - 1) } else { assemble(k - 1) } }; BigButton(title: "Fatto", icon: "checkmark") { if k == all.count - 1 { move(at + 1) } else { assemble(k + 1) } } }
+                }.onAppear { store.step = k }
+            case .fine:
+                Sheetlet(title: used ? "È nella stanza" : "Finito", say: used ? "Quello che costruisci è già nei calcoli di Stanza e Migliora." : "Mettilo nella stanza: Sala ti dice come suona da te e dove va.") {
+                    dots
+                    HStack(spacing: 10) { BigButton(title: "Come suona", main: false) { store.panel = .step(.suono) }; if used { BigButton(title: "Vai alla stanza") { store.go(.room) } } else { BigButton(title: "Mettilo") { store.place() } } }
+                }
+            }
+        }
+        .id("\(sub)\(at)").transition(.opacity)
+    }
+    private var used: Bool { store.placed }
+    private var dots: some View { Dots(at: at, of: list.count) { move($0) } }
+    private func assemble(_ k: Int) { withAnimation { store.edit("passo") { $0[keyPath: stepKey] = k } }; store.step = k }
+    private func pair(_ t: String, _ f: @escaping () -> Void) -> some View { HStack(spacing: 10) { BigButton(title: t, main: false, action: f); BigButton(title: "Avanti", icon: nil) { move(at + 1) } } }
+}
+/// Le pagine di Costruisci che si aprono dalla scheda.
+enum Craft: Hashable { case cono, cassa, incrocio, tagli, suono }

@@ -17,7 +17,7 @@ struct NoteCard: View {
             NoteCurve(curve: line, at: spot, value: v, tone: tone(s)).frame(height: 96).padding(.top, 8).background { GeometryReader { g in Color.clear.onAppear { width = Double(g.size.width) }.onChange(of: Double(g.size.width)) { _, n in width = n } } }.contentShape(.rect).gesture(slide).accessibilityElement(children: .ignore).accessibilityLabel(Text("Nota")).accessibilityValue(Text("\(num(store.hz, 0)) Hz, \(word(s))")).accessibilityAdjustableAction { d in store.hz = min(200, max(20, store.hz * (d == .increment ? 1.06 : 0.943))) }
             HStack { Text("Bassi profondi"); Spacer(); Text("Voce") }.font(.system(size: 13)).foregroundStyle(Color.secondary).padding(.top, 4)
         }
-        .padding(.horizontal, 20).padding(.top, 16).padding(.bottom, 14).sensoryFeedback(.selection, trigger: s)
+        .padding(.horizontal, 24).padding(.top, 16).padding(.bottom, 14).sensoryFeedback(.selection, trigger: s)
     }
     private var spot: Double { log(store.hz / 20) / log(10) }
     private var slide: some Gesture { DragGesture(minimumDistance: 0).onChanged { g in sliding = true; let w = max(1, width), t = min(1, max(0, (Double(g.location.x) - 8) / (w - 16))); store.hz = 20 * pow(10, t) }.onEnded { _ in withAnimation { sliding = false } } }
@@ -46,7 +46,7 @@ struct NoteCurve: View {
                     x.stroke(p, with: .linearGradient(Gradient(stops: [.init(color: hot, location: 0), .init(color: mid, location: 0.36), .init(color: mid, location: 0.56), .init(color: cold, location: 1)]), startPoint: CGPoint(x: 0, y: H * 0.04), endPoint: CGPoint(x: 0, y: H * 0.94)), style: StrokeStyle(lineWidth: 3.5, lineCap: .round, lineJoin: .round))
                 }
                 let c = CGPoint(x: X(at), y: Y(value)); func disc(_ r: Double) -> Path { Path(ellipseIn: CGRect(x: Double(c.x) - r, y: Double(c.y) - r, width: r * 2, height: r * 2)) }
-                for k in 0..<6 { x.fill(disc(15 + Double(k) * 3), with: .color(tone.opacity(0.06))) }; x.fill(disc(13), with: .color(.white)); x.fill(disc(6.5), with: .color(tone))
+                x.fill(disc(13), with: .color(.white)); x.fill(disc(6.5), with: .color(tone))
             }
         }
     }
@@ -65,9 +65,9 @@ struct ItemCard: View {
                 Text("\(num(store.gap(item) * 100, 0)) cm").font(.system(size: 20, weight: .semibold)).monospacedDigit().contentTransition(.numericText()).frame(width: 82); key("plus", 0.05)
             }
             HStack(spacing: 10) { wide("Cambia modello", false) { store.showCatalog = true; store.panel = .item(item) }; wide("Ascolta", true) { store.panel = .listen } }
-        }.padding(.horizontal, 20).padding(.top, 20).padding(.bottom, 16)
+        }.padding(.horizontal, 24).padding(.top, 20).padding(.bottom, 16)
     }
     private func name(_ p: Project) -> String { if sub { return p.subModel?.full ?? "Il tuo sub" }; if case .extra(let c) = item { return Channel(rawValue: c)?.name ?? "Cassa" }; return p.speaker.full }
-    private func key(_ i: String, _ d: Double) -> some View { Button { withAnimation(.snappy) { store.nudge(item, d) } } label: { Image(systemName: i).font(.system(size: 17, weight: .semibold)).foregroundStyle(Color.primary).frame(width: 44, height: 44).background(Circle().fill(Theme.cell.opacity(0.8))).contentShape(.circle) }.buttonStyle(.plain).buttonRepeatBehavior(.enabled).accessibilityLabel(Text(d < 0 ? "Più vicina" : "Più lontana")) }
-    private func wide(_ t: String, _ main: Bool, _ f: @escaping () -> Void) -> some View { Button(action: f) { Text(t).font(.system(size: 17, weight: .semibold)).foregroundStyle(main ? Color.white : Color.primary).frame(maxWidth: .infinity, minHeight: 50).background(Capsule().fill(main ? Color(uiColor: UIColor(hex: 0x0A66D6)) : Theme.cell.opacity(0.8))).contentShape(.capsule) }.buttonStyle(.plain) }
+    private func key(_ i: String, _ d: Double) -> some View { Button { withAnimation(.snappy) { store.nudge(item, d) } } label: { Image(systemName: i).font(.system(size: 17, weight: .semibold)).foregroundStyle(Color.primary).frame(width: 44, height: 44).background(Circle().fill(Theme.quiet)).contentShape(.circle) }.buttonStyle(.plain).buttonRepeatBehavior(.enabled).accessibilityLabel(Text(d < 0 ? "Più vicina" : "Più lontana")) }
+    private func wide(_ t: String, _ main: Bool, _ f: @escaping () -> Void) -> some View { Button(action: f) { Text(t).font(.system(size: 17, weight: .semibold)).foregroundStyle(main ? Theme.onInk : Theme.ink).frame(maxWidth: .infinity, minHeight: 50).background(RoundedRectangle(cornerRadius: 14).fill(main ? Theme.ink : Theme.quiet)).contentShape(.rect) }.buttonStyle(.plain) }
 }
