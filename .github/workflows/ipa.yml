@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths-ignore: ['README.md']
 concurrency: { group: ipa, cancel-in-progress: true }
-permissions: { contents: read }
+permissions: { contents: write }
 jobs:
   ipa:
     runs-on: macos-15
@@ -32,3 +32,9 @@ jobs:
           zip -qry Sala.ipa Payload
       - uses: actions/upload-artifact@v4
         with: { name: Sala-ipa, path: Sala.ipa, if-no-files-found: error }
+      - name: Salva l'ultima ipa nel ramo ipa
+        run: |
+          mkdir pub && cp Sala.ipa pub/ && cd pub
+          git init -q -b ipa && git add Sala.ipa
+          git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -qm "Ipa da ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ipa
