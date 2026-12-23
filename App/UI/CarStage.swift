@@ -65,17 +65,25 @@ final class CarView: StageView {
         let shape = c.kind.rawValue + (c.model ?? "")
         if shape != kind {
             kind = shape; world.childNodes.forEach { $0.removeFromParentNode() }; world.addChildNode(Car3D.body(c.kind, c.size)); let (L, W, H, _) = c.size; var pts: [SIMD3<Double>] = []; for x in [-0.5, 0.5] { for z in [-0.5, 0.5] { pts.append(SIMD3(x * L, 0, z * W)); pts.append(SIMD3(x * L, H, z * W)) } }; hull = pts; aimSun(SIMD3(0, H / 2, 0), 3.4); scene?.rootNode.childNode(withName: "terra", recursively: false)?.isHidden = true
-            let sh = Objects3D.blob(L * 0.94, W * 0.9, 0.5, 0.42); sh.position = SCNVector3(0, 0.004, 0); world.addChildNode(sh); world.addChildNode(parts); sig = ""; limits = 0.5...60; if framed { go(dist: 1, target: middleOfCar, animated: true) } else { target = middleOfCar }
+            let sh = Objects3D.blob(L * 0.94, W * 0.9, 0.5, 0.42); sh.position = SCNVector3(0, 0.004, 0); world.addChildNode(sh); world.addChildNode(parts); waveNode = nil; waveKey = 0; sig = ""; limits = 0.5...60; if framed { go(dist: 1, target: middleOfCar, animated: true) } else { target = middleOfCar }
         }
         let look = p.subLook, s = "\(c.rear)\(c.tweeter)\(c.sub)\(look)\(p.subFinish)\(c.woofer.sd)\(c.rearW.sd)\(p.box.port)\(p.box.reflex)"; guard s != sig else { return }; sig = s; parts.childNodes.forEach { $0.removeFromParentNode() }
-        let at = Car3D.spots(c), d = min(0.22, (c.woofer.sd / .pi).squareRoot() * 0.02 * 1.1), back = min(0.2, (c.rearW.sd / .pi).squareRoot() * 0.02 * 1.1)
+        let at = Car3D.spots(c), d = min(0.27, (c.woofer.sd / .pi).squareRoot() * 0.02 * 1.4), back = min(0.25, (c.rearW.sd / .pi).squareRoot() * 0.02 * 1.4)
         for z in [-1.0, 1] {
-            func put(_ q: SIMD3<Double>, _ dia: Double, _ tw: Bool, _ name: String) { let n = SCNNode(), dr = Objects3D.driver(dia, tweeter: tw, .dark); dr.eulerAngles.y = Float(z > 0 ? Double.pi : 0); n.addChildNode(dr); if !tw { let ring = SCNNode(Mesh.lathe([(dia * 0.6, 0), (dia * 0.66, 0)], glow)); ring.eulerAngles.x = .pi / 2; ring.position.z = Float(-z * 0.03); n.addChildNode(ring) }; n.position = SCNVector3(q.x, q.y, q.z * z); n.name = name; parts.addChildNode(n) }
+            func put(_ q: SIMD3<Double>, _ dia: Double, _ tw: Bool, _ name: String) { let n = SCNNode(), dr = Objects3D.driver(dia, tweeter: tw, .white); dr.eulerAngles.y = Float(z > 0 ? Double.pi : 0); n.addChildNode(dr); let r = tw ? dia * 1.5 : dia * 0.6, ring = SCNNode(Mesh.lathe([(r, 0), (r + (tw ? 0.012 : 0.02), 0)], glow)), halo = SCNNode(Mesh.lathe([(r + 0.012, 0), (r + 0.06, 0)], aura)); for k in [ring, halo] { k.eulerAngles.x = .pi / 2; k.position.z = Float(-z * 0.03); k.castsShadow = false; k.renderingOrder = 40; n.addChildNode(k) }; n.position = SCNVector3(q.x, q.y, q.z * z); n.name = name; parts.addChildNode(n) }
             put(at.front, d, false, "porte"); if c.rear { put(at.rear, back, false, "porte") }; if c.tweeter { put(at.tweeter, 0.045, true, "porte") }
         }
-        if c.sub { let n = Objects3D.speaker(look, p.subFinish, sub: true, port: p.subModel == nil && p.box.reflex && !p.box.slotted ? p.box.port / 100 : 0); let g = SCNNode(); g.addChildNode(n); g.eulerAngles.y = .pi / 2; g.position = SCNVector3(at.trunk.x, at.trunk.y, at.trunk.z); g.name = "sub"; parts.addChildNode(g) }
+        if c.sub { let n = Objects3D.speaker(look, p.subFinish, sub: true, port: p.subModel == nil && p.box.reflex && !p.box.slotted ? p.box.port / 100 : 0); let g = SCNNode(); g.addChildNode(n); g.eulerAngles.y = .pi / 2; g.position = SCNVector3(at.trunk.x, at.trunk.y, at.trunk.z); g.name = "sub"; let w = look.w / 1000, l = look.d / 1000; for (o, m) in [(0.03, glow), (0.055, aura)] { let k = SCNNode(Mesh.tube(Mesh.outline(w + o * 2, l + o * 2, 0.05), o == 0.03 ? 0.009 : 0.02, m, sides: 10), 0, 0.01, 0); k.castsShadow = false; k.renderingOrder = 40; g.addChildNode(k) }; parts.addChildNode(g) }
         setNeedsDisplay()
     }
+    /// L'onda nell'abitacolo, all'altezza delle orecchie.
+    private var waveNode: SCNNode?, waveKey = 0
+    func wave(_ w: Pulse?, _ c: Car?) {
+        let k = w.map { $0.peak.hashValue | 1 } ?? 0; guard k != waveKey else { return }; waveKey = k; waveNode?.removeAllActions(); waveNode?.removeFromParentNode(); waveNode = nil
+        if let w, let c { let n = SCNNode(); n.addChildNode(Sight3D.wave(w)); let q = Cabin.inside(c), low = c.kind == .suv ? 0.3 : c.kind == .furgone ? 0.26 : 0.22; n.position = SCNVector3(Car3D.spots(c).front.x - 0.42, low + 0.1, -q.w / 2); world.addChildNode(n); waveNode = n }
+        rendersContinuously = waveNode != nil; isPlaying = waveNode != nil; setNeedsDisplay()
+    }
+    private var aura: SCNMaterial { let m = glow; m.transparency = 0.28; m.writesToDepthBuffer = false; return m }
     private var glow: SCNMaterial { let m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = UIColor(hex: 0x0A84FF); m.isDoubleSided = true; return m }
     private var middleOfCar: SIMD3<Double> { hull.isEmpty ? SIMD3(0, 0.7, 0) : hull.reduce(SIMD3<Double>(0, 0, 0), +) / Double(hull.count) }
     override func layoutSubviews() { super.layoutSubviews(); if bounds.height > 60, bounds.size != size { size = bounds.size; if !framed { framed = true; go(az: -0.75, el: 0.42, dist: 1, target: middleOfCar, animated: false) } } }
@@ -84,8 +92,9 @@ final class CarView: StageView {
 struct CarStage: UIViewRepresentable {
     var inset: Double, side: Double
     @Environment(Store.self) private var store
+    @Environment(\.colorScheme) private var scheme
     func makeUIView(context: Context) -> CarView { let v = CarView(), s = store; v.topInset = 100; v.setInset(inset, side: side, animated: false); v.onPart = { _ in s.panel = .system }; return v }
-    func updateUIView(_ v: CarView, context: Context) { v.setInset(inset, side: side, animated: true); v.show(store.project) }
+    func updateUIView(_ v: CarView, context: Context) { v.setInset(inset, side: side, animated: true); v.night(scheme == .dark); v.show(store.project); v.wave(store.cabin, store.project.car) }
 }
 
 /// Curva dell'auto, seduti davanti.
@@ -137,7 +146,7 @@ struct CarPanel: View {
     private func tile(_ k: CarKind) -> some View {
         let on: Bool = k == car.kind && car.spec == nil, icon: String = k == .suv ? "suv.side.fill" : k == .furgone ? "truck.box.fill" : "car.side.fill"
         return VStack(spacing: 6) { Image(systemName: icon).font(.system(size: 22)); Text(k.name).font(.footnote.weight(.medium)).lineLimit(1).minimumScaleFactor(0.8) }
-            .foregroundStyle(on ? Color.white : Color.primary).frame(maxWidth: .infinity, minHeight: 64).background(RoundedRectangle(cornerRadius: 16).fill(on ? Color.blue : Color.white))
+            .foregroundStyle(on ? Color.white : Color.primary).frame(maxWidth: .infinity, minHeight: 64).background(RoundedRectangle(cornerRadius: 16).fill(on ? Color.blue : Theme.cell))
     }
     private var inside: some View {
         let q = Cabin.inside(car), size: String = num(q.l) + " × " + num(q.w) + " × " + num(q.h) + " m", trunk: String = "circa " + num(car.kind.trunk, 0) + " litri", push: String = "+" + num(max(0, car.boost(30)), 0) + " dB"
@@ -216,6 +225,7 @@ struct CarAdvice: View {
         let p = store.project, c = p.car ?? Car(), base = c.curve(p.woofer, p.box)
         PanelForm {
             Section { CarCurveView(full: true) }
+            Section { Toggle(isOn: Binding(get: { store.cabin != nil || store.cabinBusy }, set: { store.seeCabin($0) })) { IconRow(title: "Vedi l'onda", detail: store.cabinBusy ? "La calcolo" : "Dalle porte alle tue orecchie", icon: "dot.radiowaves.left.and.right", color: .pink) } }
             Section {
                 if !c.silent { row("Insonorizza le porte", "Poche decine di euro", "square.stack.3d.down.right.fill", .green, gain(base.front, { $0.silent = true }, p, front: true), 80) { $0.silent = true } }
                 if !c.sub { row("Aggiungi un sub", "Anche piccolo, l'abitacolo lo aiuta", "hifispeaker.fill", .orange, gain(base.sum, { $0.sub = true }, p, front: false), 40) { $0.sub = true } }

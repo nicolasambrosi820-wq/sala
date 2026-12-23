@@ -96,8 +96,9 @@ final class BoxView: StageView {
 }
 struct BoxStage: UIViewRepresentable {
     var box: Box, woofer: Woofer, finish: Finish, tweeter: Bool, open: Double, step: Int?, inset: Double, side: Double
+    @Environment(\.colorScheme) private var scheme
     func makeUIView(context: Context) -> BoxView { let v = BoxView(); v.topInset = 100; v.setInset(inset, side: side, animated: false); return v }
-    func updateUIView(_ v: BoxView, context: Context) { v.show(box, woofer, finish, tweeter: tweeter, open: open, step: step); if v.setInset(inset, side: side, animated: true) { v.frame(animated: true) } }
+    func updateUIView(_ v: BoxView, context: Context) { v.night(scheme == .dark); v.show(box, woofer, finish, tweeter: tweeter, open: open, step: step); if v.setInset(inset, side: side, animated: true) { v.frame(animated: true) } }
 }
 
 struct BuildPanel: View {
@@ -386,7 +387,7 @@ struct DrawingView: View {
             let board = CGRect(x: ox, y: oy, width: d.w * k, height: d.h * k); x.fill(Path(roundedRect: board, cornerRadius: 3), with: .color(Color(uiColor: UIColor(hex: 0xEFE3D0)))); x.stroke(Path(roundedRect: board, cornerRadius: 3), with: .color(.primary.opacity(0.5)), lineWidth: 1.2)
             for c in d.cuts {
                 let r = CGRect(x: ox + (c.x - c.w / 2) * k, y: oy + (d.h - c.y - c.h / 2) * k, width: c.w * k, height: c.h * k), p = c.round ? Path(ellipseIn: r) : Path(roundedRect: r, cornerRadius: 1.5)
-                x.fill(p, with: .color(c.deep > 0 ? Color.orange.opacity(0.25) : Color.white)); x.stroke(p, with: .color(c.deep > 0 ? .orange : blue), style: StrokeStyle(lineWidth: 1.5, dash: c.deep > 0 ? [4, 3] : []))
+                x.fill(p, with: .color(c.deep > 0 ? Color.orange.opacity(0.25) : Theme.cell)); x.stroke(p, with: .color(c.deep > 0 ? .orange : blue), style: StrokeStyle(lineWidth: 1.5, dash: c.deep > 0 ? [4, 3] : []))
                 if c.round, c.deep == 0 { let m = CGPoint(x: r.midX, y: r.midY); for (a, b) in [(6.0, 0.0), (0, 6)] { var q = Path(); q.move(to: CGPoint(x: Double(m.x) - a, y: Double(m.y) - b)); q.addLine(to: CGPoint(x: Double(m.x) + a, y: Double(m.y) + b)); x.stroke(q, with: .color(blue), lineWidth: 1) } }
                 if c.deep == 0, r.width > 46, r.height > 30 { x.draw(Text(c.round ? "Ø \(num(c.w))" : "\(num(c.w)) × \(num(c.h))").font(.caption.weight(.semibold)).foregroundStyle(Color.blue), at: CGPoint(x: Double(r.midX), y: Double(r.midY) + 14)) }
             }
@@ -404,7 +405,7 @@ struct SheetView: View {
             for q in spots {
                 let r = CGRect(x: q.x * k + 0.5, y: q.y * k + 0.5, width: q.w * k - 1, height: q.h * k - 1), col = c[(names.firstIndex(of: q.piece) ?? 0) % c.count]
                 x.fill(Path(roundedRect: r, cornerRadius: 3), with: .color(col.opacity(0.28))); x.stroke(Path(roundedRect: r, cornerRadius: 3), with: .color(col), lineWidth: 1)
-                if r.width > 44, r.height > 26 { x.draw(Text("\(num(q.w, 0)) × \(num(q.h, 0))").font(.caption2.weight(.semibold)), at: CGPoint(x: r.midX, y: r.midY)) }
+                if r.width > 44, r.height > 26 { x.draw(Text("\(num(q.w, 0)) × \(num(q.h, 0))").font(.caption2.weight(.semibold)).foregroundStyle(Color.black.opacity(0.8)), at: CGPoint(x: r.midX, y: r.midY)) }
             }
         }
         .aspectRatio(w / max(1, h), contentMode: .fit).accessibilityLabel(Text("Disposizione dei pezzi sul foglio"))

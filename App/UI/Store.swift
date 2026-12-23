@@ -1,6 +1,12 @@
 import AVFoundation
 import SwiftUI
 
+/// Un oggetto tenuto da parte per usarlo in un'altra stanza.
+struct Favorite: Codable, Identifiable {
+    enum Role: String, Codable { case mobile, cassa, sub }
+    var id = UUID(); var name: String; var role: Role; var furniture: Furniture?; var speaker: SpeakerModel?; var finish: Finish?; var box: Box?; var woofer: Woofer?
+}
+
 @Observable final class Store {
     static let shared = Store()
     private(set) var project = Project()
@@ -9,7 +15,31 @@ import SwiftUI
     private(set) var busy = false
     private(set) var undoStack: [Project] = []
     var selected: Item?
-    var top = false
+    var top = false { didSet { if top { seat = false } } }
+    /// Guardi la stanza da dove ascolti.
+    private(set) var seat = false
+    func sit(_ on: Bool) { guard project.car == nil, on != seat else { return }; if on { top = false; selected = nil }; seat = on }
+    let film = FilmPlayer()
+    // Onda nell'abitacolo
+    private(set) var cabin: Pulse?
+    private(set) var cabinBusy = false
+    @ObservationIgnored private var cabinKey: String?
+    func seeCabin(_ on: Bool) {
+        guard on, let c = project.car else { cabin = nil; cabinKey = nil; cabinBusy = false; return }; let k = "\(c.kind)\(c.model ?? "")\(c.sub)"; guard k != cabinKey else { return }; cabinKey = k; cabinBusy = true
+        DispatchQueue.global(qos: .userInitiated).async { let w = Cabin.pulse(c); DispatchQueue.main.async { guard self.cabinKey == k else { return }; self.cabin = w; self.cabinBusy = false } }
+    }
+    // Preferiti: valgono in tutti i progetti
+    private(set) var saved: [Favorite] = Store.favorites() { didSet { if let d = try? JSONEncoder().encode(saved) { UserDefaults.standard.set(d, forKey: "preferiti") } } }
+    private static func favorites() -> [Favorite] { UserDefaults.standard.data(forKey: "preferiti").flatMap { try? JSONDecoder().decode([Favorite].self, from: $0) } ?? [] }
+    func keep(_ f: Favorite) { saved.removeAll { $0.name == f.name && $0.role == f.role }; saved.insert(f, at: 0) }
+    func unkeep(_ f: Favorite) { saved.removeAll { $0.id == f.id } }
+    func place(_ f: Favorite) {
+        if let m = f.furniture { let id = UUID(); edit { p in p.add(m.kind, id: id); if let j = p.room.furniture.firstIndex(where: { $0.id == id }) { var c = m; c.id = id; c.x = p.room.furniture[j].x; c.y = p.room.furniture[j].y; c.turns = p.room.furniture[j].turns; p.room.furniture[j] = c }; p.tidy() }; selected = .furniture(id); return }
+        edit { p in
+            if f.role == .sub { if p.subs.isEmpty { let b = p.room.bounds; p.subs = [Sub(x: b.x1, y: b.y0)] }; p.subModel = f.speaker; if let b = f.box { p.box = b }; if let w = f.woofer { p.woofer = w }; if let q = f.finish { p.subFinish = q } }
+            else if let m = f.speaker { p.speaker = m; if let q = f.finish { p.speakerFinish = q } }; p.tidy()
+        }
+    }
     /// Tutte le misure fatte in questa stanza, ognuna col suo punto.
     private(set) var takes: [Take] = []
     /// Quella fatta dove sei adesso. Altrove non vale: la curva cambia da un punto all'altro.
@@ -83,7 +113,7 @@ import SwiftUI
         if !Room.valid(project.room.poly) { project.room = Room() }
     }
     private func show(_ id: String) {
-        flush(); see(false); panel = nil; current = id; UserDefaults.standard.set(id, forKey: "progetto"); undoStack = []; lastEdit = (0, .distantPast); selected = nil; heat = nil; fixes = nil; note = nil; part = nil; step = nil; open = false; referenceCurve = nil; solution = nil; curve = nil; solvedKey = nil
+        flush(); see(false); film.stop(); seat = false; seeCabin(false); panel = nil; current = id; UserDefaults.standard.set(id, forKey: "progetto"); undoStack = []; lastEdit = (0, .distantPast); selected = nil; heat = nil; fixes = nil; note = nil; part = nil; step = nil; open = false; referenceCurve = nil; solution = nil; curve = nil; solvedKey = nil
         load(); project.tidy(); solve()
     }
     func openProject(_ id: String) { if id != current { show(id) } }
@@ -131,11 +161,17 @@ import SwiftUI
     func mark(_ id: String) { guard !project.done.contains(id) else { return }; project.done.append(id); save() }
     private(set) var fixes: [Project.Fix]?
     private(set) var fixing = false
+    @ObservationIgnored private var adviceTask: DispatchWorkItem?
+    /// I consigli seguono la stanza da soli, appena smetti di spostare le cose. Solo se li stai guardando: il resto del tempo la batteria riposa.
+    func advise(after s: Double = 1.2) {
+        adviceTask?.cancel(); guard project.car == nil, panel == .improve, fixes == nil else { return }
+        let w = DispatchWorkItem { [weak self] in guard let self, self.panel == .improve, self.fixes == nil, !self.fixing, !self.busy, self.key == self.solvedKey else { return }; self.compare() }; adviceTask = w; DispatchQueue.main.asyncAfter(deadline: .now() + s, execute: w)
+    }
     func compare() {
         guard let s = solution, !fixing else { return }; mark("consigli"); fixing = true; fixes = nil; let p = project
-        DispatchQueue.global(qos: .userInitiated).async { let f = p.fixes(s); DispatchQueue.main.async { self.fixing = false; if self.project == p { withAnimation { self.fixes = f } } } }
+        DispatchQueue.global(qos: .userInitiated).async { let f = p.fixes(s); DispatchQueue.main.async { self.fixing = false; if self.project == p { withAnimation { self.fixes = f } } else { self.advise() } } }
     }
-    private var key: Key { let p = project; return Key(poly: p.room.poly, ceiling: p.room.ceiling, mats: p.room.walls + [p.room.floor, p.room.top], solid: p.room.furniture.filter { $0.kind.solid }, pads: p.room.panels, ear: p.ear, z: [p.earZ, p.speaker.h, p.subLook.h] + p.heights, holes: p.room.openings, damp: p.room.damp) }
+    private var key: Key { let p = project; return Key(poly: p.room.poly, ceiling: p.room.ceiling, mats: p.room.walls + [p.room.floor, p.room.top], solid: p.room.furniture.filter { $0.kind.solid }, pads: p.room.panels, ear: p.ear, z: [p.earZ, p.speaker.h, p.subLook.h] + p.heights, holes: p.room.openings.map { o in var q = o; q.curtain = nil; q.drawn = nil; return q }, damp: p.room.damp) }
 
     /// Unico punto da cui cambia il progetto: annulla, salvataggio e calcolo partono da qui.
     func edit(_ k: AnyHashable = UUID(), _ f: (inout Project) -> Void) {
@@ -148,7 +184,7 @@ import SwiftUI
     func dragging(_ i: Item, to p: Pt) -> Pt { let q = project.drop(i, at: p); project.move(i, to: q); if i != .ear, let s = solution { curve = project.curve(s) }; return q }
     func beginDrag(_ i: Item) { undoStack.append(project); lastEdit = (0, .distantPast); selected = i; if heat != nil { heat = nil } }
     func endDrag() { if undoStack.last == project { undoStack.removeLast() }; changed() }
-    private func changed() { if let i = selected, project.position(i) == nil { selected = nil }; note = nil; fixes = nil; if heat != nil { heat = nil }; if sight != nil { see(true) }; save(); if key != solvedKey { solve() } else { refresh() } }
+    private func changed() { if let i = selected, project.position(i) == nil { selected = nil }; note = nil; fixes = nil; advise(); if seat, project.car != nil { seat = false }; if cabinKey != nil { seeCabin(project.car != nil) }; if film.show != nil { film.stop() }; if heat != nil { heat = nil }; if sight != nil { see(true) }; save(); if key != solvedKey { solve() } else { refresh() } }
     private func refresh() { guard let s = solution else { return }; curve = project.curve(s) }
     private func solve() {
         // In auto la stanza non c'entra: niente calcolo inutile.
@@ -157,7 +193,7 @@ import SwiftUI
         queue.async { [weak self] in
             guard let self, DispatchQueue.main.sync(execute: { () -> Bool in guard t == self.ticket else { return false }; stop.pointee = 0; return true }) else { return }
             let s = Sim.solve(p, stop: UnsafePointer(stop)); let rc = self.referenceCurve == nil ? ref.flatMap { r in Sim.solve(r).map { r.curve($0) } } : nil
-            DispatchQueue.main.async { guard t == self.ticket else { return }; self.busy = false; if s == nil { self.curve = nil }; if let rc { self.referenceCurve = rc }; if let s { self.solution = s; self.solvedKey = k; self.refresh() } }
+            DispatchQueue.main.async { guard t == self.ticket else { return }; self.busy = false; if s == nil { self.curve = nil }; if let rc { self.referenceCurve = rc }; if let s { self.solution = s; self.solvedKey = k; self.refresh(); self.advise() } }
         }
     }
     func save() { saveTask?.cancel(); guard !demo, !current.isEmpty else { return }; let w = DispatchWorkItem { [weak self] in self?.write() }; saveTask = w; DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: w) }

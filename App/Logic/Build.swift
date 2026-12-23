@@ -258,6 +258,9 @@ extension Room {
     }
     /// Porte e finestre come tratti di parete.
     var holes: [Pad] { openings.compactMap { o in poly.indices.contains(o.wall) ? Pad(wall: o.wall, s0: o.s - o.w / 2, s1: o.s + o.w / 2, z0: o.z, z1: o.z + o.h, a: o.alpha) : nil } }
+    /// Le stesse, ma per voci e alti: qui contano le tende.
+    var veils: [Pad] { openings.compactMap { o in poly.indices.contains(o.wall) ? Pad(wall: o.wall, s0: o.s - o.w / 2, s1: o.s + o.w / 2, z0: o.z, z1: o.z + o.h, a: o.mid) : nil } }
+    func window(near p: Pt, reach: Double) -> Bool { openings.contains { o in poly.indices.contains(o.wall) && { let q = onWall(o.wall, o.s); return hypot(q.x - p.x, q.y - p.y) < o.w / 2 + reach + 0.05 }() } }
     var area: Double { abs(poly.indices.reduce(0.0) { let a = poly[$1], b = poly[next($1)]; return $0 + a.x * b.y - b.x * a.y }) / 2 }
     var volume: Double { let b = bounds; var s = 0.0, n = 0.0; for i in 0..<20 { for j in 0..<20 { let x = b.x0 + (Double(i) + 0.5) / 20 * (b.x1 - b.x0), y = b.y0 + (Double(j) + 0.5) / 20 * (b.y1 - b.y0); if contains(x, y) { s += height(x, y); n += 1 } } }; return area * s / max(1, n) }
     /// Rimbombo a 500 Hz con la formula di Sabine.
@@ -265,8 +268,8 @@ extension Room {
         var A = area * (floor.mid + top.mid); let h = volume / max(1, area)
         for i in poly.indices { let m = walls.indices.contains(i) ? walls[i].mid : 0.03; A += length(i) * h * m }
         for p in pads(\.mid) { A += max(0, p.s1 - p.s0) * max(0, min(h, p.z1) - p.z0) * max(0, p.a - (walls.indices.contains(p.wall) ? walls[p.wall].mid : 0.03)) }
-        for o in openings { A += o.w * o.h * (o.open ? 0.95 : 0.04) }
-        for f in furniture { switch f.kind { case .letto: A += 1.6; case .lettoDoppio: A += 2.8; case .divano: A += 2.2; case .tappeto: A += 0.5; case .libreria: A += 0.6; case .poltrona: A += 1; default: A += 0.15 } }
+        for o in openings { A += o.w * o.h * o.mid }; A += Double(clouds.count) * 0.72 * 1.2
+        for f in furniture { switch f.kind { case .letto: A += 1.6; case .lettoDoppio: A += 2.8; case .divano: A += 2.2; case .tappeto: A += 0.5; case .libreria: A += 0.6; case .poltrona: A += 1; case .quadro, .lampada: break; default: A += 0.15 } }
         return 0.161 * volume / max(0.1, A)
     }
     func onWall(_ i: Int, _ s: Double) -> Pt { let a = poly[i], b = poly[next(i)], l = max(1e-9, length(i)); return Pt(x: a.x + (b.x - a.x) * s / l, y: a.y + (b.y - a.y) * s / l) }
@@ -282,9 +285,16 @@ extension Project {
     mutating func addTraps() {
         for i in room.poly.indices where room.trapFits(i) {
             let prev = (i + room.poly.count - 1) % room.poly.count; if room.openings.contains(where: { $0.wall == i && $0.s - $0.w / 2 < 0.5 || $0.wall == prev && $0.s + $0.w / 2 > room.length(prev) - 0.5 }) { continue }
-            let c = room.poly[i]; if room.furniture.contains(where: { f in let (a, b) = half(.furniture(f.id)); return f.kind != .tv && f.h > 1 && abs(f.x - c.x) < a + 0.4 && abs(f.y - c.y) < b + 0.4 }) { continue }
+            let c = room.poly[i]; if room.furniture.contains(where: { f in let (a, b) = half(.furniture(f.id)); return f.kind != .tv && !f.kind.airy && f.h > 1 && abs(f.x - c.x) < a + 0.4 && abs(f.y - c.y) < b + 0.4 }) { continue }
             room.panels.append(AcousticPanel(kind: .trappola, wall: i))
         }
+    }
+    /// Pannelli a soffitto dove il suono rimbalza dall'alto.
+    mutating func addClouds() { for e in Wave.echoes(self) where e.place == "Soffitto" && !e.calm { cloud(e.hit.x, e.hit.y) } }
+    mutating func cloud(_ x: Double, _ y: Double) {
+        guard room.ceiling.kind == .flat, !room.clouds.contains(where: { let (a, b) = $0.half; return abs($0.x - x) < a - 0.05 && abs($0.y - y) < b - 0.05 }) else { return }
+        // Per il lungo da te verso le casse: copre meglio il punto se ti sposti.
+        let f = front; room.clouds.append(Cloud(x: x, y: y, turned: abs(f.y) > abs(f.x))); tidy()
     }
     /// Pannelli dove il suono rimbalza verso di te, trovati con le sorgenti specchiate.
     mutating func addReflections(_ kind: PanelKind = .spesso) {

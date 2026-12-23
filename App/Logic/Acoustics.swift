@@ -270,7 +270,7 @@ extension Project {
         return best
     }
     private func blocked(_ x: Double, _ y: Double, _ h: Double) -> Bool {
-        room.furniture.contains { f in if f.kind == .tappeto { return false }; let (a, b) = half(.furniture(f.id)); return abs(x - f.x) < a + h && abs(y - f.y) < b + h } || speakers.contains { hypot($0.x - x, $0.y - y) < h + 0.16 }
+        room.furniture.contains { f in if f.kind == .tappeto || f.kind.airy { return false }; let (a, b) = half(.furniture(f.id)); return abs(x - f.x) < a + h && abs(y - f.y) < b + h } || speakers.contains { hypot($0.x - x, $0.y - y) < h + 0.16 }
     }
     /// Livello, ritardo e fase del sub più regolari.
     func aligned(_ s: Solution) -> SubFilter {

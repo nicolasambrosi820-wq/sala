@@ -92,10 +92,14 @@ enum Surf {
                 for i in 0..<8 {
                     let y = Double(i) * 128, off = r.next() * S
                     for x in [off - S, off] { let d = r.next() < 0.5; rect(x, y, S, 128, d ? UIColor(hex: 0x4A2A10, 0.03 + r.next() * 0.1) : UIColor(hex: 0xFFF0D8, 0.05 + r.next() * 0.14)) }
-                    for _ in 0..<60 { UIColor(hex: 0x502C0F, 0.02 + r.next() * 0.06).setStroke(); g.setLineWidth(0.5 + r.next() * 1.4); let q = y + r.next() * 128; g.move(to: CGPoint(x: 0, y: q)); g.addCurve(to: CGPoint(x: S, y: q), control1: CGPoint(x: S / 3, y: q + r.next() * 12 - 6), control2: CGPoint(x: S * 0.67, y: q + r.next() * 12 - 6)); g.strokePath() }
+                    // Venature: molte e leggere, qualcuna più scura, che si aprono attorno a un nodo.
+                    let kx = r.next() * S, ky = y + 30 + r.next() * 68, knot = r.next() < 0.45
+                    for k in 0..<130 { let deep = k % 11 == 0; UIColor(hex: 0x502C0F, (deep ? 0.07 : 0.015) + r.next() * 0.045).setStroke(); g.setLineWidth(deep ? 1 + r.next() * 1.6 : 0.4 + r.next() * 0.8); let q = y + r.next() * 128, wave = r.next() * 10 - 5, push = knot ? 16 * exp(-abs(q - ky) / 16) * (q < ky ? -1 : 1) : 0
+                        g.move(to: CGPoint(x: 0, y: q)); g.addCurve(to: CGPoint(x: kx, y: min(y + 127, max(y + 1, q + push))), control1: CGPoint(x: kx / 3, y: q + wave), control2: CGPoint(x: kx * 0.8, y: q + push)); g.addCurve(to: CGPoint(x: S, y: q), control1: CGPoint(x: kx + (S - kx) * 0.2, y: q + push), control2: CGPoint(x: kx + (S - kx) * 0.67, y: q - wave)); g.strokePath() }
+                    if knot { for e in [7.0, 4.5, 2] { UIColor(hex: 0x3E210C, 0.16).setFill(); g.fillEllipse(in: CGRect(x: kx - e * 1.7, y: ky - e, width: e * 3.4, height: e * 2)) } }
                     rect(off, y, 2.2, 128, UIColor(hex: 0x3C2110, 0.4)); rect(0, y, S, 2.2, UIColor(hex: 0x3C2110, 0.35))
                 }
-            case .cloth: for _ in 0..<60000 { rect(r.next() * S, r.next() * S, 2, 3.4, r.next() < 0.5 ? UIColor(white: 0, alpha: 0.05) : UIColor(white: 1, alpha: 0.1)) }
+            case .cloth: for _ in 0..<60000 { rect(r.next() * S, r.next() * S, 2, 3.4, r.next() < 0.5 ? UIColor(white: 0, alpha: 0.045) : UIColor(white: 1, alpha: 0.08)) }
             case .tile: for i in 0...2 { rect(Double(i) * 512 - 3, 0, 6, S, UIColor(white: 0, alpha: 0.12)); rect(0, Double(i) * 512 - 3, S, 6, UIColor(white: 0, alpha: 0.12)) }
             case .brick: for y in 0..<12 { for x in -1..<5 { let w = S / 4, h = S / 12, X = Double(x) * w + (y % 2 == 0 ? 0 : w / 2); rect(X, Double(y) * h, w, h, r.next() < 0.5 ? UIColor(hex: 0x5A2314, r.next() * 0.2) : UIColor(hex: 0xFFDCC8, r.next() * 0.2)); UIColor(hex: 0xF2EAE0, 0.85).setStroke(); g.setLineWidth(6); g.stroke(CGRect(x: X, y: Double(y) * h, width: w, height: h)) } }
             default: break
@@ -103,35 +107,65 @@ enum Surf {
         }
         cache[key] = img; return img
     }
+    /// Rilievo della superficie: lo leggono le luci, il colore resta quello scelto.
+    private static var bumps: [String: UIImage] = [:]
+    static func bump(_ look: Look) -> UIImage? {
+        if look == .glass || look == .open { return nil }; if let i = bumps[look.rawValue] { return i }
+        let N = 512; var h = [Float](repeating: 0, count: N * N), r = RNG()
+        switch look {
+        case .cloth: for y in 0..<N { for x in 0..<N { let u = Float(x) * 2 * .pi / 16, v = Float(y) * 2 * .pi / 16; h[y * N + x] = 1.6 * sin(u) * sin(v) + Float(r.next()) * 0.7 } }
+        case .wood: for y in 0..<N { let line = Float(r.next()) * 0.35, seam = min(y % 64, 64 - y % 64); for x in 0..<N { h[y * N + x] = line + Float(r.next()) * 0.12 - (seam < 2 ? 1.6 : 0) } }
+        case .tile: for y in 0..<N { for x in 0..<N { let a = min(x % 256, 256 - x % 256), b = min(y % 256, 256 - y % 256); h[y * N + x] = min(a, b) < 2 ? -2 : 0 } }
+        case .brick: for y in 0..<N { let row = y * 12 / N, top = Double(row) * Double(N) / 12, b = min(Double(y) - top, top + Double(N) / 12 - Double(y)); for x in 0..<N { let X = (Double(x) + (row % 2 == 0 ? 0 : 64)).truncatingRemainder(dividingBy: 128), a = min(X, 128 - X); h[y * N + x] = (min(a, b) < 3 ? -3 : 0) + Float(r.next()) * 0.8 } }
+        default: // intonaco: grana larga e bassa
+            var g = [Float](repeating: 0, count: 64 * 64); for i in g.indices { g[i] = Float(r.next()) }
+            for y in 0..<N { for x in 0..<N { let a = x / 8, b = y / 8, c = (a + 1) % 64, d = (b + 1) % 64, u = Float(x % 8) / 8, v = Float(y % 8) / 8, p = g[b * 64 + a] * (1 - u) + g[b * 64 + c] * u, q = g[d * 64 + a] * (1 - u) + g[d * 64 + c] * u; h[y * N + x] = (p * (1 - v) + q * v) * 2 } }
+        }
+        var px = [UInt8](repeating: 255, count: N * N * 4)
+        for y in 0..<N { let up = ((y + N - 1) % N) * N, dn = ((y + 1) % N) * N; for x in 0..<N { let dx: Float = h[y * N + (x + N - 1) % N] - h[y * N + (x + 1) % N], dy: Float = h[dn + x] - h[up + x], l: Float = 1 / (dx * dx + dy * dy + 4).squareRoot(), o = (y * N + x) * 4; px[o] = UInt8(127.5 + 127 * dx * l); px[o + 1] = UInt8(127.5 + 127 * dy * l); px[o + 2] = UInt8(127.5 + 127 * 2 * l) } }
+        guard let c = bitmap(px, N, N) else { return nil }; let i = UIImage(cgImage: c); bumps[look.rawValue] = i; return i
+    }
+    static func bitmap(_ px: [UInt8], _ w: Int, _ h: Int) -> CGImage? { CGDataProvider(data: Data(px) as CFData).flatMap { CGImage(width: w, height: h, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: w * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.last.rawValue), provider: $0, decode: nil, shouldInterpolate: true, intent: .defaultIntent) } }
+    static func relief(_ m: SCNMaterial, _ look: Look, _ amount: Double, scale: Double = 1) { guard let i = bump(look) else { return }; m.normal.contents = i; m.normal.intensity = amount; m.normal.wrapS = .repeat; m.normal.wrapT = .repeat; m.normal.mipFilter = .linear; m.normal.maxAnisotropy = 8; m.normal.contentsTransform = SCNMatrix4MakeScale(Float(scale), Float(scale), 1) }
+    /// Velo di vernice: riflette la stanza senza cambiare il colore sotto.
+    static func coat(_ m: SCNMaterial, _ amount: Double, _ rough: Double) -> SCNMaterial { m.clearCoat.contents = amount as NSNumber; m.clearCoatRoughness.contents = rough as NSNumber; return m }
+    /// Sfumatura d'ombra: scura da una parte, niente dall'altra.
+    static let fade: UIImage? = { let N = 64; var px = [UInt8](repeating: 0, count: N * 4 * 4); for y in 0..<N { let t: Double = 1 - Double(y) / Double(N - 1), a = UInt8(255 * t * t * t); for x in 0..<4 { px[(y * 4 + x) * 4 + 3] = a } }; return bitmap(px, 4, N).map { UIImage(cgImage: $0) } }()
+    static func dusk(_ a: Double) -> SCNMaterial { let m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = fade; m.transparency = CGFloat(a); m.isDoubleSided = true; m.writesToDepthBuffer = false; return m }
+    /// Sera: la stanza segue il tema scuro del telefono.
+    static var night = false
     static let weave: UIImage = {
         let f = UIGraphicsImageRendererFormat(); f.scale = 1
         return UIGraphicsImageRenderer(size: CGSize(width: 128, height: 128), format: f).image { c in for y in 0..<4 { for x in 0..<4 { let a = (x + y) % 2 == 0; UIColor(hex: a ? 0xE0C547 : 0xB3942A).setFill(); c.fill(CGRect(x: x * 32, y: y * 32, width: 32, height: 32)); UIColor(white: 1, alpha: 0.2).setFill(); c.fill(CGRect(x: x * 32, y: y * 32, width: a ? 32 : 9, height: a ? 9 : 32)) } } }
     }()
     static func pbr(_ hex: UInt32, _ rough: Double, metal: Double = 0) -> SCNMaterial { let m = SCNMaterial(); m.lightingModel = .physicallyBased; m.diffuse.contents = UIColor(hex: hex); m.roughness.contents = rough as NSNumber; m.metalness.contents = metal as NSNumber; return m }
     static func textured(_ look: Look, _ hex: UInt32, _ rough: Double, scale: Double = 1) -> SCNMaterial {
-        let m = pbr(hex, rough); m.diffuse.contents = image(look, hex); m.diffuse.wrapS = .repeat; m.diffuse.wrapT = .repeat; m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 8; m.diffuse.contentsTransform = SCNMatrix4MakeScale(Float(scale), Float(scale), 1); return m
+        let m = pbr(hex, rough); m.diffuse.contents = image(look, hex); m.diffuse.wrapS = .repeat; m.diffuse.wrapT = .repeat; m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 8; m.diffuse.contentsTransform = SCNMatrix4MakeScale(Float(scale), Float(scale), 1)
+        switch look { case .cloth: relief(m, look, 0.5, scale: scale * 5); case .wood: relief(m, look, 0.3, scale: scale); case .brick: relief(m, look, 0.9, scale: scale); case .tile: relief(m, look, 0.5, scale: scale); default: break }; return m
     }
     static func wall(_ a: Mat, _ own: UInt32? = nil) -> SCNMaterial {
         let hex = own ?? a.hex
         switch a.look {
-        case .plain: return pbr(hex, 0.92)
+        case .plain: let m = pbr(hex, 0.92); relief(m, .plain, 0.18, scale: 2); return m
         case .glass: let m = pbr(0xD5E9F4, 0.04); m.transparency = 0.32; m.isDoubleSided = true; return m
         case .open: let m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = UIColor(hex: 0x9CC4EE); m.transparency = 0.1; m.isDoubleSided = true; return m
-        default: return textured(a.look, hex, a.look == .tile ? 0.22 : a.look == .wood ? 0.42 : 0.94)
+        default: let m = textured(a.look, hex, a.look == .tile ? 0.34 : a.look == .wood ? 0.55 : 0.94); return a.look == .wood ? coat(m, 0.22, 0.42) : a.look == .tile ? coat(m, 0.3, 0.25) : m
         }
     }
-    static func finish(_ f: Finish) -> SCNMaterial { switch f { case .nero: pbr(0x1F2023, 0.36); case .bianco: pbr(0xF6F6F4, 0.3); case .legno: textured(.wood, 0xA66E43, 0.4, scale: 0.8) } }
+    static func finish(_ f: Finish) -> SCNMaterial { switch f { case .nero: coat(pbr(0x1B1C1F, 0.4), 0.9, 0.07); case .bianco: coat(pbr(0xF6F6F4, 0.36), 0.8, 0.08); case .legno: coat(textured(.wood, 0xA66E43, 0.46, scale: 0.8), 0.35, 0.22) } }
     static func cloth(_ h: UInt32) -> SCNMaterial { textured(.cloth, h, 0.96, scale: 1.4) }
-    /// Studio luminoso per i riflessi.
-    static let studio: UIImage = {
+    /// Quello che si specchia nelle superfici lucide: di giorno finestre chiare, di sera lampade calde nel buio.
+    static let studio = around(false), evening = around(true)
+    private static func around(_ dark: Bool) -> UIImage {
         let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = true
         return UIGraphicsImageRenderer(size: CGSize(width: 1024, height: 512), format: f).image { c in
-            let g = c.cgContext, s = CGColorSpaceCreateDeviceRGB(), cs = [UIColor(white: 1, alpha: 1).cgColor, UIColor(hex: 0xE9EDF2).cgColor, UIColor(hex: 0xCFC8BE).cgColor] as CFArray
+            let g = c.cgContext, s = CGColorSpaceCreateDeviceRGB(), cs = (dark ? [UIColor(hex: 0x4A4F5C).cgColor, UIColor(hex: 0x30343D).cgColor, UIColor(hex: 0x221F1C).cgColor] : [UIColor(white: 1, alpha: 1).cgColor, UIColor(hex: 0xE4E9EF).cgColor, UIColor(hex: 0xC9C0B4).cgColor]) as CFArray
             g.drawLinearGradient(CGGradient(colorsSpace: s, colors: cs, locations: [0, 0.5, 1])!, start: .zero, end: CGPoint(x: 0, y: 512), options: [])
-            UIColor.white.setFill(); for x in [90.0, 420, 760] { UIBezierPath(roundedRect: CGRect(x: x, y: 90, width: 170, height: 150), cornerRadius: 10).fill() }
-            UIColor(hex: 0x9AA2AB, 0.5).setFill(); for x in [300.0, 640, 960] { UIBezierPath(rect: CGRect(x: x, y: 120, width: 60, height: 170)).fill() }
+            // Finestre con la crociera e bordi sfumati: si riconoscono nel lucido.
+            for x in [90.0, 420, 760] { for k in 0..<6 { let e = Double(5 - k) * 5; UIColor(hex: dark ? 0xFFD9A0 : 0xFFFFFF, k == 5 ? 1 : 0.16).setFill(); UIBezierPath(roundedRect: CGRect(x: x - e, y: 84 - e, width: 170 + e * 2, height: 160 + e * 2), cornerRadius: 10 + e).fill() }; if !dark { UIColor(hex: 0xBFC8D2, 0.7).setFill(); UIBezierPath(rect: CGRect(x: x + 81, y: 84, width: 8, height: 160)).fill() } }
+            UIColor(hex: dark ? 0x14161A : 0x8E97A2, 0.5).setFill(); for x in [300.0, 640, 960] { UIBezierPath(rect: CGRect(x: x, y: 120, width: 60, height: 180)).fill() }
         }
-    }()
+    }
 }
 
 extension SCNNode {

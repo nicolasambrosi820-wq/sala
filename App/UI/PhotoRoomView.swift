@@ -37,7 +37,7 @@ struct PhotoRoomView: View {
             if let img = image, stage != .pick { photo(img) } else { start }
             card
         }
-        .background(Color(uiColor: UIColor(hex: 0xEEF0F3))).preferredColorScheme(.light)
+        .background(Theme.back)
         .onChange(of: item) { _, n in if let n { load(n) } }
         .animation(.smooth(duration: 0.3), value: stage).sensoryFeedback(.selection, trigger: drag).sensoryFeedback(.impact(weight: .light), trigger: things.count)
     }
@@ -106,7 +106,7 @@ struct PhotoRoomView: View {
                 go("Aggiungi i mobili", "sofa") { stage = .things }
             case .things:
                 Text(kind == nil ? "Che mobile vedi?" : first == nil ? "\(kind!.name): tocca l'angolo davanti in basso a sinistra" : "Ora quello a destra").font(.headline)
-                ScrollView(.horizontal) { HStack(spacing: 8) { ForEach(order) { k in Button { kind = kind == k ? nil : k; first = nil } label: { Label(k.name, systemImage: k.icon).font(.subheadline.weight(.medium)).padding(.horizontal, 13).frame(height: 38).foregroundStyle(kind == k ? Color.white : Color.primary).background(Capsule().fill(kind == k ? Color.blue : Color.white)) }.buttonStyle(.plain) } } }.scrollIndicators(.hidden)
+                ScrollView(.horizontal) { HStack(spacing: 8) { ForEach(order) { k in Button { kind = kind == k ? nil : k; first = nil } label: { Label(k.name, systemImage: k.icon).font(.subheadline.weight(.medium)).padding(.horizontal, 13).frame(height: 38).foregroundStyle(kind == k ? Color.white : Color.primary).background(Capsule().fill(kind == k ? Color.blue : Theme.cell)) }.buttonStyle(.plain) } } }.scrollIndicators(.hidden)
                 if let p = problem { Text(p).font(.subheadline).foregroundStyle(Color.orange) } else if !found.isEmpty, things.isEmpty { Text("Per primi quelli che mi sembra di riconoscere nella foto.").font(.subheadline).foregroundStyle(Color.secondary) }
                 HStack(spacing: 12) { if !things.isEmpty { Button("Togli l'ultimo", systemImage: "arrow.uturn.backward") { things.removeLast() }.buttonStyle(.glass) }; go("Crea la stanza", "checkmark") { finish() } }
             }

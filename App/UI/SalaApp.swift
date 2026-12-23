@@ -15,10 +15,10 @@ struct ProjectFile: Transferable {
 
 @main struct SalaApp: App {
     @State private var store = Store.shared
-    var body: some Scene { WindowGroup { HomeView().environment(store).onOpenURL { store.receive($0) }.preferredColorScheme(.light).tint(.blue).environment(\.locale, Locale(identifier: "it_IT")) } }
+    var body: some Scene { WindowGroup { HomeView().environment(store).onOpenURL { store.receive($0) }.tint(.blue).environment(\.locale, Locale(identifier: "it_IT")) } }
 }
 
-enum Panel: Hashable { case room, system, improve, build, wall(Int), furniture(UUID) }
+enum Panel: Hashable { case room, system, improve, build, wall(Int), furniture(UUID), item(Item) }
 
 struct HomeView: View {
     @Environment(Store.self) private var store
@@ -39,10 +39,11 @@ struct HomeView: View {
     private var step: GuideStep? { store.project.nextStep(measured: !store.takes.isEmpty) }
 
     var body: some View {
+        ZStack(alignment: .trailing) {
         GeometryReader { g in
-            let sheet: Double = Double(g.size.height) * 0.48 + 20, side = Double(g.safeAreaInsets.trailing), low: Double = compact && panel != nil ? sheet : !showsCard ? 100 : step != nil && store.selected == nil ? 262 : 190, p = store.project
+            let sheet: Double = Double(g.size.height) * 0.48 + 20, side = Double(g.safeAreaInsets.trailing) + (floats ? 396 : 0), low: Double = compact && panel != nil ? sheet : !showsCard ? 100 : step != nil && store.selected == nil ? 262 : 190, p = store.project
             ZStack {
-                Color(uiColor: UIColor(hex: 0xEEF0F3)).ignoresSafeArea()
+                Theme.back.ignoresSafeArea()
                 Group { if auto { CarStage(inset: low, side: side) } else { RoomStage(inset: low, side: side) } }.ignoresSafeArea().opacity(building ? 0 : 1).allowsHitTesting(!building).id(store.current)
                 if building {
                     Group {
@@ -55,11 +56,16 @@ struct HomeView: View {
                     bar; Spacer(minLength: 0)
                     if !(compact && panel != nil) { controls.transition(.move(edge: .bottom).combined(with: .opacity)) }
                 }
+                .padding(.trailing, floats ? 396 : 0)
             }
             .animation(.smooth(duration: 0.35), value: panel).animation(.smooth(duration: 0.3), value: store.board)
         }
         .ignoresSafeArea(.keyboard)
-        .inspector(isPresented: Binding(get: { panel != nil }, set: { if !$0 { close() } })) {
+            // Su iPad il pannello galleggia sopra la stanza, che resta a tutto schermo.
+            if floats, let p = panel { PanelView(panel: p, close: close).frame(width: 384).clipShape(.rect(cornerRadius: 30)).glassEffect(.regular, in: .rect(cornerRadius: 30)).padding(.trailing, 12).padding(.vertical, 8).transition(.move(edge: .trailing).combined(with: .opacity)) }
+        }
+        .animation(.smooth(duration: 0.35), value: panel)
+        .inspector(isPresented: Binding(get: { compact && panel != nil }, set: { if !$0 { close() } })) {
             PanelView(panel: panel ?? shown, close: close)
                 .inspectorColumnWidth(min: 340, ideal: 380, max: 440)
                 .presentationDetents([.fraction(0.48), .large]).presentationBackgroundInteraction(.enabled(upThrough: .fraction(0.48))).presentationDragIndicator(.visible).presentationContentInteraction(.scrolls)
@@ -78,9 +84,10 @@ struct HomeView: View {
         .onAppear(perform: shot)
     }
     /// Con il pannello aperto restano solo i nomi: la curva è già lì.
-    private var showsCard: Bool { panel == nil || (!building && store.selected != nil && store.selected != .ear) }
+    private var floats: Bool { !compact && panel != nil }
+    private var showsCard: Bool { if case .item = panel { return false }; return !store.seat && panel == nil || (!building && store.selected != nil && store.selected != .ear) }
     private func begin() { let s = start; start = nil; switch s { case .room: store.panel = .room; case .photo: store.photo = true; case .build: store.openShop(.sub); case .car: store.newCar(); case nil: break } }
-    private func close() { store.panel = nil; store.open = false; store.clearHeat() }
+    private func close() { if case .item = store.panel { store.selected = nil }; store.panel = nil; store.open = false; store.clearHeat() }
 
     private var bar: some View {
         HStack(spacing: 12) {
@@ -90,7 +97,10 @@ struct HomeView: View {
                 if !store.undoStack.isEmpty { Button("Annulla", systemImage: "arrow.uturn.backward") { withAnimation { store.undo() } }.transition(.opacity).sensoryFeedback(.impact(weight: .light), trigger: store.undoStack.count) }
                 Spacer()
                 if building { if !store.board { Button(store.open ? "Chiudi la cassa" : "Smonta", systemImage: store.open ? "cube.fill" : "square.3.layers.3d") { store.open.toggle() }.sensoryFeedback(.impact(weight: .medium), trigger: store.open) } }
-                else if !auto { Button(store.top ? "Vista 3D" : "Vista dall'alto", systemImage: store.top ? "cube" : "square.dashed") { store.top.toggle() }.contentTransition(.symbolEffect(.replace)) }
+                else if !auto {
+                    Button(store.seat ? "Esci dal divano" : "Vista dal divano", systemImage: store.seat ? "cube" : "sofa") { store.sit(!store.seat) }.contentTransition(.symbolEffect(.replace)).sensoryFeedback(.impact(weight: .light), trigger: store.seat)
+                    if !store.seat { Button(store.top ? "Vista 3D" : "Vista dall'alto", systemImage: store.top ? "cube" : "square.dashed") { store.top.toggle() }.contentTransition(.symbolEffect(.replace)) }
+                }
             }
             .labelStyle(.iconOnly).font(.title3).buttonBorderShape(.circle)
         }
@@ -110,16 +120,16 @@ struct HomeView: View {
     private var controls: some View {
         GlassEffectContainer(spacing: 14) {
             VStack(spacing: 10) {
-                if showsCard, store.selected == nil, let s = step { guide(s).glassEffect(.regular.interactive(), in: .rect(cornerRadius: 26)).transition(.opacity) }
+                if showsCard, store.selected == nil, let s = step { guide(s).plate(.rect(cornerRadius: 26)).transition(.opacity) }
                 if showsCard { Group { if let i = store.selected, i != .ear { selection(i) } else { sound } }
-                    .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 26)).transition(.opacity) }
+                    .plate(.rect(cornerRadius: 26)).transition(.opacity) }
                 HStack(spacing: 0) {
                     dock(auto ? "Auto" : "Stanza", auto ? "car.side" : "square.split.bottomrightquarter", .room)
                     dock("Impianto", "hifispeaker.2", .system)
                     dock("Suono", "waveform", .improve)
                     dock("Officina", "hammer", .build)
                 }
-                .padding(6).glassEffect(.regular.interactive(), in: .capsule).frame(maxWidth: 420)
+                .padding(6).plate(.capsule).frame(maxWidth: 420)
             }
         }
         .frame(maxWidth: 440).padding(.horizontal, 14).padding(.bottom, 6).animation(.snappy(duration: 0.28), value: store.selected).animation(.snappy(duration: 0.28), value: panel)
@@ -143,7 +153,7 @@ struct HomeView: View {
     }
     private func dock(_ t: String, _ icon: String, _ p: Panel) -> some View {
         let on = panel == p
-        return Button { if on { close() } else { store.clearHeat(); store.selected = nil; store.panel = p } } label: {
+        return Button { if on { close() } else { store.clearHeat(); store.selected = nil; store.panel = p; if p == .build { store.sit(false) } } } label: {
             VStack(spacing: 4) { Image(systemName: icon).font(.system(size: 20, weight: .medium)).frame(height: 24); Text(t).font(.caption2.weight(.medium)).lineLimit(1).minimumScaleFactor(0.8) }
                 .frame(maxWidth: .infinity, minHeight: 50).foregroundStyle(on ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary)).contentShape(.rect)
         }
@@ -226,17 +236,26 @@ struct HomeView: View {
 struct RoomStage: UIViewRepresentable {
     var inset: Double, side: Double
     @Environment(Store.self) private var store
+    @Environment(\.colorScheme) private var scheme
     final class Memo { var heat: Double?; var ready = false }
     func makeCoordinator() -> Memo { Memo() }
     func makeUIView(context: Context) -> RoomView {
         let v = RoomView(), s = store; v.topInset = 100
         v.onGrab = { s.beginDrag($0) }; v.onDrag = { s.dragging($0, to: $1) }; v.onDrop = { s.endDrag() }; v.onLeaveTop = { s.top = false }
-        v.onTapHit = { h in switch h { case .item(let i): s.selected = s.selected == i ? nil : i; case .wall(let k): s.selected = nil; s.panel = .wall(k); case .floor, .nothing: s.selected = nil } }
+        v.onTapHit = { h in
+            // Mentre guardi il suono o il film un tocco per sbaglio non deve chiudere tutto.
+            if s.film.show != nil || s.sight != nil { if case .item(let i) = h { s.selected = i }; return }
+            switch h { case .item(let i):
+                switch i { case .speaker, .sub, .extra: s.selected = i; s.panel = .item(i)
+                case .ear, .furniture: if case .item = s.panel { s.panel = nil }; s.selected = s.selected == i ? nil : i }
+            case .wall(let k): s.selected = nil; s.panel = .wall(k)
+            case .floor, .nothing: s.selected = nil; if case .item = s.panel { s.panel = nil } } }
         v.setInset(inset, side: side, animated: false); return v
     }
     func updateUIView(_ v: RoomView, context c: Context) {
         let m = c.coordinator; v.setInset(inset, side: side, animated: m.ready)
-        v.show(store.project, selected: store.selected, top: store.top, animated: m.ready); m.ready = true
+        v.show(store.project, selected: store.selected, top: store.top, night: scheme == .dark, animated: m.ready); v.seat(store.project, store.seat, animated: m.ready); m.ready = true
+        v.film(store.film.show, store.project)
         v.sound(store.sight, store.project)
         if m.heat != store.heat?.bestFlat { m.heat = store.heat?.bestFlat; v.heat(store.heat, store.solution) }
     }
@@ -244,6 +263,7 @@ struct RoomStage: UIViewRepresentable {
 struct BoardStage: UIViewRepresentable {
     var passive: Passive, inset: Double, side: Double
     @Environment(Store.self) private var store
+    @Environment(\.colorScheme) private var scheme
     func makeUIView(context: Context) -> BoardView { let v = BoardView(), s = store; v.topInset = 100; v.setInset(inset, side: side, animated: false); v.onPart = { s.part = $0 }; return v }
-    func updateUIView(_ v: BoardView, context: Context) { v.show(passive, selected: store.part); if v.setInset(inset, side: side, animated: true) { v.frame(animated: true) } }
+    func updateUIView(_ v: BoardView, context: Context) { v.night(scheme == .dark); v.show(passive, selected: store.part); if v.setInset(inset, side: side, animated: true) { v.frame(animated: true) } }
 }

@@ -56,7 +56,7 @@ enum Objects3D {
         g.add(.box(max(0.18, w), 0.016, d * 0.85, 0.006, k, 0, z - 0.008, 0), .rod(0.026, z - 0.03, k, 0, z / 2, 0), .box(w + 0.08, 0.018, d, 0.008, k, 0, 0.009, 0)); return g
     }
     static func furniture(_ f: Furniture, busy: Set<Int> = []) -> SCNNode {
-        let g = SCNNode(), k = f.kind, w = f.w, d = f.d, h = f.h, own = f.color.map { Surf.pbr($0, 0.45) }, wood = own ?? Surf.finish(.legno), white = k == .armadio ? own ?? Surf.pbr(0xFAFAF8, 0.4) : Surf.pbr(0xFAFAF8, 0.4)
+        let g = SCNNode(), k = f.kind, w = f.w, d = f.d, h = f.h, own = f.color.map { Surf.coat(Surf.pbr($0, 0.5), 0.25, 0.3) }, wood = own ?? Surf.finish(.legno), white = k == .armadio ? own ?? Surf.pbr(0xFAFAF8, 0.4) : Surf.pbr(0xFAFAF8, 0.4)
         func legs(_ a: Double, _ b: Double, _ H: Double, _ r: Double) { for x in [-1.0, 1] { for z in [-1.0, 1] { g.addChildNode(.rod(r, H, wood, x * (w / 2 - a), H / 2, z * (d / 2 - b), bottom: r * 0.7)) } } }
         switch k {
         case .letto, .lettoDoppio:
@@ -87,28 +87,69 @@ enum Objects3D {
         case .tavolo: g.addChildNode(.box(w, 0.04, d, 0.014, wood, 0, h - 0.02, 0)); legs(0.09, 0.09, h - 0.04, 0.028)
         case .poltrona:
             let c = Surf.cloth(f.color ?? 0xB9A58E); g.add(.box(w, 0.24, d, 0.07, c, 0, 0.26, 0), .box(w - 0.3, 0.16, d - 0.2, 0.06, c, 0, 0.42, 0.06), .box(0.16, 0.4, d, 0.075, c, w / 2 - 0.08, 0.38, 0), .box(0.16, 0.4, d, 0.075, c, -w / 2 + 0.08, 0.38, 0)); let b = SCNNode.box(w - 0.06, h - 0.25, 0.2, 0.09, c, 0, h / 2 + 0.12, -d / 2 + 0.12); b.eulerAngles.x = -0.12; g.addChildNode(b); legs(0.12, 0.12, 0.15, 0.018)
-        case .tv: g.add(.box(w, h, d * 0.6, 0.012, Surf.pbr(0x17181A, 0.35), 0, h / 2, 0), .box(w - 0.02, h - 0.02, 0.004, 0.002, Surf.pbr(0x05070A, 0.08), 0, h / 2, d * 0.3 + 0.001))
+        case .tv: g.add(.box(w, h, d * 0.6, 0.012, Surf.pbr(0x17181A, 0.35), 0, h / 2, 0), .box(w - 0.02, h - 0.02, 0.004, 0.002, Surf.coat(Surf.pbr(0x05070A, 0.12), 1, 0.03), 0, h / 2, d * 0.3 + 0.001))
         case .pianta:
             let r = min(w, d) / 2; g.addChildNode(SCNNode(Mesh.lathe([(0.001, 0), (r * 0.62, 0), (r * 0.8, 0.28), (r * 0.74, 0.28), (r * 0.7, 0.24), (0.001, 0.24)], Surf.pbr(f.color ?? 0xF1EEE8, 0.6)))); let leaf = Surf.pbr(0x4E8054, 0.55); leaf.isDoubleSided = true; var q = Surf.RNG()
             for i in 0..<16 { let a = Double(i) * 2.4, L = (h - 0.3) * (0.55 + q.next() * 0.45), out = r * (0.5 + q.next() * 0.9), p: [SIMD3<Double>] = [SIMD3(0, 0.24, 0), SIMD3(cos(a) * out * 0.35, 0.24 + L * 0.6, sin(a) * out * 0.35), SIMD3(cos(a) * out, 0.24 + L, sin(a) * out)]; g.addChildNode(SCNNode(Mesh.tube(Mesh.smooth(p), 0.006, leaf, sides: 6))); let s = SCNSphere(radius: 1); s.segmentCount = 20; s.materials = [leaf]; let n = SCNNode(s, cos(a) * out, 0.24 + L, sin(a) * out); n.scale = SCNVector3(0.045, 0.012, 0.13); n.eulerAngles = SCNVector3(Float(0.5), Float(.pi / 2 - a), 0); g.addChildNode(n) }
-        case .tappeto: g.addChildNode(.box(w, 0.016, d, 0.008, Surf.cloth(f.color ?? 0xDCD6CC), 0, 0.012, 0))
+        case .tappeto: // bordo più scuro e pelo in rilievo
+            let hex = f.color ?? 0xDCD6CC, pile = Surf.cloth(hex); Surf.relief(pile, .cloth, 0.9, scale: 9)
+            g.add(.box(w, 0.016, d, 0.008, Surf.cloth(shade(hex, 0.8)), 0, 0.012, 0), .box(w - 0.12, 0.02, d - 0.12, 0.009, pile, 0, 0.013, 0))
+        case .quadro:
+            g.add(.box(w, h, d * 0.7, 0.006, own ?? Surf.coat(Surf.pbr(0x2B2724, 0.5), 0.3, 0.3), 0, h / 2, -d * 0.1)); let m = Surf.pbr(0xFFFFFF, 0.7); m.diffuse.contents = art(f); m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 8
+            let p = SCNPlane(width: w - 0.05, height: h - 0.05); p.materials = [Surf.coat(m, 0.5, 0.05)]; let n = SCNNode(p, 0, h / 2, d * 0.25 + 0.003); n.castsShadow = false; g.addChildNode(n)
+        case .lampada: // filo, rosone e paralume; di sera si accende
+            let hex = f.color ?? 0xF4EFE6, on = Surf.night, tall = min(0.3, h * 0.55), r = w / 2, cloth = Surf.pbr(hex, 0.8), black = Surf.pbr(0x26272A, 0.4, metal: 0.4); cloth.isDoubleSided = true; if on { cloth.emission.contents = UIColor(hex: 0xB98C58) }
+            g.add(.rod(0.05, 0.025, black, 0, h - 0.0125, 0), .rod(0.0035, max(0.02, h - tall), black, 0, tall + (h - tall) / 2, 0), SCNNode(Mesh.lathe([(r, 0), (r * 0.72, tall)], cloth)))
+            let b = SCNSphere(radius: 0.045), bulb = SCNMaterial(); b.segmentCount = 24; bulb.lightingModel = .constant; bulb.diffuse.contents = UIColor(hex: on ? 0xFFF1D6 : 0xF7F7F5); b.materials = [bulb]; g.addChildNode(SCNNode(b, 0, tall * 0.45, 0)); if on { g.addChildNode(glow(0.0, tall * 0.3, 620)) }
+            g.enumerateChildNodes { n, _ in n.castsShadow = false }
         }
         return g
+    }
+    static func glow(_ x: Double, _ y: Double, _ power: Double) -> SCNNode { let l = SCNLight(), n = SCNNode(); l.type = .omni; l.color = UIColor(hex: 0xFFD3A0); l.intensity = power; l.castsShadow = false; l.attenuationStartDistance = 0.4; l.attenuationEndDistance = 8; l.attenuationFalloffExponent = 2; n.light = l; n.position = SCNVector3(x, y, 0); return n }
+    static func shade(_ hex: UInt32, _ k: Double) -> UInt32 { func c(_ s: UInt32) -> UInt32 { UInt32(Double((hex >> s) & 255) * k) << s }; return c(16) | c(8) | c(0) }
+    /// Disegno astratto inventato qui: forme semplici, diverso per ogni quadro.
+    static func art(_ f: Furniture) -> UIImage {
+        let q = f.id.uuid, seed = Int(q.0) + Int(q.1) * 7, W = 512.0, H = max(160, W * f.h / max(0.2, f.w)), sets: [[UInt32]] = [[0xF3EBDD, 0xD98E5F, 0x2F4858, 0xE8C07D], [0xEFF1EC, 0x8AA68B, 0x33594B, 0xE6B89C], [0xF4EDE8, 0xC8553D, 0x588B8B, 0xF2D0A4], [0xECEFF4, 0x5B7DB1, 0x1F2F4A, 0xE9C46A]], c = sets[seed % sets.count].map { UIColor(hex: $0) }
+        let r = UIGraphicsImageRendererFormat(); r.scale = 1; r.opaque = true
+        return UIGraphicsImageRenderer(size: CGSize(width: W, height: H), format: r).image { x in
+            c[0].setFill(); x.fill(CGRect(x: 0, y: 0, width: W, height: H)); let g = x.cgContext, m = min(W, H); func disc(_ a: Double, _ b: Double, _ d: Double, _ k: Int) { c[k].setFill(); g.fillEllipse(in: CGRect(x: a - d / 2, y: b - d / 2, width: d, height: d)) }
+            switch (seed / 4) % 3 {
+            case 0: disc(W * 0.64, H * 0.36, m * 0.42, 1); for (i, y) in [0.6, 0.74].enumerated() { let p = UIBezierPath(); p.move(to: CGPoint(x: 0, y: H * (y + 0.06))); p.addCurve(to: CGPoint(x: W, y: H * y), controlPoint1: CGPoint(x: W * 0.35, y: H * (y - 0.16)), controlPoint2: CGPoint(x: W * 0.65, y: H * (y + 0.18))); p.addLine(to: CGPoint(x: W, y: H)); p.addLine(to: CGPoint(x: 0, y: H)); p.close(); c[i == 0 ? 3 : 2].setFill(); p.fill() }
+            case 1: for i in 0..<4 { let d = m * (0.86 - 0.2 * Double(i)); c[[2, 1, 3, 0][i]].setFill(); UIBezierPath(roundedRect: CGRect(x: W / 2 - d / 2, y: H * 0.94 - d, width: d, height: d * 1.6), cornerRadius: d / 2).fill() }; c[0].setFill(); x.fill(CGRect(x: 0, y: H * 0.9, width: W, height: H * 0.1))
+            default: for i in 0..<3 { c[i + 1].setFill(); UIBezierPath(roundedRect: CGRect(x: W * (0.14 + 0.25 * Double(i)), y: H * [0.2, 0.36, 0.12][i], width: W * 0.2, height: H * [0.62, 0.46, 0.7][i]), cornerRadius: W * 0.1).fill() }
+            }
+        }
+    }
+    /// Tenda a onde con il suo bastone. Aperta si raccoglie ai lati.
+    static func curtain(_ o: Opening, _ c: Curtain, floor: Double = 0.03) -> SCNNode {
+        let g = SCNNode(), wide = o.w + 0.36, top = o.z + o.h + 0.12, z = 0.13, heavy = c == .pesante, m = Surf.cloth(heavy ? 0x8D95A3 : 0xF6F3EC); m.isDoubleSided = true; if !heavy { m.transparency = 0.78 }
+        let rod = SCNNode.rod(0.011, wide + 0.1, Surf.pbr(0xB9BCC2, 0.25, metal: 0.9), 0, top + 0.02, z); rod.eulerAngles.z = .pi / 2; g.addChildNode(rod)
+        for s in [-1.0, 1] {
+            let span = o.closed ? wide / 2 : min(0.32, wide * 0.17), folds = o.closed ? max(4, (span / 0.13).rounded()) : 5, amp = o.closed ? 0.028 : 0.045, n = Int(folds) * 12; var v = Mesh()
+            for i in 0...n { let t = Double(i) / Double(n), a = t * folds * 2 * .pi, x = s * (wide / 2 - span * t), q = z + amp * sin(a), k = amp * cos(a) * folds * 2 * .pi / span, l = (1 + k * k).squareRoot(); for (y, e) in [(floor, 1.12), (top, 0.9)] { v.p.append(SCNVector3(x, y, z + (q - z) * e)); v.n.append(SCNVector3(s * k / l, 0, 1 / l)); v.uv.append(CGPoint(x: t * span * 1.6, y: y * 0.7)) } }
+            for i in 0..<Int32(n) { let a = i * 2; v.idx += s < 0 ? [a, a + 2, a + 1, a + 1, a + 2, a + 3] : [a, a + 1, a + 2, a + 1, a + 3, a + 2] }
+            g.addChildNode(SCNNode(v.geometry(m)))
+        }
+        return g
+    }
+    static func cloud(_ c: Cloud, _ high: Double) -> SCNNode {
+        let s = Cloud.size, g = SCNNode(), y = high - s.gap - s.h / 2, wire = Surf.pbr(0x9A9EA6, 0.4, metal: 0.6); g.addChildNode(.box(s.w, s.h, s.d, 0.012, Surf.cloth(0xD9DDE3), 0, y, 0)); for a in [-1.0, 1] { for b in [-1.0, 1] { g.addChildNode(.rod(0.003, s.gap, wire, a * (s.w / 2 - 0.08), high - s.gap / 2, b * (s.d / 2 - 0.08))) } }
+        g.position = SCNVector3(c.x, 0, c.y); if c.turned { g.eulerAngles.y = .pi / 2 }; return g
     }
     /// Porta o finestra appoggiata alla parete, dalle due parti.
     static func opening(_ o: Opening) -> SCNNode {
         let g = SCNNode(), white = Surf.pbr(0xFFFFFF, 0.45), t = 0.06, deep = 0.11
         g.add(.box(o.w + 2 * t, t, deep, 0.006, white, 0, o.z + o.h + t / 2, 0), .box(t, o.h, deep, 0.006, white, -o.w / 2 - t / 2, o.z + o.h / 2, 0), .box(t, o.h, deep, 0.006, white, o.w / 2 + t / 2, o.z + o.h / 2, 0))
-        let void = SCNMaterial(); void.lightingModel = .constant; void.diffuse.contents = UIColor(hex: o.kind == .porta ? 0xC9CDD3 : 0xDCEBF6); if o.open || o.kind == .finestra { g.addChildNode(.box(o.w, o.h, 0.085, 0.001, void, 0, o.z + o.h / 2, 0)) }
+        let void = SCNMaterial(); void.lightingModel = .constant; void.diffuse.contents = UIColor(hex: Surf.night ? (o.kind == .porta ? 0x23262B : 0x1B2738) : o.kind == .porta ? 0xC9CDD3 : 0xDCEBF6); if o.open || o.kind == .finestra { g.addChildNode(.box(o.w, o.h, 0.085, 0.001, void, 0, o.z + o.h / 2, 0)) }
         if o.kind == .finestra { g.addChildNode(.box(o.w + 2 * t + 0.06, 0.04, deep + 0.05, 0.008, white, 0, o.z - 0.02, 0)) }
-        let leaf = SCNNode(), glass = Surf.pbr(0xBFD9EA, 0.05)
+        let leaf = SCNNode(), glass = Surf.coat(Surf.pbr(Surf.night ? 0x22344A : 0xBFD9EA, 0.05), 1, 0.02)
         func wing(_ w: Double, _ hinge: Double) { // hinge -1 a sinistra, 1 a destra
             let n = SCNNode(), c = -hinge * w / 2
             if o.kind == .porta { n.add(.box(w - 0.006, o.h - 0.006, 0.04, 0.006, white, c, o.z + o.h / 2, 0), .box(w * 0.66, o.h * 0.34, 0.05, 0.01, white, c, o.z + o.h * 0.73, 0), .box(w * 0.66, o.h * 0.34, 0.05, 0.01, white, c, o.z + o.h * 0.27, 0), .box(0.11, 0.02, 0.1, 0.008, Surf.pbr(0xB0B3B8, 0.25, metal: 0.9), -hinge * (w - 0.1), o.z + 1.0, 0)) }
             else { n.add(.box(w - 0.004, o.h, 0.012, 0.002, glass, c, o.z + o.h / 2, 0)); for y in [0.02, o.h - 0.02] { n.addChildNode(.box(w, 0.045, 0.05, 0.005, white, c, o.z + y, 0)) }; for x in [0.02, w - 0.02] { n.addChildNode(.box(0.045, o.h, 0.05, 0.005, white, -hinge * x, o.z + o.h / 2, 0)) } }
             n.position = SCNVector3(hinge * w * (o.kind == .porta ? 0.5 : 1), 0, 0.045); if o.open { n.eulerAngles.y = Float(hinge * 1.25) }; leaf.addChildNode(n)
         }
-        if o.kind == .porta { wing(o.w, -1) } else { wing(o.w / 2, -1); wing(o.w / 2, 1) }; g.addChildNode(leaf); return g
+        if o.kind == .porta { wing(o.w, -1) } else { wing(o.w / 2, -1); wing(o.w / 2, 1) }; g.addChildNode(leaf); if o.kind == .finestra, let c = o.curtain { g.addChildNode(curtain(o, c)) }; return g
     }
     /// Ombra della stanza, con la sua forma vera.
     static func shade(_ poly: [Pt], _ soft: Double, _ dark: Double) -> SCNNode {
@@ -133,13 +174,22 @@ enum Objects3D {
         if let p = CGDataProvider(data: Data(px) as CFData), let c = CGImage(width: N, height: N, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: N * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.last.rawValue), provider: p, decode: nil, shouldInterpolate: true, intent: .defaultIntent) { m.diffuse.contents = c }
         let n = SCNNode(g, 0, 0.014, 0); n.eulerAngles.x = -.pi / 2; n.castsShadow = false; return n
     }
+    /// Chi ascolta: una persona seduta, senza volto, girata verso le casse. Il primo nodo è la testa, all'altezza delle orecchie.
     static func ear(_ z: Double) -> SCNNode {
-        let g = SCNNode(), s = SCNSphere(radius: 0.1); s.segmentCount = 48; let m = Surf.pbr(0x0A84FF, 0.18); m.clearCoat.contents = 1.0 as NSNumber; s.materials = [m]
-        let flat = SCNMaterial(); flat.lightingModel = .constant; flat.diffuse.contents = UIColor(hex: 0x0A84FF); flat.transparency = 0.55; flat.isDoubleSided = true
-        let pin = SCNNode.rod(0.005, z - 0.3, flat, 0, (z - 0.3) / 2, 0), ring = SCNNode(Mesh.lathe([(0.1, 0), (0.125, 0)], flat), 0, 0.022, 0); pin.castsShadow = false; ring.castsShadow = false
-        // Testa e spalle, rivolte verso le casse.
-        let c = SCNSphere(radius: 0.2); c.segmentCount = 48; c.materials = [m]; let sh = SCNNode(c, 0, z - 0.3, -0.01); sh.scale = SCNVector3(1.05, 0.75, 0.55); let nose = SCNSphere(radius: 0.022); nose.materials = [m]; g.add(sh, .rod(0.045, 0.1, m, 0, z - 0.12, -0.01), SCNNode(nose, 0, z - 0.01, 0.1))
-         g.add(SCNNode(s, 0, z, 0), pin, ring); return g
+        let g = SCNNode(), body = Surf.coat(Surf.pbr(0x2F7FE6, 0.5), 0.3, 0.3), skin = Surf.pbr(0xEAD9CB, 0.6), dark = Surf.pbr(0x37475C, 0.7); func ball(_ r: Double, _ m: SCNMaterial, _ x: Double, _ y: Double, _ q: Double, _ s: SIMD3<Double> = SIMD3(1, 1, 1)) -> SCNNode { let o = SCNSphere(radius: r); o.segmentCount = 36; o.materials = [m]; let n = SCNNode(o, x, y, q); n.scale = SCNVector3(s.x, s.y, s.z); return n }
+        func limb(_ p: [SIMD3<Double>], _ r: Double, _ m: SCNMaterial) { g.addChildNode(SCNNode(Mesh.tube(Mesh.smooth(p, 8), r, m, sides: 18))); for e in [p[0], p[p.count - 1]] { g.addChildNode(ball(r, m, e.x, e.y, e.z)) } }
+        let hip = max(0.16, z - 0.66), neck = z - 0.13, foot = 0.06
+        g.addChildNode(ball(0.098, skin, 0, z, 0, SIMD3(0.88, 1.12, 1))); g.addChildNode(ball(0.102, dark, 0, z + 0.03, -0.018, SIMD3(0.92, 1, 0.98)))
+        g.addChildNode(.rod(0.042, 0.12, skin, 0, neck + 0.02, -0.015))
+        let tall = max(0.2, neck - hip), torso = SCNNode(Mesh.lathe([(0.001, 0), (0.13, 0.01), (0.155, tall * 0.18), (0.15, tall * 0.4), (0.175, tall * 0.75), (0.165, tall * 0.88), (0.1, tall * 0.97), (0.04, tall), (0.001, tall)], body)); torso.position = SCNVector3(0, hip, -0.03); torso.scale = SCNVector3(1.12, 1, 0.72); g.addChildNode(torso)
+        for s in [-1.0, 1] {
+            let knee = SIMD3(s * 0.12, hip + 0.06, 0.43)
+            limb([SIMD3(s * 0.09, hip + 0.06, 0), SIMD3(s * 0.11, hip + 0.07, 0.22), knee], 0.066, dark)
+            if hip > 0.22 { limb([knee, SIMD3(s * 0.12, (hip + foot) / 2, 0.45), SIMD3(s * 0.12, foot + 0.02, 0.43)], 0.05, dark) }
+            g.addChildNode(ball(0.05, Surf.pbr(0xF3F3F1, 0.6), s * 0.12, foot - 0.01, hip > 0.22 ? 0.48 : 0.52, SIMD3(0.9, 0.8, 1.9)))
+            limb([SIMD3(s * 0.185, neck - 0.09, -0.03), SIMD3(s * 0.235, hip + tall * 0.42, 0.02), SIMD3(s * 0.15, hip + 0.16, 0.24)], 0.042, body); g.addChildNode(ball(0.045, skin, s * 0.145, hip + 0.15, 0.27))
+        }
+        return g
     }
 
     // MARK: crossover, unità 1 = 10 cm

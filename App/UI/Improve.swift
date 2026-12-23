@@ -9,16 +9,18 @@ struct ImprovePanel: View {
             advice
             Section {
                 NavigationLink { MeasurePanel() } label: { IconRow(title: "Misura la stanza", detail: measure, icon: "mic.fill", color: .orange) }
+                NavigationLink { FilmTestPage() } label: { IconRow(title: "Test film", detail: "Elicottero ed esplosione, dal divano", icon: "film.fill", color: .indigo) }
                 NavigationLink { SoundPage() } label: { IconRow(title: "Vedi il suono", detail: "In 3D, dove rimbomba e dove sparisce", icon: "dot.radiowaves.left.and.right", color: .pink) }
                 NavigationLink { ExamPage() } label: { IconRow(title: "Controlla l'ascolto", detail: "Scena, voce, rimbalzi", icon: "checklist", color: .teal) }
                 NavigationLink { DSPPanel() } label: { IconRow(title: "Correggi col DSP", detail: store.project.eqOn ? "Attivo" : "Spento", icon: "slider.vertical.3", color: .green) }
                 NavigationLink { ListenPage() } label: { IconRow(title: "Prima e dopo", detail: "Ascolta e confronta", icon: "headphones") }
             } header: { Text("Strumenti") }
         }
+        .onAppear { store.advise(after: 0.3) }
     }
     private var measure: String { let p = store.project; return store.takes.isEmpty ? "Rende veri i consigli" : p.room.damp != 1 || p.low != 1 ? "Fatta, i consigli sono i tuoi" : "Fatta" }
     @ViewBuilder private var advice: some View {
-        if store.fixes == nil, let n = store.note { Section { Label(n, systemImage: "checkmark.circle.fill").foregroundStyle(Color.green) } }
+        if let n = store.note { Section { Label(n, systemImage: "checkmark.circle.fill").foregroundStyle(Color.green) } }
         if let f = store.fixes, let now = store.curve?.flat {
             let list = ranked(f), top = Array(list.filter { $0.id != "tutto" }.prefix(2))
             Section {
@@ -47,11 +49,12 @@ struct PadsPage: View {
         let p = store.project
         Page(title: "Pannelli acustici") {
             Section { Text(p.room.reverb > 0.6 ? "La stanza è viva: l'eco copre le voci. Servono materiali morbidi." : p.room.reverb < 0.25 ? "La stanza è già molto spenta." : "L'eco è giusta per ascoltare musica."); LabeledContent("Durata dell'eco") { Text("\(num(p.room.reverb)) s, bene tra 0,3 e 0,5").foregroundStyle(p.room.reverb > 0.6 ? Color.orange : Color.secondary) } }
-            Section { MainButton(title: "Mettili nei punti migliori", icon: "sparkles") { withAnimation { store.edit { $0.addTraps(); $0.addReflections() } } } }
+            Section { MainButton(title: "Mettili nei punti migliori", icon: "sparkles") { withAnimation { store.edit { $0.addTraps(); $0.addReflections(); $0.addClouds() } } } }
             Section {
                 ForEach(p.room.panels) { q in NavigationLink { PadEditor(id: q.id) } label: { LabeledContent(q.kind.name) { Text(q.kind == .trappola ? "Angolo \(q.wall + 1)" : "Parete \(q.wall + 1)") } } }.onDelete { s in store.edit { $0.room.panels.remove(atOffsets: s) } }
-                Menu("Aggiungi", systemImage: "plus") { ForEach(PanelKind.allCases) { k in Button(k.name) { add(k) } } }
-                if !p.room.panels.isEmpty { Button("Togli tutti", role: .destructive) { store.edit { $0.room.panels = [] } } }
+                ForEach(p.room.clouds) { c in LabeledContent("Pannello a soffitto") { Button("Gira", systemImage: "rotate.right") { withAnimation { store.edit { q in if let k = q.room.clouds.firstIndex(where: { $0.id == c.id }) { q.room.clouds[k].turned.toggle(); q.tidy() } } } }.labelStyle(.iconOnly).buttonStyle(.borderless) } }.onDelete { s in store.edit { $0.room.clouds.remove(atOffsets: s) } }
+                Menu("Aggiungi", systemImage: "plus") { ForEach(PanelKind.allCases) { k in Button(k.name) { add(k) } }; if p.room.ceiling.kind == .flat { Button("Pannelli a soffitto") { withAnimation { store.edit { $0.addClouds() } } } } }
+                if !p.room.panels.isEmpty || !p.room.clouds.isEmpty { Button("Togli tutti", role: .destructive) { store.edit { $0.room.panels = []; $0.room.clouds = [] } } }
             } footer: { Text("Assorbimenti tipici, non di una marca precisa.") }
         }
     }

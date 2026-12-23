@@ -16,7 +16,7 @@ struct WelcomeView: View {
             }
             .padding(24).padding(.top, 36).frame(maxWidth: 560).frame(maxWidth: .infinity)
         }
-        .background(Color(uiColor: UIColor(hex: 0xEEF0F3))).preferredColorScheme(.light)
+        .background(Theme.back)
     }
     private func row(_ s: Start) -> some View {
         let t: (String, String, String, Color) = switch s {
@@ -30,6 +30,6 @@ struct WelcomeView: View {
             VStack(alignment: .leading, spacing: 2) { Text(t.0).font(.headline).foregroundStyle(Color.primary); Text(t.1).font(.subheadline).foregroundStyle(Color.secondary).fixedSize(horizontal: false, vertical: true) }
             Spacer(minLength: 0); Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color.secondary)
         }
-        .padding(16).background(RoundedRectangle(cornerRadius: 22).fill(Color.white)).contentShape(.rect)
+        .padding(16).background(RoundedRectangle(cornerRadius: 22).fill(Theme.cell)).contentShape(.rect)
     }
 }

@@ -34,12 +34,16 @@ enum Mat: String, Codable, CaseIterable, Identifiable {
 }
 
 enum FurnitureKind: String, Codable, CaseIterable, Identifiable {
-    case letto, lettoDoppio, divano, poltrona, libreria, armadio, mobileTV, comodino, scrivania, tavolo, tv, pianta, tappeto
+    case letto, lettoDoppio, divano, poltrona, libreria, armadio, mobileTV, comodino, scrivania, tavolo, tv, pianta, tappeto, quadro, lampada
     var id: String { rawValue }
-    var name: String { switch self { case .letto: "Letto"; case .lettoDoppio: "Letto doppio"; case .scrivania: "Scrivania"; case .armadio: "Armadio"; case .divano: "Divano"; case .libreria: "Libreria"; case .mobileTV: "Mobile TV"; case .tappeto: "Tappeto"; case .poltrona: "Poltrona"; case .comodino: "Comodino"; case .tavolo: "Tavolo"; case .tv: "TV"; case .pianta: "Pianta" } }
-    var icon: String { switch self { case .letto, .lettoDoppio: "bed.double"; case .scrivania, .tavolo: "table.furniture"; case .armadio, .comodino, .mobileTV: "cabinet"; case .divano: "sofa"; case .poltrona: "chair.lounge"; case .libreria: "books.vertical"; case .tv: "tv"; case .pianta: "leaf"; case .tappeto: "rectangle" } }
+    var name: String { switch self { case .letto: "Letto"; case .lettoDoppio: "Letto doppio"; case .scrivania: "Scrivania"; case .armadio: "Armadio"; case .divano: "Divano"; case .libreria: "Libreria"; case .mobileTV: "Mobile TV"; case .tappeto: "Tappeto"; case .quadro: "Quadro"; case .lampada: "Lampada a soffitto"; case .poltrona: "Poltrona"; case .comodino: "Comodino"; case .tavolo: "Tavolo"; case .tv: "TV"; case .pianta: "Pianta" } }
+    var icon: String { switch self { case .letto, .lettoDoppio: "bed.double"; case .scrivania, .tavolo: "table.furniture"; case .armadio, .comodino, .mobileTV: "cabinet"; case .divano: "sofa"; case .poltrona: "chair.lounge"; case .libreria: "books.vertical"; case .tv: "tv"; case .pianta: "leaf"; case .tappeto: "rectangle"; case .quadro: "photo.artframe"; case .lampada: "lamp.ceiling" } }
     /// Larghezza, profondità, altezza di partenza in metri.
-    var size: (w: Double, d: Double, h: Double) { switch self { case .letto: (1, 2, 0.5); case .lettoDoppio: (1.7, 2.05, 0.5); case .scrivania: (1.3, 0.65, 0.74); case .armadio: (1.2, 0.6, 2.1); case .divano: (1.9, 0.9, 0.75); case .libreria: (0.9, 0.32, 1.9); case .mobileTV: (1.5, 0.42, 0.45); case .tappeto: (2, 1.4, 0.02); case .poltrona: (0.8, 0.85, 0.8); case .comodino: (0.45, 0.4, 0.5); case .tavolo: (1.4, 0.8, 0.75); case .tv: (1.23, 0.06, 0.71); case .pianta: (0.45, 0.45, 1.3) } }
+    var size: (w: Double, d: Double, h: Double) { switch self { case .letto: (1, 2, 0.5); case .lettoDoppio: (1.7, 2.05, 0.5); case .scrivania: (1.3, 0.65, 0.74); case .armadio: (1.2, 0.6, 2.1); case .divano: (1.9, 0.9, 0.75); case .libreria: (0.9, 0.32, 1.9); case .mobileTV: (1.5, 0.42, 0.45); case .tappeto: (2, 1.4, 0.02); case .poltrona: (0.8, 0.85, 0.8); case .comodino: (0.45, 0.4, 0.5); case .tavolo: (1.4, 0.8, 0.75); case .tv: (1.23, 0.06, 0.71); case .pianta: (0.45, 0.45, 1.3); case .quadro: (0.9, 0.035, 0.65); case .lampada: (0.42, 0.42, 0.7) } }
+    /// Attaccato al muro: scorre solo lungo la parete.
+    var hung: Bool { self == .tv || self == .quadro }
+    /// Non occupa posto a terra e non cambia il suono.
+    var airy: Bool { self == .quadro || self == .lampada }
     /// Grande e rigido: cambia i bassi.
     var solid: Bool { self == .armadio || self == .libreria || self == .mobileTV }
     /// Ci si può appoggiare una cassa sopra.
@@ -53,7 +57,7 @@ struct Furniture: Codable, Equatable, Identifiable {
     var id = UUID(); var kind: FurnitureKind; var x: Double; var y: Double; var turns = 0
     var w = 0.0, d = 0.0, h = 0.0, z = 0.0, shelves = 5, low = 0.0
     var color: UInt32?
-    init(id: UUID = UUID(), kind: FurnitureKind, x: Double, y: Double, turns: Int = 0) { self.id = id; self.kind = kind; self.x = x; self.y = y; self.turns = turns; let s = kind.size; w = s.w; d = s.d; h = s.h; z = kind == .tv ? 0.95 : 0 }
+    init(id: UUID = UUID(), kind: FurnitureKind, x: Double, y: Double, turns: Int = 0) { self.id = id; self.kind = kind; self.x = x; self.y = y; self.turns = turns; let s = kind.size; w = s.w; d = s.d; h = s.h; z = kind == .tv ? 0.95 : kind == .quadro ? 1.3 : kind == .lampada ? 2 : 0 }
     init(from c: Decoder) throws {
         let k = try c.container(keyedBy: CodingKeys.self); self.init(id: try k.decode(UUID.self, forKey: .id), kind: try k.decode(FurnitureKind.self, forKey: .kind), x: try k.decode(Double.self, forKey: .x), y: try k.decode(Double.self, forKey: .y), turns: try k.decodeIfPresent(Int.self, forKey: .turns) ?? 0)
         w = try k.decodeIfPresent(Double.self, forKey: .w) ?? w; d = try k.decodeIfPresent(Double.self, forKey: .d) ?? d; h = try k.decodeIfPresent(Double.self, forKey: .h) ?? h; z = try k.decodeIfPresent(Double.self, forKey: .z) ?? z; shelves = try k.decodeIfPresent(Int.self, forKey: .shelves) ?? shelves; low = try k.decodeIfPresent(Double.self, forKey: .low) ?? low; color = try k.decodeIfPresent(UInt32.self, forKey: .color)
@@ -72,10 +76,24 @@ struct Furniture: Codable, Equatable, Identifiable {
 }
 /// Dove poggia una cassa: ripiano 0, 1, 2… della libreria, -1 sopra, -2 sotto.
 struct Rest: Codable, Equatable { var on: UUID; var level: Int }
+/// Tenda davanti a una finestra: conta quanto è pesante e se è chiusa.
+enum Curtain: String, Codable, CaseIterable, Identifiable {
+    case leggera, pesante
+    var id: String { rawValue }
+    var name: String { self == .leggera ? "Leggera" : "Pesante" }
+    /// Assorbimento a 500 Hz da chiusa, valori da manuale.
+    var mid: Double { self == .leggera ? 0.2 : 0.55 }
+}
+/// Pannello orizzontale appeso sotto il soffitto.
+struct Cloud: Codable, Equatable, Identifiable { var id = UUID(); var x: Double; var y: Double; var turned = false; static let size = (w: 1.2, d: 0.6, h: 0.05, gap: 0.1); var half: (Double, Double) { turned ? (0.3, 0.6) : (0.6, 0.3) } }
 /// Porta o finestra. `s` è il centro lungo la parete.
 struct Opening: Codable, Equatable, Identifiable {
     enum Kind: String, Codable, CaseIterable, Identifiable { case porta, finestra; var id: String { rawValue }; var name: String { rawValue.capitalized } }
     var id = UUID(); var kind = Kind.porta; var wall = 0; var s = 0.6; var w = 0.8; var h = 2.1; var z = 0.0; var open = false
+    var curtain: Curtain?; var drawn: Bool?
+    var closed: Bool { get { drawn ?? true } set { drawn = newValue } }
+    /// Quanto trattiene a 500 Hz, tenda compresa.
+    var mid: Double { let base = open ? 0.95 : 0.05; guard kind == .finestra, let c = curtain, closed else { return base }; return 1 - (1 - base) * (1 - c.mid) }
     var name: String { kind.name + (open ? " aperta" : "") }
     var alpha: Double { open ? 0.99 : kind == .porta ? 0.15 : 0.2 }
 }
@@ -105,6 +123,7 @@ struct Room: Codable, Equatable {
 
     var panels: [AcousticPanel] = []
     var openings: [Opening] = []
+    var clouds: [Cloud] = []
     /// Colori scelti da te, al posto di quello del materiale.
     var wallColor: UInt32?
     var floorColor: UInt32?
@@ -372,7 +391,7 @@ extension Project {
     var items: [Item] { speakers.indices.map { .speaker($0) } + subs.indices.map { .sub($0) } + room.furniture.map { .furniture($0.id) } + extras.map { .extra($0.id) } }
     /// Spazio fino al soffitto nel punto più basso sopra l'oggetto.
     func clearance(_ x: Double, _ y: Double, _ a: Double, _ b: Double) -> Double { [(-1.0, -1.0), (1, -1), (1, 1), (-1, 1)].map { room.height(x + $0.0 * a, y + $0.1 * b) }.min() ?? room.ceiling.high }
-    func under(_ i: Item, _ x: Double, _ y: Double, _ a: Double, _ b: Double) -> Bool { guard room.ceiling.kind != .flat, case .furniture(let id) = i, let f = room.furniture.first(where: { $0.id == id }), f.kind != .tappeto else { return true }; return f.z + f.h <= clearance(x, y, a, b) + 0.001 }
+    func under(_ i: Item, _ x: Double, _ y: Double, _ a: Double, _ b: Double) -> Bool { guard room.ceiling.kind != .flat, case .furniture(let id) = i, let f = room.furniture.first(where: { $0.id == id }), f.kind != .tappeto, f.kind != .lampada else { return true }; return f.z + f.h <= clearance(x, y, a, b) + 0.001 }
     /// Vero se in quel punto entrerebbe dentro un altro oggetto.
     func collides(_ i: Item, _ x: Double, _ y: Double, against: [Item]? = nil) -> Bool {
         guard let s = span(i) else { return false }; let (a, b) = half(i)
@@ -395,7 +414,7 @@ extension Project {
     }
     /// Il punto valido più vicino a quello chiesto.
     func placed(_ i: Item, _ p: Pt, against: [Item]? = nil) -> Pt {
-        if case .furniture(let id) = i, let f = room.furniture.first(where: { $0.id == id }), f.kind == .tv {
+        if case .furniture(let id) = i, let f = room.furniture.first(where: { $0.id == id }), f.kind.hung {
             // Vicino a un altro muro ci passa sopra solo se è girata per quello.
             return onWall(i, p)
         }
@@ -422,12 +441,14 @@ extension Project {
     mutating func tidy() {
         room.panels = room.panels.filter { room.poly.indices.contains($0.wall) }.map { q in var p = q; if p.kind != .trappola { let w = p.kind.size.w / 2, l = room.length(p.wall); p.s = min(max(w, l - w), max(w, p.s)); p.z = min(max(0.62, room.ceiling.high - 0.62), max(0.62, p.z)) }; return p }
         room.openings = room.openings.filter { room.poly.indices.contains($0.wall) }.map { q in var o = q; let l = room.length(o.wall); o.w = min(o.w, max(0.3, l - 0.1)); o.s = min(max(o.w / 2, l - o.w / 2), max(o.w / 2, o.s)); let top = [o.s - o.w / 2, o.s, o.s + o.w / 2].map { v -> Double in let q = room.onWall(o.wall, v); return room.height(q.x, q.y) }.min() ?? room.ceiling.high; o.z = min(o.z, max(0, top - 0.35)); o.h = min(o.h, max(0.3, top - o.z - 0.02)); return o }
+        room.clouds = room.clouds.compactMap { q in var c = q; let (a, b) = c.half, B = room.bounds; c.x = min(max(B.x0 + a, B.x1 - a), max(B.x0 + a, c.x)); c.y = min(max(B.y0 + b, B.y1 - b), max(B.y0 + b, c.y)); return room.contains(c.x, c.y) ? c : nil }
         rests = rests.filter { k, r in guard let f = room.furniture.first(where: { $0.id == r.on }) else { return false }; let i: Item = k.hasPrefix("sub") ? .sub(Int(k.dropFirst(3)) ?? 0) : .speaker(Int(k.dropFirst(5)) ?? 0); return position(i) != nil && seats(i, on: f).contains { $0.rest == r && $0.fits } }
         for k in room.furniture.indices {
             room.furniture[k].z = min(room.furniture[k].z, max(0, room.ceiling.high - room.furniture[k].h))
             let done = room.furniture[..<k].map { Item.furniture($0.id) }, i = Item.furniture(room.furniture[k].id), p = Pt(x: room.furniture[k].x, y: room.furniture[k].y); var q = placed(i, p, against: done); let h = half(i)
             if !fits(q.x, q.y, h.0, h.1) { room.furniture[k].turns += 1; q = placed(i, p, against: done); let n = half(i); if !fits(q.x, q.y, n.0, n.1) { room.furniture[k].turns -= 1 } }
             move(i, to: q)
+            if room.furniture[k].kind == .lampada { let top = room.height(q.x, q.y); room.furniture[k].h = min(room.furniture[k].h, max(0.2, top - 0.5)); room.furniture[k].z = top - room.furniture[k].h; continue }
             // Se sotto lo spiovente non c'è posto da nessuna parte, il mobile si abbassa.
             let n = half(i), top = clearance(q.x, q.y, n.0, n.1); if room.furniture[k].kind != .tappeto, room.furniture[k].z + room.furniture[k].h > top { room.furniture[k].z = min(room.furniture[k].z, max(0, top - room.furniture[k].h)); if room.furniture[k].h > top { room.furniture[k].h = max(0.2, top - 0.02) } }
         }
@@ -444,6 +465,15 @@ extension Project {
     mutating func add(_ kind: FurnitureKind, id: UUID = UUID()) {
         let b = room.bounds, cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2; room.furniture.append(Furniture(id: id, kind: kind, x: cx, y: cy)); let k = room.furniture.count - 1, i = Item.furniture(id)
         if kind == .tv { let f = front; room.furniture[k].turns = abs(f.x) > abs(f.y) ? (f.x > 0 ? 1 : 3) : (f.y > 0 ? 2 : 0); move(i, to: onWall(i, Pt(x: ear.x + f.x * 20, y: ear.y + f.y * 20))); return }
+        if kind == .quadro { // il muro più libero: prima di lato, poi alle spalle
+            let f = front, ahead = abs(f.x) > abs(f.y) ? (f.x > 0 ? 1 : 3) : (f.y > 0 ? 2 : 0)
+            for t in [ahead + 1, ahead + 3, ahead + 2, ahead] {
+                room.furniture[k].turns = t % 4; let (w, _) = half(i), (_, d) = half(i), side = t % 2 == 1, a = side ? b.y0 + d : b.x0 + w, c = side ? b.y1 - d : b.x1 - w
+                for s in [0.5, 0.35, 0.65, 0.2, 0.8, 0.05, 0.95] { let v = a + (c - a) * s, q = onWall(i, side ? Pt(x: 0, y: v) : Pt(x: v, y: 0)); if fits(q.x, q.y, half(i).0, half(i).1), !collides(i, q.x, q.y), !room.window(near: q, reach: max(w, d)) { move(i, to: q); return } }
+            }
+            move(i, to: onWall(i, Pt(x: cx, y: cy))); return
+        }
+        if kind == .lampada { move(i, to: placed(i, Pt(x: cx, y: cy))); tidy(); return }
         if kind == .pianta || kind == .tavolo { move(i, to: placed(i, kind == .tavolo ? Pt(x: cx, y: cy) : Pt(x: b.x0, y: b.y0))); return }
         if kind != .tappeto { for t in [0, 3, 1, 2] {
             room.furniture[k].turns = t; let (w, d) = half(i), along = t % 2 == 0, lo = along ? b.x0 + w : b.y0 + d, hi = along ? b.x1 - w : b.y1 - d; if lo > hi { continue }

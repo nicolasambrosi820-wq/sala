@@ -6,7 +6,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "10.0"
+    MARKETING_VERSION: "11.0"
     CURRENT_PROJECT_VERSION: "1"
     OTHER_SWIFT_FLAGS: "$(inherited) -Xfrontend -solver-expression-time-threshold=600"
 targets:
@@ -34,6 +34,7 @@ targets:
         CADisableMinimumFrameDurationOnPhone: true
         ITSAppUsesNonExemptEncryption: false
         NSMicrophoneUsageDescription: Serve solo quando avvii una misura, per sentire come suona la stanza.
+        NSMotionUsageDescription: Serve solo nella vista dal divano, per guardarti intorno muovendo il telefono.
         LSSupportsOpeningDocumentsInPlace: true
         UTExportedTypeDeclarations:
           - UTTypeIdentifier: com.nicolasambrosi.sala.progetto

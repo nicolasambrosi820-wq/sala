@@ -11,7 +11,7 @@ enum SightMode: String, CaseIterable, Identifiable {
         case .colpo: "Un colpo parte dalle casse, ti raggiunge e poi torna indietro dai muri. Tutto quello che vedi dopo il primo passaggio è la stanza che suona insieme alla musica. Per sapere cosa fare guarda Bassi e Rimbalzi."
         case .nota: "Quanto è forte quella nota in ogni punto, all'altezza delle orecchie. Trascina te stesso nella stanza e guarda la frase cambiare."
         case .alti: "Più sali, più il suono si stringe davanti alla cassa. Forma tipica per queste misure, non quella esatta del tuo modello."
-        case .rimbalzi: "Il blu arriva diretto a te. Gli altri toccano qualcosa prima: più sono rossi, più sporcano voci e strumenti."
+        case .rimbalzi: "Il blu arriva diretto a te. Gli altri toccano qualcosa prima: più sono rossi, più sporcano voci e strumenti. In verde quelli che hai già calmato."
         }
     }
 }
@@ -113,7 +113,7 @@ enum Sight3D {
             o.runAction(.repeatForever(.customAction(duration: wait) { node, t in var q = Double(t) * speed; node.isHidden = q > total; for (i, l) in legs.enumerated() { if q <= l { let v = path[i] + (path[i + 1] - path[i]) * (q / max(1e-6, l)); node.position = SCNVector3(v.x, v.y, v.z); return }; q -= l } })); all.addChildNode(o)
         }
         for n in p.speakers.indices { line([SIMD3(p.speakers[n].x, p.base(.speaker(n)) + p.speaker.h / 1000 * 0.8, p.speakers[n].y), ear], 0x0A84FF, 0.9, 0.009) }
-        for q in e.prefix(6) { let hex: UInt32 = q.db > -8 ? 0xF0432F : q.db > -13 ? 0xF59A23 : 0x9AA3AD; line([up(q.from), up(q.hit), ear], hex, q.db > -13 ? 0.75 : 0.4, 0.006) }
+        for q in e.prefix(8) { let hex: UInt32 = q.calm ? 0x34C759 : q.db > -8 ? 0xF0432F : q.db > -13 ? 0xF59A23 : 0x9AA3AD; line([up(q.from), up(q.hit), ear], hex, q.db > -13 ? 0.75 : 0.4, 0.006) }
         return all
     }
 }
@@ -164,17 +164,19 @@ struct SoundPage: View {
     }
     // Rimbalzi: uno per posto, il più forte
     @ViewBuilder private var echoes: some View {
-        let all = store.sight?.echoes ?? [], p = store.project, list = all.reduce(into: [Echo]()) { o, e in if !o.contains(where: { p.placeName($0) == p.placeName(e) }) { o.append(e) } }, bad = list.filter { $0.db > -10 }
+        let all = store.sight?.echoes ?? [], p = store.project, list = all.reduce(into: [Echo]()) { o, e in if !o.contains(where: { p.placeName($0) == p.placeName(e) }) { o.append(e) } }, bad = list.filter { !$0.fine }
         Section { verdict(bad.isEmpty ? "checkmark.circle.fill" : "exclamationmark.circle.fill", bad.isEmpty ? .green : .orange, bad.isEmpty ? "Nessun rimbalzo disturba" : bad.count == 1 ? "Un rimbalzo da sistemare" : "\(bad.count) rimbalzi da sistemare", bad.first.map { "Comincia da qui: " + p.placeName($0).lowercased() + "." } ?? "Voci e strumenti restano puliti.") } footer: { Text(SightMode.rimbalzi.info) }
         ForEach(list.prefix(5)) { e in Section { echo(e) } }
     }
     @ViewBuilder private func echo(_ e: Echo) -> some View {
-        let p = store.project, c = p.cure(e), ok = e.db <= -10, tone: Color = e.db > -8 ? .red : ok ? .green : .orange
+        let p = store.project, c = p.cure(e), ok = e.fine, tone: Color = ok ? .green : e.db > -8 ? .red : .orange
         VStack(alignment: .leading, spacing: 4) {
             HStack { Text(p.placeName(e)).fontWeight(.semibold); Spacer(); Text(ok ? "A posto" : e.db > -8 ? "Forte" : "Si sente").font(.subheadline.weight(.semibold)).foregroundStyle(tone) }
             if !ok { Text(c.say) }
             Text(num(e.db, 0) + " dB, " + num(e.ms) + " ms dopo il suono diretto").font(.footnote).foregroundStyle(Color.secondary)
         }.padding(.vertical, 2)
+        if e.calm, e.place == "Pavimento" { Text("Il tappeto fa già il suo lavoro.").font(.subheadline).foregroundStyle(Color.secondary) }
+        if !ok, p.pane(e) != nil { Button("Metti una tenda pesante", systemImage: "curtains.closed") { withAnimation { store.edit { $0.drape(e) } } } }
         if !ok, c.pad { Button("Metti un pannello qui", systemImage: "plus.square.fill") { withAnimation { store.edit { $0.pad(e) } } } }
     }
     private func verdict(_ icon: String, _ c: Color, _ t: String, _ d: String) -> some View {

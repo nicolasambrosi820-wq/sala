@@ -102,11 +102,23 @@ struct Cabin {
     }
     /// Misure interne ricavate da quelle esterne.
     static func inside(_ c: Car) -> (l: Double, w: Double, h: Double) { let s = c.size; return (c.kind.cabin * s.base / c.kind.size.base, s.w * 0.8, s.h * 0.76) }
-    private static func solve(_ c: Car) -> Cabin {
+    /// L'abitacolo come una stanza molto piccola. Davanti è x = 0.
+    private static func room(_ c: Car) -> Room {
         let q = inside(c); var r = Room(); r.furniture = []; r.poly = [Pt(x: 0, y: 0), Pt(x: q.l, y: 0), Pt(x: q.l, y: q.w), Pt(x: 0, y: q.w)]
         // Davanti e ai lati vetro e lamiera, sotto moquette, sopra il cielo in stoffa.
-        r.walls = [.vetro, .legno, .vetro, .vetro]; r.floor = .legno; r.top = .vetro; r.ceiling = Ceiling(kind: .flat, high: q.h, low: q.h)
-        let g = Sim.grid(r), ear = g.near(1.05, q.w * 0.27, q.h * 0.78), door = 0.42, back: (Double, Double) = c.spec?.side == true ? (1.72, 0.5) : (1.55, 0.3)
+        r.walls = [.vetro, .legno, .vetro, .vetro]; r.floor = .legno; r.top = .vetro; r.ceiling = Ceiling(kind: .flat, high: q.h, low: q.h); return r
+    }
+    /// Il colpo che parte dalle porte e, se c'è, dal sub: all'altezza delle orecchie.
+    static func pulse(_ c: Car, seconds: Double = 0.022) -> Pulse? {
+        let q = inside(c), g = Sim.grid(room(c)); guard g.cells.count > 20 else { return nil }; let (s, rec) = Wave.slice(g, q.h * 0.62); guard !rec.isEmpty else { return nil }
+        var src = [Int32(g.near(0.42, 0.05, 0.28)), Int32(g.near(0.42, q.w - 0.05, 0.28))]; if c.sub { src.append(Int32(g.near(q.l - 0.25, q.w / 2, 0.25))) }
+        let step = g.dx / 3.0.squareRoot() / 343, every = max(1, Int((0.00012 / step).rounded())), frames = min(240, Int(seconds / (step * Double(every)))); var out = [Float](repeating: 0, count: frames * rec.count)
+        let dt = sala_movie(Int32(g.cells.count), g.nb, g.K, g.loss, g.dx, Int32(src.count), src, Int32(rec.count), rec, Int32(every), Int32(frames), &out); guard dt > 0 else { return nil }
+        let peak = (0..<frames).map { f -> Float in var m: Float = 0; for i in (f * rec.count)..<((f + 1) * rec.count) { m = max(m, abs(out[i])) }; return m }
+        return Pulse(slice: s, frames: frames, dt: dt, data: out, peak: peak)
+    }
+    private static func solve(_ c: Car) -> Cabin {
+        let q = inside(c), g = Sim.grid(room(c)), ear = g.near(1.05, q.w * 0.27, q.h * 0.78), door = 0.42, back: (Double, Double) = c.spec?.side == true ? (1.72, 0.5) : (1.55, 0.3)
         let at: [Int] = [g.near(door, 0.05, 0.28), g.near(door, q.w - 0.05, 0.28), g.near(min(q.l - 0.1, back.0), 0.05, back.1), g.near(min(q.l - 0.1, back.0), q.w - 0.05, back.1), g.near(q.l - 0.25, q.w / 2, 0.25)]
         guard let h = Sim.run(g, from: ear, to: at.map { Int32($0) }, seconds: 0.6) else { let one = [Cx](repeating: Cx(1), count: Sim.nf); return Cabin(front: one, rear: one, sub: one) }
         func v(_ k: Int, _ i: Int) -> Cx { Cx(Double(h.re[k * Sim.nf + i]), Double(h.im[k * Sim.nf + i])) }
