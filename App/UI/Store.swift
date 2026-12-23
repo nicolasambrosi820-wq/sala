@@ -22,7 +22,7 @@ import SwiftUI
     @ObservationIgnored private let stop = UnsafeMutablePointer<Int32>.allocate(capacity: 1)
     private struct Saved: Codable { var name: String? = nil; var project: Project; var measured: [Double]? = nil; var reference: Project? = nil }
     private struct Key: Equatable { var poly: [Pt]; var ceiling: Ceiling; var mats: [Mat]; var solid: [Furniture]; var pads: [AcousticPanel]; var ear: Pt; var z: [Double]; var holes: [Opening] }
-    struct Entry: Identifiable, Equatable { var id: String; var name: String }
+    struct Entry: Identifiable, Equatable { var id: String; var name: String; var car = false }
     private static let folder = URL.documentsDirectory.appending(path: "progetti")
     private static func file(_ id: String) -> URL { folder.appending(path: id + ".json") }
     private(set) var entries: [Entry] = []
@@ -36,7 +36,7 @@ import SwiftUI
         let old = URL.documentsDirectory.appending(path: "progetto.json"); if !demo, fm.fileExists(atPath: old.path(percentEncoded: false)) { try? fm.moveItem(at: old, to: Self.file("primo")) }
         if demo { entries = [Entry(id: "demo", name: "La mia stanza")]; current = "demo" } else {
             let files = (try? fm.contentsOfDirectory(at: Self.folder, includingPropertiesForKeys: nil)) ?? []
-            entries = files.filter { $0.pathExtension == "json" }.compactMap { u in (try? Data(contentsOf: u)).flatMap(Self.read).map { Entry(id: u.deletingPathExtension().lastPathComponent, name: $0.name ?? "La mia stanza") } }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+            entries = files.filter { $0.pathExtension == "json" }.compactMap { u in (try? Data(contentsOf: u)).flatMap(Self.read).map { Entry(id: u.deletingPathExtension().lastPathComponent, name: $0.name ?? "La mia stanza", car: $0.project.car != nil) } }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
             let last = UserDefaults.standard.string(forKey: "progetto") ?? ""; current = entries.contains { $0.id == last } ? last : entries.first?.id ?? ""
             if current.isEmpty { current = UUID().uuidString; entries = [Entry(id: current, name: "La mia stanza")] } else { load() }
         }
@@ -51,9 +51,10 @@ import SwiftUI
         load(); project.tidy(); solve()
     }
     func openProject(_ id: String) { if id != current { show(id) } }
-    private func add(_ s: Saved) { let id = UUID().uuidString; guard let d = try? JSONEncoder().encode(s) else { return }; try? d.write(to: Self.file(id), options: .atomic); entries.append(Entry(id: id, name: s.name ?? "Progetto")); show(id) }
+    private func add(_ s: Saved) { let id = UUID().uuidString; guard let d = try? JSONEncoder().encode(s) else { return }; try? d.write(to: Self.file(id), options: .atomic); entries.append(Entry(id: id, name: s.name ?? "Progetto", car: s.project.car != nil)); show(id) }
     private func free(_ n: String) -> String { var k = 2, r = n; while entries.contains(where: { $0.name == r }) { r = "\(n) \(k)"; k += 1 }; return r }
     func newProject() { add(Saved(name: free("Nuova stanza"), project: Project())) }
+    func newCar() { var p = Project(); p.car = Car(); p.box = Build.sized(p.box, litres: 30); p.box.back = .vaschetta; p.box.watt = 300; panel = nil; add(Saved(name: free("La mia auto"), project: p)) }
     func duplicate() { flush(); add(Saved(name: free(name + " copia"), project: project, measured: measured, reference: reference)) }
     func rename(_ n: String) { let t = n.trimmingCharacters(in: .whitespacesAndNewlines); guard !t.isEmpty, let k = entries.firstIndex(where: { $0.id == current }) else { return }; entries[k].name = t; save() }
     func deleteCurrent() { guard entries.count > 1 else { return }; saveTask?.cancel(); saveTask = nil; let id = current; entries.removeAll { $0.id == id }; current = ""; show(entries[0].id); try? FileManager.default.removeItem(at: Self.file(id)) }
@@ -70,6 +71,7 @@ import SwiftUI
     }
     /// I progetti salvati da versioni vecchie non hanno i campi nuovi: si riempiono con quelli di partenza.
     private static func read(_ d: Data) -> Saved? {
+        // `car` manca nei progetti di casa: resta vuoto.
         func merge(_ base: Any, _ over: Any) -> Any { guard var b = base as? [String: Any], let o = over as? [String: Any] else { return over }; for (k, v) in o { b[k] = b[k].map { merge($0, v) } ?? v }; return b }
         guard let base = try? JSONSerialization.jsonObject(with: JSONEncoder().encode(Saved(project: Project()))), let old = try? JSONSerialization.jsonObject(with: d) else { return nil }
         guard var all = merge(base, old) as? [String: Any] else { return nil }

@@ -125,7 +125,8 @@ enum Audio {
         // Passabanda e tromba: 3 dB sotto il massimo, dal lato basso.
         if b.kind == .passabanda || b.kind == .tromba { let v = (0...160).map { i -> (Double, Double) in let f = 12 * pow(20, Double(i) / 160); return (f, dB(response(d, b, f).abs)) }, m = v.map(\.1).max() ?? 0; return v.first { $0.1 > m - 3 }?.0 ?? 0 }
         var f = 300.0; while f > 5 { if dB(response(d, b, f).abs) < -3 { return f }; f -= 0.25 }; return 5 }
-    static func portLength(_ b: Box) -> Double { let v = b.kind == .passabanda ? b.litres * (1 - b.rear) : b.litres; return 23562.5 * b.port * b.port * Double(b.ports) / (b.fb * b.fb * v) - 0.732 * b.port }
+    static func portLength(_ b: Box) -> Double { // Formula dell'area, con la correzione ai due capi: svasato 0,732 diametri, feritoia lungo il fondo di più.
+        let v = b.kind == .passabanda ? b.litres * (1 - b.rear) : b.litres, a = b.mouthArea, raw: Double = 30000 * a / (b.fb * b.fb * v), d: Double = b.slotted ? (4 * a / .pi).squareRoot() : b.port; return raw - (b.slotted ? 0.85 : 0.732) * d }
 static func panels(_ b: Box) -> [(String, Double, Double)] { Build.pieces(b).map { ($0.name, $0.w, $0.h) } }
 
     static func filter(_ s: Slope, high: Bool, _ fc: Double, _ f: Double) -> Cx {
@@ -222,6 +223,7 @@ extension Project {
             let w = 2 * Double.pi * f; var m = cells.reduce(Cx(0)) { $0 + s.value($1, i) } * 0.5.squareRoot()
             m = m * (Cx(-w * w) / Audio.poly([wm * wm, wm / 0.7071, 1], w)); if cut { m = m * Audio.filter(x.slope, high: true, x.fc, f) }
             var g = sr[i]; if cut { g = g * Audio.filter(x.slope, high: false, x.fc, f) }
+            if subModel == nil { g = g * Reach.gain(woofer, box, f) }
             let k = pow(10, x.gain / 20) * (x.invert ? -1 : 1), ph = -w * x.delay / 1000; g = g * Cx(k * cos(ph), k * sin(ph))
             main.append(m); gain.append(g); eqv.append(eqOn ? eq.reduce(1) { $0 * Audio.bell($1, f) } : 1)
         }

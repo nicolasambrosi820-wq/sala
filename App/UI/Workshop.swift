@@ -42,19 +42,48 @@ final class BoxView: StageView {
         func board(_ a: Double, _ h: Double, _ d: Double, _ mm: SCNMaterial) -> SCNNode { let n = SCNNode(); n.addChildNode(.box(a, h, d, 0.012, mm, 0, 0, 0)); return n }
         let front = board(W, H, t, m), dia = (w.sd / .pi).squareRoot() * 2 * 1.1 / 100, cone = SCNNode(), band = b.kind == .passabanda
         let dr = Objects3D.driver(min(dia, min(b.w, b.h) / 100 * 0.93 / 1.13), tweeter: false, .dark), sc = Float(k * 100); dr.scale = SCNVector3(sc, sc, sc); cone.addChildNode(dr); let mag = dia * k * 100 * 0.3; let motor = SCNNode.rod(mag, mag * 0.75, Surf.pbr(0x2A2B2F, 0.35, metal: 0.6), 0, 0, -mag * 1.25); motor.eulerAngles.x = .pi / 2; cone.addChildNode(motor)
-        let low = b.kind == .chiusa && !tw ? 0.0 : tw ? -H * 0.12 : H * 0.12
-        if !band { part(cone, 0, low, D / 2 + 0.003, SIMD3(0, 0, e * 1.7), 6) }
+        let plan = Build.drawings(b, w, main: tw), spot = plan[0].cuts.first { $0.id == "cono" }, low: Double = ((spot?.y ?? b.h / 2) - b.h / 2) * k, sunk = b.sink > 0 ? 0.004 : 0
+        let hollow = SCNMaterial(); hollow.lightingModel = .constant; hollow.diffuse.contents = UIColor(hex: 0x1A1714)
+        /// I fori si vedono smontando: scuri dalle due parti del pannello, svasatura più chiara.
+        func punch(_ n: SCNNode, _ d: Build.Drawing) { for c in d.cuts { let x: Double = (c.x - d.w / 2) * k, y: Double = (c.y - d.h / 2) * k; for s in c.deep > 0 ? [1.0] : [-1.0, 1] { let z: Double = s * (t / 2 + (c.deep > 0 ? 0.0012 : 0.002)); if c.round { let q = SCNNode(Mesh.lathe([(c.w / 2 * k, 0), (0.0001, 0)], c.deep > 0 ? Surf.pbr(0x8A6A48, 0.8) : hollow), x, y, z); q.eulerAngles.x = .pi / 2; n.addChildNode(q) } else { n.addChildNode(.box(c.w * k, c.h * k, 0.002, 0.0005, hollow, x, y, z)) } } } }
+        punch(front, plan[0])
+        if !band { part(cone, 0, low, D / 2 + 0.003 - sunk, SIMD3(0, 0, e * 1.7), 6) }
         if tw { let q = Objects3D.driver(0.027, tweeter: true, .dark); q.scale = SCNVector3(sc, sc, sc); let g = SCNNode(); g.addChildNode(q); part(g, 0, H * 0.33, D / 2 + 0.003, SIMD3(0, 0, e * 1.7), 6) }
-        part(front, 0, 0, D / 2 - t / 2, SIMD3(0, 0, e), 4); part(board(W, H, t, m), 0, 0, -D / 2 + t / 2, SIMD3(0, 0, -e), 3)
-        for s in [-1.0, 1] { part(board(t, H - 0.002, D - 2 * t, m), s * (W / 2 - t / 2), 0, 0, SIMD3(s * e, 0, 0), 1); part(board(W - 2 * t, t, D - 2 * t, m), 0, s * (H / 2 - t / 2), 0, SIMD3(0, s * e, 0), s < 0 ? 1 : 2) }
+        part(front, 0, 0, D / 2 - t / 2, SIMD3(0, 0, e), 4); let rearBoard = board(W, H, t, m), kit = plan[1].cuts[0], kx: Double = (kit.x - b.w / 2) * k, ky: Double = (kit.y - b.h / 2) * k; punch(rearBoard, plan[1]); part(rearBoard, 0, 0, -D / 2 + t / 2, SIMD3(0, 0, -e), 3)
+        let plate = SCNNode(), dark = Surf.pbr(0x1D1E21, 0.45), gold = Surf.pbr(0xDDB45C, 0.24, metal: 0.95)
+        switch b.back {
+        case .vaschetta:
+            let r = kit.w / 2 * k; let cup = SCNNode(Mesh.lathe([(r * 1.25, 0.004), (r * 1.25, 0.012), (r * 0.98, 0.014), (r * 0.9, -0.03), (0.0001, -0.03)], dark)); cup.eulerAngles.x = -.pi / 2; plate.addChildNode(cup)
+            for (sx, c) in [(-1.0, UInt32(0xC0392B)), (1, 0x222222)] { let post = SCNNode.rod(r * 0.2, r * 0.5, gold, sx * r * 0.38, 0, 0.012), cap = SCNNode.rod(r * 0.26, r * 0.3, Surf.pbr(c, 0.4), sx * r * 0.38, 0, -r * 0.24); post.eulerAngles.x = .pi / 2; cap.eulerAngles.x = .pi / 2; plate.add(post, cap) }
+        case .piastra:
+            let a = kit.w * k * 1.1, h = kit.h * k * 1.1; plate.add(.box(a, h, 0.014, 0.006, dark, 0, 0, -0.007), .box(a * 0.86, h * 0.86, 6 * k, 0.01, Surf.pbr(0x55585E, 0.5), 0, 0, 3 * k + t))
+            for i in 0..<9 { plate.addChildNode(.box(a * 0.028, h * 0.5, 0.03, 0.002, Surf.pbr(0x3A3C41, 0.35, metal: 0.7), a * (Double(i) - 4) * 0.075, h * 0.17, -0.026)) }
+            for i in 0..<3 { let n = SCNNode.rod(a * 0.055, 0.04, Surf.pbr(0xB9BDC3, 0.25, metal: 0.9), a * (Double(i) - 1) * 0.24, -h * 0.26, -0.03); n.eulerAngles.x = .pi / 2; plate.addChildNode(n) }
+        case .passante: let n = SCNNode.rod(1.1 * k, 2 * k, dark, 0, 0, -k); n.eulerAngles.x = .pi / 2; plate.addChildNode(n)
+        }
+        part(plate, kx, ky, -D / 2 - 0.002, SIMD3(0, 0, -e * 1.5), 5)
+        for s in [-1.0, 1] { let flank = board(t, H - 0.002, D - 2 * t, m); if b.joint == .fresata { for y in Build.braceHeights(b) { flank.addChildNode(.box(0.003, t, D - 2 * t, 0.0005, Surf.pbr(0x6B4F33, 0.85), -s * (t / 2 + 0.0005), (y - b.h / 2) * k, 0)) } }; part(flank, s * (W / 2 - t / 2), 0, 0, SIMD3(s * e, 0, 0), 1); part(board(W - 2 * t, t, D - 2 * t, m), 0, s * (H / 2 - t / 2), 0, SIMD3(0, s * e, 0), s < 0 ? 1 : 2) }
         if band { let z = -D / 2 + t + (D - 2 * t) * b.rear; part(board(W - 2 * t, H - 2 * t, t, inner), 0, 0, z, SIMD3(0, 0, 0), 2); part(cone, 0, 0, z + t / 2, SIMD3(0, 0, e * 0.35), 2) }
-        for i in 0..<b.braces { // cornice: quattro listelli
-            let y = H * (Double(i + 1) / Double(b.braces + 1) - 0.5) * (b.braces == 1 && !tw ? 0.9 : 1) - (b.braces == 1 ? H * 0.22 : 0), g = SCNNode(), a = W - 2 * t, d = D - 2 * t, l = min(a, d) * 0.18
-            g.add(.box(a, t, l, 0.008, inner, 0, 0, d / 2 - l / 2), .box(a, t, l, 0.008, inner, 0, 0, -d / 2 + l / 2), .box(l, t, d - 2 * l, 0.008, inner, a / 2 - l / 2, 0, 0), .box(l, t, d - 2 * l, 0.008, inner, -a / 2 + l / 2, 0, 0)); part(g, 0, max(-H / 2 + 2.5 * t, y), 0, SIMD3(0, 0, 0), 2)
+        for y in Build.braceHeights(b) { // cornice: quattro listelli, con la finestra per l'aria
+            let g = SCNNode(), a = W - 2 * t, d = D - 2 * t, l = min(a, d) * 0.18
+            g.add(.box(a, t, l, 0.008, inner, 0, 0, d / 2 - l / 2), .box(a, t, l, 0.008, inner, 0, 0, -d / 2 + l / 2), .box(l, t, d - 2 * l, 0.008, inner, a / 2 - l / 2, 0, 0), .box(l, t, d - 2 * l, 0.008, inner, -a / 2 + l / 2, 0, 0)); part(g, 0, (y - b.h / 2) * k, 0, SIMD3(0, 0, 0), 2)
         }
         if b.kind == .reflex || band {
-            let r = b.port / 2 * k, L = max(0.05, min(Audio.portLength(b) * k, D * 1.6)), black = Surf.pbr(0x1B1C1F, 0.45), n = max(1, b.ports)
-            for i in 0..<n { let g = SCNNode(), tube = SCNNode(Mesh.lathe([(r * 1.22, 0.012), (r, 0), (r, -L)], black)); tube.eulerAngles.x = .pi / 2; g.addChildNode(tube); let hole = SCNMaterial(); hole.lightingModel = .constant; hole.diffuse.contents = UIColor(hex: 0x0B0B0C); let h = SCNNode(Mesh.lathe([(r * 0.99, -L * 0.6), (0.0001, -L * 0.6)], hole)); h.eulerAngles.x = .pi / 2; g.addChildNode(h); part(g, (Double(i) - Double(n - 1) / 2) * r * 2.8, band ? 0 : -H / 2 + r + 2 * t, D / 2 + 0.006, SIMD3(0, 0, e * 1.35), 4) }
+            let pl = Build.portPlan(b), black = Surf.pbr(0x1B1C1F, 0.42)
+            if b.slotted {
+                let L = min(max(5, pl.length), b.d - 2 * b.t - b.slot - 1) * k, g = SCNNode(); g.addChildNode(.box(W - 2 * t, t, L, 0.012, inner, 0, 0, 0)); part(g, 0, -H / 2 + t + b.slot * k + t / 2, D / 2 - t - L / 2, SIMD3(0, 0, e * 0.4), 4)
+            } else {
+                let r = b.port / 2 * k, n = max(1, b.ports), s1 = max(r, pl.straight * k), bend = pl.elbow ? max(0, (pl.length - pl.straight) * k) : 0
+                for i in 0..<n {
+                    // Bocca svasata fuori e dentro: l'aria gira senza soffiare.
+                    let g = SCNNode(), tube = SCNNode(Mesh.lathe([(r * 1.42, 0.004), (r * 1.4, 0.014), (r * 1.18, 0.008), (r * 1.05, -r * 0.18), (r, -r * 0.5), (r, -s1 + (pl.elbow ? 0 : r * 0.4))] + (pl.elbow ? [] : [(r * 1.06, -s1 + r * 0.12), (r * 1.3, -s1)]), black)); tube.eulerAngles.x = .pi / 2; g.addChildNode(tube)
+                    let hole = SCNMaterial(); hole.lightingModel = .constant; hole.diffuse.contents = UIColor(hex: 0x0B0B0C); let h = SCNNode(Mesh.lathe([(r * 0.99, -s1 * 0.8), (0.0001, -s1 * 0.8)], hole)); h.eulerAngles.x = .pi / 2; g.addChildNode(h)
+                    if pl.elbow {
+                        let c = r * 1.5, path: [SIMD3<Double>] = (0...10).map { let a = Double($0) / 10 * .pi / 2; return SIMD3(0, c - c * cos(a), -s1 - c * sin(a)) } + [SIMD3(0, c + max(0.02, bend - c), -s1 - c)]; g.addChildNode(SCNNode(Mesh.tube(path, r * 1.02, black, sides: 36))); let end = SCNNode(Mesh.lathe([(r * 1.02, -r * 0.3), (r * 1.08, -r * 0.08), (r * 1.3, 0.004)], black), 0, c + max(0.02, bend - c), -s1 - c); g.addChildNode(end)
+                    }
+                    part(g, (Double(i) - Double(n - 1) / 2) * r * 2.8, band ? 0 : -H / 2 + r + 2 * k + t, D / 2 + 0.002, SIMD3(0, 0, e * 1.35), 4)
+                }
+            }
         }
         R = hypot(W, hypot(H, D)) / 2 + e * 0.55
         if b.kind == .tromba { // la tromba distesa, vista com'è prima di piegarla
@@ -86,17 +115,21 @@ struct BuildPanel: View {
                 NavigationLink { SpeakerStep(sub: sub) } label: { IconRow(title: "Altoparlante", detail: w.name, icon: "1.circle.fill") }
                 NavigationLink { BoxStep(sub: sub) } label: { IconRow(title: "Cassa", detail: "\(b.kind.name), \(num(b.w)) × \(num(b.h)) × \(num(b.d)) cm", icon: "2.circle.fill", color: .orange) }
                 if !sub { NavigationLink { CrossoverForm() } label: { IconRow(title: "Crossover", detail: "\(num(p.passive.fc, 0)) Hz, \(p.passive.slope.name)", icon: "3.circle.fill", color: .green) } }
-                NavigationLink { CutPanel(sub: sub) } label: { IconRow(title: "Legno e tagli", detail: "\(b.wood.name), \(num(b.t * 10, 0)) mm", icon: sub ? "3.circle.fill" : "4.circle.fill", color: .purple) }
-                NavigationLink { AssemblyPage(sub: sub) } label: { IconRow(title: "Montaggio", detail: done == 0 ? "Passo per passo" : "Passo \(done + 1) di 8", icon: sub ? "4.circle.fill" : "5.circle.fill", color: .teal) }
-                NavigationLink { ResultStep(sub: sub) } label: { IconRow(title: "Come suona", detail: "Grafici e limiti", icon: "waveform", color: .gray) }
+                NavigationLink { BackStep(sub: sub) } label: { IconRow(title: "Retro e ampli", detail: b.back.name, icon: sub ? "3.circle.fill" : "4.circle.fill", color: .red) }
+                NavigationLink { CutPanel(sub: sub) } label: { IconRow(title: "Legno, fori e tagli", detail: "\(b.wood.name), \(num(b.t * 10, 0)) mm", icon: sub ? "4.circle.fill" : "5.circle.fill", color: .purple) }
+                NavigationLink { AssemblyPage(sub: sub) } label: { IconRow(title: "Montaggio", detail: done == 0 ? "Passo per passo" : "Passo \(done + 1) di 8", icon: sub ? "5.circle.fill" : "6.circle.fill", color: .teal) }
             }
-            Section { if used { Label("È nella stanza", systemImage: "checkmark.circle.fill").foregroundStyle(Color.green) } else { MainButton(title: "Mettilo nella stanza", icon: "square.and.arrow.down") { use() } } }
+            Section {
+                NavigationLink { ResultStep(sub: sub) } label: { IconRow(title: "Come suona", detail: "Grafici e limiti", icon: "waveform", color: .gray) }
+                if sub { NavigationLink { ReachStep() } label: { IconRow(title: "Quanto fa col DSP", detail: b.reach > 0 && b.kind == .chiusa ? "Spinto fino a \(num(b.reach, 0)) Hz" : "Livello vero a 16, 20, 30 Hz", icon: "slider.vertical.3", color: .green) } }
+            }
+            Section { if used { Label(p.car == nil ? "È nella stanza" : "È in auto", systemImage: "checkmark.circle.fill").foregroundStyle(Color.green) } else { MainButton(title: p.car == nil ? "Mettilo nella stanza" : "Mettilo in auto", icon: "square.and.arrow.down") { use() } } }
         }
     }
     private var done: Int { store.shop == .sub ? store.project.stepSub : store.project.stepMain }
     private func fact(_ v: String, _ t: String) -> some View { VStack(spacing: 2) { Text(v).font(.title3.weight(.semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7); Text(t).font(.footnote).foregroundStyle(Color.secondary) }.frame(maxWidth: .infinity) }
-    private var used: Bool { let p = store.project; return store.shop == .sub ? p.subModel == nil && !p.subs.isEmpty : p.speaker == p.mainLook }
-    private func use() { let sub = store.shop == .sub; store.edit { p in if sub { p.subModel = nil; if p.subs.isEmpty { p.subs.append(Sub(x: p.room.bounds.x1, y: p.room.bounds.y0)) } } else { p.speaker = p.mainLook }; p.tidy() } }
+    private var used: Bool { let p = store.project; if let c = p.car { return store.shop == .sub ? c.sub && p.subModel == nil : c.frontW == p.mainWoofer }; return store.shop == .sub ? p.subModel == nil && !p.subs.isEmpty : p.speaker == p.mainLook }
+    private func use() { let sub = store.shop == .sub; store.edit { p in if p.car != nil { if sub { p.car?.sub = true; p.subModel = nil } else { p.car?.frontW = p.mainWoofer; p.car?.front = p.mainWoofer.name }; return }; if sub { p.subModel = nil; if p.subs.isEmpty { p.subs.append(Sub(x: p.room.bounds.x1, y: p.room.bounds.y0)) } } else { p.speaker = p.mainLook }; p.tidy() } }
 }
 struct TemplatesPage: View {
     let sub: Bool
@@ -169,13 +202,71 @@ struct BoxStep: View {
             } footer: { Text(b.kind.info) }
             Section { MainButton(title: "Calcola le misure giuste", icon: "ruler") { withAnimation { store.edit { $0[keyPath: bk] = Build.auto(b, w) } } } }
             Section("Misure esterne") { row("Larghezza", "cm", \.w, 12...150); row("Altezza", "cm", \.h, 12...200); row("Profondità", "cm", \.d, 12...150); row("Litri occupati dentro", "l", \.loss, 0...80) }
-            if b.kind == .reflex || b.kind == .passabanda { Section("Tubo") { row("Accordo", "Hz", \.fb, 12...120); row("Diametro", "cm", \.port, 3...25); Stepper("Tubi: \(b.ports)", value: store.bind(bk.appending(path: \.ports)), in: 1...4); LabeledContent("Lunghezza", value: Audio.portLength(b) > 1 ? "\(num(Audio.portLength(b))) cm" : "troppo stretto"); if b.kind == .passabanda { SliderRow(label: "Volume dietro il cono", text: "\(num(b.rear * 100, 0)) %", value: store.bind(bk.appending(path: \.rear)), range: 0.2...0.8, step: 0.05) } } }
+            if b.kind == .reflex || b.kind == .passabanda {
+                let pl = Build.portPlan(b), v = (b.watt * w.re).squareRoot(), air = (0...30).map { Enclosure.at(w, b, 12 * pow(8, Double($0) / 30), volts: v).air }.max() ?? 0
+                Section {
+                    Picker("Condotto", selection: store.bind(bk.appending(path: \.slotted))) { Text("Tubo").tag(false); Text("Feritoia").tag(true) }.pickerStyle(.segmented)
+                    row("Accordo", "Hz", \.fb, 12...120)
+                    if b.slotted { row("Altezza feritoia", "cm", \.slot, 1...15) } else { row("Diametro", "cm", \.port, 3...25); Stepper("Tubi: \(b.ports)", value: store.bind(bk.appending(path: \.ports)), in: 1...4) }
+                    LabeledContent("Lunghezza") { Text(pl.length > 1 ? "\(num(pl.length)) cm" : "troppo stretto").foregroundStyle(pl.length > 1 ? Color.secondary : Color.orange) }
+                    LabeledContent("Dentro la cassa") { Text(!pl.fits ? "Non ci sta" : pl.elbow ? "Col gomito: \(num(pl.straight, 0)) + \(num(pl.length - pl.straight, 0)) cm" : "Dritto").foregroundStyle(pl.fits ? Color.secondary : Color.orange) }
+                    LabeledContent("Aria al massimo") { Text("\(num(air, 0)) m/s").foregroundStyle(air > 20 ? Color.orange : Color.secondary) }
+                    if b.kind == .passabanda { SliderRow(label: "Volume dietro il cono", text: "\(num(b.rear * 100, 0)) %", value: store.bind(bk.appending(path: \.rear)), range: 0.2...0.8, step: 0.05) }
+                } header: { Text("Reflex") } footer: { Text(air > 20 ? "Sopra i 20 m/s il tubo soffia: fallo più largo, mettine due o usa la feritoia." : "Svasato ai due capi: l'aria gira senza soffiare. Taglialo 2 cm più lungo e accorcialo provando.") }
+            }
             if b.kind == .tromba {
                 Section { row("Gola", "cm²", \.throat, 20...3000); row("Bocca", "cm²", \.mouth, 200...20000); row("Lunghezza", "m", \.horn, 0.3...8); NavigationLink("Sezione ogni tratto") { Page(title: "Sezione") { Section { ForEach(Build.profile(b), id: \.0) { q in LabeledContent("A \(num(q.0, 2)) m", value: "\(num(q.1, 0)) cm²") } } } } } header: { Text("Tromba") } footer: { Text("Guida bene da circa \(num(Build.hornLimit(b), 0)) Hz in su. Le misure sopra sono della camera dietro il cono.") }
             }
         }
     }
     private func row(_ t: String, _ u: String, _ k: WritableKeyPath<Box, Double>, _ r: ClosedRange<Double>) -> some View { NumberRow(label: t, unit: u, value: store.number(bk.appending(path: k), r), digits: 1, range: r) }
+}
+/// Retro della cassa e potenza che serve davvero.
+struct BackStep: View {
+    let sub: Bool
+    @Environment(Store.self) private var store
+    private var bk: WritableKeyPath<Project, Box> { sub ? \.box : \.mainBox }
+    var body: some View {
+        let b = store.shopBox, w = store.shopWoofer, need = Reach.useful(w, b), ohm = w.re < 3 ? 2 : w.re < 5 ? 4 : 8
+        Page(title: "Retro e ampli") {
+            Section { Picker("Retro", selection: store.bind(bk.appending(path: \.back))) { ForEach(Back.allCases) { Text($0.name).tag($0) } }; LabeledContent("Foro", value: b.back.round ? "\(num(b.back.cut.w * 10, 0)) mm" : "\(num(b.back.cut.w * 10, 0)) × \(num(b.back.cut.h * 10, 0)) mm") } footer: { Text(b.back.info + " Il foro cambia da un modello all'altro: misura il tuo prima di tagliare.") }
+            Section {
+                NumberRow(label: "Watt dell'ampli", unit: "W", value: store.number(bk.appending(path: \.watt), 1...5000), digits: 0, range: 1...5000)
+                LabeledContent("Carico", value: "\(ohm) Ω"); LabeledContent("Il cono regge", value: "\(num(w.pe, 0)) W"); if sub { LabeledContent("Ne sfrutta") { Text("\(num(need, 0)) W").foregroundStyle(b.watt > need * 1.5 ? Color.orange : Color.green) } }
+            } header: { Text("Ampli") } footer: { if sub { Text(b.watt > need * 1.5 ? "Oltre \(num(need, 0)) W il cono è già a fine corsa: spendere di più non lo fa suonare più forte in basso." : b.watt < need * 0.6 ? "Con \(num(need, 0)) W suonerebbe più forte." : "Potenza giusta per questa cassa.") } }
+        }
+    }
+}
+/// Quanto regge davvero spinto in basso, da solo e nella tua stanza.
+struct ReachStep: View {
+    @Environment(Store.self) private var store
+    var body: some View {
+        let p = store.project, b = p.box, w = p.woofer, g: (Double) -> Double = p.car.map { c in { c.boost($0) } } ?? Chooser.roomGain(p, store.solution), here = p.car != nil || (store.solution != nil && !p.subs.isEmpty), alone = Reach.table(w, b), in2 = Reach.table(w, b, room: g), c = Reach.closed(w, b), push = Reach.boost(w, b)
+        Page(title: "Quanto fa col DSP") {
+            Section {
+                HStack { Text("Piatto fino a").frame(maxWidth: .infinity, alignment: .leading); Text("A 1 metro").frame(width: 82, alignment: .trailing); if here { Text(p.car == nil ? "Da te" : "In auto").frame(width: 66, alignment: .trailing) } }.font(.footnote).foregroundStyle(Color.secondary)
+                ForEach(alone.indices, id: \.self) { i in HStack { VStack(alignment: .leading, spacing: 1) { Text("\(num(alone[i].hz, 0)) Hz").fontWeight(.medium); Text(alone[i].limit == "corsa" ? "limite: corsa" : alone[i].limit == "tubo" ? "limite: tubo" : "limite: ampli").font(.footnote).foregroundStyle(Color.secondary) }.frame(maxWidth: .infinity, alignment: .leading); Text("\(num(alone[i].db, 0)) dB").monospacedDigit().frame(width: 82, alignment: .trailing); if here { Text("\(num(in2[i].db, 0)) dB").monospacedDigit().fontWeight(.semibold).foregroundStyle(in2[i].db >= 100 ? Color.green : in2[i].db >= 90 ? Color.primary : Color.orange).frame(width: 66, alignment: .trailing) } } }
+            } footer: { Text("Volume massimo restando piatto fino a quella frequenza, con \(num(b.watt, 0)) W. Per i film a volume alto servono circa 105 dB, per la musica in camera ne bastano 90.") }
+            if b.kind == .chiusa {
+                Section {
+                    Toggle("Spingilo in basso", isOn: Binding(get: { b.reach > 0 }, set: { v in withAnimation { store.edit { $0.box.reach = v ? min(20, max(10, (c.f * 0.6).rounded())) : 0 } } }))
+                    if b.reach > 0 { SliderRow(label: "Fino a", text: "\(num(b.reach, 0)) Hz", value: store.bind(\.box.reach), range: 10...max(20, c.f.rounded()), step: 1); LabeledContent("Spinta massima", value: "\(num(push)) dB"); LabeledContent("Watt in più in fondo", value: "\(num(pow(10, push / 10), 0)) volte"); ReachCurve(woofer: w, box: b).frame(height: 140) }
+                } header: { Text("Filtro") } footer: { Text(b.reach > 0 ? "Grigio com'è, blu col DSP. È già nella curva della stanza e nei filtri per miniDSP e CamillaDSP." : "Da sola scende fino a \(num(c.f, 0)) Hz circa. Il DSP la allunga, ma ogni 3 dB raddoppia i watt.") }
+            } else { Section { Text("Sotto l'accordo, \(num(b.fb, 0)) Hz, il cono gira a vuoto: qui il DSP non deve spingere ma tagliare. La protezione è già tra i filtri.").foregroundStyle(Color.secondary) } }
+            Section { NavigationLink { DSPPanel() } label: { Label("Filtri da esportare", systemImage: "square.and.arrow.up") } }
+        }
+    }
+}
+struct ReachCurve: View {
+    var woofer: Woofer, box: Box
+    var body: some View {
+        Canvas { x, s in
+            let l = 28.0, W: Double = Double(s.width) - l, H: Double = Double(s.height) - 20; func X(_ f: Double) -> Double { l + W * log(f / 10) / log(20) }; func Y(_ d: Double) -> Double { let q: Double = (6 - max(-30, min(6, d))) / 36; return 4 + (H - 4) * q }
+            for d in [0.0, -10, -20] { var p = Path(); p.move(to: CGPoint(x: l, y: Y(d))); p.addLine(to: CGPoint(x: Double(s.width), y: Y(d))); x.stroke(p, with: .color(.primary.opacity(0.08))); x.draw(Text(num(d, 0)).font(.caption).foregroundStyle(.secondary), at: CGPoint(x: l - 6, y: Y(d)), anchor: .trailing) }
+            for f in [20.0, 40, 80] { x.draw(Text(num(f, 0)).font(.caption).foregroundStyle(.secondary), at: CGPoint(x: X(f), y: Double(s.height)), anchor: .bottom) }
+            for on in [false, true] { var p = Path(); for i in 0...100 { let f = 10 * pow(20, Double(i) / 100), r = Audio.response(woofer, box, f), v = dB((on ? r * Reach.gain(woofer, box, f) : r).abs), q = CGPoint(x: X(f), y: Y(v)); if i == 0 { p.move(to: q) } else { p.addLine(to: q) } }; x.stroke(p, with: .color(on ? .blue : .gray), style: StrokeStyle(lineWidth: on ? 2.8 : 1.8, lineCap: .round, lineJoin: .round)) }
+        }.accessibilityLabel(Text("Risposta prima e dopo il DSP"))
+    }
 }
 struct ResultStep: View {
     let sub: Bool
@@ -251,7 +342,10 @@ struct CutPanel: View {
                 Picker("Legno", selection: store.bind(bk.appending(path: \.wood))) { ForEach(Wood.allCases) { Text($0.name).tag($0) } }
                 Picker("Spessore", selection: store.bind(bk.appending(path: \.t))) { ForEach([1.2, 1.5, 1.8, 1.9, 2.2, 2.5, 3.0], id: \.self) { Text("\(num($0 * 10, 0)) mm").tag($0) } }
                 Stepper("Rinforzi: \(box.braces)", value: store.bind(bk.appending(path: \.braces)), in: 0...4)
-            } footer: { Text(box.wood.info) }
+                Picker("Rinforzi", selection: store.bind(bk.appending(path: \.joint))) { ForEach(Joint.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented)
+                Toggle("Cono a filo", isOn: Binding(get: { box.sink > 0 }, set: { v in store.edit { $0[keyPath: bk].sink = v ? 0.6 : 0 } }))
+            } footer: { Text(box.wood.info + (box.joint == .fresata ? " Le fresate da 6 mm tengono i rinforzi in posizione e raddoppiano la presa della colla." : "")) }
+            Section { ForEach(plans) { d in VStack(alignment: .leading, spacing: 8) { Text(d.name).font(.subheadline.weight(.semibold)); DrawingView(drawing: d); ForEach(d.cuts) { c in Text(line(c)).font(.footnote).foregroundStyle(Color.secondary) } }.padding(.vertical, 4) } } header: { Text("Fori e fresate") } footer: { Text(box.hole > 0 ? "Foro preso dalla scheda dell'altoparlante. Distanze dal bordo sinistro e dal basso, guardando il pannello da fuori." : "Foro stimato dal cono: misura il tuo altoparlante prima di tagliare. Distanze dal bordo sinistro e dal basso.") }
             Section { ForEach(ps) { p in LabeledContent("\(p.n * n) × \(p.name)", value: "\(num(p.w)) × \(num(p.h)) cm") } } header: { Text("Pezzi per \(n) \(n == 1 ? "cassa" : "casse")") } footer: { Text(box.kind == .tromba ? "Solo la camera dietro il cono. Le pieghe della tromba vanno disegnate sullo spazio che hai, seguendo la tabella delle sezioni." : "Misure con fronte e retro a tutta larghezza. Il foro si prende dalla scheda dell'altoparlante.") }
             Section {
                 ForEach(l.sheets.indices, id: \.self) { i in VStack(alignment: .leading, spacing: 8) { Text("Foglio \(i + 1)").font(.subheadline.weight(.semibold)); SheetView(spots: l.sheets[i], w: sw, h: sh) }.padding(.vertical, 4) }
@@ -265,9 +359,41 @@ struct CutPanel: View {
             Section("Altro materiale, per cassa") { ForEach(Build.extras(box), id: \.0) { e in LabeledContent(e.0, value: e.1) } }
             Section { ShareLink("Condividi la distinta", item: text(ps, l.sheets.count, n)) }
         }
-        .navigationTitle("Legno e tagli").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle("Legno, fori e tagli").navigationBarTitleDisplayMode(.inline)
     }
-    private func text(_ ps: [Build.Piece], _ sheets: Int, _ n: Int) -> String { "DISTINTA DI TAGLIO\n\(box.wood.name), \(num(box.t * 10)) mm, \(sheets) fogli da \(num(sw, 0)) × \(num(sh, 0)) cm\n\n" + ps.map { "\($0.n * n) × \($0.name): \(num($0.w)) × \(num($0.h)) cm" }.joined(separator: "\n") + "\n\nPer ogni cassa:\n" + Build.extras(box).map { "\($0.0): \($0.1)" }.joined(separator: "\n") }
+    private var plans: [Build.Drawing] { let w: Woofer = sub ? store.project.woofer : store.project.mainWoofer; return Build.drawings(box, w, main: !sub) }
+    private func line(_ c: Build.Cut) -> String {
+        let size: String = c.round ? "Ø \(num(c.w)) cm" : "\(num(c.w)) × \(num(c.h)) cm"
+        let deep: String = c.deep > 0 ? ", profonda \(num(c.deep * 10, 0)) mm" : ""
+        return "\(c.note): \(size), centro a \(num(c.x)) e \(num(c.y)) cm\(deep)"
+    }
+    private func text(_ ps: [Build.Piece], _ sheets: Int, _ n: Int) -> String {
+        var o: [String] = ["DISTINTA DI TAGLIO", "\(box.wood.name), \(num(box.t * 10)) mm, \(sheets) fogli da \(num(sw, 0)) × \(num(sh, 0)) cm", ""]
+        for p in ps { o.append("\(p.n * n) × \(p.name): \(num(p.w)) × \(num(p.h)) cm") }
+        o += ["", "Fori, distanze da sinistra e dal basso:"]
+        for d in plans { for c in d.cuts { o.append("\(d.name), \(line(c))") } }
+        o += ["", "Per ogni cassa:"]
+        for e in Build.extras(box) { o.append("\(e.0): \(e.1)") }
+        return o.joined(separator: "\n")
+    }
+}
+/// Pannello quotato.
+struct DrawingView: View {
+    var drawing: Build.Drawing
+    var body: some View {
+        Canvas { x, s in
+            let d = drawing, k: Double = min((Double(s.width) - 60) / d.w, (Double(s.height) - 24) / d.h), ox: Double = (Double(s.width) - d.w * k) / 2, oy = 2.0, blue = Color.blue
+            let board = CGRect(x: ox, y: oy, width: d.w * k, height: d.h * k); x.fill(Path(roundedRect: board, cornerRadius: 3), with: .color(Color(uiColor: UIColor(hex: 0xEFE3D0)))); x.stroke(Path(roundedRect: board, cornerRadius: 3), with: .color(.primary.opacity(0.5)), lineWidth: 1.2)
+            for c in d.cuts {
+                let r = CGRect(x: ox + (c.x - c.w / 2) * k, y: oy + (d.h - c.y - c.h / 2) * k, width: c.w * k, height: c.h * k), p = c.round ? Path(ellipseIn: r) : Path(roundedRect: r, cornerRadius: 1.5)
+                x.fill(p, with: .color(c.deep > 0 ? Color.orange.opacity(0.25) : Color.white)); x.stroke(p, with: .color(c.deep > 0 ? .orange : blue), style: StrokeStyle(lineWidth: 1.5, dash: c.deep > 0 ? [4, 3] : []))
+                if c.round, c.deep == 0 { let m = CGPoint(x: r.midX, y: r.midY); for (a, b) in [(6.0, 0.0), (0, 6)] { var q = Path(); q.move(to: CGPoint(x: Double(m.x) - a, y: Double(m.y) - b)); q.addLine(to: CGPoint(x: Double(m.x) + a, y: Double(m.y) + b)); x.stroke(q, with: .color(blue), lineWidth: 1) } }
+                if c.deep == 0, r.width > 46, r.height > 30 { x.draw(Text(c.round ? "Ø \(num(c.w))" : "\(num(c.w)) × \(num(c.h))").font(.caption.weight(.semibold)).foregroundStyle(Color.blue), at: CGPoint(x: Double(r.midX), y: Double(r.midY) + 14)) }
+            }
+            x.draw(Text(num(d.w)).font(.caption).foregroundStyle(.secondary), at: CGPoint(x: ox + d.w * k / 2, y: Double(s.height)), anchor: .bottom); x.draw(Text(num(d.h)).font(.caption).foregroundStyle(.secondary), at: CGPoint(x: ox + d.w * k + 8, y: oy + d.h * k / 2), anchor: .leading)
+        }
+        .frame(height: min(230, max(110, 220 * drawing.h / drawing.w))).accessibilityLabel(Text("Disegno del pannello \(drawing.name)"))
+    }
 }
 struct SheetView: View {
     var spots: [Build.Spot], w: Double, h: Double
@@ -342,7 +468,8 @@ struct DriverDetail: View {
         let d = driver, v: [(String, Double?, String, Int)] = [("Diametro", d.mm > 0 ? d.inches : nil, "pollici", 1), ("Impedenza", d.ohm, "Ω", 0), ("Fs", d.fs, "Hz", 1), ("Qts", d.qts, "", 2), ("Vas", d.vas, "l", 1), ("Sd", d.sd, "cm²", 0), ("Xmax", d.xmax, "mm", 1), ("Potenza AES", d.pe, "W", 0), ("Sensibilità", d.sens, "dB", 1), ("Arriva fino a", d.hi, "Hz", 0), ("Foro", d.hole, "mm", 0), ("Diametro esterno", d.out, "mm", 0), ("Profondità", d.depth, "mm", 0), ("Peso", d.kg, "kg", 1)]
         return v.compactMap { r in r.1.map { (r.0, num($0, r.3) + (r.2.isEmpty ? "" : " " + r.2)) } }
     }
-    private func use() { guard let w = driver.woofer else { return }; store.edit { p in if sub { p.woofer = w; p.box = pick?.box ?? Build.auto(p.box, w) } else { p.mainWoofer = w; p.mainBox = pick?.box ?? Build.auto(p.mainBox, w) }; p.tidy() }; done = true }
+    private func use() { guard let w = driver.woofer else { return }; store.edit { p in var b = pick?.box ?? Build.auto(sub ? p.box : p.mainBox, w); let old = sub ? p.box : p.mainBox; b.hole = driver.hole ?? 0; b.rim = driver.out ?? 0; b.depth = driver.depth ?? 0; b.back = old.back; b.joint = old.joint; b.wood = old.wood; b.reach = 0
+            if sub { p.woofer = w; p.box = b } else { p.mainWoofer = w; p.mainBox = b }; p.tidy() }; done = true }
 }
 struct DriverList: View {
     let sub: Bool

@@ -76,11 +76,11 @@ extension Build {
         let port = b.kind == .reflex || b.kind == .passabanda
         return [
             BuildStep(title: "Taglia e controlla", text: "Taglia i pezzi della distinta e provali a secco, senza colla. Le due facce uguali devono combaciare."),
-            BuildStep(title: "Fondo e fianchi", text: "Colla sui bordi, poi viti ogni 15 cm con un preforo. Controlla che gli angoli siano a 90 gradi prima che tiri."),
+            BuildStep(title: "Fondo e fianchi", text: (b.joint == .fresata && b.braces > 0 ? "Prima fai sui fianchi le fresate da 6 mm per i rinforzi. " : "") + "Colla sui bordi, poi viti ogni 15 cm con un preforo. Controlla che gli angoli siano a 90 gradi prima che tiri."),
             BuildStep(title: b.kind == .passabanda ? "Sopra e divisorio" : "Sopra e rinforzi", text: b.kind == .passabanda ? "Chiudi sopra e incolla il divisorio con l'altoparlante già provato nel suo foro. Sigilla tutto il giro." : "Incolla i rinforzi dentro, poi il pannello sopra. Un filo di colla in ogni giunto: la cassa non deve perdere aria."),
-            BuildStep(title: "Retro", text: "Prima fai il foro per la morsettiera, poi incolla e avvita il retro."),
+            BuildStep(title: "Retro", text: "Prima fai il foro per \(b.back == .piastra ? "l'ampli a piastra" : b.back == .vaschetta ? "la vaschetta" : "il cavo"), poi incolla e avvita il retro."),
             BuildStep(title: port ? "Fronte e tubo" : "Fronte", text: "Fai i fori prima di incollare il fronte." + (port ? " Taglia il tubo a \(Int(max(0, Audio.portLength(b)).rounded())) cm: tienilo un po' più lungo e accorcialo dopo la prova." : "") + " Lascia asciugare 24 ore."),
-            BuildStep(title: "Fibra e cavi", text: "\(b.kind == .chiusa ? "Riempi a metà con la fibra, senza schiacciarla." : "Fibra solo sulle pareti, lontano dal tubo.") Porta i cavi dalla morsettiera\(main ? " al crossover e poi agli altoparlanti" : " all'altoparlante"): rosso sul più."),
+            BuildStep(title: "Fibra e cavi", text: "\(b.kind == .chiusa ? "Riempi a metà con la fibra, senza schiacciarla." : "Fibra solo sulle pareti, lontano dal tubo.") Monta \(b.back == .piastra ? "l'ampli e chiudilo dietro con una scatola a tenuta" : "il retro con la guarnizione"). Porta i cavi\(main ? " al crossover e poi agli altoparlanti" : " all'altoparlante"): rosso sul più."),
             BuildStep(title: main ? "Altoparlanti" : "Altoparlante", text: "Metti la guarnizione, collega i cavi e avvita a croce, poco per volta. Non appoggiare mai l'avvitatore sul cono."),
             BuildStep(title: "Prima accensione", text: "Volume basso e un brano che conosci. Passa la mano sui giunti: se senti aria, sigilla. Poi alza piano, nelle prime ore senza esagerare."),
         ]

@@ -13,7 +13,7 @@ enum Enclosure {
         // Tubo: massa d'aria che accorda il volume, con le sue perdite.
         func tube(_ litres: Double) -> Cx { let wb = 2 * Double.pi * b.fb, m = rho * c * c / (wb * wb * litres / 1000); return Cx(0, w * m) }
         func leak(_ litres: Double) -> Cx { Cx(7 * rho * c * c / (2 * Double.pi * b.fb * litres / 1000)) }
-        let area = Double(b.ports) * .pi * b.port * b.port / 40000
+        let area = b.kind == .chiusa || b.kind == .tromba ? 0 : b.mouthArea / 10000
         var load = Cx(0), out = Cx(1), port = Cx(0)   // out: portata utile per unità di portata del cono
         switch b.kind {
         case .chiusa: load = air(b.litres)
@@ -59,7 +59,8 @@ enum Build {
         let iw = b.w - 2 * b.t, id = b.d - 2 * b.t, ih = b.h - 2 * b.t
         var p = [Piece(name: "Fronte", w: b.w, h: b.h, n: 1), Piece(name: "Retro", w: b.w, h: b.h, n: 1), Piece(name: "Fianchi", w: id, h: b.h, n: 2), Piece(name: "Sopra e sotto", w: iw, h: id, n: 2)]
         if b.kind == .passabanda { p.append(Piece(name: "Divisorio con altoparlante", w: iw, h: ih, n: 1)) }
-        if b.braces > 0 { p.append(Piece(name: "Rinforzi a cornice", w: iw, h: b.kind == .passabanda ? id / 2 : id, n: b.braces)) }
+        if b.slotted, b.kind == .reflex || b.kind == .passabanda { let l = min(max(5, Audio.portLength(b)), id - b.slot - 1); p.append(Piece(name: "Condotto a feritoia", w: iw, h: (l * 2).rounded() / 2, n: 1)) }
+        if b.braces > 0 { p.append(Piece(name: "Rinforzi a cornice", w: iw + (b.joint == .fresata ? 1.2 : 0), h: b.kind == .passabanda ? id / 2 : id, n: b.braces)) }
         return p
     }
     struct Spot: Hashable { var piece: String; var x: Double; var y: Double; var w: Double; var h: Double }
@@ -84,8 +85,8 @@ enum Build {
     /// Ferramenta e materiali di contorno per una cassa.
     static func extras(_ b: Box) -> [(String, String)] {
         let seam: Double = 4 * (b.w + b.h + b.d), screws = Int((seam / 15).rounded(.up)), wool: Double = b.litres * (b.kind == .chiusa ? 0.5 : 0.2), long = Int(b.t * 5) * 5, glue = max(100, Int(seam * 0.35 / 50) * 50)
-        var r: [(String, String)] = [("Viti 4 × \(long) mm", "\(screws)"), ("Colla vinilica", "\(glue) g"), ("Fibra fonoassorbente", "\(Int(wool.rounded())) litri"), ("Guarnizione altoparlante", "1"), ("Morsettiera", "1"), ("Piedini in gomma", "4")]
-        if b.kind == .reflex || b.kind == .passabanda { r.append(("Tubo reflex da \(Int(b.port)) cm", "\(b.ports)")) }
+        var r: [(String, String)] = [("Viti 4 × \(long) mm", "\(screws)"), ("Colla vinilica", "\(glue) g"), ("Fibra fonoassorbente", "\(Int(wool.rounded())) litri"), ("Guarnizione altoparlante", "1"), (b.back.name, "1"), ("Dadi a griffa e viti per il cono", "8"), ("Cavo da 2,5 mm²", "\(num2(max(0.5, (b.d + b.h) / 100))) m"), ("Piedini in gomma", "4")]
+        if b.kind == .reflex || b.kind == .passabanda, !b.slotted { r.append(("Tubo reflex svasato da \(Int(b.port.rounded())) cm", "\(b.ports)")); if portPlan(b).elbow { r.append(("Gomito a 90 gradi", "\(b.ports)")) } }
         return r
     }
     /// Sezione della tromba a passi regolari.
@@ -96,7 +97,7 @@ enum Build {
     /// Punto di partenza giusto per l'altoparlante, con le formule classiche.
     static func auto(_ b: Box, _ w: Woofer) -> Box {
         var q = b; let shut: Double = w.qts < 0.62 ? w.vas / (pow(0.707 / w.qts, 2) - 1) : w.vas * 1.5, cap = 400.0, d = (w.sd / .pi).squareRoot() * 2; var v = min(cap, max(3, shut))
-        q.port = max(4, (d * 0.36).rounded()); q.ports = 1
+        q.port = max(4, (d * 0.36).rounded()); q.ports = 1; q.slot = max(1.5, (.pi * q.port * q.port / 4 / max(10, q.w - 2 * q.t) * 2).rounded() / 2)
         switch b.kind {
         case .chiusa: break
         case .reflex: v = min(cap, max(4, 15 * pow(w.qts, 2.87) * w.vas)); q.fb = min(120, max(12, 0.42 * w.fs * pow(w.qts, -0.9))); q.fb = (q.fb * 2).rounded() / 2
@@ -109,7 +110,68 @@ enum Build {
         return q
     }
     /// Dimensioni esterne per ottenere un volume utile, con proporzioni che evitano risonanze uguali.
-    static func sized(_ b: Box, litres v: Double) -> Box { var q = b; let r = (1.0, 1.26, 0.8); var lo = 10.0, hi = 200.0; for _ in 0..<40 { let k = (lo + hi) / 2; q.w = k * r.2 * 1.1; q.h = k * r.1; q.d = k; if (q.w - 2 * q.t) * (q.h - 2 * q.t) * (q.d - 2 * q.t) / 1000 - q.loss < v { lo = k } else { hi = k } }; q.w = (q.w * 2).rounded() / 2; q.h = (q.h * 2).rounded() / 2; q.d = (q.d * 2).rounded() / 2; return q }
+    static func sized(_ b: Box, litres v: Double) -> Box { var q = b; let r = (1.0, 1.26, 0.8); var lo = 10.0, hi = 200.0; for _ in 0..<40 { let k = (lo + hi) / 2; q.w = k * r.2 * 1.1; q.h = k * r.1; q.d = k; if (q.w - 2 * q.t) * (q.h - 2 * q.t) * (q.d - 2 * q.t) / 1000 - q.loss - q.back.litres < v { lo = k } else { hi = k } }; q.w = (q.w * 2).rounded() / 2; q.h = (q.h * 2).rounded() / 2; q.d = (q.d * 2).rounded() / 2; return q }
+}
+
+private func num2(_ v: Double) -> String { String(format: "%.1f", v).replacingOccurrences(of: ".", with: ",") }
+
+// MARK: fori e condotti
+
+extension Build {
+    /// Foro o fresata su un pannello, in cm dal bordo sinistro e dal basso.
+    struct Cut: Identifiable, Hashable { var id: String; var x: Double; var y: Double; var w: Double; var h: Double; var round: Bool; var deep: Double; var note: String }
+    struct Drawing: Identifiable { var name: String; var w: Double; var h: Double; var cuts: [Cut]; var id: String { name } }
+    /// Quanto entra il condotto: se dritto non ci sta gira ad angolo dentro la cassa.
+    static func portPlan(_ b: Box) -> (length: Double, straight: Double, elbow: Bool, fits: Bool) {
+        let l = Audio.portLength(b), gap = b.slotted ? b.slot : b.port, room = b.d - 2 * b.t - gap; if l + 0 <= room { return (l, l, false, l > 0) }
+        return (l, max(0, room), true, room > gap && l - room < b.h - 2 * b.t - gap * 2)
+    }
+    static func speakerHole(_ w: Woofer, _ b: Box) -> (hole: Double, rim: Double) { let cone = (w.sd / .pi).squareRoot() * 2, h = b.hole > 20 ? b.hole / 10 : cone * 1.12; return (h, b.rim > b.hole && b.rim > 20 ? b.rim / 10 : h * 1.1) }
+    /// Fronte, retro e un fianco con le quote per tagliare.
+    static func drawings(_ b: Box, _ w: Woofer, main: Bool) -> [Drawing] {
+        let s = speakerHole(w, b), port = b.kind == .reflex || b.kind == .passabanda, cx = b.w / 2; var f: [Cut] = [], out: [Drawing] = []
+        let cy = main ? b.h * 0.38 : port ? min(b.h - b.t - s.rim / 2 - 1.5, b.h * 0.62) : b.h / 2
+        if b.kind != .passabanda { if b.sink > 0 { f.append(Cut(id: "svasatura", x: cx, y: cy, w: s.rim, h: s.rim, round: true, deep: b.sink, note: "Svasatura")) }; f.append(Cut(id: "cono", x: cx, y: cy, w: s.hole, h: s.hole, round: true, deep: 0, note: "Altoparlante")) }
+        if main { f.append(Cut(id: "tweeter", x: cx, y: b.h * 0.83, w: 7.2, h: 7.2, round: true, deep: 0, note: "Tweeter, guarda la scheda")) }
+        if port { if b.slotted { f.append(Cut(id: "feritoia", x: cx, y: b.t + b.slot / 2, w: b.w - 2 * b.t, h: b.slot, round: false, deep: 0, note: "Feritoia")) } else { for i in 0..<b.ports { f.append(Cut(id: "tubo\(i)", x: cx + (Double(i) - Double(b.ports - 1) / 2) * b.port * 1.4, y: b.kind == .passabanda ? b.h / 2 : b.t + b.port / 2 + 2, w: b.port + 0.6, h: b.port + 0.6, round: true, deep: 0, note: "Tubo")) } } }
+        out.append(Drawing(name: "Fronte", w: b.w, h: b.h, cuts: f))
+        let c = b.back.cut; out.append(Drawing(name: "Retro", w: b.w, h: b.h, cuts: [Cut(id: "retro", x: cx, y: b.back == .piastra ? min(b.h - b.t - c.h / 2 - 2, b.h * 0.6) : b.t + c.h / 2 + 5, w: c.w, h: c.h, round: b.back.round, deep: 0, note: b.back.name)]))
+        if b.kind == .passabanda { out.append(Drawing(name: "Divisorio", w: b.w - 2 * b.t, h: b.h - 2 * b.t, cuts: [Cut(id: "cono", x: cx - b.t, y: b.h / 2 - b.t, w: s.hole, h: s.hole, round: true, deep: 0, note: "Altoparlante")])) }
+        if b.braces > 0 {
+            let id = b.d - 2 * b.t, iw = b.w - 2 * b.t
+            if b.joint == .fresata { out.append(Drawing(name: "Fianchi, lato interno", w: id, h: b.h, cuts: braceHeights(b).enumerated().map { Cut(id: "sede\($0.offset)", x: id / 2, y: $0.element, w: id, h: b.t, round: false, deep: 0.6, note: "Fresata per il rinforzo") })) }
+            let l = max(4, min(id, iw) * 0.18); out.append(Drawing(name: "Rinforzo", w: iw + (b.joint == .fresata ? 1.2 : 0), h: b.kind == .passabanda ? id / 2 : id, cuts: [Cut(id: "finestra", x: (iw + (b.joint == .fresata ? 1.2 : 0)) / 2, y: (b.kind == .passabanda ? id / 2 : id) / 2, w: iw - 2 * l, h: max(2, (b.kind == .passabanda ? id / 2 : id) - 2 * l), round: false, deep: 0, note: "Finestra per l'aria")]))
+        }
+        return out
+    }
+    /// Altezza dei rinforzi, evitando cono e condotto quando si può.
+    static func braceHeights(_ b: Box) -> [Double] { (0..<b.braces).map { i in b.braces == 1 ? b.h * 0.3 : b.t + (b.h - 2 * b.t) * Double(i + 1) / Double(b.braces + 1) } }
+}
+
+// MARK: quanto fa col DSP
+
+/// Una cassa più piccola del giusto si può raddrizzare col DSP: costa potenza e corsa, qui si vede quanta.
+enum Reach {
+    /// Frequenza e Q della cassa chiusa.
+    static func closed(_ w: Woofer, _ b: Box) -> (f: Double, q: Double) { let k = (1 + w.vas / b.litres).squareRoot(); return (w.fs * k, w.qts * k) }
+    /// Filtro acceso: sposta il taglio dove hai chiesto. Solo su cassa chiusa, sotto l'accordo di un reflex non serve spingere.
+    static func gain(_ w: Woofer, _ b: Box, _ f: Double) -> Cx {
+        guard b.reach > 0, b.kind == .chiusa else { return Cx(1) }; let c = closed(w, b), u = 2 * Double.pi, a = c.f * u, t = b.reach * u
+        return Audio.poly([a * a, a / c.q, 1], f * u) / Audio.poly([t * t, t / 0.707, 1], f * u)
+    }
+    static func boost(_ w: Woofer, _ b: Box) -> Double { let c = closed(w, b); return b.reach > 0 && b.kind == .chiusa ? max(0, 40 * log10(c.f / b.reach)) : 0 }
+    struct Row: Identifiable { var hz: Double; var db: Double; var limit: String; var watt: Double; var id: Double { hz } }
+    /// Livello piatto che regge da `hz` in su: lo decide la frequenza più difficile. `room` aggiunge la spinta della stanza.
+    static func flat(_ w: Woofer, _ b: Box, to hz: Double, room: (Double) -> Double = { _ in 0 }) -> Row {
+        var best = Row(hz: hz, db: 999, limit: "", watt: 0); var f = hz
+        while f <= max(80, hz * 1.5) { let m = Enclosure.maxSPL(w, b, f, watt: b.watt), v = m.db + room(f); if v < best.db { best = Row(hz: hz, db: v, limit: m.limit, watt: 0) }; f *= 1.06 }
+        // Watt davvero usati a quel livello, nel punto più pesante.
+        f = hz; while f <= max(80, hz * 1.5) { let r = Enclosure.at(w, b, f, volts: 1), v = pow(10, (best.db - room(f) - Enclosure.spl(r.p)) / 20); best.watt = max(best.watt, v * v / w.re); f *= 1.06 }
+        return best
+    }
+    static func table(_ w: Woofer, _ b: Box, room: @escaping (Double) -> Double = { _ in 0 }) -> [Row] { [16.0, 20, 25, 30, 40].map { flat(w, b, to: $0, room: room) } }
+    /// Watt oltre i quali non suona più forte da 25 Hz in su: il cono è già a fine corsa.
+    static func useful(_ w: Woofer, _ b: Box) -> Double { var q = b; q.watt = 100_000; return min(flat(w, q, to: b.kind == .chiusa ? 25 : max(20, b.fb)).watt, w.pe) }
 }
 
 /// Filtri da copiare nel processore.
@@ -120,6 +182,10 @@ enum DSP {
         func bell(_ b: Band) -> [Double] { let A = pow(10, b.g / 40), w = 2 * Double.pi * b.f / fs, c = cos(w), al = sin(w) / (2 * b.q); return norm([1 + al * A, -2 * c, 1 - al * A], [1 + al / A, -2 * c, 1 - al / A]) }
         func one(_ f: Double) -> [Double] { let k = tan(.pi * f / fs); return [k / (1 + k), k / (1 + k), 0, (k - 1) / (k + 1), 0] }
         var r: [(String, [Double])] = [("Protezione a \(Int(p.lowCut)) Hz", pass(true, p.lowCut, 0.707))]
+        if p.subModel == nil, p.box.kind == .chiusa, p.box.reach > 0 { // trasformata: stesso filtro della curva, portato in digitale
+            let c = Reach.closed(p.woofer, p.box), a = 2 * Double.pi * c.f, t = 2 * Double.pi * p.box.reach, K = 2 * fs, n = [a * a, a / c.q, 1.0], d = [t * t, t / 0.707, 1.0]
+            func z(_ q: [Double]) -> [Double] { [q[2] * K * K + q[1] * K + q[0], 2 * q[0] - 2 * q[2] * K * K, q[2] * K * K - q[1] * K + q[0]] }; r.append(("Discesa a \(Int(p.box.reach)) Hz", norm(z(n), z(d))))
+        }
         if p.filter.on { let f = p.filter.fc; switch p.filter.slope { case .bw1: r.append(("Taglio", one(f))); case .lr2: r.append(("Taglio", pass(false, f, 0.5))); case .bw3: r += [("Taglio 1", one(f)), ("Taglio 2", pass(false, f, 1))]; case .lr4: r += [("Taglio 1", pass(false, f, 0.7071)), ("Taglio 2", pass(false, f, 0.7071))] } }
         if p.eqOn { r += p.eq.map { ("\($0.g) dB a \($0.f) Hz", bell($0)) } }
         return r
@@ -216,7 +282,7 @@ struct Driver: Codable, Identifiable, Hashable {
     var inches: Double { (mm / 25.4 * 2).rounded() / 2 }
     var woofer: Woofer? { guard let fs, let qts, let qes, let vas, let re, let sd, let xmax else { return nil }; return Woofer(name: name, fs: fs, qts: qts, qes: qes, vas: vas, re: re, sd: sd, xmax: xmax, pe: pe ?? 100) }
 }
-struct Wish: Equatable { var sub = true; var litres = 60.0; var low = 30.0; var kind: BoxKind?; var maxInch = 15.0; var budget: Double?; var amp = 300.0; var brand: String? }
+struct Wish: Equatable { var sub = true; var litres = 60.0; var low = 30.0; var kind: BoxKind?; var maxInch = 15.0; var budget: Double?; var amp = 300.0; var brand: String?; var depth: Double?; var low4 = false }
 struct Pick: Identifiable { var driver: Driver; var box: Box; var f3: Double; var db: Double; var limit: String; var score: Double; var id: String { driver.id } }
 
 enum Chooser {
@@ -231,6 +297,7 @@ enum Chooser {
             guard let t = d.woofer, d.inches <= w.maxInch, w.brand == nil || d.brand == w.brand, t.qts > 0.1, t.qts < 1.2, t.qes > t.qts else { continue }
             if !w.sub, (d.hi ?? 0) < 2500 || d.inches > 10 { continue }
             if let b = w.budget, let c = prices[d.id], c > b { continue }
+            if let m = w.depth, (d.depth ?? 999) > m { continue }; if w.low4, (d.ohm ?? 8) > 4.5 { continue }
             // Il cono deve starci sul fronte.
             let side = (d.out ?? d.mm * 1.05) / 10 + 3
             var best: Pick?

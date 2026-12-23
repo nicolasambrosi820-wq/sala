@@ -175,13 +175,40 @@ enum BoxKind: String, Codable, CaseIterable, Identifiable {
     var name: String { rawValue.capitalized }
     var info: String { switch self { case .chiusa: "Semplice e precisa. Scende piano, sbagliare è difficile."; case .reflex: "Un tubo la fa suonare più forte in basso. Sotto l'accordo serve un filtro."; case .passabanda: "L'altoparlante è nascosto, suona solo il tubo. Forte in una banda stretta."; case .tromba: "La più forte di tutte, ma enorme se deve scendere." } }
 }
+/// Cosa c'è sul retro.
+enum Back: String, Codable, CaseIterable, Identifiable {
+    case vaschetta, piastra, passante
+    var id: String { rawValue }
+    var name: String { switch self { case .vaschetta: "Vaschetta coi morsetti"; case .piastra: "Ampli a piastra"; case .passante: "Cavo passante" } }
+    var info: String { switch self { case .vaschetta: "Due morsetti e un cavo dall'ampli esterno. Semplice e a tenuta."; case .piastra: "Ampli dentro la cassa, spesso già col DSP. Chiudilo in uno scomparto suo: l'aria del cono lo farebbe vibrare."; case .passante: "Un pressacavo e basta. Per l'auto o per prove." } }
+    /// Foro in cm e litri che porta via.
+    var cut: (w: Double, h: Double) { switch self { case .vaschetta: (7.5, 7.5); case .piastra: (23, 23); case .passante: (1.2, 1.2) } }
+    var litres: Double { switch self { case .vaschetta: 0.2; case .piastra: 4; case .passante: 0 } }
+    var round: Bool { self != .piastra }
+}
+/// Come si uniscono rinforzi e fianchi.
+enum Joint: String, Codable, CaseIterable, Identifiable {
+    case liscia, fresata
+    var id: String { rawValue }
+    var name: String { self == .liscia ? "Appoggiati" : "In fresata" }
+}
 struct Box: Codable, Equatable {
     var kind = BoxKind.chiusa
     /// Passabanda: parte del volume dietro il cono. Tromba: gola e bocca in cm², lunghezza in metri.
     var rear = 0.5; var throat = 350.0; var mouth = 2500.0; var horn = 2.2
     var wood = Wood.mdf; var braces = 1; var ports = 1
+    /// Tubo tondo svasato oppure feritoia larga quanto la cassa, alta `slot` cm.
+    var slotted = false; var slot = 3.0
+    var back = Back.vaschetta; var joint = Joint.fresata
+    /// Svasatura per il bordo del cono, in cm. Misure dell'altoparlante in mm, 0 se la scheda non le dà.
+    var sink = 0.6; var hole = 0.0; var rim = 0.0; var depth = 0.0
+    /// Fin dove farlo scendere col DSP. 0 = spento.
+    var reach = 0.0
     var reflex: Bool { kind == .reflex }; var w = 40.0; var h = 45.0; var d = 40.0; var t = 2.2; var loss = 5.0; var fb = 22.0; var port = 10.0; var watt = 200.0
-    var litres: Double { max(1, max(0, (w - 2 * t) * (h - 2 * t) * (d - 2 * t) / 1000) - loss) }
+    /// Volume vero: tolti altoparlante, rinforzi, retro e condotto a feritoia.
+    var litres: Double { max(1, max(0, (w - 2 * t) * (h - 2 * t) * (d - 2 * t) / 1000) - loss - back.litres) }
+    /// Area totale dei condotti in cm².
+    var mouthArea: Double { slotted ? max(1, w - 2 * t) * slot : Double(ports) * .pi * port * port / 4 }
 }
 enum Slope: String, Codable, CaseIterable, Identifiable { case bw1, lr2, bw3, lr4; var id: String { rawValue }; var name: String { switch self { case .bw1: "6 dB"; case .lr2: "12 dB"; case .bw3: "18 dB"; case .lr4: "24 dB" } } }
 struct SubFilter: Codable, Equatable { var on = true; var slope = Slope.lr4; var fc = 80.0; var gain = 0.0; var delay = 0.0; var invert = false }
@@ -221,6 +248,7 @@ struct Project: Codable, Equatable {
     var tweeter = "Tweeter da 1 pollice"
     var lowCut = 18.0
     var stepSub = 0
+    var car: Car?
     var stepMain = 0
     var format = Format.stereo
     var extras: [Extra] = []

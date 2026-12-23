@@ -2,14 +2,16 @@ import SwiftUI
 
 struct PanelView: View {
     let panel: Panel
+    @Environment(Store.self) private var store
+    private var auto: Bool { store.project.car != nil }
     let close: () -> Void
     var body: some View {
         NavigationStack {
             Group {
                 switch panel {
-                case .room: RoomPanel()
-                case .system: SystemPanel()
-                case .improve: ImprovePanel()
+                case .room: if auto { CarPanel() } else { RoomPanel() }
+                case .system: if auto { CarSystemPanel() } else { SystemPanel() }
+                case .improve: if auto { CarAdvice() } else { ImprovePanel() }
                 case .build: BuildPanel()
                 case .wall(let i): WallPanel(index: i)
                 case .furniture(let id): FurniturePage(id: id)
@@ -20,7 +22,7 @@ struct PanelView: View {
         }
         .id(panel)
     }
-    private var title: String { switch panel { case .room: "Stanza"; case .system: "Impianto"; case .improve: "Migliora"; case .build: "Officina"; case .wall(let i): "Parete \(i + 1)"; case .furniture: "Mobile" } }
+    private var title: String { switch panel { case .room: auto ? "Auto" : "Stanza"; case .system: "Impianto"; case .improve: "Migliora"; case .build: "Officina"; case .wall(let i): "Parete \(i + 1)"; case .furniture: "Mobile" } }
 }
 
 /// Riga con icona, titolo e riassunto: è il mattone di tutti i pannelli.
