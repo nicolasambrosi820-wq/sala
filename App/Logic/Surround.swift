@@ -47,7 +47,8 @@ extension Project {
     /// La centrale va sul mobile basso davanti a te, se c'è.
     private func center(_ L: Double) -> Pt {
         let f = front, free = ray(0, max: L * 0.97)
-        for m in room.furniture where m.kind.flat && m.h < 1.1 { let (a, b) = half(.furniture(m.id)), t = (m.x - ear.x) * f.x + (m.y - ear.y) * f.y; guard t > 0.6 else { continue }; let q = Pt(x: ear.x + f.x * t, y: ear.y + f.y * t); if abs(q.x - m.x) < a - 0.1, abs(q.y - m.y) < b + 0.05 { return Pt(x: abs(f.x) > abs(f.y) ? m.x : q.x, y: abs(f.x) > abs(f.y) ? q.y : m.y) } }
+        /// Il mobile più lontano davanti a te: quello della TV, non il tavolino.
+        for m in room.furniture.filter({ $0.kind.flat && $0.h < 1.1 }).sorted(by: { ($0.x - ear.x) * f.x + ($0.y - ear.y) * f.y > ($1.x - ear.x) * f.x + ($1.y - ear.y) * f.y }) { let (a, b) = half(.furniture(m.id)), t = (m.x - ear.x) * f.x + (m.y - ear.y) * f.y; guard t > 0.6 else { continue }; let q = Pt(x: ear.x + f.x * t, y: ear.y + f.y * t); if abs(q.x - m.x) < a - 0.1, abs(q.y - m.y) < b + 0.05 { return Pt(x: abs(f.x) > abs(f.y) ? m.x : q.x, y: abs(f.x) > abs(f.y) ? q.y : m.y) } }
         return free
     }
     mutating func apply(_ f: Format) {
@@ -60,9 +61,11 @@ extension Project {
     var channels: [Channel] { format.channels.filter { $0 != .c || !phantom } }
     var formatName: String { "\(format.parts[0] - (phantom && format.parts[0] > 2 ? 1 : 0)).\(subs.count)" + (format.tops > 0 ? ".\(format.tops)" : "") }
     /// In alto segue il soffitto, la centrale si appoggia al mobile che trova sotto.
+    /// Ingombro del centrale in metri.
+    var centreSize: (w: Double, h: Double, d: Double) { let m = surround.centre; return ((m?.w ?? 460) / 1000, (m?.h ?? 170) / 1000, (m?.d ?? 240) / 1000) }
     func extraZ(_ e: Extra) -> Double {
         if e.ch.top { return room.height(e.x, e.y) }
-        if e.ch == .c { let t = room.furniture.filter { f in let (a, b) = half(.furniture(f.id)); return f.kind != .tappeto && f.kind.flat && f.h < 1.1 && abs(f.x - e.x) < a + 0.05 && abs(f.y - e.y) < b + 0.05 }.map { $0.z + $0.h }.max(); return t.map { $0 + 0.09 } ?? 0.6 }
+        if e.ch == .c { let t = room.furniture.filter { f in let (a, b) = half(.furniture(f.id)); return f.kind != .tappeto && f.kind.flat && f.h < 1.1 && abs(f.x - e.x) < a + 0.05 && abs(f.y - e.y) < b + 0.05 }.map { $0.z + $0.h }.max(); return t.map { $0 + centreSize.h / 2 + 0.005 } ?? 0.6 }
         return max(0.3, min(earZ + surround.raise, room.height(e.x, e.y) - 0.2))
     }
     /// Ogni cassa al suo angolo, il più lontano possibile ma dentro la stanza.

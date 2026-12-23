@@ -331,7 +331,7 @@ extension Project {
     func half(_ i: Item) -> (Double, Double) {
         switch i {
         case .ear: return (0.12, 0.12)
-        case .extra: return (0.11, 0.11)
+        case .extra(let c): guard c == "c" else { return (0.11, 0.11) }; let s = centreSize, f = front; return abs(f.y) >= abs(f.x) ? (s.w / 2, s.d / 2) : (s.d / 2, s.w / 2)
         case .speaker(let n): if let f = support(i) { return f.turns % 2 == 1 ? (speaker.d / 2000, speaker.w / 2000) : (speaker.w / 2000, speaker.d / 2000) }; _ = n; let r = max(speaker.w, speaker.d) / 2000; return (r, r)
         case .sub(let n): let m = subLook, t = support(i).map { $0.turns % 2 } ?? (subs.indices.contains(n) ? subs[n].turns % 2 : 0); return t == 1 ? (m.d / 2000, m.w / 2000) : (m.w / 2000, m.d / 2000)
         case .furniture(let id):
@@ -351,7 +351,7 @@ extension Project {
     private func span(_ i: Item) -> (Double, Double)? {
         switch i {
         case .ear: return nil
-        case .extra(let c): guard let e = extras.first(where: { $0.id == c }), !e.ch.top else { return nil }; return (e.z - 0.15, e.z + 0.15)
+        case .extra(let c): guard let e = extras.first(where: { $0.id == c }), !e.ch.top else { return nil }; let r = e.ch == .c ? centreSize.h / 2 : 0.15; return (e.z - r, e.z + r)
         case .speaker: let b = base(i); return (support(i) == nil ? 0 : b, b + speaker.h / 1000)
         case .sub: let b = base(i); return (b, b + subLook.h / 1000)
         case .furniture(let id): guard let f = room.furniture.first(where: { $0.id == id }), f.kind != .tappeto else { return nil }; return (f.z, f.z + f.h)
