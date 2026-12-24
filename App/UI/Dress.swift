@@ -4,11 +4,11 @@ import SwiftUI
 /// Com'è vestita una cassa: materiale del frontale e del mobile, forma, griglia. Descrive un tipo di mobile, non copia un disegno.
 struct Dress {
     enum Shape: String { case dritto, smusso, curvo, inclinato, rastremato, cilindro, ovale, capsula, sfera }
-    var front: String?, body: String?, grille: String?, shape = Shape.dritto, cheeks = false, foot = false
+    var front: String?, body: String?, grille: String?, vent: String?, shape = Shape.dritto, cheeks = false, foot = false
     init(_ m: SpeakerModel) {
         for w in (m.look ?? "").split(separator: " ") {
             let q = w.split(separator: "=", maxSplits: 1).map(String.init)
-            switch q[0] { case "f": front = q.last; case "c": body = q.last; case "g": grille = q.count > 1 ? q[1] : "tela"; case "s": shape = Shape(rawValue: q.last ?? "") ?? .dritto; case "guance": cheeks = true; case "piede": foot = true; default: break }
+            switch q[0] { case "f": front = q.last; case "c": body = q.last; case "g": grille = q.count > 1 ? q[1] : "tela"; case "s": shape = Shape(rawValue: q.last ?? "") ?? .dritto; case "b": vent = q.last; case "guance": cheeks = true; case "piede": foot = true; default: break }
         }
     }
     static let woods: Set<String> = ["noce", "rovere", "ciliegio", "palissandro", "ebano"]
@@ -24,8 +24,8 @@ struct Dress {
         let s = Gloss.current, light = f == .bianco
         switch n {
         case "pelle": return s.skin(0x1D1D1E, 0.5, map: image("pelle"), zoom: 11, shine: 0.05)
-        case "noce", "ciliegio", "palissandro", "ebano": return s.skin(0x6B442B, 0.42, map: image(n), shine: 0.02)
-        case "rovere": return s.skin(0xC8A070, 0.42, map: Surf.plank, shine: 0.022)
+        case "noce", "ciliegio", "palissandro", "ebano": return s.skin(0x6B442B, 0.46, map: image(n), shine: 0.012)
+        case "rovere": return s.skin(0xC8A070, 0.46, map: Surf.plank, shine: 0.014)
         case "lucido": return light ? s.skin(0xEFEFEC, 0.07) : s.skin(0x0A0B0C, 0.06)
         case "satin": return light ? s.skin(0xE9E9E6, 0.4) : s.skin(0x17181A, 0.4)
         case "plastica": return light ? s.skin(0xE4E4E1, 0.55) : s.skin(0x222326, 0.55)

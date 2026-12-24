@@ -76,3 +76,20 @@ void sala_light(const float *o, const float *du, const float *dv, const float *n
         out[j * nu + i] = lamp[4] * key / rays + (1 - lamp[4]) * sky / air;
     }
 }
+
+static inline float band(float v, float a, float b, float e) { float p = (v - a) / e + 0.5f, q = (b - v) / e + 0.5f; p = p < 0 ? 0 : p > 1 ? 1 : p; q = q < 0 ? 0 : q > 1 ? 1 : q; return p * q; }
+void sala_sun(const float *o, const float *du, const float *dv, int nu, int nv, const float *box, int boxes, const float *win, int wins, const float *sun, float *out) {
+    for (int j = 0; j < nv; j++) for (int i = 0; i < nu; i++) {
+        float a = (i + 0.5f) / nu, b = (j + 0.5f) / nv, x = o[0] + du[0] * a + dv[0] * b, y = o[1] + du[1] * a + dv[1] * b, z = o[2] + du[2] * a + dv[2] * b + 0.004f, r = 0;
+        for (int k = 0; k < wins; k++) {
+            const float *w = win + k * 9; float det = sun[0] * -w[3] + sun[1] * w[2]; if (fabsf(det) < 0.05f) continue;
+            float px = w[0] - x, py = w[1] - y, t = (px * -w[3] + py * w[2]) / det; if (t < 0.02f || t > 14) continue;
+            float s = (x + sun[0] * t - w[0]) * w[2] + (y + sun[1] * t - w[1]) * w[3], h = z + sun[2] * t - w[4], e = 0.02f + 0.022f * t, half = w[5] / 2;
+            float g = band(s, -half * w[8] + 0.06f, half * w[8] - 0.06f, e) * band(h, 0.07f, w[6] - 0.07f, e) * (1 - 0.8f * band(s, -0.05f, 0.05f, e)) * (1 - 0.7f * band(h, w[6] * 0.66f - 0.02f, w[6] * 0.66f + 0.02f, e)); if (g < 0.01f) continue;
+            // Due raggi vicini bastano per un bordo morbido dietro ai mobili.
+            float open = 0; for (int q = 0; q < 6; q++) { float u = ((q % 3) - 1) * 0.02f, v = (q / 3 - 0.5f) * 0.03f, dx = sun[0] + u * w[2], dy = sun[1] + u * w[3], dz = sun[2] + v, f = 1; for (int m = 0; m < boxes && f > 0.01f; m++) if (hitbox(box + m * 7, x, y, z, dx, dy, dz, t) >= 0) f *= 1 - box[m * 7 + 6]; open += f / 6; }
+            float n = g * open * w[7]; if (n > r) r = n;
+        }
+        out[j * nu + i] = r;
+    }
+}

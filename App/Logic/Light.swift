@@ -5,7 +5,7 @@ struct Shade { var w: Int; var h: Int; var v: [Float] }
 
 enum Glow {
     /// I mobili come blocchi pieni. Quello che ha le gambe resta sollevato: sotto entra luce.
-    static func blocks(_ p: Project) -> [Float] {
+    static func blocks(_ p: Project, _ want: (Item) -> Bool = { _ in true }) -> [Float] {
         var o: [Float] = []
         func put(_ x0: Double, _ y0: Double, _ z0: Double, _ x1: Double, _ y1: Double, _ z1: Double, _ full: Double = 1) { o += [x0, y0, z0, x1, y1, z1, full].map(Float.init) }
         /// Pezzo di un mobile girato di quarti: `u` di lato, `v` in profondità, dal centro.
@@ -13,7 +13,7 @@ enum Glow {
             let a = -Double(f.turns) * Double.pi / 2, c = cos(a), s = sin(a); func at(_ u: Double, _ v: Double) -> (Double, Double) { (f.x + u * c + v * s, f.y - u * s + v * c) }
             let p = at(u0, v0), q = at(u1, v1); put(min(p.0, q.0), min(p.1, q.1), f.z + z0, max(p.0, q.0), max(p.1, q.1), f.z + z1, full)
         }
-        for f in p.room.furniture {
+        for f in p.room.furniture where want(.furniture(f.id)) {
             let w = f.w / 2, d = f.d / 2, h = f.h
             switch f.kind {
             case .tappeto, .lampada, .quadro: break
@@ -30,9 +30,36 @@ enum Glow {
             let b = p.body(i), z = p.base(i), r: Double = max(b.w, b.d) / 2 * 0.92; put(q.x - r, q.y - r, z, q.x + r, q.y + r, z + b.h)
             if case .speaker = i, p.support(i) == nil, z > 0.12 { put(q.x - 0.13, q.y - 0.13, 0, q.x + 0.13, q.y + 0.13, 0.024); put(q.x - 0.018, q.y - 0.018, 0, q.x + 0.018, q.y + 0.018, z) }
         }
-        for k in p.speakers.indices { box(.speaker(k), p.speakers[k]) }
-        for k in p.subs.indices { box(.sub(k), Pt(x: p.subs[k].x, y: p.subs[k].y)) }
-        for e in p.extras where !e.ch.top { put(e.x - 0.09, e.y - 0.09, e.z - 0.14, e.x + 0.09, e.y + 0.09, e.z + 0.14) }
+        for k in p.speakers.indices where want(.speaker(k)) { box(.speaker(k), p.speakers[k]) }
+        for k in p.subs.indices where want(.sub(k)) { box(.sub(k), Pt(x: p.subs[k].x, y: p.subs[k].y)) }
+        // Trappole e pannelli fanno ombra come tutto il resto.
+        for q in p.room.panels where want(.ear) && p.room.poly.indices.contains(q.wall) {
+            let r = p.room, a = r.poly[q.wall], b = r.poly[r.next(q.wall)], k = q.kind.size, l = max(0.01, r.length(q.wall)), ex = (b.x - a.x) / l, ey = (b.y - a.y) / l
+            if q.kind == .trappola { continue } // sta nell'angolo: lì l'ombra c'è già
+            let area = r.poly.indices.reduce(0.0) { let u = r.poly[$1], v = r.poly[r.next($1)]; return $0 + u.x * v.y - v.x * u.y } > 0 ? 1.0 : -1.0, s = min(max(k.w / 2, q.s), max(k.w / 2, l - k.w / 2)), x0 = a.x + ex * (s - k.w / 2), y0 = a.y + ey * (s - k.w / 2), x1 = a.x + ex * (s + k.w / 2) - ey * area * k.d, y1 = a.y + ey * (s + k.w / 2) + ex * area * k.d
+            put(min(x0, x1), min(y0, y1), q.z - k.h / 2, max(x0, x1), max(y0, y1), q.z + k.h / 2)
+        }
+        for e in p.extras where !e.ch.top && want(.extra(e.id)) { put(e.x - 0.09, e.y - 0.09, e.z - 0.14, e.x + 0.09, e.y + 0.09, e.z + 0.14) }
+        return o
+    }
+    /// Verso il sole, dalla finestra più grande: alto quanto basta per stendersi sul pavimento, un po' di lato verso il centro della stanza.
+    static func sun(_ r: Room) -> (dir: [Float], win: [Float])? {
+        let c = r.poly.reduce((0.0, 0.0)) { ($0.0 + $1.x / Double(r.poly.count), $0.1 + $1.y / Double(r.poly.count)) }, area = r.poly.indices.reduce(0.0) { let a = r.poly[$1], b = r.poly[r.next($1)]; return $0 + a.x * b.y - b.x * a.y }, sg = area > 0 ? 1.0 : -1.0
+        var all: [(o: Opening, p: Pt, e: (Double, Double), n: (Double, Double))] = []
+        for o in r.openings where o.kind == .finestra && r.poly.indices.contains(o.wall) { let a = r.poly[o.wall], b = r.poly[r.next(o.wall)], l = max(0.01, r.length(o.wall)), ex = (b.x - a.x) / l, ey = (b.y - a.y) / l; all.append((o, Pt(x: a.x + ex * o.s, y: a.y + ey * o.s), (ex, ey), (ey * sg, -ex * sg))) }
+        guard let m = all.max(by: { $0.o.w * $0.o.h < $1.o.w * $1.o.h }) else { return nil }
+        let side = (c.0 - m.p.x) * m.e.0 + (c.1 - m.p.y) * m.e.1 >= 0 ? -1.0 : 1.0, k = 0.42 * side, x = m.n.0 + m.e.0 * k, y = m.n.1 + m.e.1 * k, z = 0.86, l = (x * x + y * y + z * z).squareRoot(), d = (x / l, y / l, z / l); var w: [Float] = []
+        for q in all where q.n.0 * d.0 + q.n.1 * d.1 > 0.15 { let shut = q.o.curtain != nil && q.o.closed, pass = !shut ? 1.0 : q.o.curtain == .pesante ? 0.03 : 0.3; w += [q.p.x, q.p.y, q.e.0, q.e.1, q.o.z, q.o.w, q.o.h, pass, q.o.curtain != nil && !shut ? 0.8 : 1].map(Float.init) }
+        return w.isEmpty ? nil : ([d.0, d.1, d.2].map(Float.init), w)
+    }
+    static func rays(_ b: (x0: Double, y0: Double, x1: Double, y1: Double), _ nu: Int, _ nv: Int, _ box: [Float], _ s: (dir: [Float], win: [Float])) -> Shade {
+        var out = [Float](repeating: 0, count: nu * nv); sala_sun([Float(b.x0), Float(b.y0), 0], [Float(b.x1 - b.x0), 0, 0], [0, Float(b.y1 - b.y0), 0], Int32(nu), Int32(nv), box, Int32(box.count / 7), s.win, Int32(s.win.count / 9), s.dir, &out); return Shade(w: nu, h: nv, v: blur(out, nu, nv))
+    }
+    /// L'ombra di quello che si muove sopra quella, già pronta, di tutto il resto.
+    static func over(_ a: Shade, _ m: Shade) -> Shade {
+        var o = a; let kx = Float(m.w) / Float(a.w), ky = Float(m.h) / Float(a.h)
+        for j in 0..<a.h { let y = max(0, (Float(j) + 0.5) * ky - 0.5), j0 = min(m.h - 1, Int(y)), j1 = min(m.h - 1, j0 + 1), t = y - Float(j0)
+            for i in 0..<a.w { let x = max(0, (Float(i) + 0.5) * kx - 0.5), i0 = min(m.w - 1, Int(x)), i1 = min(m.w - 1, i0 + 1), s = x - Float(i0), p = m.v[j0 * m.w + i0] * (1 - s) + m.v[j0 * m.w + i1] * s, q = m.v[j1 * m.w + i0] * (1 - s) + m.v[j1 * m.w + i1] * s; o.v[j * a.w + i] *= p * (1 - t) + q * t } }
         return o
     }
     static func lamp(_ r: Room, _ side: (x: Double, y: Double)) -> [Float] {
@@ -58,8 +85,10 @@ enum Glow {
         for j in 0..<h { let j1 = max(0, j - 1) * w, j2 = max(0, j - 2) * w, j3 = min(h - 1, j + 1) * w, j4 = min(h - 1, j + 2) * w; for i in 0..<w { let near: Float = a[j1 + i] + a[j3 + i] + a[j * w + i]; b[j * w + i] = (a[j2 + i] + a[j4 + i] + near * 2) / 8 } }
         return b
     }
+    /// Un muro prende meno luce verso gli angoli e verso il pavimento: sfuma largo, non solo a filo.
+    static func wall(_ s: Shade, _ L: Double, _ tall: Double) -> Shade { var o = s; for j in 0..<s.h { for i in 0..<s.w { let u = (Double(i) + 0.5) / Double(s.w), y = (Double(j) + 0.5) / Double(s.h) * tall, d = min(u, 1 - u) * L, a = max(0, 1 - d / 1.5), b = max(0, 1 - y / 0.5), c = max(0, 1 - y / tall); o.v[j * s.w + i] *= Float((1 - 0.27 * a * a) * (1 - 0.13 * b * b) * (1 - 0.08 * c)) } }; return o }
     /// Dove due superfici si incontrano c'è sempre un po' d'ombra. `gap` dice i metri dal bordo più vicino.
-    static func corner(_ s: Shade, _ gap: (Double, Double) -> Double) -> Shade { var o = s; for j in 0..<s.h { for i in 0..<s.w { let d = gap((Double(i) + 0.5) / Double(s.w), (Double(j) + 0.5) / Double(s.h)), t = max(0, 1 - d / 0.7); o.v[j * s.w + i] *= Float(1 - 0.17 * t * t) } }; return o }
+    static func corner(_ s: Shade, _ gap: (Double, Double) -> Double) -> Shade { var o = s; for j in 0..<s.h { for i in 0..<s.w { let d = gap((Double(i) + 0.5) / Double(s.w), (Double(j) + 0.5) / Double(s.h)), t = max(0, 1 - d / 0.8); o.v[j * s.w + i] *= Float(1 - 0.2 * t * t) } }; return o }
 }
 extension NoteMap {
     /// Mappa liscia sul pavimento, da angolo ad angolo: positivo rimbomba, negativo sparisce.

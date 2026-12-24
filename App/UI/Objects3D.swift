@@ -7,18 +7,19 @@ enum Objects3D {
     /// Fibra intrecciata: due fili che passano uno sopra l'altro.
     static func weave(_ hex: UInt32) -> UIImage? {
         if let i = woven[hex] { return i }; let N = 64, c = [Double(hex >> 16 & 255), Double(hex >> 8 & 255), Double(hex & 255)]; var px = [UInt8](repeating: 255, count: N * N * 4)
-        for y in 0..<N { for x in 0..<N { let a = (x / 16 + y / 16) % 2 == 1, u = Double((a ? x : y) % 16) / 16, k: Double = (a ? 1.06 : 0.92) * (0.8 + 0.24 * sin(u * .pi)); for j in 0..<3 { px[(y * N + x) * 4 + j] = UInt8(min(255, c[j] * k)) } } }
+        for y in 0..<N { for x in 0..<N { let a = (x / 16 + y / 16) % 2 == 1, u = Double((a ? x : y) % 16) / 16, v = Double((a ? y : x) % 16) / 16, k: Double = (a ? 1.16 : 0.84) * (0.62 + 0.42 * sin(u * .pi)) * (0.86 + 0.16 * sin(v * .pi * 5)); for j in 0..<3 { px[(y * N + x) * 4 + j] = UInt8(min(255, c[j] * k)) } } }
         guard let g = Surf.bitmap(px, N, N) else { return nil }; let i = UIImage(cgImage: g); woven[hex] = i; return i
     }
     private static var woven: [UInt32: UIImage] = [:]
     /// Un altoparlante. Il piano zero è il frontale: anello a filo, cono che scende dentro.
     static func driver(_ dia: Double, _ kind: Cone.Kind?, _ b: Brand) -> SCNNode {
-        let R = dia / 2, g = SCNNode(), s = Gloss.current, plate = s.skin(0x1B1C1F, 0.28), silver = s.skin(0xC9CCD2, 0.16, metal: 1); func add(_ p: [(Double, Double)], _ m: SCNMaterial, _ flat: Double = 0) { g.addChildNode(Mesh.turn(p, m, flat: flat)) }
+        let R = dia / 2, g = SCNNode(), s = Gloss.current, plate = s.skin(0x1B1C1F, 0.52), silver = s.skin(0xA9ACB1, 0.46, metal: 0.72); func add(_ p: [(Double, Double)], _ m: SCNMaterial, _ flat: Double = 0) { g.addChildNode(Mesh.turn(p, m, flat: flat)) }
         switch kind ?? (dia < 0.04 ? .dome : nil) {
         case .dome:
-            let big = dia > 0.04, F = big ? 0.66 : 1.0
-            add([(R * 1.0, -0.003), (R * (1 + 0.15 * F), -0.0018), (R * (1 + 0.6 * F), 0.0004), (R * (1 + 0.95 * F), 0.0016), (R * (1 + 1.03 * F), 0.0014), (R * (1 + 1.05 * F), -0.0004)], plate)
-            add(arc(16) { (R * 0.99 * sin($0 * .pi / 2) + 0.0001, -0.003 + R * 0.5 * cos($0 * .pi / 2)) }, b.softDome || big ? s.skin(0x1C1D1F, 0.6) : silver); return g
+            // Piastra, viti e cupola con la luce calcolata; quelle grandi hanno una piastra più stretta.
+            let big = dia > 0.04, k = big ? 0.76 : 1.0, lit = Cono.dome(b, soft: b.softDome || big), flat = 1 / (4.2 * R); func turn(_ p: [(Double, Double)], _ squeeze: Bool) { g.addChildNode(Mesh.turn(p.map { (squeeze ? R * (1.1 + ($0.0 - 1.1) * k) : R * $0.0, R * $0.1) }, lit, flat: flat, shift: 0.5, stretch: squeeze && big ? k : 1, pivot: R * 1.1)) }
+            turn([(1.1, -0.1), (1.3, -0.02), (1.62, 0.085), (2.0, 0.08), (2.06, 0.05), (2.06, -0.02)], true)
+            turn(arc(10) { (0.98 + 0.14 * $0, -0.1 + 0.1 * sin($0 * .pi)) }, false); turn(arc(18) { (sin($0 * .pi / 2) + 0.0005, -0.09 + 0.5 * cos($0 * .pi / 2)) }, false); return g
         case .horn: // tromba quadrata che si stringe verso la gola
             let k = horn(dia), gola = R * 1.05; var m = Mesh(); let N = 48, steps = 10, hole = Mesh.Hole(x: 0, y: 0, a: k.a, b: k.b, square: true), end = Mesh.Hole(x: 0, y: 0, a: gola, b: gola)
             for j in 0...steps { let t = Double(j) / Double(steps), e = pow(t, 0.62), z = -k.deep * t; for i in 0...N { let a = Double(i) / Double(N) * 2 * .pi, r = hole.edge(a) * (1 - e) + end.edge(a) * e, q = 0.55 + 0.3 * t, l = (1 + q * q).squareRoot(); m.p.append(SCNVector3(r * cos(a), r * sin(a), z)); m.n.append(SCNVector3(-cos(a) / l, -sin(a) / l, q / l)); m.uv.append(CGPoint(x: Double(i) / Double(N), y: t)) } }
@@ -30,13 +31,14 @@ enum Objects3D {
         case .panel: return g
         default: break
         }
-        let D = R * 0.34, coax = kind == .coax, cone = b.metal ? s.skin(b.cone, 0.3, metal: 0.9) : s.skin(b.cone, 0.42, metal: 0.25, map: weave(b.cone)), rubber = s.skin(0x0C0C0D, 0.6)
-        add([(R * 1.0, -0.002), (R * 1.02, 0.002), (R * 1.045, 0.003), (R * 1.12, 0.0028), (R * 1.13, 0.0018), (R * 1.13, -0.0005)], b.bright ? s.skin(0xB9BDC4, 0.26, metal: 1) : plate)
-        add(arc(18) { (R * (0.91 - 0.09 * cos($0 * .pi)), -0.002 - R * 0.02 * (1 - $0) + R * 0.07 * sin($0 * .pi)) }, rubber)
-        add(arc(20) { (R * (0.29 + 0.531 * $0), -R * 0.02 - D * pow(1 - $0, 0.85)) }, cone, 95)
+        let D = R * 0.34, coax = kind == .coax, lit = Cono.skin(b, big: dia > 0.2, screws: b.bolts), flat = 1 / (2.3 * R); func turn(_ p: [(Double, Double)]) { g.addChildNode(Mesh.turn(p, lit, flat: flat, shift: 0.5)) }
+        // Stesso profilo usato per calcolare la luce: anello, bordo in gomma, cono e cupolino.
+        turn([(R * 1.0, -R * 0.02), (R * 1.0, R * 0.012), (R * 1.03, R * 0.028), (R * 1.112, R * 0.028), (R * 1.13, R * 0.014), (R * 1.13, -R * 0.01)])
+        turn(arc(20) { (R * (1.0 - 0.2 * (1 - $0)), R * (-0.012 + 0.085 * pow(max(0, sin($0 * .pi)), 0.85))) }.sorted { $0.0 < $1.0 })
+        turn(arc(24) { t in let q = 1 - t; return (R * (0.80 - 0.51 * q), R * -0.015 - D * pow(q, 0.86)) })
         if coax { add([(R * 0.2, -D * 1.02), (R * 0.27, -D * 0.93), (R * 0.31, -D * 0.96)], plate); add(arc(12) { (R * 0.2 * sin($0 * .pi / 2) + 0.0001, -D * 1.02 + R * 0.1 * cos($0 * .pi / 2)) }, silver) }
-        else if b.bullet { add(arc(14) { (R * 0.24 * pow($0, 0.7) + 0.0001, -D + R * 0.42 * (1 - pow($0, 1.7))) }, b.bright ? silver : s.skin(0x141517, 0.2)); add([(R * 0.2, -D), (R * 0.3, -D)], rubber) }
-        else { add(arc(14) { (R * 0.3 * sin($0 * .pi / 2) + 0.0001, -D + R * 0.19 * cos($0 * .pi / 2)) }, b.sameCap ? (b.metal ? s.skin(b.cone, 0.26, metal: 0.9) : s.skin(b.cone, 0.4)) : s.skin(0x111214, 0.25)) }
+        else if b.bullet { add(arc(14) { (R * 0.24 * pow($0, 0.7) + 0.0001, -D + R * 0.42 * (1 - pow($0, 1.7))) }, b.bright ? silver : s.skin(0x141517, 0.45)); add([(R * 0.2, -D), (R * 0.3, -D)], s.skin(0x101011, 0.72, shine: 0.035)) }
+        else { turn(arc(16) { (R * 0.31 * sin($0 * .pi / 2) + 0.00001, R * (-0.34 + 0.17 * cos($0 * .pi / 2))) }) }
         return g
     }
     private static func horn(_ dia: Double) -> (a: Double, b: Double, deep: Double) { let big = dia > 0.03, w = big ? min(0.3, dia * 4.6) : min(0.13, dia * 4.4); return (w / 2, (big ? w * 0.42 : w * 0.8) / 2, big ? 0.07 : 0.034) }
@@ -57,6 +59,17 @@ enum Objects3D {
         if port > 0 {
             let r = port / 2, x = w / 2 - r - 0.035, y = r + 0.04, p = Mesh.turn([(r, -0.12), (r, -0.02), (r * 1.06, -0.006), (r * 1.2, 0.0012), (r * 1.26, 0.0008)], s.skin(0x141517, 0.45)), k = SCNMaterial(); k.lightingModel = .constant; k.diffuse.contents = UIColor(white: 0.02, alpha: 1)
             let end = Mesh.turn([(0.0001, -0.119), (r, -0.119)], k); if !holes.contains(where: { $0.y - $0.b < y + r * 1.25 && w <= h * 1.25 }) { holes.append(Mesh.Hole(x: x, y: y, a: r * 1.2, b: r * 1.2)) }; p.position = SCNVector3(x, y, z); end.position = SCNVector3(x, y, z); g.add(p, end)
+        }
+        // Sbocco reflex davanti, dove il modello vero ce l'ha.
+        if let v = q.vent, q.grille == nil, port == 0 {
+            let low = m.cones.map { $0.y * h - $0.mm / 1000 * 0.6 }.min() ?? 0, dark = SCNMaterial(); dark.lightingModel = .constant; dark.isDoubleSided = true; dark.diffuse.contents = UIColor(white: 0.025, alpha: 1); func fits(_ y: Double, _ b: Double) -> Bool { !holes.contains { $0.y - $0.b < y + b } && w <= h * 1.25 }
+            if v == "fessura" { let H = max(0.012, min(0.024, low * 0.26)), W = min(cw * 0.62, 0.2), y = max(H / 2 + 0.012, low * 0.42); if fits(y, H / 2) { holes.append(Mesh.Hole(x: 0, y: y, a: W / 2, b: H / 2, square: true)); g.addChildNode(.box(W * 1.05, H * 1.4, 0.002, 0.0005, dark, 0, y, z - 0.03)) } }
+            else {
+                let n = v == "due" ? 2 : 1, R = min(0.034, cw * (n == 1 ? 0.17 : 0.13), low * 0.36), y = max(R * 1.3 + 0.008, low * 0.5)
+                if R > 0.009, fits(y, R * 1.3) { for x in n == 1 ? [0.0] : [-cw * 0.22, cw * 0.22] {
+                    let p = Mesh.turn([(R * 0.96, -0.09), (R, -R * 0.5), (R * 1.12, -0.001), (R * 1.27, 0.0014), (R * 1.3, -0.0005)], s.skin(0x18191B, 0.5)), e = Mesh.turn([(0.0001, -0.085), (R, -0.085)], dark); for k in [p, e] { k.position = SCNVector3(x, y, z); g.addChildNode(k) }; if n == 1 { holes.append(Mesh.Hole(x: x, y: y, a: R * 1.2, b: R * 1.2)) }
+                } }
+            }
         }
         let face = q.face(f) ?? (f == .nero || sub || b.whole ? body : s.skin(0x121316, 0.42))
         if q.cheeks { // fianchi di legno e in mezzo il mobile foderato
@@ -88,7 +101,7 @@ enum Objects3D {
     /// Lana del tappeto: trama vera, e le ombre dei mobili ci cadono sopra.
     static func wool(_ own: UInt32?) -> SCNMaterial {
         let m = Surf.pbr(own ?? 0xE9DFD1, 0.97); m.isDoubleSided = true; guard own == nil, let i = Dress.image("intreccio") else { return m }
-        m.diffuse.contents = i; m.diffuse.wrapS = .repeat; m.diffuse.wrapT = .repeat; m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 8; m.diffuse.contentsTransform = SCNMatrix4MakeScale(1.7, 1.7, 1); return m
+        m.diffuse.contents = i; m.diffuse.wrapS = .repeat; m.diffuse.wrapT = .repeat; m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 16; m.diffuse.contentsTransform = SCNMatrix4MakeScale(1.55, 1.55, 1); return m
     }
     static func stand(_ z: Double, _ m: SpeakerModel) -> SCNNode {
         let g = SCNNode(), k = Gloss.current.skin(0x161616, 0.42), w = max(0.13, m.w / 1000 - 0.03), d = m.d / 1000 * 0.72, top = Mesh.shell(w, 0.01, d, 0.003, [], k, k), pole = Mesh.shell(min(0.075, w * 0.5), z - 0.02, 0.055, 0.004, [], k, k), foot = Mesh.shell(max(0.2, w + 0.05), 0.014, max(0.24, d + 0.05), 0.004, [], k, k)
@@ -167,7 +180,7 @@ enum Objects3D {
     }
     /// Tenda a onde con il suo bastone. Aperta si raccoglie ai lati.
     static func curtain(_ o: Opening, _ c: Curtain, floor: Double = 0.03) -> SCNNode {
-        let g = SCNNode(), wide = o.w + 0.36, top = o.z + o.h + 0.16, z = 0.17, heavy = c == .pesante, m = Surf.pbr(heavy ? 0x8C8376 : 0xE6DFD3, 0.97); m.isDoubleSided = true; if !heavy, let i = Dress.image("lino") { m.diffuse.contents = i; m.diffuse.wrapS = .repeat; m.diffuse.wrapT = .repeat; m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 8; m.diffuse.intensity = 0.86 }
+        let g = SCNNode(), wide = o.w + 0.36, top = o.z + o.h + 0.16, z = 0.17, heavy = c == .pesante, m = Surf.pbr(heavy ? 0x8C8376 : 0xE6DFD3, 0.97); m.isDoubleSided = true; if !heavy, let i = Dress.image("lino") { m.diffuse.contents = i; m.diffuse.wrapS = .repeat; m.diffuse.wrapT = .repeat; m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 8; m.diffuse.intensity = 0.87 }
         let rod = SCNNode.rod(0.011, wide + 0.1, Gloss.current.skin(0x1C1B1A, 0.4), 0, top + 0.02, z); rod.eulerAngles.z = .pi / 2; g.addChildNode(rod)
         for s in [-1.0, 1] {
             let span = o.closed ? wide / 2 : min(0.42, wide * 0.25), folds = o.closed ? max(4, (span / 0.11).rounded()) : 6, amp = o.closed ? 0.028 : 0.032, n = Int(folds) * 14; var v = Mesh()
@@ -177,24 +190,67 @@ enum Objects3D {
         }
         return g
     }
+    /// Pannello che assorbe: tessuto color lino teso in una cornice di rovere. Se è alto è fatto di due pezzi.
+    static func panel(_ w: Double, _ h: Double, _ d: Double, parts: Int = 1, wood: Bool = false) -> SCNNode {
+        let g = SCNNode(), s = Gloss.current, oak = s.skin(0xFFFFFF, 0.5, map: Surf.plank), cloth = wood ? s.skin(0xFFFFFF, 0.42, map: Surf.plank) : Dress.image("lino").map { s.skin(0xFFFFFF, 0.96, map: $0, zoom: 2.4, shine: 0.02) } ?? s.skin(0xDDD6CA, 0.96, shine: 0.02), H = (h - Double(parts - 1) * 0.012) / Double(parts)
+        for i in 0..<parts { let y = Double(i) * (H + 0.012), a = Mesh.shell(w, H, d, 0.004, [], oak, oak), b = Mesh.shell(w - 0.034, H - 0.034, 0.02, 0.007, [], cloth, cloth); a.position.y = Float(y); b.position = SCNVector3(0, y + 0.017, d / 2 - 0.004); g.add(a, b) }; return g
+    }
     static func cloud(_ c: Cloud, _ high: Double) -> SCNNode {
-        let s = Cloud.size, g = SCNNode(), y = high - s.gap - s.h / 2, wire = Surf.pbr(0x9A9EA6, 0.4, metal: 0.6); g.addChildNode(.box(s.w, s.h, s.d, 0.012, Surf.cloth(0xD9DDE3), 0, y, 0)); for a in [-1.0, 1] { for b in [-1.0, 1] { g.addChildNode(.rod(0.003, s.gap, wire, a * (s.w / 2 - 0.08), high - s.gap / 2, b * (s.d / 2 - 0.08))) } }
+        let s = Cloud.size, g = SCNNode(), y = high - s.gap - s.h / 2, wire = Surf.pbr(0x9A9EA6, 0.4, metal: 0.6); g.addChildNode(.box(s.w, s.h, s.d, 0.012, Surf.cloth(0xE4DDD1), 0, y, 0)); for a in [-1.0, 1] { for b in [-1.0, 1] { g.addChildNode(.rod(0.003, s.gap, wire, a * (s.w / 2 - 0.08), high - s.gap / 2, b * (s.d / 2 - 0.08))) } }
         g.position = SCNVector3(c.x, 0, c.y); if c.turned { g.eulerAngles.y = .pi / 2 }; return g
     }
-    /// Porta o finestra appoggiata alla parete, dalle due parti.
-    static func opening(_ o: Opening) -> SCNNode {
-        let g = SCNNode(), white = Surf.pbr(0xF1EFEA, 0.45), t = 0.06, deep = 0.11
-        g.add(.box(o.w + 2 * t, t, deep, 0.006, white, 0, o.z + o.h + t / 2, 0), .box(t, o.h, deep, 0.006, white, -o.w / 2 - t / 2, o.z + o.h / 2, 0), .box(t, o.h, deep, 0.006, white, o.w / 2 + t / 2, o.z + o.h / 2, 0))
-        let void = SCNMaterial(); void.lightingModel = .constant; void.diffuse.contents = UIColor(hex: Surf.night ? (o.kind == .porta ? 0x23262B : 0x1B2738) : o.kind == .porta ? 0xC9CDD3 : 0xEEF1F1); if o.open || o.kind == .finestra { g.addChildNode(.box(o.w, o.h, 0.085, 0.001, void, 0, o.z + o.h / 2, 0)) }
-        if o.kind == .finestra { g.addChildNode(.box(o.w + 2 * t + 0.06, 0.04, deep + 0.05, 0.008, white, 0, o.z - 0.02, 0)) }
-        let leaf = SCNNode(), glass = Surf.coat(Surf.pbr(Surf.night ? 0x22344A : 0xE6EAEB, 0.05), 1, 0.02)
-        func wing(_ w: Double, _ hinge: Double) { // hinge -1 a sinistra, 1 a destra
-            let n = SCNNode(), c = -hinge * w / 2
-            if o.kind == .porta { n.add(.box(w - 0.006, o.h - 0.006, 0.04, 0.006, white, c, o.z + o.h / 2, 0), .box(w * 0.66, o.h * 0.34, 0.05, 0.01, white, c, o.z + o.h * 0.73, 0), .box(w * 0.66, o.h * 0.34, 0.05, 0.01, white, c, o.z + o.h * 0.27, 0), .box(0.11, 0.02, 0.1, 0.008, Surf.pbr(0xB0B3B8, 0.25, metal: 0.9), -hinge * (w - 0.1), o.z + 1.0, 0)) }
-            else { n.add(.box(w - 0.004, o.h, 0.012, 0.002, glass, c, o.z + o.h / 2, 0)); for y in [0.02, o.h - 0.02] { n.addChildNode(.box(w, 0.045, 0.05, 0.005, white, c, o.z + y, 0)) }; for x in [0.02, w - 0.02] { n.addChildNode(.box(0.045, o.h, 0.05, 0.005, white, -hinge * x, o.z + o.h / 2, 0)) } }
-            n.position = SCNVector3(hinge * w * (o.kind == .porta ? 0.5 : 1), 0, 0.045); if o.open { n.eulerAngles.y = Float(hinge * 1.25) }; leaf.addChildNode(n)
+    /// Listelli con una tinta per faccia: davanti chiara, di lato in ombra. Zero è il filo interno del muro.
+    private struct Joinery {
+        var face = Mesh(), flank = Mesh(), top = Mesh(), under = Mesh()
+        mutating func bar(_ x0: Double, _ x1: Double, _ y0: Double, _ y1: Double, _ z0: Double, _ z1: Double) {
+            let z = [CGPoint.zero, .zero, .zero, .zero]; func v(_ x: Double, _ y: Double, _ q: Double) -> SCNVector3 { SCNVector3(x, y, q) }
+            face.quad(v(x0, y0, z1), v(x1, y0, z1), v(x1, y1, z1), v(x0, y1, z1), SCNVector3(0, 0, 1), z); face.quad(v(x0, y0, z0), v(x1, y0, z0), v(x1, y1, z0), v(x0, y1, z0), SCNVector3(0, 0, -1), z)
+            for (x, s) in [(x0, -1.0), (x1, 1)] { flank.quad(v(x, y0, z0), v(x, y0, z1), v(x, y1, z1), v(x, y1, z0), SCNVector3(s, 0, 0), z) }
+            top.quad(v(x0, y1, z0), v(x1, y1, z0), v(x1, y1, z1), v(x0, y1, z1), SCNVector3(0, 1, 0), z); under.quad(v(x0, y0, z0), v(x1, y0, z0), v(x1, y0, z1), v(x0, y0, z1), SCNVector3(0, -1, 0), z)
         }
-        if o.kind == .porta { wing(o.w, -1) } else { wing(o.w / 2, -1); wing(o.w / 2, 1) }; g.addChildNode(leaf); if o.kind == .finestra, let c = o.curtain { g.addChildNode(curtain(o, c)) }; return g
+        /// Telaio: quattro lati larghi `t`.
+        mutating func ring(_ x0: Double, _ x1: Double, _ y0: Double, _ y1: Double, _ t: Double, _ z0: Double, _ z1: Double, foot: Double? = nil) { let b = foot ?? t; bar(x0, x0 + t, y0, y1, z0, z1); bar(x1 - t, x1, y0, y1, z0, z1); bar(x0 + t, x1 - t, y1 - t, y1, z0, z1); if b > 0 { bar(x0 + t, x1 - t, y0, y0 + b, z0, z1) } }
+        func node(_ k: Double = 1) -> SCNNode {
+            let g = SCNNode(); func m(_ h: UInt32, _ dark: UInt32) -> SCNMaterial { let m = SCNMaterial(); m.lightingModel = .constant; m.isDoubleSided = true; m.diffuse.contents = UIColor(hex: Objects3D.shade(Surf.night ? dark : h, k)); return m }
+            for (a, b) in [(face, m(0xF3F0EA, 0x57534D)), (flank, m(0xD9D3C9, 0x46423D)), (top, m(0xFBF9F5, 0x625E57)), (under, m(0xC9C2B7, 0x3C3935))] where !a.p.isEmpty { g.addChildNode(SCNNode(a.geometry(b))) }; return g
+        }
+    }
+    /// Quello che si vede fuori: cielo chiaro che sfuma nel verde, di sera blu.
+    private static func outside(_ dark: Bool) -> UIImage {
+        let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = true
+        return UIGraphicsImageRenderer(size: CGSize(width: 8, height: 256), format: f).image { c in
+            let cs = (dark ? [0x1A2536, 0x26344A, 0x2B3340, 0x1C2126] : [0xF7FBFD, 0xFFFFFF, 0xF4F6EF, 0xD5DECB]).map { UIColor(hex: UInt32($0)).cgColor } as CFArray
+            c.cgContext.drawLinearGradient(CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: cs, locations: [0, 0.45, 0.72, 1])!, start: .zero, end: CGPoint(x: 0, y: 256), options: [])
+        }
+    }
+    /// Porta o finestra dentro il suo buco: spalle nello spessore del muro, telaio arretrato, ante vere.
+    static func opening(_ o: Opening, _ th: Double) -> SCNNode {
+        let g = SCNNode(), a = -o.w / 2, b = o.w / 2, y0 = o.z < 0.02 ? 0 : o.z, y1 = o.z + o.h, z = [CGPoint.zero, .zero, .zero, .zero], steel = Gloss.current.skin(0xC4C6C9, 0.28, metal: 0.9); func flat(_ h: UInt32, _ d: UInt32) -> SCNMaterial { let m = SCNMaterial(); m.lightingModel = .constant; m.isDoubleSided = true; m.diffuse.contents = UIColor(hex: Surf.night ? d : h); return m }
+        func v(_ x: Double, _ y: Double, _ q: Double) -> SCNVector3 { SCNVector3(x, y, q) }
+        func plane(_ x0: Double, _ x1: Double, _ q0: Double, _ q1: Double, _ q: Double, _ m: SCNMaterial) -> SCNNode { var k = Mesh(); k.quad(v(x0, q0, q), v(x1, q0, q), v(x1, q1, q), v(x0, q1, q), SCNVector3(0, 0, 1), [CGPoint(x: 0, y: 1), CGPoint(x: 1, y: 1), CGPoint(x: 1, y: 0), CGPoint(x: 0, y: 0)]); return SCNNode(k.geometry(m)) }
+        // Spalle, architrave e soglia.
+        var l = Mesh(), r = Mesh(), up = Mesh(), low = Mesh(); l.quad(v(a, y0, 0), v(a, y0, -th), v(a, y1, -th), v(a, y1, 0), SCNVector3(1, 0, 0), z); r.quad(v(b, y0, 0), v(b, y0, -th), v(b, y1, -th), v(b, y1, 0), SCNVector3(-1, 0, 0), z); up.quad(v(a, y1, 0), v(b, y1, 0), v(b, y1, -th), v(a, y1, -th), SCNVector3(0, -1, 0), z); low.quad(v(a, y0, 0), v(b, y0, 0), v(b, y0, -th), v(a, y0, -th), SCNVector3(0, 1, 0), z)
+        for (m, k) in [(l, flat(0xE9E4DB, 0x4B4741)), (r, flat(0xE1DBD1, 0x45413C)), (up, flat(0xD6CFC4, 0x3C3935)), (low, o.kind == .porta ? flat(0xB89A74, 0x4B4032) : flat(0xFAF8F4, 0x5E5A53))] { g.addChildNode(SCNNode(m.geometry(k))) }
+        if o.kind == .porta {
+            let hall = SCNMaterial(); hall.lightingModel = .constant; hall.isDoubleSided = true; hall.diffuse.contents = UIColor(hex: Surf.night ? 0x25221F : 0xCFC7BB); g.addChildNode(plane(a, b, y0, y1, -th + 0.004, hall))
+            var trim = Joinery(); trim.ring(a - 0.07, b + 0.07, y0, y1 + 0.07, 0.07, 0, 0.014, foot: 0); trim.ring(a, b, y0, y1, 0.02, -th + 0.02, 0.004, foot: 0); g.addChildNode(trim.node())
+            // Anta con due specchiature incassate, cerniere a sinistra.
+            var d = Joinery(); let W = o.w - 0.046, H = o.h - 0.026, e = min(0.12, W * 0.16), mid = H * 0.42; d.bar(0, W, 0, H, -0.04, -0.008); d.ring(0, W, 0, H, e, -0.012, 0, foot: e * 1.5); d.bar(e, W - e, mid - e / 2, mid + e / 2, -0.012, 0)
+            for (p, q) in [(e * 1.5, mid - e / 2), (mid + e / 2, H - e)] where q - p > 0.12 { d.bar(e + 0.035, W - e - 0.035, p + 0.035, q - 0.035, -0.012, -0.003) }
+            let n = d.node(0.985), h = SCNNode(); h.add(.rod(0.024, 0.008, steel, 0, 0, 0.004), .rod(0.009, 0.045, steel, 0, 0, 0.024), .box(0.125, 0.017, 0.013, 0.006, steel, -0.052, 0, 0.046)); h.childNodes[0].eulerAngles.x = .pi / 2; h.childNodes[1].eulerAngles.x = .pi / 2; h.position = v(W - 0.06, 1.0, 0); if H > 1.3 { n.addChildNode(h) }
+            n.position = v(a + 0.023, y0 + 0.006, -0.008); if o.open { n.eulerAngles.y = -1.25 }; g.addChildNode(n); return g
+        }
+        let sky = SCNMaterial(); sky.lightingModel = .constant; sky.isDoubleSided = true; sky.diffuse.contents = outside(Surf.night); g.addChildNode(plane(a, b, y0, y1, -th + 0.006, sky))
+        var f = Joinery(); let two = o.w > 0.85, T = 0.045; f.ring(a, b, y0, y1, T, -th + 0.014, -0.05)
+        if y0 > 0.15 { f.bar(a - 0.05, b + 0.05, y0 - 0.032, y0, -0.05, 0.05) }; g.addChildNode(f.node())
+        // Ante a vetro: profilo sottile e un traverso in alto, come una finestra di casa.
+        func sash(_ w: Double, _ left: Bool) {
+            var s = Joinery(); let H = o.h - 2 * T + 0.016, t = 0.05, foot = y0 < 0.15 ? 0.16 : t, bar = H * 0.66; s.ring(0, w, 0, H, t, -0.03, 0.012, foot: foot); s.bar(t, w - t, bar - 0.011, bar + 0.011, -0.022, 0.004); let n = s.node(), side = SCNNode()
+            if !two || left { let h = SCNNode(); h.add(.box(0.022, 0.06, 0.008, 0.003, steel, 0, 0, 0.016), .box(0.012, 0.012, 0.03, 0.004, steel, 0, 0, 0.03), .box(0.013, 0.105, 0.012, 0.005, steel, 0, -0.045, 0.046)); h.position = v(w - t / 2, min(H * 0.48, 1.05), 0); n.addChildNode(h) }
+            if !left { n.position.x = Float(-w) }; side.addChildNode(n); side.position = v(left ? a + T - 0.008 : b - T + 0.008, y0 + T - 0.008, -0.052); if o.open { side.eulerAngles.y = left ? -1.2 : 1.2 }; g.addChildNode(side)
+        }
+        let span = o.w - 2 * T + 0.016; if two { sash(span / 2, true); sash(span / 2, false) } else { sash(span, true) }
+        if let c = o.curtain { let n = curtain(o, c); n.position.z = -0.035; g.addChildNode(n) }; return g
     }
     /// Ombra della stanza, con la sua forma vera.
     static func shade(_ poly: [Pt], _ soft: Double, _ dark: Double) -> SCNNode {
@@ -297,19 +353,19 @@ enum Objects3D {
 
 /// Come si presentano le casse di una marca: colori dei coni, bordi, cupole. Niente loghi e niente copie esatte.
 struct Brand {
-    var cone: UInt32 = 0x3A3C41, metal = false, bright = false, bullet = false, sameCap = false, softDome = false, whole = false, round = 0.006, ribbon: UInt32 = 0xB9BDC4, copper = false
+    var cone: UInt32 = 0x3A3C41, metal = false, bright = false, bullet = false, sameCap = false, softDome = false, bolts = true, whole = false, round = 0.006, ribbon: UInt32 = 0xB9BDC4, copper = false
     var horn: SCNMaterial { Surf.pbr(copper ? 0xB87333 : 0xBFC3CA, 0.25, metal: 0.9) }
     static func of(_ m: SpeakerModel) -> Brand {
         let n = m.name
         switch m.brand {
-        case "B&W": let new = n.contains("S3") && !n.contains("DM") || n.hasPrefix("60") || n.hasPrefix("70") || n.hasPrefix("80"); return Brand(cone: m.form == "u" ? 0x2C2D31 : new ? 0xB9BCC1 : 0xD6B03A, round: n.hasPrefix("80") ? 0.02 : 0.004)
+        case "B&W": let new = n.contains("S3") && !n.contains("DM") || n.hasPrefix("60") || n.hasPrefix("70") || n.hasPrefix("80"); return Brand(cone: m.form == "u" ? 0x2C2D31 : new ? 0xB9BCC1 : 0xD6B03A, bolts: false, round: n.hasPrefix("80") ? 0.02 : 0.004)
         case "KEF": return Brand(cone: n.contains("Q") ? 0xB4B8BE : n.hasPrefix("LS50") ? 0xC98A5E : 0x9DA2A9, metal: true, sameCap: true, whole: true, round: n.hasPrefix("LS") || n.hasPrefix("KC") ? 0.02 : 0.004)
         case "Klipsch": return Brand(cone: 0x94603C, metal: true, sameCap: true)
         case "Yamaha": return Brand(cone: 0xF2F2EF, bright: false, sameCap: true, round: 0.005)
         case "JBL": return Brand(cone: n.hasPrefix("43") || n.hasPrefix("L") ? 0xE9E7DF : 0x34363B, bright: n.hasPrefix("43") || n.hasPrefix("L"))
         case "Focal": return Brand(cone: n.contains("Aria") || n.contains("Alpha") || n.contains("Shape") || n.contains("Kanta") ? 0xA98F68 : 0x4A4D53, sameCap: true)
         case "Dali": return Brand(cone: 0x6B3F2C, bright: false, softDome: true)
-        case "Dynaudio": return Brand(cone: 0x26272B, sameCap: true, softDome: true, round: 0.012)
+        case "Dynaudio": return Brand(cone: 0x26272B, sameCap: true, softDome: true, bolts: false, round: 0.012)
         case "Monitor Audio": return Brand(cone: 0xC9CCD1, metal: true, sameCap: true, ribbon: 0xC9A24B)
         case "Elac": return Brand(cone: n.contains("BS") ? 0xBFC3C9 : 0x2B2C30, metal: n.contains("BS"), sameCap: true, softDome: true)
         case "Wharfedale": return Brand(cone: 0x33353A, softDome: true)
@@ -323,7 +379,7 @@ struct Brand {
         case "PreSonus": return Brand(cone: 0x2F6FB0, softDome: true)
         case "SVS", "REL", "HSU", "Rythmik", "Velodyne", "JL Audio": return Brand(cone: m.brand == "REL" ? 0xA9ADB4 : 0x232428, metal: m.brand == "REL", sameCap: true, round: 0.014)
         case "Polk", "Jamo", "Infinity": return Brand(cone: m.brand == "Infinity" ? 0xC4C8CE : 0x4C4F55, metal: m.brand == "Infinity", bright: true)
-        case "Sonus faber": return Brand(cone: 0x2A2826, softDome: true, round: 0.012)
+        case "Sonus faber": return Brand(cone: 0x2A2826, softDome: true, bolts: false, round: 0.012)
         case "Spendor", "Harbeth", "Graham", "Rogers", "Falcon": return Brand(cone: 0x1E1F22, softDome: true, whole: true, round: 0.003)
         case "Triangle": return Brand(cone: 0xF0EFEA, bullet: true)
         case "Canton", "Revel": return Brand(cone: 0xD3D6DA, metal: true, bright: true)
@@ -334,5 +390,42 @@ struct Brand {
         case "": return Brand(cone: 0x46494F)
         default: let h = m.brand.unicodeScalars.reduce(7) { ($0 * 31 + Int($1.value)) % 997 }; return Brand(cone: [0x3A3C41, 0x55585E, 0x2B2C30, 0x7D7468, 0xB9BDC4][h % 5], metal: h % 5 == 4, bright: h % 3 == 0, sameCap: h % 2 == 0, softDome: h % 4 < 3)
         }
+    }
+}
+
+/// Tinte degli altoparlanti sopra la luce calcolata una volta per tutte: `D` quanta ne arriva, `S` quanto luccica.
+enum Cono {
+    private static var maps: [String: (n: Int, d: [Float], s: [Float])] = [:], kept: [String: UIImage] = [:]
+    private static func map(_ name: String) -> (n: Int, d: [Float], s: [Float])? {
+        if let m = maps[name] { return m }; guard let u = Bundle.main.url(forResource: name, withExtension: "png"), let c = UIImage(contentsOfFile: u.path(percentEncoded: false))?.cgImage else { return nil }
+        let n = c.height, w = c.width; var px = [UInt8](repeating: 0, count: w * n * 4); guard w == n * 2, let g = CGContext(data: &px, width: w, height: n, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
+        g.draw(c, in: CGRect(x: 0, y: 0, width: w, height: n)); var d = [Float](repeating: 0, count: n * n), s = d
+        // Radice quadrata nel file, così le ombre non fanno gradini.
+        for y in 0..<n { for x in 0..<n { let a = Float(px[(y * w + x) * 4]) / 255, b = Float(px[(y * w + x + n) * 4]) / 255; d[y * n + x] = a * a; s[y * n + x] = b * b } }
+        let m = (n, d, s); maps[name] = m; return m
+    }
+    private static func tone(_ h: UInt32) -> SIMD3<Float> { func c(_ s: UInt32) -> Float { pow(Float(h >> s & 255) / 255, 2.2) }; return SIMD3(c(16), c(8), c(0)) }
+    private static func paint(_ key: String, _ file: String, _ side: Float, _ pick: (_ x: Float, _ y: Float, _ r: Float) -> (c: SIMD3<Float>, s: Float)) -> UIImage? {
+        if let i = kept[key] { return i }; guard let m = map(file) else { return nil }; let n = m.n; var px = [UInt8](repeating: 255, count: n * n * 4)
+        for j in 0..<n { for i in 0..<n {
+            let x = (Float(i) + 0.5) / Float(n) * 2 * side - side, y = (Float(j) + 0.5) / Float(n) * 2 * side - side, q = pick(x, y, (x * x + y * y).squareRoot()), k = j * n + i; var v = q.c * m.d[k] * 1.25; v += SIMD3(repeating: m.s[k] * q.s)
+            for c in 0..<3 { px[k * 4 + c] = UInt8(255 * pow(min(1, max(0, v[c])), 1 / 2.2)) }
+        } }
+        guard let g = Surf.bitmap(px, n, n) else { return nil }; let i = UIImage(cgImage: g); kept[key] = i; return i
+    }
+    static func skin(_ b: Brand, big: Bool, screws: Bool) -> SCNMaterial {
+        let own = tone(b.cone), light = own.x + own.y + own.z, frame = tone(b.bright ? 0xB4B8BE : 0x1D1E20), rubber = tone(0x1A1A1B), cap = b.sameCap ? own : tone(0x1E1F21), weave = !b.metal && light > 0.16, T: Float = big ? 0.021 : 0.03, shine: Float = b.metal ? 3.2 : weave ? 0.7 : 1
+        let i = paint("w\(b.cone)\(b.metal)\(b.bright)\(b.sameCap)\(screws)\(big)", screws ? "luce_w6" : "luce_w0", 1.15) { x, y, r in
+            if r > 1.0 { return (frame, 1.1) }; if r > 0.8 { return (rubber, 0.9) }; if r < 0.31 { return (cap, b.sameCap ? shine : 1.1) }
+            guard weave else { return (own, shine) }
+            // Due fili che si incrociano: ognuno ha la sua piega, chiara in cima e scura dove passa sotto.
+            let u = x / T, v = y / T, a = (Int(floor(u)) + Int(floor(v))) & 1 == 0, p = a ? u - floor(u) : v - floor(v), w = a ? v - floor(v) : u - floor(u), k: Float = (a ? 1.12 : 0.86) * (0.72 + 0.4 * sin(p * .pi)) * (0.88 + 0.16 * sin(w * .pi)); return (own * k, shine * (0.7 + 0.5 * sin(p * .pi)))
+        }
+        return Gloss.current.skin(0x1C1D1F, 0.62, map: i, baked: true, shine: 0.022)
+    }
+    static func dome(_ b: Brand, soft: Bool) -> SCNMaterial {
+        let plate = tone(0x1D1E20), silk = tone(0x232427), metal = tone(0xA3A6AB)
+        let i = paint("t\(soft)", "luce_t4", 2.1) { _, _, r in r > 1.12 ? (plate, 1) : r > 0.98 ? (tone(0x161617), 0.8) : soft ? (silk, 0.9) : (metal, 2.6) }
+        return Gloss.current.skin(0x1C1D1F, 0.6, map: i, baked: true, shine: 0.025)
     }
 }
