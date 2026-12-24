@@ -446,9 +446,33 @@ extension Project {
     func clearance(_ x: Double, _ y: Double, _ a: Double, _ b: Double) -> Double { [(-1.0, -1.0), (1, -1), (1, 1), (-1, 1)].map { room.height(x + $0.0 * a, y + $0.1 * b) }.min() ?? room.ceiling.high }
     func under(_ i: Item, _ x: Double, _ y: Double, _ a: Double, _ b: Double) -> Bool { guard room.ceiling.kind != .flat, case .furniture(let id) = i, let f = room.furniture.first(where: { $0.id == id }), f.kind != .tappeto, f.kind != .lampada else { return true }; return f.z + f.h <= clearance(x, y, a, b) + 0.001 }
     private func tucks(_ a: Item, _ b: Item) -> Bool { guard case .furniture(let m) = a, case .furniture(let n) = b, let f = room.furniture.first(where: { $0.id == m }), f.kind == .sedia || f.kind == .pouf, let g = room.furniture.first(where: { $0.id == n }) else { return false }; return g.kind.hollow }
+    /// Vero se il pannello entrerebbe in un mobile, nella TV, in una porta o in un altro pannello.
+    func taken(_ q: AcousticPanel, _ others: [AcousticPanel]) -> Bool {
+        guard room.poly.indices.contains(q.wall) else { return true }
+        let p = room.poly[q.wall], e = room.poly[room.next(q.wall)], l = max(0.01, room.length(q.wall)), ex = (e.x - p.x) / l, ey = (e.y - p.y) / l, w = q.kind.size.w / 2, h = q.kind.size.h / 2, deep = q.kind.size.d
+        if others.contains(where: { $0.wall == q.wall && $0.kind != .trappola && abs($0.s - q.s) < $0.kind.size.w / 2 + w - 0.005 && abs($0.z - q.z) < $0.kind.size.h / 2 + h - 0.005 }) { return true }
+        if room.openings.contains(where: { $0.wall == q.wall && abs($0.s - q.s) < $0.w / 2 + w && $0.z < q.z + h && $0.z + $0.h > q.z - h }) { return true }
+        return room.furniture.contains { f in
+            if f.kind == .tappeto || f.kind == .lampada || f.z >= q.z + h || f.z + f.h <= q.z - h { return false }; let (a, b) = half(.furniture(f.id)), u = (f.x - p.x) * ex + (f.y - p.y) * ey, d = abs((f.x - p.x) * ey - (f.y - p.y) * ex)
+            return abs(u - q.s) < w + abs(ex) * a + abs(ey) * b + 0.02 && d - abs(ey) * a - abs(ex) * b < deep + 0.01
+        }
+    }
+    /// Vero se una cassa a terra sta dove passa l'anta di una porta.
+    func jams(_ i: Item, _ x: Double, _ y: Double, _ a: Double, _ b: Double) -> Bool {
+        switch i { case .furniture, .ear: return false; case .extra(let c): if c.hasPrefix("t") || c != "c" && surround.mount != .piedistallo { return false }; default: break }
+        guard support(i) == nil else { return false }
+        for o in room.openings where o.kind == .porta && room.poly.indices.contains(o.wall) {
+            let p = room.poly[o.wall], q = room.poly[room.next(o.wall)], l = max(0.01, room.length(o.wall)), ex = (q.x - p.x) / l, ey = (q.y - p.y) / l; var nx = -ey, ny = ex
+            let c = room.onWall(o.wall, o.s); if !room.contains(c.x + nx * 0.1, c.y + ny * 0.1) { nx = -nx; ny = -ny }
+            let hx = p.x + ex * (o.s - o.w / 2), hy = p.y + ey * (o.s - o.w / 2)
+            for j in 0...4 { for k in 0...4 { let u = x + a * (Double(j) / 2 - 1) - hx, v = y + b * (Double(k) / 2 - 1) - hy, m = u * ex + v * ey, n = u * nx + v * ny; if m > -0.02, n > -0.02, m * m + n * n < o.w * o.w { return true } } }
+        }
+        return false
+    }
     /// Vero se in quel punto entrerebbe dentro un altro oggetto.
     func collides(_ i: Item, _ x: Double, _ y: Double, against: [Item]? = nil) -> Bool {
         guard let s = span(i) else { return false }; let (a, b) = half(i)
+        if jams(i, x, y, a, b) { return true }
         return (against ?? items).contains { o in
             guard o != i, let t = span(o), let q = position(o) else { return false }; let (c, d) = half(o)
             // Quello che è appoggiato su un mobile non si scontra col mobile stesso.
@@ -457,7 +481,9 @@ extension Project {
             // Sedie e pouf entrano sotto tavoli e scrivanie.
             if tucks(i, o) || tucks(o, i) { return false }
             if t.0 >= s.1 - 0.005 || s.0 >= t.1 - 0.005 { return false }
-            return abs(x - q.x) < a + c - 0.005 && abs(y - q.y) < b + d - 0.005
+            // Il sub non tocca i mobili: se si appoggia li fa vibrare e ronzano.
+            var air = -0.005; switch (i, o) { case (.sub, .furniture), (.furniture, .sub): if support(i) == nil, support(o) == nil { air = 0.05 }; default: break }
+            return abs(x - q.x) < a + c + air && abs(y - q.y) < b + d + air
         }
     }
     /// La TV resta attaccata al muro: se il posto è occupato scorre di lato, non viene in avanti.
@@ -520,6 +546,14 @@ extension Project {
         // Una surround sopra un mobile ci si appoggia: niente stand piantato in mezzo.
         for e in extras where !e.ch.top && surround.mount == .piedistallo && support(.extra(e.id)) == nil { for f in room.furniture where f.kind.flat { let (a, b) = half(.furniture(f.id)); if abs(e.x - f.x) < a, abs(e.y - f.y) < b, let r = seats(.extra(e.id), on: f).last(where: { $0.fits && $0.rest.level == -1 }), let k = restKey(.extra(e.id)) { rests[k] = r.rest; break } } }
         for e in extras { let q = placed(.extra(e.id), Pt(x: e.x, y: e.y)); move(.extra(e.id), to: q) }
+        // I pannelli girano intorno a TV, mobili e porte: se non c'è posto lì vicino, si tolgono.
+        var hung: [AcousticPanel] = []
+        for q in room.panels {
+            if q.kind == .trappola || !taken(q, hung) { hung.append(q); continue }; let w = q.kind.size.w / 2, l = room.length(q.wall); var free: AcousticPanel?
+            for k in 1...24 where free == nil { for s in [1.0, -1] where free == nil { for up in [0.0, 0.3, 0.6] where free == nil { var t = q; t.s += s * Double(k) * 0.05; t.z += up; if t.s >= w, t.s <= l - w, t.z + 0.6 <= room.ceiling.high - 0.02, !taken(t, hung) { free = t } } } }
+            if let free { hung.append(free) }
+        }
+        room.panels = hung
         ear = placed(.ear, ear); earZ = min(earZ, max(0.4, room.height(ear.x, ear.y) - 0.1))
     }
 }

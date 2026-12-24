@@ -10,9 +10,9 @@ struct ScoreLine: View {
         if let s = store.score {
             Button { store.panel = .score } label: {
                 HStack(spacing: 10) {
-                    HStack(alignment: .firstTextBaseline, spacing: 3) { Text("\(s.total)").font(.system(size: 22, weight: .bold)).monospacedDigit().contentTransition(.numericText()).foregroundStyle(Theme.ink); Text("bassi e posizione").font(.system(size: 14)).foregroundStyle(Theme.soft).lineLimit(1) }
+                    HStack(alignment: .firstTextBaseline, spacing: 3) { Text("\(s.total)").font(.system(size: 22, weight: .bold)).monospacedDigit().contentTransition(.numericText()).foregroundStyle(Theme.ink); Text("su 100").font(.system(size: 14)).foregroundStyle(Theme.soft).lineLimit(1) }
                     ScoreBar(value: s.total).frame(height: 6)
-                    Text("Come salire").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.ink).lineLimit(1).fixedSize(); Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.soft)
+                    Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.soft)
                 }.frame(minHeight: 40).contentShape(.rect)
             }.buttonStyle(.plain).animation(.smooth, value: s.total).accessibilityLabel(Text("Punteggio \(s.total) su 100, \(s.name)"))
         }
@@ -28,12 +28,12 @@ struct ScorePage: View {
     let close: () -> Void
     var body: some View {
         if let s = store.score {
-            let up = store.fixes.map { Array(store.project.climbs($0, from: s).prefix(5)) }, amp = store.project.stronger(s)
+            let up = store.fixes.map { store.project.climbs($0, from: s) }, amp = store.project.stronger(s)
             ScrollView {
                 VStack(alignment: .leading, spacing: 26) {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack(alignment: .firstTextBaseline, spacing: 6) { Text("\(s.total)").font(.system(size: 76, weight: .bold)).tracking(-2).monospacedDigit().contentTransition(.numericText()); Text("su 100").font(.system(size: 20)).foregroundStyle(Theme.soft) }
-                        ScoreBar(value: s.total).frame(height: 8); Text(s.name).font(.system(size: 20, weight: .semibold)).padding(.top, 4); Text("Conta bassi, posizione e stanza. Una cassa piccola scende meno e prende meno punti, anche se voci e dettagli sono più belli.").font(.system(size: 15)).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
+                        ScoreBar(value: s.total).frame(height: 8); Text(s.name).font(.system(size: 20, weight: .semibold)).padding(.top, 4); Text("Conta bassi, posizione e stanza, non la marca. Una cassa piccola scende meno e prende meno punti.").font(.system(size: 15)).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
                     }.foregroundStyle(Theme.ink).animation(.smooth, value: s.total)
                     VStack(alignment: .leading, spacing: 0) {
                         Text("Come salire").font(.system(size: 22, weight: .bold)).foregroundStyle(Theme.ink).padding(.bottom, 4)
@@ -52,7 +52,8 @@ struct ScorePage: View {
                             }.accessibilityElement(children: .combine)
                         }
                     }
-                    Text(store.project.amp.model == nil && !store.project.speaker.active ? "Scegli il tuo ampli per contare anche la potenza. Il punteggio non giudica la marca né il timbro delle casse: quelli li decidi tu ascoltando." : "Il punteggio dice quanto rende il tuo impianto in questa stanza. Non giudica la marca né il timbro delle casse: quelli li decidi tu ascoltando.").font(.system(size: 14)).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
+                    if store.project.amp.model == nil, !store.project.speaker.active { Text("Scegli il tuo ampli per contare anche la potenza.").font(.system(size: 14)).foregroundStyle(Theme.soft) }
+                    Button { store.panel = .trust } label: { HStack(spacing: 10) { Image(systemName: store.trust.measured ? "checkmark.seal" : "scope").font(.system(size: 18)); Text("Quanto fidarti").font(.system(size: 17, weight: .medium)); Spacer(); Text(store.trust.name).font(.system(size: 15)).foregroundStyle(Theme.soft); Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.soft) }.foregroundStyle(Theme.ink).frame(minHeight: 50).contentShape(.rect) }.buttonStyle(.plain)
                 }.padding(.horizontal, 24).padding(.top, 8).padding(.bottom, 32).frame(maxWidth: .infinity, alignment: .leading)
             }.scrollIndicators(.hidden).background(Theme.form)
         } else { ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity) }

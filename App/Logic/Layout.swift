@@ -11,12 +11,28 @@ extension Project {
     }
     /// Quanto stare lontani: sotto questa distanza woofer e tweeter si sentono separati.
     var least: Double { speaker.form == "m" || speaker.h < 260 ? 0.8 : speaker.form == "f" || speaker.h > 700 ? 1.9 : 1.4 }
-    enum Wrong: Equatable { case behind, side, near, narrow, wide, uneven }
+    /// Il mobile che sta tra le tue orecchie e una delle due casse, all'altezza del tweeter.
+    var cover: Furniture? {
+        guard car == nil else { return nil }
+        for n in speakers.indices {
+            let a = speakers[n], z0 = base(.speaker(n)) + body(.speaker(n)).h * 0.8, on = support(.speaker(n))?.id
+            for f in room.furniture where f.id != on && !f.kind.hung && !f.kind.airy && f.kind != .tappeto && f.kind != .pianta {
+                let (h, k) = half(.furniture(f.id)); if abs(ear.x - f.x) < h + 0.05, abs(ear.y - f.y) < k + 0.05 { continue }
+                // Il tratto della linea che passa sopra il mobile, e a che altezza ci passa.
+                let dx = ear.x - a.x, dy = ear.y - a.y; var t0 = 0.0, t1 = 1.0, out = false
+                for (p, d, c, r) in [(a.x, dx, f.x, h), (a.y, dy, f.y, k)] { if abs(d) < 1e-9 { if abs(p - c) >= r { out = true } } else { let u = (c - r - p) / d, v = (c + r - p) / d; t0 = max(t0, min(u, v)); t1 = min(t1, max(u, v)) } }
+                if out || t1 - t0 < 0.01 { continue }; let low = min(z0 + (earZ - z0) * t0, z0 + (earZ - z0) * t1); if f.z + f.h > low, f.z < max(z0, earZ) { return f }
+            }
+        }
+        return nil
+    }
+    enum Wrong: Equatable { case covered, behind, side, near, narrow, wide, uneven }
     /// Quello che non va nella disposizione, dal più grave. Vuoto se è a posto.
     var wrong: Wrong? {
         guard speakers.count == 2, car == nil else { return nil }; let v = look, a = speakers[0], b = speakers[1], mx = (a.x + b.x) / 2 - ear.x, my = (a.y + b.y) / 2 - ear.y, m = hypot(mx, my), d0 = hypot(a.x - ear.x, a.y - ear.y), d1 = hypot(b.x - ear.x, b.y - ear.y), w = hypot(a.x - b.x, a.y - b.y)
         let ahead = [a, b].map { ($0.x - ear.x) * v.x + ($0.y - ear.y) * v.y }; if ahead.min()! < 0.15 { return ahead.max()! < 0.3 || mx * v.x + my * v.y < 0 ? .behind : .side }
         if m > 0.3, (mx * v.x + my * v.y) / m < 0.8 { return .side }
+        if cover != nil { return .covered }
         if min(d0, d1) < least - 0.25 { return .near }; if abs(d0 - d1) > 0.35 { return .uneven }
         let angle = acos(max(-1, min(1, (d0 * d0 + d1 * d1 - w * w) / (2 * d0 * d1)))) * 180 / .pi; return angle < 30 ? .narrow : angle > 88 ? .wide : nil
     }
@@ -33,7 +49,7 @@ extension Project {
         let order = wrong == .behind ? -side : side; var o: [(Project, Double)] = [], t0 = self; t0.rests = t0.rests.filter { !$0.key.hasPrefix("cassa") }; if speaker.form != "f", t0.speakerZ < 0.4, support(.speaker(0)) != nil { t0.speakerZ = 0.6 }
         for a in stride(from: 0.7, through: 6.0, by: 0.1) where deep - a < 1.25 { for h in stride(from: 0.5, through: 2.0, by: 0.1) {
             let d = hypot(a, h); if d < (tight ? 0.9 : least) { continue }; var t = t0; let p = [-1.0, 1].map { k in Pt(x: ear.x + v.x * a + ux * h * k * order, y: ear.y + v.y * a + uy * h * k * order) }; t.speakers = p
-            guard p.indices.allSatisfy({ let q = t.half(.speaker($0)); return t.fits(p[$0].x, p[$0].y, q.0, q.1) && !t.collides(.speaker($0), p[$0].x, p[$0].y) }) else { continue }
+            guard p.indices.allSatisfy({ let q = t.half(.speaker($0)); return t.fits(p[$0].x, p[$0].y, q.0, q.1) && !t.collides(.speaker($0), p[$0].x, p[$0].y) }), t.cover == nil else { continue }
             let angle = 2 * atan2(h, a) * 180 / .pi; o.append((t, max(0, abs(angle - 58) - 8) * 0.09 + max(0, deep - a - 0.7) * 2 + (tight ? max(0, least - d) * 3 : 0)))
         } }
         return o
@@ -64,8 +80,9 @@ extension Project {
     }
 }
 extension Project.Wrong {
-    var title: String { switch self { case .behind: "Le casse sono dietro di te"; case .side: "Le casse non sono davanti a te"; case .near: "Sei troppo vicino alle casse"; case .narrow: "Le casse sono troppo strette"; case .wide: "Le casse sono troppo larghe"; case .uneven: "Una cassa è più vicina dell'altra" } }
+    var title: String { switch self { case .covered: "Una cassa è coperta"; case .behind: "Le casse sono dietro di te"; case .side: "Le casse non sono davanti a te"; case .near: "Sei troppo vicino alle casse"; case .narrow: "Le casse sono troppo strette"; case .wide: "Le casse sono troppo larghe"; case .uneven: "Una cassa è più vicina dell'altra" } }
     var say: String { switch self {
+        case .covered: "C'è un mobile in mezzo: si sente chiusa, come con una mano davanti."
         case .behind, .side: "Prima mettiamole al posto giusto, ai bassi pensiamo dopo."
         case .near: "Da così vicino woofer e tweeter si sentono separati, non come un suono unico."
         case .narrow: "Destra e sinistra si confondono e la musica sembra venire da un punto solo."

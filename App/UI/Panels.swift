@@ -10,10 +10,9 @@ struct PanelView: View {
             Group {
                 switch panel {
                 case .room: if auto { CarPanel() } else { RoomPanel() }
-                case .system: if auto { CarSystemPanel() } else { SystemPanel() }
+                case .system: CarSystemPanel()
                 case .improve: if auto { CarAdvice() } else { ImprovePanel() }
                 case .measure: MeasurePanel()
-                case .fixes: FixesPage()
                 case .trust: TrustPage()
                 case .score: ScorePage(close: close)
                 case .speakers: SpeakersPage()
@@ -21,16 +20,15 @@ struct PanelView: View {
                 case .amp: AmpPage()
                 case .format: FormatPage()
                 case .pickSpeaker: CatalogView(title: "Le tue casse", list: Catalog.speakers, current: store.project.speaker, pick: { m in store.edit { $0.speaker = m; $0.speakerFinish = Dress.natural(m); $0.speakerZ = m.form == "f" ? 0 : max(0.5, $0.speakerZ); $0.tidy() }; store.mark("casse"); close() }, role: .cassa)
-                case .pickSub: CatalogView(title: "Il tuo sub", list: Catalog.subs, current: store.project.subModel) { m in store.edit { p in if p.subs.isEmpty { let b = p.room.bounds; p.subs = [Sub(x: b.x0 + 0.4, y: b.y0 + 1.35, turns: 1)] }; p.subModel = m; p.tidy() }; store.ask(3) }
+                case .pickSub: CatalogView(title: "Il tuo sub", list: Catalog.subs, current: store.project.subModel) { m in let q = store.project.ask != nil; store.edit { p in if p.subs.isEmpty { let b = p.room.bounds; p.subs = [Sub(x: b.x0 + 0.4, y: b.y0 + 1.35, turns: 1)] }; p.subModel = m; p.tidy() }; if q { store.ask(3) } else { close() } }
+                case .pickSurround: CatalogView(title: "Surround", list: Catalog.speakers, current: store.project.surround.model) { m in store.edit { $0.surround.model = m }; close() }
                 case .pickAmp: AmpCatalog(done: close)
                 case .templates: TemplatesPage(sub: store.shop == .sub)
                 case .step(let c): let sub = store.shop == .sub; switch c { case .cono: SpeakerStep(sub: sub); case .cassa: BoxStep(sub: sub); case .proposte: ProposalsPage(); case .incrocio: CrossoverForm(); case .tagli: CutPanel(sub: sub); case .suono: ResultStep(sub: sub) }
                 case .wall(let i): WallPanel(index: i)
                 case .furniture(let id): FurniturePage(id: id)
-                case .item(let i): ItemPage(item: i)
                 case .listen: ListenPage()
                 case .sound: SoundPage()
-                case .tools: ScrollView { ToolRows().padding(.horizontal, 24).padding(.top, 8).padding(.bottom, 24) }.scrollIndicators(.hidden).background(Theme.form)
                 }
             }
             .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
@@ -38,7 +36,7 @@ struct PanelView: View {
         }
         .id(panel)
     }
-    private var title: String { switch panel { case .room: auto ? "Auto" : "Stanza"; case .system: "Casse e ampli"; case .improve: "Filtri e rimedi"; case .tools: "Cosa vuoi fare?"; case .measure: "Misura"; case .fixes: "Tutti i rimedi"; case .trust: "Quanto fidarti"; case .score: "Il tuo impianto"; case .speakers: "Casse"; case .sub: "Sub"; case .amp: "Amplificatore"; case .format: "Musica o film"; case .pickSpeaker: "Le tue casse"; case .pickSub: "Il tuo sub"; case .pickAmp: "Il tuo ampli"; case .templates: "Progetti pronti"; case .step(let c): switch c { case .proposte: "Proposte"; case .cono: "Altoparlante"; case .cassa: "Cassa"; case .incrocio: "Crossover"; case .tagli: "Tagli e fori"; case .suono: "Come suona" }; case .wall(let i): "Parete \(i + 1)"; case .furniture: "Mobile"; case .listen: "Prima e dopo"; case .sound: "Il suono in 3D"; case .item(let i): if case .sub = i { "Sub" } else { "Cassa" } } }
+    private var title: String { switch panel { case .room: auto ? "Auto" : "Stanza"; case .system: "Casse e ampli"; case .improve: auto ? "Consigli" : "Correggi"; case .measure: "Misura"; case .trust: "Quanto fidarti"; case .score: "Il voto"; case .speakers: "Casse"; case .sub: "Sub"; case .amp: "Amplificatore"; case .format: "Surround"; case .pickSpeaker: "Le tue casse"; case .pickSub: "Il tuo sub"; case .pickSurround: "Surround"; case .pickAmp: "Il tuo ampli"; case .templates: "Progetti pronti"; case .step(let c): switch c { case .proposte: "Proposte"; case .cono: "Altoparlante"; case .cassa: "Cassa"; case .incrocio: "Crossover"; case .tagli: "Tagli e fori"; case .suono: "Come suona" }; case .wall(let i): "Parete \(i + 1)"; case .furniture: "Mobile"; case .listen: "Prima e dopo"; case .sound: "Onde in 3D" } }
 }
 
 /// Riga con icona, titolo e riassunto: è il mattone di tutti i pannelli.
@@ -412,28 +410,11 @@ struct PlanEditor: View {
     private func remove(_ i: Int) { store.edit { p in var w = p.room.poly; w.remove(at: i); if Room.valid(w) { p.room.poly = w; p.room.walls.remove(at: i); p.room.panels.removeAll { $0.wall == i }; for k in p.room.openings.indices where p.room.openings[k].wall >= i && p.room.openings[k].wall > 0 { p.room.openings[k].wall -= 1 }; for k in p.room.panels.indices where p.room.panels[k].wall > i { p.room.panels[k].wall -= 1 }; p.tidy() } } }
 }
 
-struct SystemPanel: View {
-    @Environment(Store.self) private var store
-    var body: some View {
-        let p = store.project, film = p.format.parts[0] > 2
-        PanelForm {
-            Section {
-                NavigationLink { SpeakersPage() } label: { IconRow(title: "Casse", detail: p.speaker.full, icon: "hifispeaker.2.fill") }
-                NavigationLink { SubPage() } label: { IconRow(title: p.subs.count > 1 ? "\(p.subs.count) sub" : "Sub", detail: p.subs.isEmpty ? "Nessuno" : p.subModel?.full ?? "Quello costruito da te", icon: "hifispeaker.fill") }
-                NavigationLink { AmpPage() } label: { IconRow(title: "Amplificatore", detail: p.amp.model?.full ?? "\(p.amp.channels) canali da \(num(p.amp.watt, 0)) W", icon: "bolt.fill") }
-            }
-            Section {
-                NavigationLink { FormatPage() } label: { IconRow(title: "Stereo, 5.1 o Atmos", detail: p.formatName + (p.format.atmos ? " Atmos" : film ? ", film" : ", musica"), icon: "square.grid.3x3.middle.filled") }
-                if film { NavigationLink { FilmPage() } label: { IconRow(title: "Guida film", detail: "Schermo e sintoampli", icon: "film.fill") } }
-            }
-        }
-    }
-}
 struct FormatPage: View {
     @Environment(Store.self) private var store
     var body: some View {
         let p = store.project
-        Page(title: "Formato") {
+        Page(title: "Surround") {
             Section {
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                     ForEach(Format.allCases) { f in
@@ -442,7 +423,7 @@ struct FormatPage: View {
                     }
                 }
                 .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)).listRowBackground(Color.clear)
-            } footer: { Text(p.format.info + ". Le casse vanno da sole al loro posto. Per ritoccarle vai in Stanza, Mobili.") }
+            } footer: { Text(p.format.info + ". Le casse vanno da sole al loro posto.") }
             if p.format.parts[0] > 2 {
                 Section {
                     Toggle("Centrale fantasma", isOn: Binding(get: { p.phantom }, set: { v in withAnimation { store.edit { $0.phantom = v; $0.arrange() } } }))
@@ -450,8 +431,14 @@ struct FormatPage: View {
                     if p.format.parts[0] > 3 { NavigationLink { SurroundPage() } label: { LabeledContent("Surround") { Text((p.surround.model?.full ?? "Generiche") + (p.surround.bipole ? ", bipolari" : "")).lineLimit(1) } } }
                 } footer: { Text(p.phantom ? "Hai un \(p.formatName): le voci le fanno sinistra e destra. " + (p.offCenter < 0.15 ? "Sei al centro, funziona bene." : "Sei spostato di \(num(p.offCenter * 100, 0)) cm verso una cassa: le voci tireranno da quella parte.") : "Attivala se non hai la centrale.") }
             }
+            if p.format.parts[0] > 2 {
+                Section {
+                    NavigationLink { FilmPage() } label: { IconRow(title: "Guida film", detail: "Schermo e valori del sintoampli", icon: "film") }
+                    NavigationLink { FilmTestPage() } label: { IconRow(title: "Prova un film", detail: "Un elicottero ti gira intorno", icon: "play.circle") }
+                }
+            }
             if !p.extras.isEmpty {
-                Section { ForEach(p.extras) { e in let ok = p.good(e); Button { store.selected = .extra(e.id) } label: { HStack { VStack(alignment: .leading, spacing: 1) { Text(e.ch.name).foregroundStyle(Color.primary); if !ok { Text("Ideale tra \(num(p.target(e.ch).lo, 0)) e \(num(p.target(e.ch).hi, 0))°").font(.subheadline).foregroundStyle(Color.secondary) } }; Spacer(); Text("\(num(p.measured(e), 0))°").monospacedDigit().foregroundStyle(Color.secondary); Image(systemName: ok ? "checkmark.circle.fill" : "exclamationmark.circle.fill").foregroundStyle(ok ? Theme.ink : Theme.ember) }.contentShape(.rect) }.buttonStyle(.plain) } } header: { Text("Angoli da dove ascolti") } footer: { Text("Secondo le guide Dolby. Se uno è segnato in arancione, sposta un po' te o la cassa: in stanze piccole non sempre ci stanno tutte.") }
+                Section { ForEach(p.extras) { e in let ok = p.good(e); Button { store.selected = .extra(e.id) } label: { HStack { VStack(alignment: .leading, spacing: 1) { Text(e.ch.name).foregroundStyle(Color.primary); if !ok { Text("Ideale tra \(num(p.target(e.ch).lo, 0)) e \(num(p.target(e.ch).hi, 0))°").font(.subheadline).foregroundStyle(Color.secondary) } }; Spacer(); Text("\(num(p.measured(e), 0))°").monospacedDigit().foregroundStyle(Color.secondary); Image(systemName: ok ? "checkmark.circle.fill" : "exclamationmark.circle.fill").foregroundStyle(ok ? Theme.ink : Theme.ember) }.contentShape(.rect) }.buttonStyle(.plain) } } header: { Text("Angoli da dove ascolti") } footer: { Text("Secondo le guide Dolby. In arancione quelli da ritoccare.") }
                 Section { Button("Rimetti agli angoli giusti", systemImage: "arrow.triangle.2.circlepath") { withAnimation { store.edit { $0.arrange() } } } }
             }
         }
@@ -573,16 +560,20 @@ struct AmpCatalog: View {
 struct SpeakersPage: View {
     @Environment(Store.self) private var store
     var body: some View {
-        let p = store.project
+        let p = store.project, kept = store.saved.contains { $0.role == .cassa && $0.name == p.speaker.full }
         Page(title: "Casse") {
             Section {
                 NavigationLink { CatalogView(title: "Modelli", list: Catalog.speakers, current: p.speaker, pick: { m in store.edit { $0.speaker = m; $0.speakerFinish = Dress.natural(m); $0.tidy() }; store.mark("casse") }, role: .cassa) } label: { LabeledContent("Modello") { Text(p.speaker.full).lineLimit(1) } }
-                NavigationLink("Non c'è? Scrivi le misure") { FreeSize(sub: false).onDisappear { store.mark("casse") } }
                 Picker("Finitura", selection: store.bind(\.speakerFinish)) { ForEach(Finish.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented)
             }
-            Section { if let f = p.support(.speaker(0)) { LabeledContent("Appoggiate su", value: f.kind.name.lowercased()) } else { NumberRow(label: "Altezza da terra", unit: "m", value: store.number(\.speakerZ, 0...2.5), range: 0...2.5) }; NumberRow(label: "Le tue orecchie", unit: "m", value: store.number(\.earZ, 0.4...2.2), range: 0.4...2.2) } footer: { Text("Da terra. Seduti sul divano di solito è circa 1 metro.") }
-            Section { Button("Mettimi alla distanza giusta", systemImage: "triangle") { triangle() } } footer: { Text("Forma un triangolo con lati uguali tra te e le due casse.") }
-            Details { LabeledContent("Tra le casse", value: "\(num(d(p.speakers[0], p.speakers[1]), 2)) m"); LabeledContent("Tu e la sinistra", value: "\(num(d(p.speakers[0], p.ear), 2)) m"); LabeledContent("Tu e la destra", value: "\(num(d(p.speakers[1], p.ear), 2)) m"); LabeledContent("Scendono fino a", value: "\(num(p.speaker.f3 * p.low, 0)) Hz") }
+            Section { AimRow().padding(.vertical, 4) } header: { Text("Come sono girate") }
+            Section { if let f = p.support(.speaker(0)) { LabeledContent("Appoggiate su", value: f.kind.name.lowercased()) } else { NumberRow(label: "Altezza da terra", unit: "m", value: store.number(\.speakerZ, 0...2.5), range: 0...2.5) }; NumberRow(label: "Altezza delle tue orecchie", unit: "m", value: store.number(\.earZ, 0.4...2.2), range: 0.4...2.2) }
+            Section { Button("Siediti alla distanza giusta", systemImage: "triangle") { triangle() } }
+            Details {
+                LabeledContent("Tra le casse", value: "\(num(d(p.speakers[0], p.speakers[1]), 2)) m"); LabeledContent("Tu e la sinistra", value: "\(num(d(p.speakers[0], p.ear), 2)) m"); LabeledContent("Tu e la destra", value: "\(num(d(p.speakers[1], p.ear), 2)) m"); LabeledContent("Scendono fino a", value: "\(num(p.speaker.f3 * p.low, 0)) Hz")
+                NavigationLink("Non c'è il tuo modello? Scrivi le misure") { FreeSize(sub: false).onDisappear { store.mark("casse") } }
+                Button(kept ? "Nei preferiti" : "Salva nei preferiti", systemImage: kept ? "star.fill" : "star") { withAnimation { store.keep(Favorite(name: p.speaker.full, role: .cassa, speaker: p.speaker, finish: p.speakerFinish)) } }
+            }
         }
     }
     private func d(_ a: Pt, _ b: Pt) -> Double { hypot(a.x - b.x, a.y - b.y) }
@@ -673,45 +664,6 @@ struct Front: View {
     }
 }
 /// La scheda di una cassa: si apre toccandola nella stanza.
-struct ItemPage: View {
-    let item: Item
-    @Environment(Store.self) private var store
-    private var sub: Bool { if case .sub = item { true } else { false } }
-    private var extra: Bool { if case .extra = item { true } else { false } }
-    var body: some View {
-        let p = store.project
-        PanelForm {
-            Section {
-                NavigationLink { catalog } label: { IconRow(title: "Cambia modello", detail: model(p), icon: sub ? "hifispeaker.fill" : "hifispeaker.2.fill", color: sub ? .orange : Theme.ember) }
-                if !extra { Picker("Finitura", selection: store.bind(sub ? \.subFinish : \.speakerFinish)) { ForEach(Finish.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented) }
-            }
-            if case .speaker = item { Section { AimRow().padding(.vertical, 4) } header: { Text("Come sono girate") } }
-            Section { ForEach(walls(p), id: \.0) { q in LabeledContent(q.0, value: q.1) } } header: { Text("Dove sta") } footer: { Text("Per spostarla vai in Stanza, Mobili, poi trascinala.") }
-            Section {
-                if sub { NavigationLink("Posto, livello e ritardo") { SubPage() } } else if extra { NavigationLink("Formato e angoli") { FormatPage() } } else { NavigationLink("Altezza e distanze") { SpeakersPage() } }
-                if !extra { Button(kept(p) ? "Nei preferiti" : "Salva nei preferiti", systemImage: kept(p) ? "star.fill" : "star") { withAnimation { store.keep(favorite(p)) } } }
-            }
-        }
-        .navigationDestination(isPresented: Binding(get: { store.showCatalog }, set: { store.showCatalog = $0 })) { catalog }
-    }
-    @ViewBuilder private var catalog: some View {
-        let p = store.project
-        if sub { CatalogView(title: "Sub", list: Catalog.subs, current: p.subModel, pick: { m in store.edit { $0.subModel = m; $0.tidy() } }, role: .sub) }
-        else if extra { CatalogView(title: "Surround", list: Catalog.speakers, current: p.surround.model, pick: { m in store.edit { $0.surround.model = m } }) }
-        else { CatalogView(title: "Modelli", list: Catalog.speakers, current: p.speaker, pick: { m in store.edit { $0.speaker = m; $0.speakerFinish = Dress.natural(m); $0.tidy() }; store.mark("casse") }, role: .cassa) }
-    }
-    private func model(_ p: Project) -> String { if sub { return p.subModel?.full ?? "Quello costruito da te" }; if extra { return p.surround.model?.full ?? "Generiche" }; return p.speaker.full }
-    private func favorite(_ p: Project) -> Favorite {
-        if sub { return Favorite(name: p.subModel?.full ?? "Il mio sub da " + num(p.box.litres, 0) + " litri", role: .sub, speaker: p.subModel, finish: p.subFinish, box: p.subModel == nil ? p.box : nil, woofer: p.subModel == nil ? p.woofer : nil) }
-        return Favorite(name: p.speaker.full, role: .cassa, speaker: p.speaker, finish: p.speakerFinish)
-    }
-    private func kept(_ p: Project) -> Bool { let f = favorite(p); return store.saved.contains { $0.role == f.role && $0.name == f.name } }
-    /// Quello che misuri col metro: i due muri più vicini, te e le orecchie.
-    private func walls(_ p: Project) -> [(String, String)] {
-        guard let q = p.position(item) else { return [] }; let r = p.room, d = r.poly.indices.map { Sim.segment(q.x, q.y, r.poly[$0], r.poly[r.next($0)]) }.sorted(); var o: [(String, String)] = [("Dal muro più vicino", num(d[0], 2) + " m")]
-        if d.count > 1 { o.append(("Dal secondo muro", num(d[1], 2) + " m")) }; o.append(("Da te", num(hypot(q.x - p.ear.x, q.y - p.ear.y), 2) + " m")); if let f = p.support(item) { o.append(("Appoggiata su", f.kind.name.lowercased())) }; return o
-    }
-}
 struct FreeSize: View {
     let sub: Bool
     @Environment(Store.self) private var store
@@ -737,8 +689,8 @@ struct SubPage: View {
                 if !p.subs.isEmpty { kind(p) }
             }
             if !p.subs.isEmpty {
-                Section { Toggle("Colora il pavimento", isOn: Binding(get: { store.heat != nil }, set: { _ in store.toggleHeat() })).disabled(store.solution == nil) } footer: { Text("Verde dove il sub suona meglio per te.") }
-                Details { tuning }
+                Section { Toggle("Mostra dove suona meglio", isOn: Binding(get: { store.heat != nil }, set: { _ in store.toggleHeat() })).disabled(store.solution == nil) } footer: { Text("Verde dove il sub suona meglio per te.") }
+                Details { tuning; keep(p) }
             }
         }
         .onDisappear { store.clearHeat() }
@@ -747,6 +699,10 @@ struct SubPage: View {
         Picker("Tipo", selection: Binding(get: { p.subModel == nil }, set: { own in store.edit { $0.subModel = own ? nil : Catalog.subs[0]; $0.tidy() } })) { Text("Già pronto").tag(false); Text("Lo costruisco").tag(true) }.pickerStyle(.segmented)
         if let m = p.subModel { NavigationLink { CatalogView(title: "Modelli", list: Catalog.subs, current: m) { n in store.edit { $0.subModel = n; $0.tidy() } } } label: { LabeledContent("Modello") { Text(m.full).lineLimit(1) } } } else { Button("Apri in Costruisci", systemImage: "hammer") { store.openShop(.sub) } }
         Picker("Finitura", selection: store.bind(\.subFinish)) { ForEach(Finish.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented)
+    }
+    @ViewBuilder private func keep(_ p: Project) -> some View {
+        let f = Favorite(name: p.subModel?.full ?? "Il mio sub da " + num(p.box.litres, 0) + " litri", role: .sub, speaker: p.subModel, finish: p.subFinish, box: p.subModel == nil ? p.box : nil, woofer: p.subModel == nil ? p.woofer : nil), on = store.saved.contains { $0.role == .sub && $0.name == f.name }
+        Button(on ? "Nei preferiti" : "Salva nei preferiti", systemImage: on ? "star.fill" : "star") { withAnimation { store.keep(f) } }
     }
     @ViewBuilder private var tuning: some View {
         let f = store.project.filter
@@ -806,6 +762,7 @@ struct MeasurePanel: View {
             } footer: { Text("Collega questo dispositivo all'impianto e tienilo dove tieni la testa. Volume medio, tutti zitti per 10 secondi.") }
             if case .failed(let t) = meter.phase { Section { Label(t, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange) } }
             if !store.takes.isEmpty { LearnSection() }
+            Section { NavigationLink { ExamPage() } label: { IconRow(title: "Controllo completo", detail: "Scena, voce e rimbalzi, senza microfono", icon: "checklist") } }
             Section {
                 DisclosureGroup("Non arriva il cavo?", isExpanded: $remote) {
                     Text("Manda il suono al PC o a un altro telefono collegato all'impianto. Poi tocca Ascolta e fallo partire subito.").foregroundStyle(Color.secondary)

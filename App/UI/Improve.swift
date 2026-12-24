@@ -1,37 +1,27 @@
 import SwiftUI
 
-/// Gli strumenti per chi vuole andare più a fondo.
+/// Per chi vuole mettere mano ai numeri: la curva e i due modi di correggerla.
 struct ImprovePanel: View {
     @Environment(Store.self) private var store
     var body: some View {
         PanelForm {
             Section { CurveView(full: true) }
-            Section("Ascolta") {
-                NavigationLink { SoundPage() } label: { IconRow(title: "Vedi il suono", detail: "Le onde nella stanza in 3D", icon: "dot.radiowaves.left.and.right") }
-                NavigationLink { FilmTestPage() } label: { IconRow(title: "Prova un film", detail: "Elicottero ed esplosione", icon: "film") }
-            }
-            Section("Misura") {
-                NavigationLink { MeasurePanel() } label: { IconRow(title: "Col telefono", detail: measure, icon: "mic") }
-                NavigationLink { ExamPage() } label: { IconRow(title: "Controllo completo", detail: "Scena, voce, rimbalzi", icon: "checklist") }
-            }
-            Section("Correggi") {
+            Section {
                 NavigationLink { DSPPanel() } label: { IconRow(title: "Equalizzatore", detail: store.project.eqOn ? "Attivo" : "Abbassa i rimbombi", icon: "slider.vertical.3") }
                 NavigationLink { PadsPage() } label: { IconRow(title: "Pannelli acustici", detail: store.project.room.panels.isEmpty ? "Nessuno" : "\(store.project.room.panels.count) in stanza", icon: "square.grid.2x2") }
             }
+            CompareSection()
         }
     }
-    private var measure: String { let p = store.project; return store.takes.isEmpty ? "Rende veri i consigli" : p.room.damp != 1 || p.low != 1 ? "Fatta, i consigli sono i tuoi" : "Fatta" }
 }
-struct FixesPage: View {
+/// Due disposizioni a confronto: si salva quella di adesso, si sposta qualcosa e si guardano insieme.
+struct CompareSection: View {
     @Environment(Store.self) private var store
     var body: some View {
-        Page(title: "Tutti i rimedi") {
-            if let f = store.fixes, let now = store.curve?.flat {
-                Section { ForEach(ranked(f)) { q in FixRow(fix: q, now: now, best: false) } }
-                Details { ForEach(ranked(f)) { q in LabeledContent(q.name, value: "\(num(now)) → \(num(q.flat)) dB") }; Text("Di quanto i bassi si scostano dal piatto tra 25 e 120 Hz. Meno è meglio.").font(.footnote).foregroundStyle(Color.secondary) }
-            } else if let n = store.note { Section { Label(n, systemImage: "checkmark.circle.fill").foregroundStyle(Theme.ink) } }
-            else { Section { HStack(spacing: 12) { ProgressView(); Text("Provo ogni rimedio sulla tua stanza.").foregroundStyle(Theme.soft) } } }
-        }
+        Section {
+            if store.referenceCurve != nil { Button("Scambia con quella salvata", systemImage: "arrow.left.arrow.right") { withAnimation { store.swapReference() } }; Button("Togli il confronto", role: .destructive) { store.dropReference() } }
+            else { Button("Salva la disposizione di adesso", systemImage: "square.and.arrow.down") { store.saveReference() }.disabled(store.curve == nil) }
+        } header: { Text("Confronta due disposizioni") } footer: { Text(store.referenceCurve == nil ? "Salvala, sposta qualcosa e guarda le due curve insieme." : "Grigia quella salvata, blu quella di adesso.") }
     }
 }
 /// Prima chi rende di più per la fatica che chiede: "tutto insieme" resta in fondo.
@@ -52,27 +42,6 @@ struct PadsPage: View {
         }
     }
     private func add(_ k: PanelKind) { store.edit { p in if k == .trappola { if let i = p.room.poly.indices.first(where: { p.room.trapFits($0) }) { p.room.panels.append(.init(kind: k, wall: i)) } } else { let i = p.room.poly.indices.max { p.room.length($0) < p.room.length($1) } ?? 0; p.room.panels.append(.init(kind: k, wall: i, s: p.room.length(i) / 2)) } } }
-}
-struct FixRow: View {
-    var fix: Project.Fix, now: Double, best = false
-    @Environment(Store.self) private var store
-    var body: some View {
-        let gain = now - fix.flat, good = gain > 0.3
-        Button { withAnimation { store.use(fix); store.go(.better) } } label: {
-            HStack(alignment: .top, spacing: 13) {
-                Image(systemName: icon).font(.system(size: 19)).foregroundStyle(good ? Theme.ink : Theme.soft).frame(width: 28)
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 8) { Text(fix.name).fontWeight(.semibold); Spacer(minLength: 0); Text(fix.buy ? "Da comprare" : "Gratis").font(.system(size: 13, weight: .semibold)).foregroundStyle(fix.buy ? Theme.soft : Theme.ember); if best, good { Text("Il migliore").font(.caption.weight(.semibold)).foregroundStyle(Theme.ink).padding(.horizontal, 8).padding(.vertical, 3).background(Capsule().fill(Theme.ink.opacity(0.14))) } }
-                    if !fix.act.isEmpty { Text(fix.act).fixedSize(horizontal: false, vertical: true) }
-                    Text(fix.say).font(.subheadline).foregroundStyle(Color.secondary).fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 0)
-            }
-            .foregroundStyle(Color.primary).contentShape(.rect).padding(.vertical, 4)
-        }
-        .buttonStyle(.plain).accessibilityHint(Text("Applica questo rimedio"))
-    }
-    private var icon: String { switch fix.id { case "siediti": "sofa"; case "casse", "assetto": "hifispeaker.2"; case "posto": "hifispeaker.fill"; case "due": "hifispeaker.2.fill"; case "dsp": "slider.vertical.3"; case "trappole": "square.stack.3d.up.fill"; case "pannelli": "square.grid.2x2.fill"; default: "sparkles" } }
 }
 struct PadEditor: View {
     let id: UUID

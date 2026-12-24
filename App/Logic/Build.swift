@@ -289,7 +289,7 @@ extension Project {
     mutating func addTraps() {
         for i in room.poly.indices where room.trapFits(i) {
             let prev = (i + room.poly.count - 1) % room.poly.count; if room.openings.contains(where: { $0.wall == i && $0.s - $0.w / 2 < 0.5 || $0.wall == prev && $0.s + $0.w / 2 > room.length(prev) - 0.5 }) { continue }
-            let c = room.poly[i]; if room.furniture.contains(where: { f in let (a, b) = half(.furniture(f.id)); return f.kind != .tv && !f.kind.airy && f.h > 1 && abs(f.x - c.x) < a + 0.4 && abs(f.y - c.y) < b + 0.4 }) { continue }
+            let c = room.poly[i]; if room.furniture.contains(where: { f in let (a, b) = half(.furniture(f.id)); return f.kind != .tappeto && !f.kind.airy && abs(f.x - c.x) < a + 0.38 && abs(f.y - c.y) < b + 0.38 }) { continue }
             room.panels.append(AcousticPanel(kind: .trappola, wall: i))
         }
     }
@@ -310,9 +310,8 @@ extension Project {
             if room.panels.contains(where: { $0.wall == i && $0.kind != .trappola && abs($0.s - v) < w * 2 }) { continue }
             if room.panels.contains(where: { $0.kind == .trappola && ($0.wall == i && v - w < 0.5 || $0.wall == room.next(i) && v + w > l - 0.5) }) { continue }
             if room.openings.contains(where: { $0.wall == i && abs($0.s - v) < $0.w / 2 + w }) { continue }
-            if room.furniture.contains(where: { f in let (p, q) = half(.furniture(f.id)); return f.h > 1.2 && abs(f.x - hit.x) < p + 0.3 && abs(f.y - hit.y) < q + 0.3 }) { continue }
             let h = room.height(hit.x - nx * 0.05, hit.y - ny * 0.05); if h < 1.3 { continue }
-            room.panels.append(AcousticPanel(kind: kind, wall: i, s: v, z: min(h - 0.62, max(0.75, z))))
+            let q = AcousticPanel(kind: kind, wall: i, s: v, z: min(h - 0.62, max(0.75, z))); if taken(q, room.panels) { continue }; room.panels.append(q)
         } }
     }
     struct Fix: Identifiable { var curve: [Double] = []; var id: String; var name: String; var detail: String; var flat: Double; var reverb: Double; var project: Project
@@ -338,7 +337,7 @@ extension Project {
         return out.map { f in
             var f = f; f.say = f.id == "pannelli" ? "Meno eco sulle voci e sugli alti. Sui bassi cambia poco." : sound.change(now, f.curve); let q = f.project
             switch f.id {
-            case "assetto": f.act = wrong == .behind || wrong == .side ? "Metti le casse davanti a te." : "Metti le casse dove ti mostro."; let d = hypot(q.speakers[0].x - q.ear.x, q.speakers[0].y - q.ear.y), w = hypot(q.speakers[0].x - q.speakers[1].x, q.speakers[0].y - q.speakers[1].y); f.say = String(format: "A %.1f m da te e %.1f m tra loro.", d, w).replacingOccurrences(of: ".", with: ",").replacingOccurrences(of: "loro,", with: "loro.") + (speaker.form != "f" && support(.speaker(0)) != nil && q.support(.speaker(0)) == nil ? " Sul mobile non possono suonare bene: mettile su due stand." : q.support(.speaker(0)) != nil ? " Restano sul mobile." : "") + (q.wrong == .near ? " La stanza è piccola per queste casse: è il meglio che si può." : "")
+            case "assetto": f.act = wrong == .covered ? "Sposta la cassa dove la vedi da seduto." : wrong == .behind || wrong == .side ? "Metti le casse davanti a te." : "Metti le casse dove ti mostro."; let d = hypot(q.speakers[0].x - q.ear.x, q.speakers[0].y - q.ear.y), w = hypot(q.speakers[0].x - q.speakers[1].x, q.speakers[0].y - q.speakers[1].y); f.say = String(format: "A %.1f m da te e %.1f m tra loro.", d, w).replacingOccurrences(of: ".", with: ",").replacingOccurrences(of: "loro,", with: "loro.") + (speaker.form != "f" && support(.speaker(0)) != nil && q.support(.speaker(0)) == nil ? " Sul mobile non possono suonare bene: mettile su due stand." : q.support(.speaker(0)) != nil ? " Restano sul mobile." : "") + (q.wrong == .near ? " La stanza è piccola per queste casse: è il meglio che si può." : "")
             case "casse":
                 let v = front, a = ((q.speakers[0].x - speakers[0].x) * v.x + (q.speakers[0].y - speakers[0].y) * v.y) * 100, w0 = hypot(speakers[0].x - speakers[1].x, speakers[0].y - speakers[1].y), w1 = hypot(q.speakers[0].x - q.speakers[1].x, q.speakers[0].y - q.speakers[1].y), k = Int((abs(a) / 5).rounded()) * 5, e = Int((abs(w1 - w0) * 50 / 5).rounded()) * 5
                 var t: [String] = []; if k > 0 { t.append(a < 0 ? "porta le casse \(k) cm verso di te" : "porta le casse \(k) cm verso il muro") }; if e > 0 { t.append(t.isEmpty ? "\(w1 > w0 ? "allarga" : "avvicina") le casse di \(e) cm per parte" : "\(w1 > w0 ? "allargale" : "avvicinale") di \(e) cm per parte") }; let j = t.joined(separator: " e "); f.act = j.prefix(1).uppercased() + j.dropFirst() + "."

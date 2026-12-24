@@ -23,14 +23,14 @@ struct Score: Equatable {
         let s = Sound(sum); parts = []
         // Dove stanno le casse e dove stai tu.
         let bad = p.wrong; var place = 100
-        if let bad { place = switch bad { case .behind: 5; case .side: 20; case .near: 45; case .narrow: 50; case .wide: 55; case .uneven: 50 } }
+        if let bad { place = switch bad { case .covered: 8; case .behind: 5; case .side: 20; case .near: 45; case .narrow: 50; case .wide: 55; case .uneven: 50 } }
         else if p.speakers.count == 2 {
             let d = p.speakers.map { hypot($0.x - p.ear.x, $0.y - p.ear.y) }, w = hypot(p.speakers[0].x - p.speakers[1].x, p.speakers[0].y - p.speakers[1].y), a = acos(max(-1, min(1, (d[0] * d[0] + d[1] * d[1] - w * w) / max(0.01, 2 * d[0] * d[1])))) * 180 / .pi
             place = Self.ramp(abs(a - 58), [(6, 100), (14, 88), (30, 62)]) - Int(min(25, abs(d[0] - d[1]) * 70))
         }
         parts.append(Part(id: "posto", name: "Posizione", say: bad?.title ?? (place > 87 ? "Tu e le casse siete messi bene." : "Quasi un triangolo: si può affinare."), points: place, weight: 20))
         // Quanto i primi rimbalzi si mescolano al suono diretto: attaccate al muro o in mezzo ai mobili arrivano subito e forti.
-        let mud = Self.mud(p); parts.append(Part(id: "scena", name: "Voci e scena", say: mud > 0.6 ? "I primi rimbalzi arrivano subito e coprono le voci." : mud > 0.28 ? "Più aria intorno alle casse darebbe più profondità." : "Le casse respirano: voci pulite e scena profonda.", points: Self.ramp(mud, [(0.15, 100), (0.3, 85), (0.56, 60), (0.95, 38), (1.6, 12)]), weight: 20))
+        let mud = Self.mud(p); parts.append(Part(id: "scena", name: "Voci e scena", say: bad == .covered ? "Tra te e una cassa c'è un mobile: voci e dettagli non arrivano." : mud > 0.6 ? "I primi rimbalzi arrivano subito e coprono le voci." : mud > 0.28 ? "Più aria intorno alle casse darebbe più profondità." : "Le casse respirano: voci pulite e scena profonda.", points: bad == .covered ? 10 : Self.ramp(mud, [(0.15, 100), (0.3, 85), (0.56, 60), (0.95, 38), (1.6, 12)]), weight: 20))
         parts.append(Part(id: "regolari", name: "Bassi regolari", say: s.plainRough, points: min(Self.ramp(flat, [(1.8, 100), (3, 86), (4.5, 66), (6.5, 42), (10, 12)]), (s.peak?.db ?? 0) > 6 ? 55 : s.dip != nil ? 60 : 100), weight: 25))
         parts.append(Part(id: "profondi", name: "Bassi profondi", say: "Scendono fino a \(Int(s.low.rounded())) Hz.", points: Self.ramp(s.low, [(24, 100), (34, 86), (45, 68), (60, 44), (90, 12)]), weight: 10))
         // La potenza conta solo se si sa quale ampli c'è.

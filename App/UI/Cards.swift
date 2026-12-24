@@ -59,19 +59,22 @@ struct ItemCard: View {
     var body: some View {
         let p = store.project
         VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 2) { Text(name(p)).font(.system(size: 28, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7); Text(sub ? "Vicino a un angolo spinge di più, ma rimbomba prima." : "Più la stacchi dal muro, più i bassi si puliscono.").font(.system(size: 16)).foregroundStyle(Color.secondary).fixedSize(horizontal: false, vertical: true) }
+            Text(name(p)).font(.system(size: 28, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
             HStack(spacing: 4) {
                 Text("Dal muro").font(.system(size: 17)); Spacer(); key("minus", -0.05)
                 Text("\(num(store.gap(item) * 100, 0)) cm").font(.system(size: 20, weight: .semibold)).monospacedDigit().contentTransition(.numericText()).frame(width: 82); key("plus", 0.05)
             }
             SeatMenu(item: item) { HStack { Text("Dove sta").font(.system(size: 17)); Spacer(); Text(SeatMenu<EmptyView>.now(item, p)).font(.system(size: 17, weight: .semibold)); Image(systemName: "chevron.up.chevron.down").font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.secondary) }.foregroundStyle(Color.primary).frame(minHeight: 44).contentShape(.rect) }
+            if sub, let f = p.support(item) { Text("Mettici sotto dei piedini di gomma, così \(f.kind == .libreria || f.kind == .scrivania ? "la" : "il") \(f.kind.name.lowercased()) non vibra.").font(.system(size: 15)).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) }
             if case .speaker = item {
                 AimRow()
                 Button { store.bestPlace() } label: { HStack(spacing: 10) { Image(systemName: "scope").font(.system(size: 18)); VStack(alignment: .leading, spacing: 1) { Text(store.placing ? "Provo tutta la stanza" : "Trova il posto migliore").font(.system(size: 17, weight: .semibold)); if let t = store.spot { Text(t).font(.system(size: 15)).foregroundStyle(Color.secondary).fixedSize(horizontal: false, vertical: true) } }; Spacer(); if store.placing { ProgressView() } else { Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.secondary) } }.foregroundStyle(Theme.ink).frame(minHeight: 44).contentShape(.rect) }.buttonStyle(.plain).disabled(store.placing)
             }
-            HStack(spacing: 10) { wide("Cambia modello", false) { store.showCatalog = true; store.panel = .item(item) }; wide("Ascolta", true) { store.panel = .listen } }
+            HStack(spacing: 10) { wide("Cambia modello", false) { store.panel = model }; wide("Altro", false) { store.panel = more } }
         }.padding(.horizontal, 24).padding(.top, 20).padding(.bottom, 16)
     }
+    private var model: Panel { switch item { case .sub: .pickSub; case .extra(let c): c == "c" ? .format : .pickSurround; default: .pickSpeaker } }
+    private var more: Panel { switch item { case .sub: .sub; case .extra: .format; default: .speakers } }
     private func name(_ p: Project) -> String { if sub { return p.subModel?.full ?? "Il tuo sub" }; if case .extra(let c) = item { return Channel(rawValue: c)?.name ?? "Cassa" }; return p.speaker.full }
     private func key(_ i: String, _ d: Double) -> some View { Button { withAnimation(.snappy) { store.nudge(item, d) } } label: { Image(systemName: i).font(.system(size: 17, weight: .semibold)).foregroundStyle(Color.primary).frame(width: 44, height: 44).background(Circle().fill(Theme.quiet)).contentShape(.circle) }.buttonStyle(.plain).buttonRepeatBehavior(.enabled).accessibilityLabel(Text(d < 0 ? "Più vicina" : "Più lontana")) }
     private func wide(_ t: String, _ main: Bool, _ f: @escaping () -> Void) -> some View { Button(action: f) { Text(t).font(.system(size: 17, weight: .semibold)).foregroundStyle(main ? Theme.onInk : Theme.ink).frame(maxWidth: .infinity, minHeight: 50).background(RoundedRectangle(cornerRadius: 14).fill(main ? Theme.ink : Theme.quiet)).contentShape(.rect) }.buttonStyle(.plain) }

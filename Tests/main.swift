@@ -285,4 +285,15 @@ do { // piattelli del tweeter: dentro il frontale, mai sopra un altro altoparlan
 do { let p = Project.start, s = Sim.solve(p)!, k = Score(p, p.curve(s)); var q = p; q.speakers = q.speakers.map { Pt(x: $0.x, y: 3.7) }; let z = Score(q, q.curve(s)); check("punteggio", (1...100).contains(k.total) && z.total < k.total - 10 && p.climbs(p.fixes(s), from: k).contains { $0.gain > 0 }, (k.total, z.total)) }
 do { var p = Project(); for k in [FurnitureKind.tavolo, .sedia, .pouf, .stufa] { p.add(k) }; let f = p.room.furniture, t = f.first { $0.kind == .tavolo }!, s = f.first { $0.kind == .sedia }!, st = f.first { $0.kind == .stufa }!
     check("sedia sotto il tavolo, stufa fino al soffitto", !p.collides(.furniture(s.id), t.x, t.y, against: [.furniture(t.id)]) && abs(st.h - p.room.ceiling.high) < 0.01 && f.allSatisfy { p.room.contains($0.x, $0.y) }, "\(st.h)") }
+do { // porte e mobili: la cassa non entra nell'anta, e se è coperta lo dice
+    var p = Project.start; p.room.openings.append(Opening(wall: 3, s: 0.7, w: 0.85)); let l = p.room.length(3), o = p.room.onWall(3, 0.7); p.speakers[0] = Pt(x: o.x + 0.3, y: o.y); p.tidy(); let q = p.speakers[0]
+    check("fuori dalla porta", !p.jams(.speaker(0), q.x, q.y, 0.1, 0.1) && l > 1, "\(o) \(q)")
+    var c = Project.start; let id = UUID(); c.add(.armadio, id: id); let k = c.room.furniture.firstIndex { $0.id == id }!, s = c.speakers[0]; c.room.furniture[k].w = 0.7; c.room.furniture[k].d = 0.4; c.room.furniture[k].x = (s.x + c.ear.x) / 2; c.room.furniture[k].y = (s.y + c.ear.y) / 2
+    let z = Sim.solve(c)!, n = Score(c, c.curve(z)), b = Score(Project.start, Project.start.curve(Sim.solve(.start)!)); check("cassa coperta", Project.start.cover == nil && c.wrong == .covered && n.total < b.total - 15, "\(n.total) contro \(b.total) \(String(describing: c.wrong))")
+    let f = c.choose(c.fixes(z), now: c.curve(z).flat); check("la scopre", f?.id == "assetto" && f?.project.cover == nil, f?.act ?? "niente") }
+do { // pannelli e sub: niente dentro i mobili
+    var p = Project.start; let tv = p.room.furniture.first { $0.kind == .tv }!; p.room.panels = [AcousticPanel(kind: .spesso, wall: 0, s: tv.x, z: 1.2), AcousticPanel(kind: .spesso, wall: 0, s: tv.x + 0.5, z: 1.2)]; p.tidy()
+    check("pannelli fuori dalla TV", p.room.panels.enumerated().allSatisfy { k, q in !p.taken(q, Array(p.room.panels[..<k])) }, p.room.panels.map { "\($0.s) \($0.z)" })
+    var s = Project.start; let m = s.room.furniture.first { $0.kind == .mobileTV }!; s.subs = [Sub(x: m.x + 0.2, y: m.y + 0.5)]; s.tidy(); let h = s.half(.sub(0)), g = s.half(.furniture(m.id)), gap = max(abs(s.subs[0].x - m.x) - h.0 - g.0, abs(s.subs[0].y - m.y) - h.1 - g.1)
+    check("sub staccato dal mobile", gap >= 0.049, gap) }
 print(bad == 0 ? "TUTTO BENE" : "\(bad) ERRORI"); exit(bad == 0 ? 0 : 1)
