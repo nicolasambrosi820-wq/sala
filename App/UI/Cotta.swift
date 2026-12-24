@@ -6,7 +6,19 @@ enum Cotta {
     private struct Part { var p: [SCNVector3]; var n: [SCNVector3]; var uv: [CGPoint]; var sets: [[Int32]] }
     private static var parts: [String: Part] = [:], none: Set<String> = [], looks: [String: UIImage] = [:]
     /// La finitura in cui è stata fotografata: con quella non si tocca niente.
-    private static let born: [String: Finish] = ["B_W_685_S2": .bianco, "KEF_LS50_Meta": .bianco, "Klipsch_RP_600M_II": .nero]
+    private static let born: [String: Finish] = {
+        guard let u = Bundle.main.url(forResource: "nate", withExtension: "txt"), let t = try? String(contentsOf: u, encoding: .utf8) else { return [:] }; var o: [String: Finish] = [:]
+        for l in t.split(separator: "\n") { let p = l.split(separator: " "); if p.count == 2 { o[String(p[0])] = p[1] == "bianco" ? .bianco : p[1] == "nero" ? .nero : .legno } }; return o
+    }()
+    /// I modelli stanno nell'app compressi: i primi quattro byte dicono se vanno aperti.
+    private static func open(_ d: Data) -> Data? {
+        guard d.prefix(4) == Data("CSZ1".utf8) else { return d }
+        #if canImport(Darwin)
+        return try? (d.dropFirst(4) as NSData).decompressed(using: .zlib) as Data
+        #else
+        return nil
+        #endif
+    }
     static func slug(_ m: SpeakerModel) -> String {
         var o = "", gap = true; for c in (m.brand + " " + m.name).unicodeScalars { if (48...57).contains(c.value) || (65...90).contains(c.value) || (97...122).contains(c.value) { o.unicodeScalars.append(c); gap = false } else if !gap { o += "_"; gap = true } }
         return o.hasSuffix("_") ? String(o.dropLast()) : o
@@ -14,13 +26,13 @@ enum Cotta {
     static func natural(_ m: SpeakerModel) -> Finish? { let n = slug(m); return load(n) == nil ? nil : born[n] ?? .legno }
     private static func load(_ name: String) -> Part? {
         if let q = parts[name] { return q }; if none.contains(name) { return nil }
-        guard let u = Bundle.main.url(forResource: name, withExtension: "cassa"), let d = try? Data(contentsOf: u), d.count > 16 else { none.insert(name); return nil }
+        guard let u = Bundle.main.url(forResource: name, withExtension: "cassa"), let raw = try? Data(contentsOf: u), let d = open(raw), d.count > 16 else { none.insert(name); return nil }
         let q: Part? = d.withUnsafeBytes { (b: UnsafeRawBufferPointer) -> Part? in
-            func w(_ o: Int) -> Int { Int(b.loadUnaligned(fromByteOffset: o, as: UInt32.self)) }; let nv = w(0), c = [w(4), w(8), w(12)], o1 = 16, o2 = o1 + nv * 6, o3 = o2 + nv * 4, o4 = o3 + nv * 4; guard d.count == o4 + (c[0] + c[1] + c[2]) * 4 else { return nil }
+            func w(_ o: Int) -> Int { Int(b.loadUnaligned(fromByteOffset: o, as: UInt32.self)) }; let short = w(0) >> 31 == 1, nv = w(0) & 0x7FFF_FFFF, c = [w(4), w(8), w(12)], step = short ? 2 : 4, o1 = 16, o2 = o1 + nv * 6, o3 = o2 + nv * 4, o4 = o3 + nv * 4; guard d.count == o4 + (c[0] + c[1] + c[2]) * step else { return nil }
             var r = Part(p: [], n: [], uv: [], sets: []); r.p.reserveCapacity(nv); r.n.reserveCapacity(nv); r.uv.reserveCapacity(nv)
             func s(_ o: Int) -> Float { Float(b.loadUnaligned(fromByteOffset: o, as: Int16.self)) / 20000 }; func t(_ o: Int) -> CGFloat { CGFloat(b.loadUnaligned(fromByteOffset: o, as: UInt16.self)) / 65535 }; func m(_ o: Int) -> Float { Float(b.loadUnaligned(fromByteOffset: o, as: Int8.self)) / 127 }
             for i in 0..<nv { let x = o1 + i * 6, y = o2 + i * 4, z = o3 + i * 4; r.p.append(SCNVector3(s(x), s(x + 2), s(x + 4))); r.uv.append(CGPoint(x: t(y), y: t(y + 2))); r.n.append(SCNVector3(m(z), m(z + 1), m(z + 2))) }
-            var o = o4; for k in c { r.sets.append((0..<k).map { Int32(bitPattern: b.loadUnaligned(fromByteOffset: o + $0 * 4, as: UInt32.self)) }); o += k * 4 }; return r
+            var o = o4; for k in c { r.sets.append(short ? (0..<k).map { Int32(b.loadUnaligned(fromByteOffset: o + $0 * 2, as: UInt16.self)) } : (0..<k).map { Int32(bitPattern: b.loadUnaligned(fromByteOffset: o + $0 * 4, as: UInt32.self)) }); o += k * step }; return r
         }
         if let q { parts[name] = q } else { none.insert(name) }; return q
     }
