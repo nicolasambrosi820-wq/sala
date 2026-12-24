@@ -11,10 +11,10 @@ final class Gloss {
     private var atlas: Any = Gloss.still(false)
     private let all = NSHashTable<SCNMaterial>.weakObjects()
 
-    func skin(_ hex: UInt32, _ rough: Double, metal: Double = 0, map: UIImage? = nil, zoom: Double = 1, baked: Bool = false, shine: Double = 0.04) -> SCNMaterial {
+    func skin(_ hex: UInt32, _ rough: Double, metal: Double = 0, map: UIImage? = nil, zoom: Double = 1, baked: Bool = false, shine: Double = 0.04, cloth: Double = 0) -> SCNMaterial {
         let m = SCNMaterial(); m.lightingModel = .constant; m.isDoubleSided = true; m.diffuse.contents = UIColor(hex: hex)
         if let map { m.diffuse.contents = map; m.diffuse.wrapS = .mirror; m.diffuse.wrapT = .mirror; m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 8; if zoom != 1 { m.diffuse.contentsTransform = SCNMatrix4MakeScale(Float(zoom), Float(zoom), 1) } }
-        m.shaderModifiers = [.fragment: Gloss.code]; for (k, v) in [("ruvido", rough), ("metallo", metal), ("cotto", baked ? 1.0 : 0), ("lucido", shine)] { m.setValue(NSNumber(value: Float(v)), forKey: k) }
+        m.shaderModifiers = [.fragment: Gloss.code]; for (k, v) in [("ruvido", rough), ("metallo", metal), ("cotto", baked ? 1.0 : 0), ("lucido", shine), ("filo", cloth)] { m.setValue(NSNumber(value: Float(v)), forKey: k) }
         all.add(m); push(m); return m
     }
     private func push(_ m: SCNMaterial) {
@@ -31,6 +31,7 @@ final class Gloss {
     float metallo;
     float cotto;
     float lucido;
+    float filo;
     float potenza;
     float giorno;
     float3 sMin;
@@ -45,6 +46,22 @@ final class Gloss {
     float3 gV = normalize(gE - gP);
     if (dot(gN, gV) < 0.0) { gN = -gN; }
     float3 gBase = _surface.diffuse.rgb;
+    if (filo > 0.0) {
+        float3 gO = (scn_node.inverseModelTransform * float4(gP, 1.0)).xyz;
+        float3 gW = abs((scn_node.inverseModelTransform * float4(gN, 0.0)).xyz);
+        float2 gT2 = gW.x > gW.y && gW.x > gW.z ? gO.zy : (gW.y > gW.z ? gO.xz : gO.xy);
+        float2 gPix = max(fwidth(gT2), float2(0.00001));
+        float gMel = 0.0;
+        float gFreq = 520.0; float gAmp = 0.17;
+        for (int k = 0; k < 3; k++) {
+            float gKeep = clamp(1.6 - 1.6 * max(gPix.x, gPix.y) * gFreq, 0.0, 1.0);
+            float2 gA2 = floor(float2(gT2.x * gFreq, gT2.y * gFreq * 0.09)); float2 gB2 = floor(float2(gT2.x * gFreq * 0.09, gT2.y * gFreq));
+            float gH1 = fract(sin(dot(gA2, float2(127.1, 311.7))) * 43758.5453); float gH2 = fract(sin(dot(gB2, float2(269.5, 183.3))) * 43758.5453);
+            gMel += (gH1 + gH2 - 1.0) * gAmp * gKeep; gFreq *= 0.42; gAmp *= 0.72;
+        }
+        float gMax = max(gBase.r, max(gBase.g, gBase.b)); float gSat = (gMax - min(gBase.r, min(gBase.g, gBase.b))) / max(0.02, gMax);
+        gBase *= 1.0 + filo * gMel * (1.0 - smoothstep(0.3, 0.5, gSat));
+    }
     float3 gL = lampada - gP;
     float gD = dot(gL, gL);
     float gWrap = max(0.0, dot(gN, gL / sqrt(gD)) * 0.8 + 0.2);
@@ -126,12 +143,12 @@ final class Gloss {
 }
 
 extension Mesh {
-    /// Profilo tornito attorno all'asse che guarda avanti. `flat` stende la trama dritta, come un tessuto vero.
-    static func turn(_ p: [(Double, Double)], _ m: SCNMaterial, flat: Double = 0) -> SCNNode {
+    /// Profilo tornito attorno all'asse che guarda avanti. `flat` stende la trama dritta, come un tessuto vero; `shift` la centra.
+    static func turn(_ p: [(Double, Double)], _ m: SCNMaterial, flat: Double = 0, shift: Double = 0, stretch: Double = 1, pivot: Double = 0) -> SCNNode {
         let S = 96; var q = Mesh()
         for j in p.indices {
             let a = p[max(0, j - 1)], b = p[min(p.count - 1, j + 1)], tr = b.0 - a.0, tz = b.1 - a.1, l = max(1e-9, hypot(tr, tz)), nr = tz / l, nz = -tr / l
-            for i in 0...S { let t = Double(i) / Double(S) * 2 * .pi, c = cos(t), s = sin(t); q.p.append(SCNVector3(p[j].0 * c, p[j].0 * s, p[j].1)); q.n.append(SCNVector3(nr * c, nr * s, nz)); q.uv.append(flat > 0 ? CGPoint(x: p[j].0 * c * flat, y: p[j].0 * s * flat) : CGPoint(x: Double(i) / Double(S), y: Double(j) / Double(p.count))) }
+            for i in 0...S { let t = Double(i) / Double(S) * 2 * .pi, c = cos(t), s = sin(t); q.p.append(SCNVector3(p[j].0 * c, p[j].0 * s, p[j].1)); q.n.append(SCNVector3(nr * c, nr * s, nz)); let e = stretch == 1 ? p[j].0 : pivot + (p[j].0 - pivot) / stretch; q.uv.append(flat > 0 ? CGPoint(x: shift + e * c * flat, y: shift - e * s * flat * (shift > 0 ? 1 : -1)) : CGPoint(x: Double(i) / Double(S), y: Double(j) / Double(p.count))) }
         }
         for j in 0..<(p.count - 1) { for i in 0..<S { let a = Int32(j * (S + 1) + i), b = a + Int32(S + 1); q.idx += [a, a + 1, b + 1, a, b + 1, b] } }
         return SCNNode(q.geometry(m))

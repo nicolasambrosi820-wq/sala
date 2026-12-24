@@ -28,13 +28,13 @@ class StageView: SCNView {
     private(set) var dim: Bool?
     /// Giorno o sera: cambiano fondo, luci e quello che si riflette.
     @discardableResult func night(_ on: Bool) -> Bool {
-        guard dim != on else { return false }; dim = on; Surf.night = on; backgroundColor = .clear; isOpaque = false; scene?.background.contents = UIColor.clear; scene?.lightingEnvironment.contents = on ? Surf.evening : Surf.studio; scene?.lightingEnvironment.intensity = on ? 0.5 : 1.05
+        guard dim != on else { return false }; dim = on; Surf.night = on; let paper = Theme.stage(on); backgroundColor = paper; isOpaque = true; scene?.background.contents = paper; scene?.lightingEnvironment.contents = on ? Surf.evening : Surf.studio; scene?.lightingEnvironment.intensity = on ? 0.5 : 1.05
         fill.intensity = on ? 50 : 120; sun.light?.intensity = on ? 110 : 430; sun.light?.color = UIColor(hex: on ? 0xC3D0F0 : 0xFFF1E0); sun.light?.shadowColor = UIColor(hex: on ? 0x000000 : 0x2A2620, on ? 0.4 : 0.27); setNeedsDisplay(); return true
     }
 
     init() {
         super.init(frame: .zero, options: nil)
-        let s = SCNScene(); scene = s; backgroundColor = .clear; isOpaque = false; s.background.contents = UIColor.clear; s.lightingEnvironment.contents = Surf.studio; s.lightingEnvironment.intensity = 0.68
+        let s = SCNScene(); scene = s; backgroundColor = Theme.stage(false); isOpaque = true; s.background.contents = Theme.stage(false); s.lightingEnvironment.contents = Surf.studio; s.lightingEnvironment.intensity = 0.68
         antialiasingMode = .multisampling4X; rendersContinuously = false; preferredFramesPerSecond = 60; autoenablesDefaultLighting = false; isPlaying = false
         let c = SCNCamera(); c.fieldOfView = 20; c.projectionDirection = .vertical; c.categoryBitMask = ~2; c.zNear = 0.1; c.zFar = 120; c.wantsHDR = false
         fill.type = .directional; fill.intensity = 210; fill.color = UIColor(hex: 0xFFFFFF); let fn = SCNNode(); fn.light = fill; rig.addChildNode(fn)
@@ -43,7 +43,7 @@ class StageView: SCNView {
         sun.light = l; s.rootNode.addChildNode(sun)
         let g = SCNPlane(width: 90, height: 90), gm = SCNMaterial(); gm.lightingModel = .shadowOnly; g.materials = [gm]; let gn = SCNNode(g, 0, -0.09, 0); gn.eulerAngles.x = -.pi / 2; gn.name = "terra"; s.rootNode.addChildNode(gn)
         let p = UIPanGestureRecognizer(target: self, action: #selector(onPan)); p.maximumNumberOfTouches = 1; let q = UIPanGestureRecognizer(target: self, action: #selector(onSlide)); q.minimumNumberOfTouches = 2; q.maximumNumberOfTouches = 2
-        let z = UIPinchGestureRecognizer(target: self, action: #selector(onPinch)), t = UITapGestureRecognizer(target: self, action: #selector(onTap)); [p, q, z, t].forEach { $0.delegate = self; addGestureRecognizer($0) }
+        let z = UIPinchGestureRecognizer(target: self, action: #selector(onPinch)), t = UITapGestureRecognizer(target: self, action: #selector(onTap)), h = UILongPressGestureRecognizer(target: self, action: #selector(onHold)); h.minimumPressDuration = 0.35; h.allowableMovement = 8; [p, q, z, t, h].forEach { $0.delegate = self; addGestureRecognizer($0) }
         place()
     }
     required init?(coder: NSCoder) { fatalError() }
@@ -132,7 +132,14 @@ class StageView: SCNView {
     @objc private func onSlide(_ g: UIPanGestureRecognizer) { guard !seated else { return }; goal = nil; let t = g.translation(in: self); g.setTranslation(.zero, in: self)
         let h: Double = max(1, Double(bounds.height)), k: Double = dist * tan(fovY / 2) * 2 / h, dx: Double = Double(t.x) * k, dy: Double = Double(t.y) * k / max(0.4, sin(el))
         let c: Double = cos(az), s: Double = sin(az); target.x -= c * dx + s * dy; target.z += s * dx - c * dy; place() }
-    @objc private func onPinch(_ g: UIPinchGestureRecognizer) { if seated { lens = max(35, min(85, lens / Double(g.scale))); g.scale = 1; place(); return }; goal = nil; if hull.isEmpty { dist /= g.scale } else { zoom /= g.scale }; g.scale = 1; place() }
+    @objc private func onPinch(_ g: UIPinchGestureRecognizer) { if seated { lens = max(35, min(85, lens / Double(g.scale))); g.scale = 1; place(); return }; goal = nil; if hull.isEmpty { dist /= g.scale } else { zoom /= g.scale }; g.scale = 1; place()
+        // Quasi intera? Torna intera: niente stanze tagliate per un soffio.
+        if g.state == .ended, !hull.isEmpty, zoom > 0.8, zoom < 1.3 { go(dist: 1, target: target, animated: true) } }
+    /// Tieni premuto e trascini: la cosa sotto il dito si stacca e ti segue, senza entrare in nessun menu.
+    func lift(_ p: CGPoint) -> Bool { false }
+    @objc private func onHold(_ g: UILongPressGestureRecognizer) {
+        let p = g.location(in: self); switch g.state { case .began: goal = nil; spin = .zero; holding = !seated && lift(p); if holding { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }; case .changed: if holding { drag(p) }; case .ended, .cancelled: if holding { drop() }; holding = false; default: break }
+    }
     @objc private func onTap(_ g: UITapGestureRecognizer) { tap(g.location(in: self)) }
 }
 extension StageView: UIGestureRecognizerDelegate { func gestureRecognizer(_ a: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith b: UIGestureRecognizer) -> Bool { a is UIPinchGestureRecognizer && b is UIPanGestureRecognizer || b is UIPinchGestureRecognizer && a is UIPanGestureRecognizer } }

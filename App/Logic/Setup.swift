@@ -33,5 +33,5 @@ struct Trust {
 }
 extension Sound {
     /// Il problema detto senza hertz.
-    var plain: String { if low > 36 { return low > 50 ? "Mancano i bassi" : "Mancano i bassi profondi" }; if let p = peak, p.db > 6 { return "I bassi rimbombano" }; if dip != nil { return "C'è un buco nei bassi" }; return "I bassi vanno bene" }
+    var plain: String { if low > enough { return low > 50 ? "Mancano i bassi" : "Mancano i bassi profondi" }; if let p = peak, p.db > 6 { return "I bassi rimbombano" }; if dip != nil { return "C'è un buco nei bassi" }; if rough > 4.5 { return "Bassi un po' irregolari" }; return "I bassi vanno bene" }
 }

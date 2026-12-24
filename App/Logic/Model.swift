@@ -191,16 +191,21 @@ struct SpeakerModel: Codable, Equatable, Hashable, Identifiable {
     var brand: String; var name: String; var h: Double; var w: Double; var d: Double; var f3: Double; var order = 2; var cones: [Cone]
     /// s scaffale, f pavimento, m monitor, c centrale, u sub.
     var form: String? = nil
-    /// Come è fatta: `f=` frontale, `c=` mobile, `g=` griglia, `s=` forma, più `guance` e `piede`.
+    /// Come è fatta: `f=` frontale, `c=` mobile, `g=` griglia, `s=` forma, `b=` sbocco reflex davanti (tondo, due, fessura), più `guance` e `piede`.
     var look: String? = nil
     /// Misure controllate su una scheda tecnica.
     var seen: Bool? = nil
+    /// Sensibilità e impedenza, solo quando due fonti concordano.
+    var db: Double? = nil; var ohm: Double? = nil
     var id: String { brand + name }
     var full: String { brand.isEmpty ? name : brand + " " + name }
 }
 enum Finish: String, Codable, CaseIterable, Identifiable { case nero, bianco, legno; var id: String { rawValue }; var name: String { rawValue.capitalized } }
 
-struct Woofer: Codable, Equatable { var name = "Eminence LAB 12"; var fs = 22.0; var qts = 0.38; var qes = 0.39; var vas = 125.2; var re = 4.29; var sd = 506.7; var xmax = 13.0; var pe = 400.0 }
+struct Woofer: Codable, Equatable { var name = "Eminence LAB 12"; var fs = 22.0; var qts = 0.38; var qes = 0.39; var vas = 125.2; var re = 4.29; var sd = 506.7; var xmax = 13.0; var pe = 400.0
+    /// Più coni uguali visti come uno solo. Due o tre in parallelo, quattro a coppie: così il carico resta quello di uno.
+    func times(_ n: Int) -> Woofer { guard n > 1 else { return self }; var w = self; let k = Double(n); w.sd *= k; w.vas *= k; w.pe *= k; w.re = n == 4 ? re : re / k; return w }
+}
 enum BoxKind: String, Codable, CaseIterable, Identifiable {
     case chiusa, reflex, passabanda, tromba
     var id: String { rawValue }
@@ -236,6 +241,9 @@ struct Box: Codable, Equatable {
     var sink = 0.6; var hole = 0.0; var rim = 0.0; var depth = 0.0
     /// Fin dove farlo scendere col DSP. 0 = spento.
     var reach = 0.0
+    /// Quanti woofer uguali sul frontale. Passabanda e tromba ne hanno sempre uno.
+    var woofers: Int?
+    var count: Int { kind == .passabanda || kind == .tromba ? 1 : max(1, min(4, woofers ?? 1)) }
     var reflex: Bool { kind == .reflex }; var w = 40.0; var h = 45.0; var d = 40.0; var t = 2.2; var loss = 5.0; var fb = 22.0; var port = 10.0; var watt = 200.0
     /// Volume vero: tolti altoparlante, rinforzi, retro e condotto a feritoia.
     var litres: Double { max(1, max(0, (w - 2 * t) * (h - 2 * t) * (d - 2 * t) / 1000) - loss - back.litres) }
@@ -258,7 +266,7 @@ enum Wood: String, Codable, CaseIterable, Identifiable {
 struct Sub: Codable, Equatable { var x: Double; var y: Double; var turns = 0 }
 struct Project: Codable, Equatable {
     var room = Room()
-    var speaker: SpeakerModel = Catalog.base[0]
+    var speaker: SpeakerModel = Catalog.base[0] { didSet { guard speaker.id != oldValue.id else { return }; if let v = speaker.db { sens = v }; if let o = speaker.ohm { amp.ohm = o < 5 ? 4 : o < 7 ? 6 : 8; if let m = amp.model { amp.watt = m.watt(amp.ohm) } } } }
     var speakerZ = 0.6
     var rests: [String: Rest] = [:]
     var speakerFinish: Finish = .nero
@@ -284,11 +292,16 @@ struct Project: Codable, Equatable {
     var stepSub = 0
     /// A che punto sei nel percorso di Costruisci.
     var phaseSub = 0, phaseMain = 0
+    var sizeSub: Int?, sizeMain: Int?
     /// Domanda iniziale a cui sei arrivato. Vuoto quando hai finito.
     var ask: Int?
     /// Mosse a cui hai risposto "Non posso", e i posti che il sub non può occupare.
     var cant: [String]?
     var cantSpots: [Pt]?
+    /// Che tipo di casse stai costruendo e come sono girate quelle in stanza.
+    var style: Style?
+    var aim: Aim?
+    var aimAngle: Double?
     /// Passi della guida già fatti o saltati.
     var done: [String] = []
     var car: Car?
@@ -305,18 +318,30 @@ struct Project: Codable, Equatable {
     var plan: [Step] = []
 
     /// Le casse costruite, come modello da mettere nella stanza.
-    var mainLook: SpeakerModel { let k = Project.grow(mainBox); return SpeakerModel(brand: "", name: "Le tue casse", h: mainBox.h * 10 * k, w: mainBox.w * 10 * k, d: mainBox.d * 10 * k, f3: max(15, Audio.f3(mainWoofer, mainBox).rounded()), order: mainBox.kind == .chiusa ? 2 : 4, cones: [Cone(mm: 25, y: 0.83), Cone(mm: (mainWoofer.sd / .pi).squareRoot() * 22, y: 0.38)]) }
+    var mainLook: SpeakerModel { let k = Project.grow(mainBox); return SpeakerModel(brand: "", name: "Le tue casse", h: mainBox.h * 10 * k, w: mainBox.w * 10 * k, d: mainBox.d * 10 * k, f3: max(15, Audio.f3(mainWoofer, mainBox).rounded()), order: mainBox.kind == .chiusa ? 2 : 4, cones: { let f = Build.front(mainBox, mainWoofer, main: true); return [Cone(mm: 25, y: f.tweeter / mainBox.h)] + Build.cones(mainBox, mainWoofer, main: true).reversed().map { Cone(mm: (mainWoofer.sd / .pi).squareRoot() * 22, y: $0 / mainBox.h) } }(), form: mainBox.h > 70 ? "f" : "s") }
     /// La tromba ripiegata ingrandisce la cassa: il suo volume si aggiunge a quello della camera.
     static func grow(_ b: Box) -> Double { b.kind == .tromba ? cbrt((b.w * b.h * b.d / 1000 + Build.hornLitres(b) * 1.25) / (b.w * b.h * b.d / 1000)) : 1 }
     /// Il sub da disegnare: modello scelto o cassa progettata.
     var subLook: SpeakerModel {
-        subModel ?? SpeakerModel(brand: "", name: "La tua cassa", h: box.h * 10 * Project.grow(box), w: box.w * 10 * Project.grow(box), d: box.d * 10 * Project.grow(box), f3: 0, cones: box.kind == .passabanda ? [] : [Cone(mm: (woofer.sd / .pi).squareRoot() * 2 * 10 * 1.1, y: box.kind == .chiusa ? 0.5 : 0.62)])
+        subModel ?? SpeakerModel(brand: "", name: "La tua cassa", h: box.h * 10 * Project.grow(box), w: box.w * 10 * Project.grow(box), d: box.d * 10 * Project.grow(box), f3: 0, cones: box.kind == .passabanda ? [] : Build.cones(box, woofer, main: false).map { Cone(mm: (woofer.sd / .pi).squareRoot() * 2 * 10 * 1.1, y: $0 / box.h) })
     }
 }
 
+/// Come sono girate le casse: dritte come il muro, verso chi ascolta, o con un angolo scelto da te.
+enum Aim: String, Codable, CaseIterable, Identifiable {
+    case dritte, verso, angolo
+    var id: String { rawValue }
+    var name: String { switch self { case .dritte: "Dritte"; case .verso: "Verso di te"; case .angolo: "Angolo" } }
+    var info: String { switch self { case .dritte: "Scena più larga, voci meno a fuoco."; case .verso: "Voci più a fuoco, il punto giusto è uno solo."; case .angolo: "Una via di mezzo: di solito 10 o 20 gradi." } }
+}
 enum Item: Hashable { case speaker(Int), sub(Int), extra(String), furniture(UUID), ear }
 
 extension Project {
+    /// Verso dove guarda la cassa, in radianti. Zero è verso il basso della pianta, come per i mobili.
+    func yaw(_ k: Int) -> Double {
+        guard speakers.indices.contains(k) else { return 0 }; let s = speakers[k], to = atan2(ear.x - s.x, ear.y - s.y), f = front, flat = (atan2(-f.x, -f.y) / (.pi / 2)).rounded() * .pi / 2
+        switch aim ?? .verso { case .verso: return to; case .dritte: return flat; case .angolo: let d = atan2(sin(to - flat), cos(to - flat)), a = (aimAngle ?? 15) * .pi / 180; return flat + (d < 0 ? -a : a) }
+    }
     func position(_ i: Item) -> Pt? {
         switch i {
         case .ear: ear
@@ -425,12 +450,18 @@ extension Project {
         }
     }
     /// La TV resta attaccata al muro: se il posto è occupato scorre di lato, non viene in avanti.
-    func onWall(_ i: Item, _ p: Pt) -> Pt {
+    func onWall(_ i: Item, _ p: Pt, flush: Bool = false) -> Pt {
         let (a, b) = half(i), B = room.bounds; guard case .furniture(let id) = i, let f = room.furniture.first(where: { $0.id == id }) else { return p }; let side = f.turns % 2 == 1
-        func at(_ v: Double) -> Pt { side ? Pt(x: f.turns % 4 == 1 ? B.x1 - a : B.x0 + a, y: v) : Pt(x: v, y: f.turns % 4 == 0 ? B.y0 + b : B.y1 - b) }
+        /// Se dietro c'è un mobile alto, la TV gli sta davanti invece di essere cacciata via.
+        func out(_ v: Double) -> Double {
+            guard f.kind == .tv else { return 0 }; return room.furniture.filter { $0.id != id && !$0.kind.hung && $0.kind != .tappeto && $0.z + $0.h > f.z + 0.02 && $0.z < f.z + f.h }.map { q -> Double in
+                let (c, d) = half(.furniture(q.id)); if side { guard abs(q.y - v) < b + d - 0.01 else { return 0 }; let gap = f.turns % 4 == 1 ? B.x1 - q.x - c : q.x - c - B.x0; return gap < 0.35 ? gap + 2 * c + 0.005 : 0 }
+                guard abs(q.x - v) < a + c - 0.01 else { return 0 }; let gap = f.turns % 4 == 0 ? q.y - d - B.y0 : B.y1 - q.y - d; return gap < 0.35 ? gap + 2 * d + 0.005 : 0 }.max() ?? 0
+        }
+        func at(_ v: Double) -> Pt { let e = out(v); return side ? Pt(x: f.turns % 4 == 1 ? B.x1 - a - e : B.x0 + a + e, y: v) : Pt(x: v, y: f.turns % 4 == 0 ? B.y0 + b + e : B.y1 - b - e) }
         let lo = side ? B.y0 + b : B.x0 + a, hi = side ? B.y1 - b : B.x1 - a, v = max(min(lo, hi), min(max(lo, hi), side ? p.y : p.x)); var free: Pt?
-        for k in 0...200 { for s in k == 0 ? [1.0] : [1.0, -1] { let u = v + s * Double(k) * 0.04, q = at(u); if u < lo - 0.001 || u > hi + 0.001 || !fits(q.x, q.y, a, b) { continue }; if !collides(i, q.x, q.y) { return q }; if free == nil { free = q } } }
-        return free ?? placedFree(i, p)
+        for k in 0...200 { for s in k == 0 ? [1.0] : [1.0, -1] { let u = v + s * Double(k) * 0.04, q = at(u); if u < lo - 0.001 || u > hi + 0.001 || !fits(q.x, q.y, a, b) || flush && out(u) > 0 { continue }; if !collides(i, q.x, q.y) { return q }; if free == nil { free = q } } }
+        return flush ? onWall(i, p) : free ?? placedFree(i, p)
     }
     /// Il punto valido più vicino a quello chiesto.
     func placed(_ i: Item, _ p: Pt, against: [Item]? = nil) -> Pt {
@@ -488,14 +519,14 @@ extension Project {
         var tv = f(.tv, 1.9, 0.03, 0, 1.4, 0.06, 0.8); tv.z = 0.84
         r.furniture = [f(.tappeto, 1.9, 2.25, 0, 2.5, 1.75, 0.02), f(.mobileTV, 1.9, 0.26, 0, 1.7, 0.42, 0.45), tv, f(.divano, 1.9, 3.5, 2, 2.2, 0.95, 0.78)]
         r.openings = [Opening(kind: .finestra, wall: 1, s: 2.0, w: 1.3, h: 1.35, z: 0.8, open: false, curtain: .leggera, drawn: false)]
-        p.room = r; p.speakers = [Pt(x: 0.6, y: 0.5), Pt(x: 3.2, y: 0.5)]; p.speakerZ = 0.66; p.subs = [Sub(x: 3.95, y: 0.5, turns: 0)]; p.subFinish = .nero; p.speakerFinish = .legno; p.ear = Pt(x: 1.9, y: 3.35); p.earZ = 1.02; p.tidy(); return p
+        p.room = r; p.speakers = [Pt(x: 0.6, y: 0.5), Pt(x: 3.2, y: 0.5)]; p.speakerZ = 0.66; p.subs = [Sub(x: 3.95, y: 0.5, turns: 0)]; p.subFinish = .nero; p.speaker = Catalog.first; p.speakerFinish = .legno; p.ear = Pt(x: 1.9, y: 3.35); p.earZ = 1.02; p.tidy(); return p
     }
 }
 extension Project {
     /// Mette un mobile nuovo contro il primo tratto di muro libero, con la schiena al muro.
     mutating func add(_ kind: FurnitureKind, id: UUID = UUID()) {
         let b = room.bounds, cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2; room.furniture.append(Furniture(id: id, kind: kind, x: cx, y: cy)); let k = room.furniture.count - 1, i = Item.furniture(id)
-        if kind == .tv { let f = front; room.furniture[k].turns = abs(f.x) > abs(f.y) ? (f.x > 0 ? 1 : 3) : (f.y > 0 ? 2 : 0); move(i, to: onWall(i, Pt(x: ear.x + f.x * 20, y: ear.y + f.y * 20))); return }
+        if kind == .tv { let f = front; room.furniture[k].turns = abs(f.x) > abs(f.y) ? (f.x > 0 ? 1 : 3) : (f.y > 0 ? 2 : 0); move(i, to: onWall(i, Pt(x: ear.x + f.x * 20, y: ear.y + f.y * 20), flush: true)); return }
         if kind == .quadro { // il muro più libero: prima di lato, poi alle spalle
             let f = front, ahead = abs(f.x) > abs(f.y) ? (f.x > 0 ? 1 : 3) : (f.y > 0 ? 2 : 0)
             for t in [ahead + 1, ahead + 3, ahead + 2, ahead] {
@@ -525,6 +556,8 @@ enum Catalog {
         s("Yamaha", "HS5", 285, 170, 222, 74, [(25, 0.8), (127, 0.38)]), s("Yamaha", "HS7", 332, 210, 284, 55, [(25, 0.8), (165, 0.38)]), s("Yamaha", "HS8", 390, 250, 334, 47, [(25, 0.82), (203, 0.37)]),
         s("Generica", "Da scaffale piccola", 260, 160, 200, 70, [(25, 0.82), (130, 0.38)]), s("Generica", "Da scaffale grande", 380, 220, 300, 48, [(25, 0.83), (165, 0.4)]), s("Generica", "Da pavimento", 1000, 200, 320, 40, [(25, 0.93), (165, 0.79), (165, 0.6)]),
     ]
+    /// La cassa di partenza, con il suo vestito quando il catalogo c'è.
+    static var first: SpeakerModel { speakers.first { $0.name == "685 S2" } ?? base[0] }
     private static let baseSubs: [SpeakerModel] = [
         u("SVS", "SB-1000 Pro", 343, 330, 353, 20, 11), u("SVS", "PB-1000 Pro", 480, 381, 488, 17, 12, 4), u("SVS", "SB-2000 Pro", 371, 361, 396, 19, 12), u("SVS", "SB-3000", 396, 386, 452, 18, 13),
         u("B&W", "ASW610XP", 310, 310, 373, 25, 10), u("Yamaha", "HS8S", 350, 300, 389, 30, 8, 4), u("Generica", "Sub da 10 pollici", 380, 340, 380, 30, 10),
@@ -539,7 +572,7 @@ enum Catalog {
         t.split(separator: "\n").compactMap { l in
             let p = l.split(separator: ";", omittingEmptySubsequences: false).map(String.init); guard p.count >= 8, let h = Double(p[3]), let w = Double(p[4]), let d = Double(p[5]), let f = Double(p[6]) else { return nil }
             let sub = p[2] == "u", open = sub ? vented.contains { p[1].hasPrefix($0) } : !sealed.contains { p[1].hasPrefix($0) }
-            return SpeakerModel(brand: p[0], name: p[1], h: h, w: w, d: d, f3: f, order: open ? 4 : 2, cones: lay(p[7].split(separator: ",").map(String.init), h, w, p[2], p[0] == "B&W" ? 0.16 : 0.42), form: p[2], look: p.count > 8 && !p[8].isEmpty ? p[8] : nil, seen: p.count > 9 && p[9] == "v" ? true : nil)
+            return SpeakerModel(brand: p[0], name: p[1], h: h, w: w, d: d, f3: f, order: open ? 4 : 2, cones: lay(p[7].split(separator: ",").map(String.init), h, w, p[2], p[0] == "B&W" || p.count > 8 && p[8].contains("b=") ? 0.16 : 0.42), form: p[2], look: p.count > 8 && !p[8].isEmpty ? p[8] : nil, seen: p.count > 9 && p[9] == "v" ? true : nil, db: p.count > 10 ? Double(p[10]) : nil, ohm: p.count > 11 ? Double(p[11].prefix { $0.isNumber }) : nil)
         }
     }
     /// Mette gli altoparlanti in fila sul frontale, dall'alto in basso o da sinistra a destra, con lo spazio che hanno davvero.
