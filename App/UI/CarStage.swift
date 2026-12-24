@@ -23,7 +23,7 @@ enum Car3D {
     static func body(_ c: CarKind, _ size: (l: Double, w: Double, h: Double, base: Double)) -> SCNNode {
         let g = SCNNode(), (L, W, H, B) = size, q = glass(c), yb = belt(c), low = c == .suv ? 0.3 : c == .furgone ? 0.26 : 0.22, hood = c == .furgone ? yb * 0.92 : yb * 0.86
         // Carrozzeria velata: non deve coprire casse, sub e sedili. La forma la danno i contorni.
-        let paint = SCNMaterial(), pane = SCNMaterial(), edge = Surf.pbr(0x5C6672, 0.4); for (m, c, a) in [(paint, UInt32(0x8FA3B8), 0.2), (pane, 0x9CC4E4, 0.16)] { m.lightingModel = .constant; m.diffuse.contents = UIColor(hex: c); m.transparency = CGFloat(a); m.writesToDepthBuffer = false }
+        let paint = SCNMaterial(), pane = SCNMaterial(), edge = Surf.pbr(0x4A4744, 0.4); for (m, c, a) in [(paint, UInt32(0xA39A8E), 0.2), (pane, 0xC9C6C0, 0.16)] { m.lightingModel = .constant; m.diffuse.contents = UIColor(hex: c); m.transparency = CGFloat(a); m.writesToDepthBuffer = false }
         func veil(_ n: SCNNode) { n.renderingOrder = 20; n.castsShadow = false; g.addChildNode(n) }
         func trace(_ p: [SIMD3<Double>], _ r: Double = 0.009) { let n = SCNNode(Mesh.tube(p, r, edge, sides: 8)); n.castsShadow = false; g.addChildNode(n) }
         let top: [(Double, Double)] = [(0, yb * 0.62), (0.035, yb * 0.74), (q.a * 0.9, hood), (q.b, yb), (q.c, yb + 0.03), (0.97, c == .berlina ? yb * 1.0 : yb), (1, yb * 0.72)], wide: [(Double, Double)] = [(0, 0.74), (0.07, 0.93), (0.22, 1), (0.84, 1), (0.95, 0.94), (1, 0.8)], under: [(Double, Double)] = [(0, low + 0.14), (0.08, low), (0.9, low), (1, low + 0.16)]
@@ -46,7 +46,7 @@ enum Car3D {
         let r = c == .suv || c == .furgone ? 0.35 : 0.31, tyre = Surf.pbr(0x222326, 0.75), rim = Surf.pbr(0xC9CDD2, 0.25, metal: 0.9)
         for x in [-B / 2 - 0.05, B / 2 - 0.05] { for s in [-1.0, 1] { let w = SCNNode(); let t = SCNNode(Mesh.lathe([(r * 0.62, -0.1), (r * 0.94, -0.1), (r, -0.06), (r, 0.06), (r * 0.94, 0.1), (r * 0.62, 0.1)], tyre)), d = SCNNode(Mesh.lathe([(0.001, 0.075), (r * 0.14, 0.08), (r * 0.5, 0.06), (r * 0.64, 0.095)], rim)); for i in 0..<5 { let k = SCNNode.box(r * 0.52, 0.03, 0.06, 0.012, rim, 0, 0.082, 0); let h = SCNNode(); k.position.x = Float(r * 0.34); h.addChildNode(k); h.eulerAngles.y = Float(Double(i) * 2 * .pi / 5); w.addChildNode(h) }; w.add(t, d); w.eulerAngles.x = Float(s * .pi / 2); w.position = SCNVector3(x, r, s * (W / 2 - 0.09)); g.addChildNode(w) } }
         // Interni
-        let trim = Surf.cloth(0x8F969F), seat = Surf.cloth(0xC9CED5), floor = Surf.cloth(0x6F757D), fx = -L / 2 + L * q.b + 0.45, rx = fx + (c == .utilitaria ? 0.72 : 0.86)
+        let trim = Surf.cloth(0x4B4845), seat = Surf.cloth(0xB9B2A8), floor = Surf.cloth(0x8A8278), fx = -L / 2 + L * q.b + 0.45, rx = fx + (c == .utilitaria ? 0.72 : 0.86)
         g.addChildNode(.box(L * 0.8, 0.04, W * 0.84, 0.02, floor, L * 0.04, low + 0.1, 0)); g.addChildNode(.box(0.34, 0.22, W * 0.8, 0.09, trim, -L / 2 + L * q.b - 0.12, yb - 0.1, 0))
         func chair(_ x: Double, _ z: Double, _ w: Double) { let n = SCNNode(); n.add(.box(0.5, 0.16, w, 0.07, seat, 0, low + 0.3, 0), .box(0.15, 0.62, w * 0.96, 0.07, seat, 0.28, low + 0.62, 0), .box(0.1, 0.17, min(w * 0.55, 0.28), 0.045, seat, 0.35, low + 1.02, 0)); n.childNodes[1].eulerAngles.z = -0.2; n.position = SCNVector3(x, 0, z); g.addChildNode(n) }
         chair(fx, -W * 0.2, 0.48); chair(fx, W * 0.2, 0.48); if c != .furgone { chair(rx, 0, W * 0.72) }
@@ -84,7 +84,7 @@ final class CarView: StageView {
         rendersContinuously = waveNode != nil; isPlaying = waveNode != nil; setNeedsDisplay()
     }
     private var aura: SCNMaterial { let m = glow; m.transparency = 0.28; m.writesToDepthBuffer = false; return m }
-    private var glow: SCNMaterial { let m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = UIColor(hex: 0x0A84FF); m.isDoubleSided = true; return m }
+    private var glow: SCNMaterial { let m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = UIColor(hex: 0xD9531E); m.isDoubleSided = true; return m }
     private var middleOfCar: SIMD3<Double> { SIMD3(0, 0, 0) }
     override func layoutSubviews() { super.layoutSubviews(); if bounds.height > 60, bounds.size != size { size = bounds.size; if !framed { framed = true; go(az: -0.75, el: 0.42, dist: 1, target: middleOfCar, animated: false) } } }
     override func tap(_ p: CGPoint) { for h in hitTest(p, options: [.searchMode: SCNHitTestSearchMode.all.rawValue]) { var n: SCNNode? = h.node; while let q = n { if let s = q.name, s == "porte" || s == "sub" { onPart(s); return }; n = q.parent } } }
@@ -110,9 +110,9 @@ struct CarCurveView: View {
                 if full { for d in [-20.0, -10, 0, 10] { var g = Path(); g.move(to: CGPoint(x: l, y: Y(d + mean))); g.addLine(to: CGPoint(x: Double(s.width), y: Y(d + mean))); x.stroke(g, with: .color(.primary.opacity(0.08))); x.draw(Text(num(d, 0)).font(.caption).foregroundStyle(.secondary), at: CGPoint(x: l - 6, y: Y(d + mean)), anchor: .trailing) }; for f in [30.0, 50, 100, 160] { x.draw(Text(num(f, 0)).font(.caption).foregroundStyle(.secondary), at: CGPoint(x: X(f), y: Double(s.height)), anchor: .bottom) } }
                 func path(_ v: [Double]) -> Path { var g = Path(); for i in v.indices { let z = CGPoint(x: X(Car.freqs[i]), y: Y(v[i])); if i == 0 { g.move(to: z) } else { g.addLine(to: z) } }; return g }
                 if full { if c.sub { x.stroke(path(q.sub), with: .color(.orange.opacity(0.8)), style: StrokeStyle(lineWidth: 1.6, dash: [5, 4])) }; x.stroke(path(q.front), with: .color(.gray), style: StrokeStyle(lineWidth: 1.6, dash: [5, 4])) }
-                x.stroke(path(q.sum), with: .color(.blue), style: StrokeStyle(lineWidth: full ? 2.8 : 2.4, lineCap: .round, lineJoin: .round))
+                x.stroke(path(q.sum), with: .color(Theme.ember), style: StrokeStyle(lineWidth: full ? 2.8 : 2.4, lineCap: .round, lineJoin: .round))
             }.frame(height: full ? 150 : 46)
-            if full { Text("Blu il totale, arancio il sub, grigio le porte").font(.footnote).foregroundStyle(Color.secondary) }
+            if full { Text("Arancione il totale, arancio il sub, grigio le porte").font(.footnote).foregroundStyle(Color.secondary) }
         }
         .accessibilityElement(children: .combine)
     }
@@ -146,7 +146,7 @@ struct CarPanel: View {
     private func tile(_ k: CarKind) -> some View {
         let on: Bool = k == car.kind && car.spec == nil, icon: String = k == .suv ? "suv.side.fill" : k == .furgone ? "truck.box.fill" : "car.side.fill"
         return VStack(spacing: 6) { Image(systemName: icon).font(.system(size: 22)); Text(k.name).font(.footnote.weight(.medium)).lineLimit(1).minimumScaleFactor(0.8) }
-            .foregroundStyle(on ? Color.white : Color.primary).frame(maxWidth: .infinity, minHeight: 64).background(RoundedRectangle(cornerRadius: 16).fill(on ? Color.blue : Theme.cell))
+            .foregroundStyle(on ? Theme.onInk : Theme.ink).frame(maxWidth: .infinity, minHeight: 64).background(RoundedRectangle(cornerRadius: 16).fill(on ? Theme.ink : Theme.quiet))
     }
     private var inside: some View {
         let q = Cabin.inside(car), size: String = num(q.l) + " × " + num(q.w) + " × " + num(q.h) + " m", trunk: String = "circa " + num(car.kind.trunk, 0) + " litri", push: String = "+" + num(max(0, car.boost(30)), 0) + " dB"
