@@ -11,6 +11,14 @@ struct Score: Equatable {
         guard let a = p.first, let z = p.last else { return 0 }; if v <= a.0 { return Int(a.1) }; if v >= z.0 { return Int(z.1) }
         for (a, b) in zip(p, p.dropFirst()) where v <= b.0 { return Int((a.1 + (b.1 - a.1) * (v - a.0) / (b.0 - a.0)).rounded()) }; return Int(z.1)
     }
+    /// Energia dei rimbalzi nei primi millisecondi rispetto al suono diretto, media delle casse. Sotto i 600 Hz una cassa suona anche all'indietro, quindi conta pure il muro dietro.
+    static func mud(_ p: Project) -> Double {
+        let ear = SIMD3(p.ear.x, p.ear.y, p.earZ), n = max(1, p.speakers.count); func len(_ v: SIMD3<Double>) -> Double { (v * v).sum().squareRoot() }
+        return Wave.echoes(p).reduce(0.0) { o, e in
+            let u = e.hit - e.from, w = ear - e.from, turn = (u * w).sum() / max(1e-6, len(u) * len(w)), high = 20 * log10(max(0.12, 0.5 + 0.5 * turn)), low = 20 * log10(0.72 + 0.28 * turn), t = max(0.2, e.ms)
+            let near = exp(-t / 6), a = pow(10, e.db / 10), b = pow(10, (e.db - high + low) / 10); return o + (a + b) / 2 * near / Double(n)
+        }
+    }
     init(_ p: Project, sum: [Double], flat: Double) {
         let s = Sound(sum); parts = []
         // Dove stanno le casse e dove stai tu.
@@ -20,9 +28,11 @@ struct Score: Equatable {
             let d = p.speakers.map { hypot($0.x - p.ear.x, $0.y - p.ear.y) }, w = hypot(p.speakers[0].x - p.speakers[1].x, p.speakers[0].y - p.speakers[1].y), a = acos(max(-1, min(1, (d[0] * d[0] + d[1] * d[1] - w * w) / max(0.01, 2 * d[0] * d[1])))) * 180 / .pi
             place = Self.ramp(abs(a - 58), [(6, 100), (14, 88), (30, 62)]) - Int(min(25, abs(d[0] - d[1]) * 70))
         }
-        parts.append(Part(id: "posto", name: "Posizione", say: bad?.title ?? (place > 87 ? "Tu e le casse siete messi bene." : "Quasi un triangolo: si può affinare."), points: place, weight: 25))
-        parts.append(Part(id: "regolari", name: "Bassi regolari", say: s.plainRough, points: min(Self.ramp(flat, [(1.8, 100), (3, 86), (4.5, 66), (6.5, 42), (10, 12)]), (s.peak?.db ?? 0) > 6 ? 55 : s.dip != nil ? 60 : 100), weight: 30))
-        parts.append(Part(id: "profondi", name: "Bassi profondi", say: "Scendono fino a \(Int(s.low.rounded())) Hz.", points: Self.ramp(s.low, [(24, 100), (34, 86), (45, 68), (60, 44), (90, 12)]), weight: 15))
+        parts.append(Part(id: "posto", name: "Posizione", say: bad?.title ?? (place > 87 ? "Tu e le casse siete messi bene." : "Quasi un triangolo: si può affinare."), points: place, weight: 20))
+        // Quanto i primi rimbalzi si mescolano al suono diretto: attaccate al muro o in mezzo ai mobili arrivano subito e forti.
+        let mud = Self.mud(p); parts.append(Part(id: "scena", name: "Voci e scena", say: mud > 0.6 ? "I primi rimbalzi arrivano subito e coprono le voci." : mud > 0.28 ? "Più aria intorno alle casse darebbe più profondità." : "Le casse respirano: voci pulite e scena profonda.", points: Self.ramp(mud, [(0.15, 100), (0.3, 85), (0.56, 60), (0.95, 38), (1.6, 12)]), weight: 20))
+        parts.append(Part(id: "regolari", name: "Bassi regolari", say: s.plainRough, points: min(Self.ramp(flat, [(1.8, 100), (3, 86), (4.5, 66), (6.5, 42), (10, 12)]), (s.peak?.db ?? 0) > 6 ? 55 : s.dip != nil ? 60 : 100), weight: 25))
+        parts.append(Part(id: "profondi", name: "Bassi profondi", say: "Scendono fino a \(Int(s.low.rounded())) Hz.", points: Self.ramp(s.low, [(24, 100), (34, 86), (45, 68), (60, 44), (90, 12)]), weight: 10))
         // La potenza conta solo se si sa quale ampli c'è.
         if p.amp.model != nil {
             let top = p.level(p.farthest), k = p.amp.channels < p.channelsNeeded ? 15 : Self.ramp(top - p.goal, [(-14, 10), (-6, 50), (-3, 74), (0, 90), (4, 100)]); parts.append(Part(id: "potenza", name: "Potenza", say: p.ampSay, points: k, weight: 15))

@@ -4,19 +4,24 @@ import SwiftUI
 /// Com'è vestita una cassa: materiale del frontale e del mobile, forma, griglia. Descrive un tipo di mobile, non copia un disegno.
 struct Dress {
     enum Shape: String { case dritto, smusso, curvo, inclinato, rastremato, cilindro, ovale, capsula, sfera, tagliato, uovo, prua }
-    var front: String?, body: String?, grille: String?, vent: String?, plate: String?, ring: String?, cone: String?, lower: String?, cap: String?, tint: String?, port: (d: Double, y: Double)?, wideRing = false, ribs = false, top = false, shape = Shape.dritto, cheeks = false, foot = false
+    var front: String?, body: String?, grille: String?, vent: String?, plate: String?, ring: String?, cone: String?, lower: String?, cap: String?, tint: String?, port: (d: Double, y: Double)?, wideRing = false, ribs = false, top = false, shape = Shape.dritto, tromba: (w: Double, h: Double)?, fori: [(x: Double, y: Double, d: Double)] = [], viti = 0, cornice = 0.0, net = false, mesh = false, base = 0.0, piastra: (hex: String, y: Double)?, cheeks = false, foot = false
     init(_ m: SpeakerModel) {
         for w in (m.look ?? "").split(separator: " ") {
             let q = w.split(separator: "=", maxSplits: 1).map(String.init)
-            switch q[0] { case "f": front = q.last; case "c": body = q.last; case "g": grille = q.count > 1 ? q[1] : "tela"; case "s": shape = Shape(rawValue: q.last ?? "") ?? .dritto; case "b": vent = q.last; case "p": let v = (q.last ?? "").split(separator: ":"); plate = v.count > 1 ? String(v[1]) : nil; case "a": ring = q.last; case "k": cone = q.last; case "k2": lower = q.last; case "cap": cap = q.last; case "w": tint = q.last; case "bp": let v = (q.last ?? "").split(separator: ",").compactMap { Double($0) }; if v.count == 2 { port = (v[0], v[1]) }; case "largo": wideRing = true; case "coste": ribs = true; case "cima": top = true; case "guance": cheeks = true; case "piede": foot = true; default: break }
+            switch q[0] { case "f": front = q.last; case "c": body = q.last; case "g": grille = q.count > 1 ? q[1] : "tela"; case "s": shape = Shape(rawValue: q.last ?? "") ?? .dritto; case "b": vent = q.last; case "p": let v = (q.last ?? "").split(separator: ":"); plate = v.count > 1 ? String(v[1]) : nil; case "a": ring = q.last; case "k": cone = q.last; case "k2": lower = q.last; case "cap": cap = q.last; case "w": tint = q.last; case "bp": let v = (q.last ?? "").split(separator: ",").compactMap { Double($0) }; if v.count == 2 { port = (v[0], v[1]) }; case "largo": wideRing = true; case "coste": ribs = true; case "cima": top = true; case "guance": cheeks = true; case "piede": foot = true
+            case "h": let v = Dress.nums(q); if v.count == 2 { tromba = (v[0], v[1]) }
+            case "bf": fori = (q.last ?? "").split(separator: "/").compactMap { let v = $0.split(separator: ",").compactMap { Double($0) }; return v.count == 3 ? (v[0], v[1], v[2]) : nil }
+            case "viti": viti = Int(q.last ?? "") ?? 4; case "cornice": cornice = (Double(q.last ?? "") ?? 12) / 1000; case "retina": net = true; case "rete": mesh = true; case "base": base = (Double(q.last ?? "") ?? 40) / 1000
+            case "pan": let v = (q.last ?? "").split(separator: ":").map(String.init); if v.count == 2, let y = Double(v[1]) { piastra = (v[0], y) } default: break }
         }
     }
+    private static func nums(_ q: [String]) -> [Double] { (q.last ?? "").split(separator: ",").compactMap { Double($0) } }
     static let woods: Set<String> = ["noce", "rovere", "ciliegio", "palissandro", "ebano", "rosso"]
     var wood: String { body.flatMap { Dress.woods.contains($0) ? $0 : nil } ?? "rovere" }
     /// Corpo tutto tondo, senza un frontale piatto.
     var rounded: Bool { switch shape { case .cilindro, .ovale, .capsula, .sfera: true; default: false } }
     /// La finitura con cui di solito la vedi.
-    static func natural(_ m: SpeakerModel) -> Finish { let d = Dress(m); return d.body.map { Dress.woods.contains($0) } == true ? .legno : .nero }
+    static func natural(_ m: SpeakerModel) -> Finish { if let f = Cotta.natural(m) { return f }; let d = Dress(m); return d.body.map { Dress.woods.contains($0) } == true ? .legno : .nero }
 
     private static var kept: [String: UIImage] = [:]
     static func image(_ n: String) -> UIImage? { if let i = kept[n] { return i }; let i = Bundle.main.url(forResource: n, withExtension: "jpg").flatMap { UIImage(contentsOfFile: $0.path(percentEncoded: false)) }; kept[n] = i; return i }

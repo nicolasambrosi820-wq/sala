@@ -12,7 +12,7 @@ enum Objects3D {
     }
     private static var woven: [UInt32: UIImage] = [:]
     /// Un altoparlante. Il piano zero è il frontale: anello a filo, cono che scende dentro.
-    static func driver(_ dia: Double, _ kind: Cone.Kind?, _ b: Brand, plate wide: Double? = nil) -> SCNNode {
+    static func driver(_ dia: Double, _ kind: Cone.Kind?, _ b: Brand, plate wide: Double? = nil, mouth: (w: Double, h: Double)? = nil) -> SCNNode {
         let R = dia / 2, g = SCNNode(), s = Gloss.current, plate = s.skin(0x1B1C1F, 0.52), silver = s.skin(0xA9ACB1, 0.46, metal: 0.72); func add(_ p: [(Double, Double)], _ m: SCNMaterial, _ flat: Double = 0) { g.addChildNode(Mesh.turn(p, m, flat: flat)) }
         switch kind ?? (dia < 0.04 ? .dome : nil) {
         case .dome:
@@ -25,10 +25,10 @@ enum Objects3D {
             turn(arc(22) { t in let r = R * 1.25 + (G * 0.95 - R * 1.25) * t; return (r, 0.0014 - P * pow(1 - t, 1.15)) } + [(G * 0.985, 0.0022), (G, 0.0012), (G, -0.002)])
             let soft = Cono.dome(b, soft: !b.silver, wide: false), k = 1 / (4.2 * R), cup = Mesh.turn(arc(18) { (R * sin($0 * .pi / 2) + 0.00001, R * 0.5 * cos($0 * .pi / 2)) }, soft, flat: k, shift: 0.5), lip = Mesh.turn(arc(6) { (R * (1.0 + 0.27 * $0), R * 0.12 * sin($0 * .pi)) }, s.skin(0x141415, 0.7, shine: 0.03)); for n in [cup, lip] { n.position.z = Float(0.0018 - P); g.addChildNode(n) }; return g
         case .horn: // tromba quadrata che si stringe verso la gola
-            let k = horn(dia), gola = R * 1.05; var m = Mesh(); let N = 48, steps = 10, hole = Mesh.Hole(x: 0, y: 0, a: k.a, b: k.b, square: true), end = Mesh.Hole(x: 0, y: 0, a: gola, b: gola)
+            let k = mouth.map { (a: $0.w / 2, b: $0.h / 2, deep: min(0.2, $0.w * 0.24)) } ?? horn(dia), gola = min(R * 1.05, k.b * 0.42); var m = Mesh(); let N = 48, steps = 10, hole = Mesh.Hole(x: 0, y: 0, a: k.a, b: k.b, square: true), end = Mesh.Hole(x: 0, y: 0, a: gola, b: gola)
             for j in 0...steps { let t = Double(j) / Double(steps), e = pow(t, 0.62), z = -k.deep * t; for i in 0...N { let a = Double(i) / Double(N) * 2 * .pi, r = hole.edge(a) * (1 - e) + end.edge(a) * e, q = 0.55 + 0.3 * t, l = (1 + q * q).squareRoot(); m.p.append(SCNVector3(r * cos(a), r * sin(a), z)); m.n.append(SCNVector3(-cos(a) / l, -sin(a) / l, q / l)); m.uv.append(CGPoint(x: Double(i) / Double(N), y: t)) } }
             for j in 0..<steps { for i in 0..<N { let a = Int32(j * (N + 1) + i), c = a + Int32(N + 1); m.idx += [a, a + 1, c + 1, a, c + 1, c] } }
-            g.addChildNode(SCNNode(m.geometry(s.skin(0x17181A, 0.38)))); let dome = Mesh.turn(arc(12) { (gola * sin($0 * .pi / 2) + 0.0001, R * 0.5 * cos($0 * .pi / 2)) }, b.copper ? s.skin(0xC98A55, 0.2, metal: 1) : silver); dome.position.z = Float(-k.deep - 0.001); g.addChildNode(dome); return g
+            g.addChildNode(SCNNode(m.geometry(s.skin(0x17181A, 0.3)))); if mouth != nil { let f = Mesh.shell(k.a * 2 + 0.012, k.b * 2 + 0.012, 0.004, 0.0018, [Mesh.Hole(x: 0, y: k.b + 0.006, a: k.a, b: k.b, square: true)], s.skin(0x1A1B1D, 0.36), s.skin(0x1A1B1D, 0.36), open: true); f.position = SCNVector3(0, -k.b - 0.006, 0.001); g.addChildNode(f) }; let dome = Mesh.turn(arc(12) { (gola * sin($0 * .pi / 2) + 0.0001, R * 0.5 * cos($0 * .pi / 2)) }, b.copper ? s.skin(0xC98A55, 0.2, metal: 1) : silver); dome.position.z = Float(-k.deep - 0.001); g.addChildNode(dome); return g
         case .ribbon:
             let h = max(0.044, dia * 1.45), w = h * 0.62, p = Mesh.shell(w * 1.5, h * 1.22, 0.005, 0.0022, [], plate, plate), gold = s.skin(b.ribbon, 0.3, metal: 1); p.position = SCNVector3(0, -h * 0.61, 0.001)
             if b.disc, let G = wide.map({ $0 / 2 }) { g.addChildNode(Mesh.turn([(0.00001, 0.0014), (G * 0.86, 0.002), (G * 0.93, 0.0045), (G, 0.003), (G, -0.001)], plate)) } else { g.addChildNode(p) }
@@ -50,6 +50,7 @@ enum Objects3D {
     /// Vernice del mobile della cassa.
     static func paint(_ f: Finish) -> SCNMaterial { switch f { case .nero: Gloss.current.skin(0x0D0E10, 0.17); case .bianco: Gloss.current.skin(0xEFEFEC, 0.2); case .legno: Gloss.current.skin(0xFFFFFF, 0.36, map: Surf.plank) } }
     static func speaker(_ m: SpeakerModel, _ f: Finish, sub: Bool, port: Double = 0) -> SCNNode {
+        if port == 0, let n = Cotta.node(m, f) { return n }
         let g = SCNNode(), w = m.w / 1000, whole = m.h / 1000, d = m.d / 1000, q = Dress(m), h = q.top ? whole - 0.055 : whole, b = Brand.of(m).dressed(q, f), z = d / 2, soft = q.shape == .smusso ? min(w, h) * 0.11 : q.shape == .uovo ? min(w, h) * 0.16 : max(0.005, min(b.round, min(w, h) * 0.12)), body = q.skin(f), s = Gloss.current
         if q.rounded { return pod(m, f, q) }; if q.shape == .prua { return prow(m, f, q, b) }
         let bow = q.shape == .curvo ? 0.42 : 0, lean = q.shape == .inclinato ? 0.09 : 0, slim = q.shape == .rastremato ? 0.27 : 0, tilt = Float(-atan(lean)), wood = q.cheeks ? 0.022 : 0, cw = w - wood * 2, bevel = q.shape == .tagliato ? w * 0.075 : 0, span = w * (q.shape == .tagliato ? 0.85 : q.shape == .uovo ? 0.86 : 1)
@@ -62,8 +63,8 @@ enum Objects3D {
         var holes: [Mesh.Hole] = []
         var first = true
         for c in m.cones {
-            let D = min(c.mm / 1000, min(min(cw, span), h) * 0.95 / 1.13), big = c.mm > 40 && c.kind != .dome && c.kind != .guide, n = driver(D, c.kind, big && !first ? b.second : b, plate: c.plate.map { min($0 / 1000, min(cw, span) * 0.94) }), x = (c.x ?? 0.5) * w - w / 2, y = c.y * whole; if big { first = false }; n.position = SCNVector3(x, y, z * (1 - slim * c.y) - lean * y); n.eulerAngles.x = slim > 0 ? Float(-atan(slim * d / 2 / h)) : tilt; if q.grille == nil { g.addChildNode(n) }; let kind = c.kind ?? (D < 0.04 ? .dome : nil)
-            switch kind { case .horn: let k = horn(D); holes.append(Mesh.Hole(x: x, y: y, a: k.a, b: k.b, square: true)); case .ribbon, .panel: break; case .guide: let r = min((c.plate ?? D * 5000) / 2000, min(cw, span) * 0.47) * 0.985; holes.append(Mesh.Hole(x: x, y: y, a: r, b: r)); case .dome: let r = min(c.plate.map { $0 / 2000 * 0.95 } ?? 9, D / 2 * 1.7); holes.append(Mesh.Hole(x: x, y: y, a: r, b: r)); default: holes.append(Mesh.Hole(x: x, y: y, a: D * 0.545, b: D * 0.545)) }
+            let D = min(c.mm / 1000, min(min(cw, span), h) * 0.95 / 1.13), big = c.mm > 40 && c.kind != .dome && c.kind != .guide, n = driver(D, c.kind, big && !first ? b.second : b, plate: c.plate.map { min($0 / 1000, min(cw, span) * 0.94) }, mouth: c.kind == .horn ? q.tromba.map { (c.mm > 40 || !m.cones.contains { $0.kind == .horn && $0.mm > 40 }) ? ($0.w * min(w, h), $0.h * min(w, h)) : ($0.w * min(w, h) * 0.55, $0.h * min(w, h) * 0.5) } : nil), x = (c.x ?? 0.5) * w - w / 2, y = c.y * whole; if big { first = false }; n.position = SCNVector3(x, y, z * (1 - slim * c.y) - lean * y); n.eulerAngles.x = slim > 0 ? Float(-atan(slim * d / 2 / h)) : tilt; if q.grille == nil { g.addChildNode(n) }; let kind = c.kind ?? (D < 0.04 ? .dome : nil)
+            switch kind { case .horn: let k = q.tromba.map { u -> (a: Double, b: Double, deep: Double) in let s = min(w, h) * ((c.mm > 40 || !m.cones.contains { $0.kind == .horn && $0.mm > 40 }) ? 1 : 0.53); return (u.w * s / 2, u.h * s / 2, 0) } ?? horn(D); holes.append(Mesh.Hole(x: x, y: y, a: k.a, b: k.b, square: true)); case .ribbon, .panel: break; case .guide: let r = min((c.plate ?? D * 5000) / 2000, min(cw, span) * 0.47) * 0.985; holes.append(Mesh.Hole(x: x, y: y, a: r, b: r)); case .dome: let r = min(c.plate.map { $0 / 2000 * 0.95 } ?? 9, D / 2 * 1.7); holes.append(Mesh.Hole(x: x, y: y, a: r, b: r)); default: holes.append(Mesh.Hole(x: x, y: y, a: D * 0.545, b: D * 0.545)) }
         }
         if port > 0 {
             let r = port / 2, x = w / 2 - r - 0.035, y = r + 0.04, p = Mesh.turn([(r, -0.12), (r, -0.02), (r * 1.06, -0.006), (r * 1.2, 0.0012), (r * 1.26, 0.0008)], s.skin(0x141517, 0.45)), k = SCNMaterial(); k.lightingModel = .constant; k.diffuse.contents = UIColor(white: 0.02, alpha: 1)
@@ -82,12 +83,26 @@ enum Objects3D {
                 } }
             }
         }
+        // Fori reflex nei punti veri: larghezza e altezza in frazioni del frontale, diametro in frazioni della larghezza.
+        for o in q.fori where q.grille == nil { let R = o.d * w / 2, x = (o.x - 0.5) * w, y = o.y * whole, k = SCNMaterial(); k.lightingModel = .constant; k.isDoubleSided = true; k.diffuse.contents = UIColor(white: 0.02, alpha: 1); guard !holes.contains(where: { hypot($0.x - x, $0.y - y) < max($0.a, $0.b) + R * 1.02 }) else { continue }
+            // Il frontale si taglia a strisce: due fori alla stessa altezza no, allora il secondo si disegna appoggiato.
+            if holes.contains(where: { abs($0.y - y) < $0.b + R }) || q.fori.contains(where: { $0.x != o.x && abs($0.y - o.y) * whole < R * 2 }) { let a = Mesh.turn([(R * 0.8, 0.0009), (R * 0.88, 0.0016), (R * 0.97, 0.0018), (R * 1.03, 0)], s.skin(0x232426, 0.45)), b = Mesh.turn([(0.0001, 0.0008), (R * 0.81, 0.0008)], k); for n in [a, b] { n.position = SCNVector3(x, y, z); g.addChildNode(n) }; continue }
+            let p = Mesh.turn([(R * 0.8, -0.09), (R * 0.8, -R * 0.4), (R * 0.87, -R * 0.14), (R * 0.95, 0.0004), (R, 0.0012), (R * 1.03, -0.0004)], s.skin(0x17181A, 0.5)), e = Mesh.turn([(0.0001, -0.085), (R * 0.81, -0.085)], k); for n in [p, e] { n.position = SCNVector3(x, y, z); g.addChildNode(n) }; holes.append(Mesh.Hole(x: x, y: y, a: R * 0.97, b: R * 0.97)) }
+        if q.viti > 0 { let k = s.skin(0x0E0F10, 0.45), e = max(0.012, w * 0.062), rows = q.viti > 4 ? [e, whole / 2, h - e] : [e, h - e]; for x in [-w / 2 + e, w / 2 - e] { for y in rows where !holes.contains(where: { hypot($0.x - x, $0.y - y) < max($0.a, $0.b) * 1.12 + 0.005 }) { let n = Mesh.turn([(0.0001, -0.0006), (0.0022, -0.0006), (0.003, 0.0014), (0.0046, 0.0012), (0.005, -0.0004)], k); n.position = SCNVector3(x, y, z); g.addChildNode(n) } } }
+        // Retina bombata davanti al tweeter o a tutto il cono.
+        if q.net || q.mesh, q.grille == nil { for c in m.cones { let small = c.kind == .dome || c.kind == nil && c.mm < 40; guard small ? q.net : q.mesh else { continue }; let r = small ? c.mm / 2000 * 1.7 : c.mm / 2000 * 1.02, n = Mesh.turn((0...10).map { let t = Double($0) / 10 * .pi / 2; return (r * sin(t) + 0.0001, 0.003 + r * (small ? 0.34 : 0.12) * cos(t)) }, Dress.stuff("forata", small ? f : .nero), flat: 1.3, shift: 0.5); n.position = SCNVector3((c.x ?? 0.5) * w - w / 2, c.y * whole, z); g.addChildNode(n) } }
+        // Pannello lucido incassato dietro gli altoparlanti.
+        if let p = q.piastra { let H = h * (1 - p.y) - 0.012, W = w - 0.014, y0 = h * p.y, hs = holes.filter { $0.y - $0.b > y0 }.map { Mesh.Hole(x: $0.x, y: $0.y - y0, a: $0.a, b: $0.b, square: $0.square) }, k = s.skin(UInt32(p.hex, radix: 16) ?? 0x0C0D0E, 0.12), n = Mesh.shell(W, H, 0.003, 0.0014, hs, k, k, open: true); n.position = SCNVector3(0, y0, z + 0.0002); g.addChildNode(n) }
+        if q.base > 0 { let k = SCNMaterial(); k.lightingModel = .constant; k.diffuse.contents = UIColor(white: 0.03, alpha: 1); let n = Mesh.shell(w * 0.86, q.base, 0.02, 0.006, [], k, k); n.position = SCNVector3(0, 0.012, z - 0.0085); let lip = Mesh.shell(w * 0.9, 0.006, 0.012, 0.0025, [], body, body); lip.position = SCNVector3(0, q.base + 0.012, z); g.add(n, lip) }
         let face = q.face(f) ?? (f == .nero || sub || b.whole ? body : s.skin(0x121316, 0.42))
         if q.cheeks { // fianchi di legno e in mezzo il mobile foderato
             g.addChildNode(Mesh.shell(cw, h - 0.008, d - 0.012, 0.006, holes, face, face, taper: slim))
             for x in [-1.0, 1] { let t = Mesh.shell(wood, h, d, 0.007, [], body, body, taper: slim); t.position.x = Float(x * (w - wood) / 2); g.addChildNode(t) }
         } else if let k = q.grille { // la griglia copre i coni
             g.addChildNode(Mesh.shell(w, h, d, max(soft, 0.006), [], body, body)); let cloth = Dress.stuff(k, f), t = Mesh.shell(w - 0.012, h - 0.014, 0.014, 0.006, [], cloth, cloth); t.position = SCNVector3(0, 0.007, z + 0.004); g.addChildNode(t)
+        } else if q.cornice > 0 { // telaio di legno e frontale rientrato
+            let t = q.cornice, deep = 0.012, inner = SCNNode(); g.addChildNode(Mesh.shell(w, h, d - deep, 0.003, holes, body, face)); for n in g.childNodes.dropLast() { n.position.z -= Float(deep / 2) }; g.childNodes.last!.position.z = Float(-deep / 2)
+            for n in g.childNodes.dropLast() { n.position.z -= Float(deep / 2) }; for x in [-1.0, 1] { let n = Mesh.shell(t, h, deep, 0.0015, [], body, body); n.position = SCNVector3(x * (w - t) / 2, 0, z - deep / 2); inner.addChildNode(n) }; for y in [0, h - t] { let n = Mesh.shell(w - 2 * t, t, deep, 0.0015, [], body, body); n.position = SCNVector3(0, y, z - deep / 2); inner.addChildNode(n) }; g.addChildNode(inner)
         } else { g.addChildNode(Mesh.shell(w, h, d, sub ? max(soft, 0.01) : soft, holes, body, face, bow: bow, lean: lean, bevel: bevel)) }
         // Le torri poggiano su uno zoccolo.
         if m.form == "f" { let k = s.skin(0x111214, 0.3); g.addChildNode(Mesh.shell(w + 0.05, 0.018, d + 0.04, 0.006, [], k, k)) }
