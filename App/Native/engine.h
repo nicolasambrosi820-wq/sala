@@ -9,4 +9,6 @@ void sala_fft(double *re, double *im, int n, int inverse);
 #endif
 
 /// Luce su un piano: `box` ha 7 numeri per blocco (minimo xyz, massimo xyz, quanto è pieno). `lamp` è centro xyz, lato, forza da 0 a 1.
+/// Sole che entra dalle finestre. Ogni finestra: x, y, direzione x e y del muro, sotto, larghezza, altezza, quanto passa, metà aperta.
+void sala_sun(const float *origin, const float *du, const float *dv, int nu, int nv, const float *box, int boxes, const float *win, int wins, const float *sun, float *out);
 void sala_light(const float *origin, const float *du, const float *dv, const float *normal, int nu, int nv, const float *box, int boxes, const float *lamp, int rays, int air, float *out);

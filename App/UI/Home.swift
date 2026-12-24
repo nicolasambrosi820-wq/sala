@@ -112,12 +112,13 @@ struct RoomCard: View {
     var body: some View {
         let p = store.project, b = p.room.bounds
         VStack(spacing: 0) {
-            Line(title: "Misure", value: "\(num(b.x1 - b.x0, 2)) × \(num(b.y1 - b.y0, 2)) m", icon: "ruler") { store.panel = .room }
             Line(title: "Casse", value: p.speaker.full, icon: "hifispeaker") { store.panel = .speakers }
             Line(title: "Sub", value: p.subs.isEmpty ? "Nessuno" : p.subModel?.full ?? "Costruito da te", icon: "hifispeaker.fill") { store.panel = .sub }
             Line(title: "Ampli", value: p.amp.model?.full ?? (p.speaker.active ? "Dentro le casse" : "Da scegliere"), icon: "amplifier") { store.panel = .amp }
-            Line(title: "Film", value: p.format == .stereo ? "Solo musica" : p.formatName, icon: "film") { store.panel = .format }
-            Line(title: "Sposta casse e mobili", value: "", icon: "arrow.up.and.down.and.arrow.left.and.right", last: true) { withAnimation(.smooth) { store.arranging = true } }
+            Line(title: "Stanza", value: "\(num(b.x1 - b.x0, 2)) × \(num(b.y1 - b.y0, 2)) m", icon: "ruler") { store.panel = .room }
+            Line(title: "Film", value: p.format == .stereo ? "Solo musica" : p.formatName, icon: "film", last: true) { store.panel = .format }
+            BigButton(title: "Sposta casse e mobili", icon: "hand.draw") { withAnimation(.smooth) { store.arranging = true } }.padding(.top, 12)
+            Text("Oppure tieni premuta una cosa e trascinala.").font(.system(size: 14)).foregroundStyle(Theme.soft).padding(.top, 8)
         }.padding(.horizontal, 24).padding(.vertical, 6)
     }
 }
@@ -147,19 +148,21 @@ struct BetterCard: View {
     /// Il problema in due parole, una mossa sola, un pulsante.
     @ViewBuilder private var problem: some View {
         if let c = store.curve {
-            let s = Sound(c.sum), q = store.best, ready = store.fixes != nil
-            Sheetlet(title: store.expert ? s.title : s.plain, say: store.expert ? s.meaning : cause(q, s)) {
-                if store.expert { MiniCurve() }
+            let s = { var s = Sound(c.sum); if store.project.speaker.form == "f", store.project.subs.isEmpty { s.enough = 45 }; return s }(), q = store.best, ready = store.fixes != nil
+            let bad = q?.id == "assetto" ? store.project.wrong : nil
+            Sheetlet(title: bad?.title ?? (store.expert ? s.title : s.plain), say: bad?.say ?? (store.expert ? s.meaning : cause(q, s))) {
+                if bad == nil, store.expert || store.ghost != nil { MiniCurve() }
+                if let t = store.swapped { Text(t).font(.system(size: 15)).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) }
                 Theme.line.frame(height: 1)
                 HStack(alignment: .top, spacing: 10) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(!ready ? "Cerco la mossa migliore" : q.map { trim($0.act.isEmpty ? $0.name : $0.act) } ?? "Non c'è niente da spostare").font(.system(size: 18, weight: .semibold)).foregroundStyle(Theme.ink).lineLimit(3).fixedSize(horizontal: false, vertical: true)
-                        Text(!ready ? "Provo tutto sulla tua stanza." : q.map { store.expert ? $0.say : s.plainChange(c.sum, $0.curve) } ?? (store.refused ? "Hai scartato le mosse che contano di più." : "Ho provato tutti i rimedi: nessuno cambia in modo che si senta.")).font(.system(size: 15)).foregroundStyle(Theme.soft).lineLimit(3).fixedSize(horizontal: false, vertical: true)
+                        Text(!ready ? "Provo tutto sulla tua stanza." : q == nil && store.spot != nil ? store.spot! : q.map { store.expert || $0.id == "assetto" ? $0.say : s.plainChange(c.sum, $0.curve) } ?? (store.refused ? "Hai scartato le mosse che contano di più." : "Ho provato tutti i rimedi: nessuno cambia in modo che si senta.")).font(.system(size: 15)).foregroundStyle(Theme.soft).lineLimit(3).fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 0); if ready { VStack(alignment: .trailing, spacing: 0) { TrustBadge().padding(.top, -10); if let q { Text(q.buy ? "Da comprare" : "Gratis").font(.system(size: 14, weight: .semibold)).foregroundStyle(q.buy ? Theme.soft : Theme.ember) } } }
                 }
                 if let q { HStack(spacing: 10) { BigButton(title: "Non posso", main: false) { withAnimation { store.cannot(q) } }; BigButton(title: "Mostrami") { withAnimation { store.use(q) } } } }
-                else { HStack(spacing: 10) { if ready, store.refused { BigButton(title: "Rivedi le mosse", main: false) { withAnimation { store.reconsider() } } }; BigButton(title: ready ? "Misura" : "Un attimo", busy: !ready) { store.panel = .measure } } }
+                else { HStack(spacing: 10) { if ready { if store.refused { BigButton(title: "Rivedi le mosse", main: false) { withAnimation { store.reconsider() } } } else { BigButton(title: "Posto casse", main: false, busy: store.placing) { store.bestPlace() } } }; BigButton(title: ready ? "Misura" : "Un attimo", busy: !ready) { store.panel = .measure } } }
             }
         } else { Sheetlet(title: "Ascolto la stanza", say: "Calcolo come suonano i bassi dove ti siedi.") { ProgressView().frame(maxWidth: .infinity, minHeight: 54) } }
     }
@@ -191,6 +194,7 @@ struct MiniCurve: View {
             guard let c = store.curve else { return }; let d = Learn.soft(c.sum, 3), W = Double(s.width), H = Double(s.height), f = Sim.freqs
             func Y(_ v: Double) -> Double { H * 0.5 - 12 * tanh(v / 12) * H / 27 }
             x.fill(Path(roundedRect: CGRect(x: 0, y: Y(3), width: W, height: Y(-3) - Y(3)), cornerRadius: 5), with: .color(Theme.good.opacity(0.13)))
+            if let g = store.ghost { let o = Learn.soft(g.sum, 3); var p = Path(); for i in f.indices where f[i] >= 20 && f[i] <= 200 { let q = CGPoint(x: W * log(f[i] / 20) / log(10), y: Y(o[i] - g.mean)); if p.isEmpty { p.move(to: q) } else { p.addLine(to: q) } }; x.stroke(p, with: .color(Color.primary.opacity(0.24)), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)) }
             var p = Path(); for i in f.indices where f[i] >= 20 && f[i] <= 200 { let q = CGPoint(x: W * log(f[i] / 20) / log(10), y: Y(d[i] - c.mean)); if p.isEmpty { p.move(to: q) } else { p.addLine(to: q) } }
             x.stroke(p, with: .linearGradient(Gradient(stops: [.init(color: Color(uiColor: Theme.pair(0xCB4A17, 0xF07A45)), location: 0), .init(color: Color(uiColor: Theme.pair(0x8D897F, 0x9A958B)), location: 0.4), .init(color: Color(uiColor: Theme.pair(0x8D897F, 0x9A958B)), location: 0.6), .init(color: Color(uiColor: Theme.pair(0x3D6FA8, 0x7FA9D8)), location: 1)]), startPoint: CGPoint(x: 0, y: 0), endPoint: CGPoint(x: 0, y: H)), style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
         }.frame(height: 54).accessibilityHidden(true)
@@ -213,6 +217,9 @@ struct BuildCard: View {
     enum Phase: CaseIterable { case cosa, cassa, tagli, montaggio, fine }
     @Environment(Store.self) private var store
     private var sub: Bool { store.shop == .sub }
+    /// Letti ogni volta dal progetto: catturati fuori restavano quelli di prima.
+    private var b: Box { store.shopBox }
+    private var w: Woofer { store.shopWoofer }
     private let list = Phase.allCases
     private var key: WritableKeyPath<Project, Int> { sub ? \.phaseSub : \.phaseMain }
     private var at: Int { min(list.count - 1, max(0, store.project[keyPath: key])) }
@@ -223,20 +230,31 @@ struct BuildCard: View {
     private var steps: Int { Build.steps(store.shopBox, main: !sub).count }
     private var now: Int { min(steps - 1, max(0, store.project[keyPath: stepKey])) }
     var body: some View {
-        let b = store.shopBox, w = store.shopWoofer, bad = Build.problems(b, w, main: !sub)
+        let bad = Build.problems(b, w, main: !sub)
         Group {
             switch list[at] {
             case .cosa:
-                Sheetlet(title: "Cosa costruisci?", say: "Parti da un progetto pronto, oppure vai avanti e scegli tutto tu.") {
-                    dots
-                    @Bindable var st = store
-                    Picker("Cosa costruisci", selection: $st.shop) { Text("Un sub").tag(Shop.sub); Text("Le casse").tag(Shop.casse) }.pickerStyle(.segmented).controlSize(.large)
-                    pair("Progetti pronti", { store.panel = .templates })
+                let kind: Style = sub ? .sub : store.project.style ?? .scaffale, k = store.size(kind), d = store.designs.first { $0.pick.driver.name == w.name && $0.style == kind }
+                Sheetlet(title: "Cosa costruisci?", say: kind.info) {
+                    Picker("Tipo", selection: Binding(get: { kind }, set: { store.design($0, store.size($0)) })) { ForEach([Style.torre, .scaffale, .monitor, .sub]) { Text($0.name).tag($0) } }.pickerStyle(.segmented).controlSize(.large)
+                    Picker("Grandezza", selection: Binding(get: { k }, set: { store.design(kind, $0) })) { Text("Piccola").tag(0); Text("Media").tag(1); Text("Grande").tag(2) }.pickerStyle(.segmented).controlSize(.large)
+                    HStack(alignment: .top, spacing: 10) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(store.designing ? "Provo il catalogo sulla tua stanza" : b.count == 1 ? w.name : "\(b.count) × \(w.name)").font(.system(size: 18, weight: .semibold)).foregroundStyle(Theme.ink).lineLimit(2)
+                            Text(store.designing ? "\(Drivers.all.count) altoparlanti, un attimo." : "Scende a \(num(d?.pick.f3 ?? Audio.f3(w, b), 0)) Hz, \(num(b.w, 0)) × \(num(b.h, 0)) × \(num(b.d, 0)) cm" + (sub ? "" : ", tweeter \(store.project.tweeter)")).font(.system(size: 15)).foregroundStyle(Theme.soft).lineLimit(3).fixedSize(horizontal: false, vertical: true)
+                        }
+                        Spacer(minLength: 0); if store.designing { ProgressView() }
+                    }
+                    pair("Altre proposte", { store.panel = .step(.proposte) })
                 }
             case .cassa:
                 Sheetlet(title: "Progettala", say: "Va già bene così. Tocca una riga se vuoi cambiarla.") {
                     VStack(spacing: 0) {
-                        Line(title: "Altoparlante", value: w.name, icon: "circle.circle") { store.panel = .step(.cono) }
+                        HStack(spacing: 14) {
+                            Image(systemName: "circle.grid.2x1").font(.system(size: 19)).foregroundStyle(Theme.ink).frame(width: 28); Text("Quanti woofer").font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.ink); Spacer(minLength: 8)
+                            Picker("Quanti woofer", selection: Binding(get: { b.count }, set: { n in withAnimation { store.edit { $0.count(n, sub: sub) } } })) { ForEach(sub ? [1, 2] : [1, 2, 3, 4], id: \.self) { Text("\($0)").tag($0) } }.pickerStyle(.segmented).frame(width: sub ? 90 : 160).disabled(b.kind == .passabanda || b.kind == .tromba)
+                        }.frame(minHeight: 54).overlay(alignment: .bottom) { Theme.line.frame(height: 1).padding(.leading, 42) }
+                        Line(title: sub ? "Altoparlante" : "Woofer", value: w.name, icon: "circle.circle") { store.panel = .step(.cono) }
                         Line(title: "Cassa", value: "\(b.kind.name), \(num(b.litres, 0)) litri", icon: "shippingbox", last: sub) { store.panel = .step(.cassa) }
                         if !sub { Line(title: "Crossover", value: "\(num(store.project.passive.fc, 0)) Hz", icon: "point.3.connected.trianglepath.dotted", last: true) { store.panel = .step(.incrocio) } }
                     }
@@ -265,4 +283,4 @@ struct BuildCard: View {
     private func pair(_ t: String, _ f: @escaping () -> Void) -> some View { HStack(spacing: 10) { BigButton(title: t, main: false, action: f); BigButton(title: "Avanti", icon: nil) { move(at + 1) } } }
 }
 /// Le pagine di Costruisci che si aprono dalla scheda.
-enum Craft: Hashable { case cono, cassa, incrocio, tagli, suono }
+enum Craft: Hashable { case proposte, cono, cassa, incrocio, tagli, suono }

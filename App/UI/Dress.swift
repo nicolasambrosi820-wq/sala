@@ -4,11 +4,11 @@ import SwiftUI
 /// Com'è vestita una cassa: materiale del frontale e del mobile, forma, griglia. Descrive un tipo di mobile, non copia un disegno.
 struct Dress {
     enum Shape: String { case dritto, smusso, curvo, inclinato, rastremato, cilindro, ovale, capsula, sfera }
-    var front: String?, body: String?, grille: String?, shape = Shape.dritto, cheeks = false, foot = false
+    var front: String?, body: String?, grille: String?, vent: String?, shape = Shape.dritto, cheeks = false, foot = false
     init(_ m: SpeakerModel) {
         for w in (m.look ?? "").split(separator: " ") {
             let q = w.split(separator: "=", maxSplits: 1).map(String.init)
-            switch q[0] { case "f": front = q.last; case "c": body = q.last; case "g": grille = q.count > 1 ? q[1] : "tela"; case "s": shape = Shape(rawValue: q.last ?? "") ?? .dritto; case "guance": cheeks = true; case "piede": foot = true; default: break }
+            switch q[0] { case "f": front = q.last; case "c": body = q.last; case "g": grille = q.count > 1 ? q[1] : "tela"; case "s": shape = Shape(rawValue: q.last ?? "") ?? .dritto; case "b": vent = q.last; case "guance": cheeks = true; case "piede": foot = true; default: break }
         }
     }
     static let woods: Set<String> = ["noce", "rovere", "ciliegio", "palissandro", "ebano"]

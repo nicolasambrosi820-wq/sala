@@ -3,24 +3,27 @@ import Foundation
 /// Cosa si sente, detto in parole.
 struct Sound: Equatable {
     /// Fin dove scende, il rimbombo più forte e il buco più profondo.
-    var low: Double; var peak: (f: Double, db: Double)?; var dip: (f: Double, db: Double)?
+    var low: Double
+    /// Sotto questa frequenza non manca niente: con casse da terra per la musica bastano 45 Hz.
+    var enough = 34.0; var rough = 0.0; var peak: (f: Double, db: Double)?; var dip: (f: Double, db: Double)?
     static func == (a: Sound, b: Sound) -> Bool { a.low == b.low && a.peak?.f == b.peak?.f && a.dip?.f == b.dip?.f }
     init(_ sum: [Double]) {
         let d = Learn.soft(sum, 3), m = Audio.level(Sim.freqs, d), v = d.map { $0 - m }, f = Sim.freqs; var lo = f[0]
         // Un buco stretto non è la fine dei bassi: conta la media su un terzo d'ottava.
         let w = (0..<f.count).map { i -> Double in let k = f.indices.filter { abs(log2(f[$0] / f[i])) < 0.17 }; return k.map { v[$0] }.reduce(0, +) / Double(k.count) }
         for i in f.indices.reversed() where f[i] < 75 { if w[i] < -9 { lo = f[min(i + 1, f.count - 1)]; break } }; low = lo
+        let mid = f.indices.filter { f[$0] >= max(24, lo) && f[$0] <= 180 }; rough = mid.isEmpty ? 0 : (mid.map { v[$0] * v[$0] }.reduce(0, +) / Double(mid.count)).squareRoot()
         let k = f.indices.dropFirst().dropLast().filter { f[$0] > max(24, lo) && f[$0] < 130 }
         peak = k.filter { v[$0] >= v[$0 - 1] && v[$0] >= v[$0 + 1] && v[$0] > 5 }.max { v[$0] < v[$1] }.map { (f[$0], v[$0]) }
         dip = k.filter { v[$0] <= v[$0 - 1] && v[$0] <= v[$0 + 1] && v[$0] < -7 }.min { v[$0] < v[$1] }.map { (f[$0], v[$0]) }
     }
     private static func hz(_ f: Double) -> String { "\(Int(f.rounded())) Hz" }
-    var title: String { if low > 36 { return "Mancano i bassi sotto \(Self.hz(low))" }; if let p = peak, p.db > 6 { return "Rimbombano i \(Self.hz(p.f))" }; if let d = dip { return "Spariscono i \(Self.hz(d.f))" }; return "Bassi regolari" }
+    var title: String { if low > enough { return "Mancano i bassi sotto \(Self.hz(low))" }; if let p = peak, p.db > 6 { return "Rimbombano i \(Self.hz(p.f))" }; if let d = dip { return "Spariscono i \(Self.hz(d.f))" }; return rough > 4.5 ? "Bassi un po' irregolari" : "Bassi regolari" }
     /// La stessa cosa spiegata a chi non sa cosa siano gli hertz.
     var meaning: String {
-        var o: [String] = []; if low > 36 { o.append(low > 50 ? "La cassa della batteria e il basso perdono corpo." : "Nei film e nella musica elettronica manca la parte che si sente nella pancia.") }
+        var o: [String] = []; if low > enough { o.append(low > 50 ? "La cassa della batteria e il basso perdono corpo." : "Nei film e nella musica elettronica manca la parte che si sente nella pancia.") }
         if let p = peak, p.db > 6 { o.append("Alcune note di basso suonano molto più forti delle altre.") }; if let d = dip, o.count < 2 { o.append("Intorno a \(Self.hz(d.f)) alcune note quasi non si sentono da dove ascolti.") }
-        return o.isEmpty ? "Le note basse arrivano tutte più o meno allo stesso volume." : o.joined(separator: " ")
+        return o.isEmpty ? rough > 4.5 ? "Qualche nota esce un po' più forte delle altre." : "Le note basse arrivano tutte più o meno allo stesso volume." : o.joined(separator: " ")
     }
     /// Cosa cambia passando a un'altra curva, le due cose più importanti.
     func change(_ now: [Double], _ after: [Double]) -> String {

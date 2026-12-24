@@ -72,7 +72,7 @@ struct FixRow: View {
         }
         .buttonStyle(.plain).accessibilityHint(Text("Applica questo rimedio"))
     }
-    private var icon: String { switch fix.id { case "siediti": "sofa"; case "casse": "hifispeaker.2"; case "posto": "hifispeaker.fill"; case "due": "hifispeaker.2.fill"; case "dsp": "slider.vertical.3"; case "trappole": "square.stack.3d.up.fill"; case "pannelli": "square.grid.2x2.fill"; default: "sparkles" } }
+    private var icon: String { switch fix.id { case "siediti": "sofa"; case "casse", "assetto": "hifispeaker.2"; case "posto": "hifispeaker.fill"; case "due": "hifispeaker.2.fill"; case "dsp": "slider.vertical.3"; case "trappole": "square.stack.3d.up.fill"; case "pannelli": "square.grid.2x2.fill"; default: "sparkles" } }
 }
 struct PadEditor: View {
     let id: UUID
