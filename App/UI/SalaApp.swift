@@ -225,6 +225,7 @@ struct HomeView: View {
             case "system": store.edit { $0.apply(.s714) }; store.panel = .format
             case "atmos": store.use(.s724)
             case "arrange": store.arranging = true; DispatchQueue.main.asyncAfter(deadline: .now() + 1) { store.selected = store.project.room.furniture.first { $0.kind == .divano }.map { .furniture($0.id) } }
+            case "rack": store.edit { $0.add(.rack) }; store.go(.room)
             case "card": store.selected = .speaker(0)
             case "cardr": store.selected = .speaker(1)
             case "sub": store.selected = .sub(0)

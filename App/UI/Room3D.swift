@@ -43,10 +43,11 @@ final class RoomView: StageView {
         let b = r.bounds; func high(_ q: Pt) -> Double { r.height(min(b.x1 - 0.001, max(b.x0 + 0.001, q.x)), min(b.y1 - 0.001, max(b.y0 + 0.001, q.y))) }
         wide = r.poly.flatMap { q in [SIMD3(q.x, -0.2, q.y), SIMD3(q.x, high(q), q.y)] }; aimSun(SIMD3((b.x0 + b.x1) / 2, 0, (b.y0 + b.y1) / 2), 6); scene?.rootNode.childNode(withName: "terra", recursively: false)?.isHidden = true
         let skin = Surf.lit(r.floor, r.floorColor, floor: true), f = SCNNode(Mesh.floor(r.poly, y: 0, skin, scale: r.floor.look == .wood ? 0.4167 : 0.62)); soil = skin; f.name = "floor"; world.addChildNode(f)
-        let sh = Objects3D.shade(r.poly, 0.75, Surf.night ? 0.5 : 0.19); sh.position = SCNVector3((b.x0 + b.x1) / 2, -0.24, (b.y0 + b.y1) / 2); sh.name = "lastra"; world.addChildNode(sh)
+        // L'ombra cade dalla parte opposta alla luce: così il bordo chiaro della soletta si stacca dallo sfondo.
+        let sh = Objects3D.shade(r.poly, 0.6, Surf.night ? 0.5 : 0.17); sh.position = SCNVector3((b.x0 + b.x1) / 2 - ahead.y * hand * 0.55, -0.24, (b.y0 + b.y1) / 2 + ahead.x * hand * 0.55); sh.name = "lastra"; world.addChildNode(sh)
         let area = r.poly.indices.reduce(0.0) { let a = r.poly[$1], c = r.poly[r.next($1)]; return $0 + a.x * c.y - c.x * a.y }, sg = area > 0 ? 1.0 : -1.0, th = 0.13, up = SCNVector3(0, 1, 0), z = [CGPoint.zero, .zero, .zero, .zero]
         func flat(_ hex: UInt32, _ dark: UInt32) -> SCNMaterial { let m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = UIColor(hex: Surf.night ? dark : hex); m.isDoubleSided = true; return m }
-        let trim = flat(0xE4DFD8, 0x4C4943), slab = flat(0xE0DCD6, 0x37342F), lip = flat(0xA98A66, 0x4B4032)
+        let trim = flat(0xE4DFD8, 0x4C4943), slab = flat(0xDDD9D3, 0x37342F), lip = flat(0xA98A66, 0x4B4032)
         for i in r.poly.indices {
             let p = r.poly[i], q = r.poly[r.next(i)], L = r.length(i); if L < 0.02 { continue }
             let ex = (q.x - p.x) / L, ey = (q.y - p.y) / L, nx = ey * sg, ny = -ex * sg, mat = r.walls.indices.contains(i) ? r.walls[i] : .muro, N = r.ceiling.kind == .flat ? 1 : 24, tall = r.ceiling.high
@@ -272,9 +273,10 @@ final class RoomView: StageView {
     /// Dove sta la cassa sullo schermo: un numero scritto sopra i coni non si legge e la sporca.
     private func cover() -> CGRect {
         guard let i = closeUp, let p = current?(), let n = nodes[i]?.node.position else { return .null }; let (b, z) = shape(i, p), r = max(b.w, b.d) / 2; var o = CGRect.null
-        for x in [-r, r] { for k in [-r, r] { for y in [z, z + b.h] { let q = projectPoint(SCNVector3(Double(n.x) + x, y, Double(n.z) + k)); o = o.union(CGRect(x: CGFloat(q.x), y: CGFloat(q.y), width: 1, height: 1)) } } }; return o.insetBy(dx: 8, dy: 0)
+        for x in [-r, r] { for k in [-r, r] { for y in [z, z + b.h] { let q = projectPoint(SCNVector3(Double(n.x) + x, y, Double(n.z) + k)); guard q.x.isFinite, q.y.isFinite else { continue }; o = o.union(CGRect(x: CGFloat(q.x), y: CGFloat(q.y), width: 1, height: 1)) } } }; return o.insetBy(dx: 8, dy: 0)
     }
-    private func label() { for h in hintSigns { let q = projectPoint(SCNVector3(h.2.x, h.2.y, h.2.z)), s = h.1.intrinsicContentSize; h.0.frame = CGRect(x: CGFloat(q.x) - s.width / 2, y: CGFloat(q.y) + 5, width: s.width, height: s.height); h.1.frame = h.0.bounds; h.0.isHidden = seated }; for t in tags { let q = projectPoint(SCNVector3(t.2.x, t.2.y, t.2.z)); let s = t.1.intrinsicContentSize, w = s.width + 22; t.0.frame = CGRect(x: min(max(4, CGFloat(q.x) - w / 2), max(4, bounds.width - w - 4)), y: CGFloat(q.y) - 40, width: w, height: 30); t.1.frame = t.0.bounds; t.0.isHidden = seated || cover().contains(CGPoint(x: t.0.frame.midX, y: t.0.frame.midY)) } }
+    /// Prima che la vista abbia una misura i conti danno numeri impossibili: lì non si scrive niente, se no l'app si chiude.
+    private func label() { for h in hintSigns { let q = projectPoint(SCNVector3(h.2.x, h.2.y, h.2.z)), s = h.1.intrinsicContentSize; guard q.x.isFinite, q.y.isFinite else { h.0.isHidden = true; continue }; h.0.frame = CGRect(x: CGFloat(q.x) - s.width / 2, y: CGFloat(q.y) + 5, width: s.width, height: s.height); h.1.frame = h.0.bounds; h.0.isHidden = seated }; for t in tags { let q = projectPoint(SCNVector3(t.2.x, t.2.y, t.2.z)); guard q.x.isFinite, q.y.isFinite else { t.0.isHidden = true; continue }; let s = t.1.intrinsicContentSize, w = s.width + 22; t.0.frame = CGRect(x: min(max(4, CGFloat(q.x) - w / 2), max(4, bounds.width - w - 4)), y: CGFloat(q.y) - 40, width: w, height: 30); t.1.frame = t.0.bounds; t.0.isHidden = seated || cover().contains(CGPoint(x: t.0.frame.midX, y: t.0.frame.midY)) } }
 
     /// Le pareti tra te e la stanza spariscono con dolcezza.
     override func moved() {

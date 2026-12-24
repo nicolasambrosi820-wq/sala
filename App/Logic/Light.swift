@@ -22,6 +22,7 @@ enum Glow {
             case .divano: part(f, -w, -d, 0.1, w, d, 0.42); part(f, -w, -d, 0.12, w, -d + 0.24, h + 0.05); part(f, -w, -d, 0.1, -w + 0.2, d, 0.6); part(f, w - 0.2, -d, 0.1, w, d, 0.6)
             case .poltrona: part(f, -w, -d, 0.12, w, d, 0.44); part(f, -w, -d, 0.12, w, -d + 0.2, h); part(f, -w, -d, 0.12, -w + 0.15, d, 0.58); part(f, w - 0.15, -d, 0.12, w, d, 0.58)
             case .mobileTV, .comodino: part(f, -w, -d, 0.12, w, d, h)
+            case .rack: part(f, -w, -d, 0.05, w, d, h * 0.9)
             case .pianta: part(f, -0.15, -0.15, 0, 0.15, 0.15, 0.3); part(f, -w * 0.8, -d * 0.8, 0.5, w * 0.8, d * 0.8, h, 0.3)
             case .sedia: part(f, -w, -d + 0.05, 0.41, w, d, 0.48); part(f, -w, -d, 0.62, w, -d + 0.05, h); for a in [-1.0, 1] { for b in [-1.0, 1] { let x: Double = a * (w - 0.05), y: Double = b * (d - 0.06); part(f, x - 0.015, y - 0.015, 0, x + 0.015, y + 0.015, 0.41) } }
             case .pouf: part(f, -w, -d, 0.11, w, d, h)

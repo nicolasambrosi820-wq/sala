@@ -201,8 +201,10 @@ enum Surf {
     }
     /// Da quanta luce arriva al colore dell'ombra: calda e mai nera.
     static func shade(_ s: Shade, _ low: Double = 0.4, gain: Double = 1) -> CGImage? {
+        // Un filo di grana toglie le strisce che si vedevano sui muri sfumati.
+        var r = RNG(s: 77)
         var px = [UInt8](repeating: 255, count: s.w * s.h * 4); let lo: [Double] = [low, low * 0.955, low * 0.9], g: [Double] = [gain, pow(gain, 1.12), pow(gain, 1.3)]
-        for i in 0..<(s.w * s.h) { let t: Double = min(1, max(0, Double(s.v[i]) * 1.03)), k: Double = pow(t, 0.85); for j in 0..<3 { let c: Double = lo[j] + (1 - lo[j]) * k; px[i * 4 + j] = UInt8(255 * c * g[j]) } }
+        for i in 0..<(s.w * s.h) { let t: Double = min(1, max(0, Double(s.v[i]) * 1.03)), k: Double = pow(t, 0.85), grain: Double = r.next(); for j in 0..<3 { let c: Double = lo[j] + (1 - lo[j]) * k; px[i * 4 + j] = UInt8(max(0, min(255, 255 * c * g[j] + grain))) } }
         return bitmap(px, s.w, s.h)
     }
     /// Luce dalla finestra, da sommare al pavimento: il sole è caldo, il riflesso del cielo è quasi bianco e schiarisce il legno.

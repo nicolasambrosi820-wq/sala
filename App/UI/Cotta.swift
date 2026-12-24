@@ -49,6 +49,6 @@ enum Cotta {
     static func node(_ m: SpeakerModel, _ f: Finish) -> SCNNode? {
         let name = slug(m); guard let q = load(name), let own = image(name, nil) else { return nil }; let s = Gloss.current, same = f == (born[name] ?? .legno)
         let g = SCNGeometry(sources: [SCNGeometrySource(vertices: q.p), SCNGeometrySource(normals: q.n), SCNGeometrySource(textureCoordinates: q.uv)], elements: q.sets.map { SCNGeometryElement(indices: $0, primitiveType: .triangles) })
-        g.materials = [s.skin(0xFFFFFF, 0.62, map: own, baked: true, shine: 0.012), s.skin(0xFFFFFF, 0.4, map: same ? own : image(name, f), baked: true, shine: 0.022), s.skin(0xFFFFFF, 0.24, metal: 0.9, map: own)]; return SCNNode(g)
+        g.materials = [s.skin(0xFFFFFF, 0.62, map: own, baked: true, shine: 0.012), s.skin(0xFFFFFF, 0.4, map: same ? own : image(name, f), baked: true, shine: 0.02), s.skin(0xFFFFFF, 0.24, metal: 0.9, map: own)]; return SCNNode(g)
     }
 }
