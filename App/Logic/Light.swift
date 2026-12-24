@@ -62,9 +62,19 @@ enum Glow {
             for i in 0..<a.w { let x = max(0, (Float(i) + 0.5) * kx - 0.5), i0 = min(m.w - 1, Int(x)), i1 = min(m.w - 1, i0 + 1), s = x - Float(i0), p = m.v[j0 * m.w + i0] * (1 - s) + m.v[j0 * m.w + i1] * s, q = m.v[j1 * m.w + i0] * (1 - s) + m.v[j1 * m.w + i1] * s; o.v[j * a.w + i] *= p * (1 - t) + q * t } }
         return o
     }
+    /// La luce entra dall'alto, da sopra il muro di fondo a destra: è lontana e un po' larga, così i bordi delle ombre restano morbidi.
     static func lamp(_ r: Room, _ side: (x: Double, y: Double)) -> [Float] {
-        // In alto dalla parte da cui guardi: le ombre cadono verso i muri di fondo.
-        let b = r.bounds, w = b.x1 - b.x0, l = b.y1 - b.y0, m = max(w, l); return [(b.x0 + b.x1) / 2 + side.x * m * 0.6, (b.y0 + b.y1) / 2 + side.y * m * 0.6, max(3.7, m * 0.78), max(1.3, m * 0.32), 0.62].map(Float.init)
+        let b = r.bounds, l = max(0.01, hypot(side.x, side.y)), far = 14.0, flat = far / tan(63 * .pi / 180); return [(b.x0 + b.x1) / 2 + side.x / l * flat, (b.y0 + b.y1) / 2 + side.y / l * flat, far, 2.0, 0.62].map(Float.init)
+    }
+    /// I muri dalla parte della luce fanno ombra anche loro. Quelli storti sono fatti di tanti pezzi piccoli.
+    static func walls(_ r: Room, _ side: (x: Double, y: Double)) -> [Float] {
+        let area = r.poly.indices.reduce(0.0) { let a = r.poly[$1], b = r.poly[r.next($1)]; return $0 + a.x * b.y - b.x * a.y }, sg = area > 0 ? 1.0 : -1.0, th = 0.12; var o: [Float] = []
+        for i in r.poly.indices {
+            let a = r.poly[i], b = r.poly[r.next(i)], l = r.length(i); guard l > 0.05, !r.walls.indices.contains(i) || r.walls[i].look != .open else { continue }; let ex = (b.x - a.x) / l, ey = (b.y - a.y) / l, nx = ey * sg, ny = -ex * sg; guard nx * side.x + ny * side.y > 0.05 else { continue }
+            let n = abs(ex) < 0.02 || abs(ey) < 0.02 ? 1 : max(1, Int(l / 0.2))
+            for k in 0..<n { let s0 = l * Double(k) / Double(n), s1 = l * Double(k + 1) / Double(n), p = [(a.x + ex * s0, a.y + ey * s0), (a.x + ex * s1, a.y + ey * s1), (a.x + ex * s0 + nx * th, a.y + ey * s0 + ny * th), (a.x + ex * s1 + nx * th, a.y + ey * s1 + ny * th)], h = min(r.height(a.x + ex * (s0 + s1) / 2 - nx * 0.01, a.y + ey * (s0 + s1) / 2 - ny * 0.01), r.ceiling.high); o += [p.map(\.0).min()!, p.map(\.1).min()!, 0, p.map(\.0).max()!, p.map(\.1).max()!, h, 1].map(Float.init) }
+        }
+        return o
     }
     /// Una superficie piana divisa in `nu` per `nv` punti. Lavora a strisce, una per ogni nucleo.
     static func plane(_ o: SIMD3<Double>, _ u: SIMD3<Double>, _ v: SIMD3<Double>, _ n: SIMD3<Double>, _ nu: Int, _ nv: Int, _ box: [Float], _ lamp: [Float], _ rays: Int) -> Shade {
@@ -86,9 +96,9 @@ enum Glow {
         return b
     }
     /// Un muro prende meno luce verso gli angoli e verso il pavimento: sfuma largo, non solo a filo.
-    static func wall(_ s: Shade, _ L: Double, _ tall: Double) -> Shade { var o = s; for j in 0..<s.h { for i in 0..<s.w { let u = (Double(i) + 0.5) / Double(s.w), y = (Double(j) + 0.5) / Double(s.h) * tall, d = min(u, 1 - u) * L, a = max(0, 1 - d / 1.5), b = max(0, 1 - y / 0.5), c = max(0, 1 - y / tall); o.v[j * s.w + i] *= Float((1 - 0.27 * a * a) * (1 - 0.13 * b * b) * (1 - 0.08 * c)) } }; return o }
+static func wall(_ s: Shade, _ L: Double, _ tall: Double) -> Shade { var o = s; for j in 0..<s.h { for i in 0..<s.w { let u = (Double(i) + 0.5) / Double(s.w), y = (Double(j) + 0.5) / Double(s.h) * tall, d = min(u, 1 - u) * L, a = max(0, 1 - d / 1.1), b = max(0, 1 - y / 0.4); o.v[j * s.w + i] *= Float((1 - 0.12 * a * a) * (1 - 0.1 * b * b)) } }; return o }
     /// Dove due superfici si incontrano c'è sempre un po' d'ombra. `gap` dice i metri dal bordo più vicino.
-    static func corner(_ s: Shade, _ gap: (Double, Double) -> Double) -> Shade { var o = s; for j in 0..<s.h { for i in 0..<s.w { let d = gap((Double(i) + 0.5) / Double(s.w), (Double(j) + 0.5) / Double(s.h)), t = max(0, 1 - d / 0.8); o.v[j * s.w + i] *= Float(1 - 0.2 * t * t) } }; return o }
+    static func corner(_ s: Shade, _ gap: (Double, Double) -> Double) -> Shade { var o = s; for j in 0..<s.h { for i in 0..<s.w { let d = gap((Double(i) + 0.5) / Double(s.w), (Double(j) + 0.5) / Double(s.h)), t = max(0, 1 - d / 0.5); o.v[j * s.w + i] *= Float(1 - 0.14 * t * t) } }; return o }
 }
 extension NoteMap {
     /// Mappa liscia sul pavimento, da angolo ad angolo: positivo rimbomba, negativo sparisce.

@@ -206,7 +206,7 @@ enum Surf {
         return bitmap(px, s.w, s.h)
     }
     /// Macchia di sole: calda, da sommare al pavimento.
-    static func sun(_ s: Shade) -> CGImage? { var px = [UInt8](repeating: 255, count: s.w * s.h * 4); for i in 0..<(s.w * s.h) { let k = Double(min(1, max(0, s.v[i]))); px[i * 4] = UInt8(118 * k); px[i * 4 + 1] = UInt8(100 * k); px[i * 4 + 2] = UInt8(68 * k) }; return bitmap(px, s.w, s.h) }
+    static func sun(_ s: Shade) -> CGImage? { var px = [UInt8](repeating: 255, count: s.w * s.h * 4); for i in 0..<(s.w * s.h) { let k = Double(min(1, max(0, s.v[i]))); px[i * 4] = UInt8(66 * k); px[i * 4 + 1] = UInt8(59 * k); px[i * 4 + 2] = UInt8(45 * k) }; return bitmap(px, s.w, s.h) }
     static func cloth(_ h: UInt32) -> SCNMaterial { let m = pbr(h, 0.95); relief(m, .cloth, 0.35, scale: 7); return m }
     /// Quello che si specchia nelle superfici lucide: di giorno finestre chiare, di sera lampade calde nel buio.
     static let studio = around(false), evening = around(true)

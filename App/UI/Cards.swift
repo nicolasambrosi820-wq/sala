@@ -82,13 +82,13 @@ struct SeatMenu<L: View>: View {
     @ViewBuilder var label: () -> L
     @Environment(Store.self) private var store
     var body: some View {
-        let p = store.project, near = p.room.furniture.filter { $0.kind.flat }
+        let p = store.project, near = p.room.furniture.filter { f in f.kind.flat && (f.kind == .libreria || p.seats(item, on: f).contains { $0.fits }) }
         if p.restKey(item) != nil, !near.isEmpty {
             Menu {
                 Button(SeatMenu.ground(item, p), systemImage: "arrow.down.to.line") { withAnimation { store.edit { $0.seat(item, nil) } } }
                 ForEach(near) { f in
                     Section(f.kind.name) {
-                        ForEach(p.seats(item, on: f), id: \.name) { s in Button(s.name) { withAnimation { store.edit { $0.seat(item, s.rest) } } }.disabled(!s.fits) }
+                        ForEach(p.seats(item, on: f).filter(\.fits), id: \.name) { s in Button(s.name) { withAnimation { store.edit { $0.seat(item, s.rest) } } } }
                         if f.kind == .libreria, !p.seats(item, on: f).contains(where: { $0.fits && $0.rest.level == 0 }) { Button("Adatta la libreria e mettila dentro", systemImage: "wand.and.sparkles") { withAnimation { store.edit { $0.adapt(f.id, to: item) } } } }
                     }
                 }
