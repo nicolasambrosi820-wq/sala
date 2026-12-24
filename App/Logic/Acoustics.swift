@@ -254,7 +254,7 @@ extension Project {
             let f = Audio.flatness((0..<Sim.nf).map { dB((base[$0] + s.value(r, $0) * p.gain[$0]).abs * p.eq[$0]) }); sc[q] = f
             let x = s.x0 + (Double(q % s.nx) + 0.5) * s.sx, y = s.y0 + (Double(q / s.nx) + 0.5) * s.sy
             let wall = room.poly.indices.map { Sim.segment(x, y, room.poly[$0], room.poly[room.next($0)]) }.min() ?? 0
-            if wall < h + 0.35, fits(x, y, h, h), hypot(x - ear.x, y - ear.y) > 0.5, !(probe.map { collides($0, x, y) } ?? blocked(x, y, h)) { good.append((f, Pt(x: x, y: y))) }
+            if wall < h + 0.35, !doorway(x, y, h), !(cantSpots ?? []).contains(where: { hypot($0.x - x, $0.y - y) < 0.8 }), fits(x, y, h, h), hypot(x - ear.x, y - ear.y) > 0.5, !(probe.map { collides($0, x, y) } ?? blocked(x, y, h)) { good.append((f, Pt(x: x, y: y))) }
         }
         let z = sc.compactMap { $0 }.sorted(); good.sort { $0.0 < $1.0 }; guard let lo = z.first else { return (Heat(v: sc, nx: s.nx, ny: s.ny, best: nil, bestFlat: 0), []) }
         let hi = z[min(z.count - 1, Int(Double(z.count) * 0.9))]
@@ -266,9 +266,11 @@ extension Project {
         // Posti distinti, non dieci celle una accanto all'altra.
         var spots: [Pt] = []; for inv in [false, true] { var q = p; q.filter.invert = inv; for d in [0.0, 6, 12] { q.filter.delay = d; var k = 0; for g in q.scan(s, moving: n).1 where k < 5 && !spots.contains(where: { hypot($0.x - g.1.x, $0.y - g.1.y) < 0.4 }) { spots.append(g.1); k += 1 } } }
         p = subs.isEmpty ? p : self; var best = p, bf = Double.infinity; best.filter = p.aligned(s); bf = best.curve(s).flat
-        for q in spots { var t = p; t.rests["sub\(n)"] = nil; t.move(.sub(n), to: q); t.filter = t.aligned(s); let v = t.curve(s).flat; if v < bf - 0.05 { bf = v; best = t } }
+        for q in spots { var t = p; t.rests["sub\(n)"] = nil; t.move(.sub(n), to: q); t.filter = t.aligned(s); let far = subs.indices.contains(n) ? hypot(subs[n].x - q.x, subs[n].y - q.y) * 0.25 : 0, v = t.curve(s).flat + far; if v < bf - 0.05 { bf = v; best = t } }
         return best
     }
+    /// Davanti a una porta non si mette niente: deve potersi aprire.
+    private func doorway(_ x: Double, _ y: Double, _ h: Double) -> Bool { room.openings.contains { o in guard o.kind == .porta, room.poly.indices.contains(o.wall) else { return false }; let c = room.onWall(o.wall, o.s); return hypot(c.x - x, c.y - y) < o.w / 2 + 0.35 + h } }
     private func blocked(_ x: Double, _ y: Double, _ h: Double) -> Bool {
         room.furniture.contains { f in if f.kind == .tappeto || f.kind.airy { return false }; let (a, b) = half(.furniture(f.id)); return abs(x - f.x) < a + h && abs(y - f.y) < b + h } || speakers.contains { hypot($0.x - x, $0.y - y) < h + 0.16 }
     }

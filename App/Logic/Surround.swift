@@ -27,7 +27,7 @@ struct Surround: Codable, Equatable {
     /// Dirette puntano a te, bipolari sparano di lato e riempiono di più.
     var bipole = false; var mount = Mount.piedistallo; var raise = 0.25; var model: SpeakerModel?; var centre: SpeakerModel?
 }
-struct Amp: Codable, Equatable { var channels = 2; var watt = 80.0; var ohm = 8.0 }
+struct Amp: Codable, Equatable { var channels = 2; var watt = 80.0; var ohm = 8.0; var model: AmpModel? }
 
 extension Project {
     /// Avanti: da te verso il centro delle casse.

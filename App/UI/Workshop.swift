@@ -17,7 +17,7 @@ final class BoxView: StageView {
         let s = "\(b)\(w.sd)\(f)\(tweeter)"
         if s != sig { let first = sig.isEmpty; sig = s; build(b, w, f, tweeter); open = -1; if !first, framed { frame(animated: true) } }
         if let k = s2 { assemble(k); return }; if step != nil { step = nil; moving.forEach { $0.0.opacity = 1 }; open = -2 }
-        guard o != open else { return }; let jump = open < 0; open = o
+        guard o != open else { return }; let jump = open < 0; open = o; if framed { frame(animated: !jump) }
         SCNTransaction.begin(); SCNTransaction.animationDuration = jump ? 0 : 0.55; SCNTransaction.animationTimingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
         for m in moving { m.0.position = place(m, o) }
         SCNTransaction.commit()
@@ -33,20 +33,22 @@ final class BoxView: StageView {
         for m in moving where m.3 == k { m.0.position = place(m, 0); m.0.opacity = 1 }
         SCNTransaction.commit()
     }
-    func frame(animated: Bool) { limits = 1...40; go(az: 0.6, el: 0.36, dist: fit(R), target: SIMD3(0, 0, 0), animated: animated) }
+    func frame(animated: Bool) { limits = 1...40; go(az: 0.6, el: 0.36, dist: fit(R * (open > 0.5 ? 1.32 : 1)), target: SIMD3(0, 0, 0), animated: animated) }
     override func layoutSubviews() { super.layoutSubviews(); if bounds.height > 60, bounds.size != size, !sig.isEmpty { size = bounds.size; let first = !framed; framed = true; frame(animated: !first) } }
     /// Tutto è scalato perché il lato più lungo misuri 2: luci e ombre restano uguali per ogni misura.
     private func build(_ b: Box, _ w: Woofer, _ f: Finish, _ tw: Bool) {
-        world.childNodes.forEach { $0.removeFromParentNode() }; moving = []; let long = max(b.w, max(b.h, b.d)), k = 2 / long, W = b.w * k, H = b.h * k, D = b.d * k, t = b.t * k, m = Surf.finish(f), inner = Surf.textured(.wood, 0xD8B98E, 0.6, scale: 0.8), e = 0.75
+        world.childNodes.forEach { $0.removeFromParentNode() }; moving = []; let long = max(b.w, max(b.h, b.d)), k = 2 / long, W = b.w * k, H = b.h * k, D = b.d * k, t = b.t * k, m = Dress.ply, inner = m, e = 0.75
         step = nil; func part(_ n: SCNNode, _ x: Double, _ y: Double, _ z: Double, _ d: SIMD3<Double>, _ order: Int) { n.position = SCNVector3(x, y, z); world.addChildNode(n); moving.append((n, n.position, d, order)) }
-        func board(_ a: Double, _ h: Double, _ d: Double, _ mm: SCNMaterial) -> SCNNode { let n = SCNNode(); n.addChildNode(.box(a, h, d, 0.012, mm, 0, 0, 0)); return n }
-        let front = board(W, H, t, m), dia = (w.sd / .pi).squareRoot() * 2 * 1.1 / 100, cone = SCNNode(), band = b.kind == .passabanda
-        let dr = Objects3D.driver(min(dia, min(b.w, b.h) / 100 * 0.93 / 1.13), nil, Brand(cone: 0x3A3C41)), sc = Float(k * 100); dr.scale = SCNVector3(sc, sc, sc); cone.addChildNode(dr); let mag = dia * k * 100 * 0.3; let motor = SCNNode.rod(mag, mag * 0.75, Surf.pbr(0x2A2B2F, 0.35, metal: 0.6), 0, 0, -mag * 1.25); motor.eulerAngles.x = .pi / 2; cone.addChildNode(motor)
+        func board(_ a: Double, _ h: Double, _ d: Double, _ mm: SCNMaterial) -> SCNNode { Dress.board(a, h, d) }
+        let dia = (w.sd / .pi).squareRoot() * 2 * 1.1 / 100, cone = SCNNode(), band = b.kind == .passabanda
+        let dr = Objects3D.driver(min(dia, min(b.w, b.h) / 100 * 0.93 / 1.13), nil, Brand(cone: 0x222224, sameCap: true)), sc = Float(k * 100); dr.scale = SCNVector3(sc, sc, sc); cone.addChildNode(dr); let mag = dia * k * 100 * 0.3; let motor = SCNNode.rod(mag, mag * 0.75, Surf.pbr(0x2A2B2F, 0.35, metal: 0.6), 0, 0, -mag * 1.25); motor.eulerAngles.x = .pi / 2; cone.addChildNode(motor)
         let plan = Build.drawings(b, w, main: tw), spot = plan[0].cuts.first { $0.id == "cono" }, low: Double = ((spot?.y ?? b.h / 2) - b.h / 2) * k, sunk = b.sink > 0 ? 0.004 : 0
         let hollow = SCNMaterial(); hollow.lightingModel = .constant; hollow.diffuse.contents = UIColor(hex: 0x1A1714)
         /// I fori si vedono smontando: scuri dalle due parti del pannello, svasatura più chiara.
         func punch(_ n: SCNNode, _ d: Build.Drawing) { for c in d.cuts { let x: Double = (c.x - d.w / 2) * k, y: Double = (c.y - d.h / 2) * k; for s in c.deep > 0 ? [1.0] : [-1.0, 1] { let z: Double = s * (t / 2 + (c.deep > 0 ? 0.0012 : 0.002)); if c.round { let q = SCNNode(Mesh.lathe([(c.w / 2 * k, 0), (0.0001, 0)], c.deep > 0 ? Surf.pbr(0x8A6A48, 0.8) : hollow), x, y, z); q.eulerAngles.x = .pi / 2; n.addChildNode(q) } else { n.addChildNode(.box(c.w * k, c.h * k, 0.002, 0.0005, hollow, x, y, z)) } } } }
-        punch(front, plan[0])
+        // Il frontale ha i buchi veri: il cono si vede scendere dentro.
+        let through = plan[0].cuts.filter { $0.deep == 0 }.map { c -> Mesh.Hole in let r = c.id == "cono" ? min(c.w / 2, min(dia, min(b.w, b.h) / 100 * 0.93 / 1.13) * 54.5) : c.w / 2; return Mesh.Hole(x: (c.x - b.w / 2) * k, y: c.y * k, a: r * k, b: (c.round ? r : c.h / 2) * k, square: !c.round) }.sorted { $0.y < $1.y }, clean = through.count < 2 || W <= H * 1.25 && zip(through, through.dropFirst()).allSatisfy { $0.y + $0.b <= $1.y - $1.b }
+        let front = SCNNode(), slab = Mesh.shell(W, H, t, 0.004, clean ? through : [], Gloss.current.skin(0xBC9C76, 0.6, shine: 0.03), m); slab.position.y = Float(-H / 2); front.addChildNode(slab); if !clean { punch(front, plan[0]) }
         if !band { part(cone, 0, low, D / 2 + 0.003 - sunk, SIMD3(0, 0, e * 1.7), 6) }
         if tw { let q = Objects3D.driver(0.027, .dome, Brand()); q.scale = SCNVector3(sc, sc, sc); let g = SCNNode(); g.addChildNode(q); part(g, 0, ((plan[0].cuts.first { $0.id == "tweeter" }?.y ?? b.h * 0.83) - b.h / 2) * k, D / 2 + 0.003, SIMD3(0, 0, e * 1.7), 6) }
         part(front, 0, 0, D / 2 - t / 2, SIMD3(0, 0, e), 4); let rearBoard = board(W, H, t, m), kit = plan[1].cuts[0], kx: Double = (kit.x - b.w / 2) * k, ky: Double = (kit.y - b.h / 2) * k; punch(rearBoard, plan[1]); part(rearBoard, 0, 0, -D / 2 + t / 2, SIMD3(0, 0, -e), 3)
@@ -66,12 +68,12 @@ final class BoxView: StageView {
         if band { let z = -D / 2 + t + (D - 2 * t) * b.rear; part(board(W - 2 * t, H - 2 * t, t, inner), 0, 0, z, SIMD3(0, 0, 0), 2); part(cone, 0, 0, z + t / 2, SIMD3(0, 0, e * 0.35), 2) }
         for y in Build.braceHeights(b, w, main: tw) { // cornice: quattro listelli, con la finestra per l'aria
             let g = SCNNode(), a = W - 2 * t, d = D - 2 * t, l = min(a, d) * 0.18
-            g.add(.box(a, t, l, 0.008, inner, 0, 0, d / 2 - l / 2), .box(a, t, l, 0.008, inner, 0, 0, -d / 2 + l / 2), .box(l, t, d - 2 * l, 0.008, inner, a / 2 - l / 2, 0, 0), .box(l, t, d - 2 * l, 0.008, inner, -a / 2 + l / 2, 0, 0)); part(g, 0, (y - b.h / 2) * k, 0, SIMD3(0, 0, 0), 2)
+            g.add(.box(a, t, l, 0.004, inner, 0, 0, d / 2 - l / 2), .box(a, t, l, 0.004, inner, 0, 0, -d / 2 + l / 2), .box(l, t, d - 2 * l, 0.004, inner, a / 2 - l / 2, 0, 0), .box(l, t, d - 2 * l, 0.004, inner, -a / 2 + l / 2, 0, 0)); part(g, 0, (y - b.h / 2) * k, 0, SIMD3(0, 0, 0), 2)
         }
         if b.kind == .reflex || band {
             let pl = Build.portPlan(b), black = Surf.pbr(0x1B1C1F, 0.42)
             if b.slotted {
-                let L = min(max(5, pl.length), b.d - 2 * b.t - b.slot - 1) * k, g = SCNNode(); g.addChildNode(.box(W - 2 * t, t, L, 0.012, inner, 0, 0, 0)); part(g, 0, -H / 2 + t + b.slot * k + t / 2, D / 2 - t - L / 2, SIMD3(0, 0, e * 0.4), 4)
+                let L = min(max(5, pl.length), b.d - 2 * b.t - b.slot - 1) * k, g = SCNNode(); g.addChildNode(Dress.board(W - 2 * t, t, L)); part(g, 0, -H / 2 + t + b.slot * k + t / 2, D / 2 - t - L / 2, SIMD3(0, 0, e * 0.4), 4)
             } else {
                 let r = b.port / 2 * k, n = max(1, b.ports), s1 = max(r, pl.straight * k), bend = pl.elbow ? max(0, (pl.length - pl.straight) * k) : 0
                 for i in 0..<n {
@@ -101,33 +103,6 @@ struct BoxStage: UIViewRepresentable {
     func updateUIView(_ v: BoxView, context: Context) { v.night(scheme == .dark); v.show(box, woofer, finish, tweeter: tweeter, open: open, step: step); if v.setInset(inset, side: side, animated: true) { v.frame(animated: true) } }
 }
 
-struct BuildPanel: View {
-    @Environment(Store.self) private var store
-    var body: some View {
-        @Bindable var st = store
-        let sub = store.shop == .sub, b = store.shopBox, w = store.shopWoofer, p = store.project
-        PanelForm {
-            Section { Picker("Cosa costruisci", selection: $st.shop) { ForEach(Shop.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented).listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)).listRowBackground(Color.clear) }
-            Section {
-                HStack(spacing: 0) { fact("\(num(Audio.f3(w, b), 0)) Hz", "scende a"); fact("\(num(b.litres, 0)) l", "volume"); fact("\(num(Enclosure.maxSPL(w, b, sub ? 30 : 60, watt: b.watt).db, 0)) dB", "a \(sub ? 30 : 60) Hz") }.padding(.vertical, 6)
-            }
-            Section { NavigationLink { TemplatesPage(sub: sub) } label: { IconRow(title: "Parti da un progetto pronto", detail: "Già calcolato, poi lo cambi", icon: "star.fill", color: .yellow) } }
-            Section {
-                NavigationLink { SpeakerStep(sub: sub) } label: { IconRow(title: "Altoparlante", detail: w.name, icon: "1.circle.fill") }
-                NavigationLink { BoxStep(sub: sub) } label: { IconRow(title: "Cassa", detail: "\(b.kind.name) da \(num(b.litres, 0)) litri", icon: "2.circle.fill", color: .orange) }
-                if !sub { NavigationLink { CrossoverForm() } label: { IconRow(title: "Crossover", detail: "\(num(p.passive.fc, 0)) Hz", icon: "3.circle.fill", color: .green) } }
-                NavigationLink { CutPanel(sub: sub) } label: { IconRow(title: "Tagli e fori", detail: "\(b.wood.name), \(num(b.t * 10, 0)) mm", icon: sub ? "3.circle.fill" : "4.circle.fill", color: .purple) }
-                NavigationLink { AssemblyPage(sub: sub) } label: { IconRow(title: "Montaggio", detail: done == 0 ? "Passo per passo" : "Passo \(done + 1) di 8", icon: sub ? "4.circle.fill" : "5.circle.fill", color: .teal) }
-            }
-            Section { NavigationLink { ResultStep(sub: sub) } label: { IconRow(title: "Come suona", detail: "Quanto forte e quanto in basso", icon: "waveform", color: .gray) } }
-            Section { if used { Label(p.car == nil ? "È nella stanza" : "È in auto", systemImage: "checkmark.circle.fill").foregroundStyle(Color.green) } else { MainButton(title: p.car == nil ? "Mettilo nella stanza" : "Mettilo in auto", icon: "square.and.arrow.down") { use() } } }
-        }
-    }
-    private var done: Int { store.shop == .sub ? store.project.stepSub : store.project.stepMain }
-    private func fact(_ v: String, _ t: String) -> some View { VStack(spacing: 2) { Text(v).font(.title3.weight(.semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7); Text(t).font(.footnote).foregroundStyle(Color.secondary) }.frame(maxWidth: .infinity) }
-    private var used: Bool { let p = store.project; if let c = p.car { return store.shop == .sub ? c.sub && p.subModel == nil : c.frontW == p.mainWoofer }; return store.shop == .sub ? p.subModel == nil && !p.subs.isEmpty : p.speaker == p.mainLook }
-    private func use() { let sub = store.shop == .sub; store.edit { p in if p.car != nil { if sub { p.car?.sub = true; p.subModel = nil } else { p.car?.frontW = p.mainWoofer; p.car?.front = p.mainWoofer.name }; return }; if sub { p.subModel = nil; if p.subs.isEmpty { p.subs.append(Sub(x: p.room.bounds.x1, y: p.room.bounds.y0)) } } else { p.speaker = p.mainLook }; p.tidy() } }
-}
 struct TemplatesPage: View {
     let sub: Bool
     @Environment(Store.self) private var store
@@ -143,33 +118,6 @@ struct TemplatesPage: View {
         }
     }
     @ViewBuilder private func link(_ t: String, _ u: String) -> some View { if let u = URL(string: u) { Link(destination: u) { Label(t, systemImage: "safari") } } }
-}
-struct AssemblyPage: View {
-    let sub: Bool
-    @Environment(Store.self) private var store
-    private var key: WritableKeyPath<Project, Int> { sub ? \.stepSub : \.stepMain }
-    var body: some View {
-        let all = Build.steps(store.shopBox, main: !sub), k = min(all.count - 1, max(0, store.project[keyPath: key]))
-        Page(title: "Montaggio") {
-            Section {
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack(spacing: 5) { ForEach(all.indices, id: \.self) { i in Capsule().fill(i <= k ? Color.blue : Color.primary.opacity(0.1)).frame(height: 5) } }
-                    Text("Passo \(k + 1) di \(all.count)").font(.subheadline).foregroundStyle(Color.secondary)
-                    Text(all[k].title).font(.title3.weight(.semibold)); Text(all[k].text)
-                }
-                .padding(.vertical, 6)
-            }
-            Section {
-                HStack(spacing: 12) {
-                    Button { go(k - 1) } label: { Label("Indietro", systemImage: "chevron.left").frame(maxWidth: .infinity, minHeight: 34) }.buttonStyle(.glass).disabled(k == 0)
-                    Button { go(k + 1) } label: { Label(k == all.count - 1 ? "Finito" : "Fatto", systemImage: "checkmark").frame(maxWidth: .infinity, minHeight: 34) }.buttonStyle(.glassProminent).disabled(k == all.count - 1)
-                }
-                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)).listRowBackground(Color.clear)
-            } footer: { Text("Il passo resta salvato nel progetto.") }
-        }
-        .onAppear { store.step = k }.onDisappear { store.step = nil }.sensoryFeedback(.impact(weight: .medium), trigger: k)
-    }
-    private func go(_ i: Int) { guard i >= 0, i < 8 else { return }; withAnimation { store.edit("passo") { $0[keyPath: key] = i } }; store.step = i }
 }
 struct SpeakerStep: View {
     let sub: Bool
@@ -250,9 +198,9 @@ struct ReachStep: View {
                 Section {
                     Toggle("Spingilo in basso", isOn: Binding(get: { b.reach > 0 }, set: { v in withAnimation { store.edit { $0.box.reach = v ? min(20, max(10, (c.f * 0.6).rounded())) : 0 } } }))
                     if b.reach > 0 { SliderRow(label: "Fino a", text: "\(num(b.reach, 0)) Hz", value: store.bind(\.box.reach), range: 10...max(20, c.f.rounded()), step: 1); LabeledContent("Spinta massima", value: "\(num(push)) dB"); LabeledContent("Watt in più in fondo", value: "\(num(pow(10, push / 10), 0)) volte"); ReachCurve(woofer: w, box: b).frame(height: 140) }
-                } header: { Text("Filtro") } footer: { Text(b.reach > 0 ? "Grigio com'è, blu col DSP. È già nella curva della stanza e nei filtri per miniDSP e CamillaDSP." : "Da sola scende fino a \(num(c.f, 0)) Hz circa. Il DSP la allunga, ma ogni 3 dB raddoppia i watt.") }
+                } header: { Text("Filtro") } footer: { Text(b.reach > 0 ? "Grigio com'è, arancione col DSP. È già nella curva della stanza e nei filtri per miniDSP e CamillaDSP." : "Da sola scende fino a \(num(c.f, 0)) Hz circa. Il DSP la allunga, ma ogni 3 dB raddoppia i watt.") }
             } else { Section { Text("Sotto l'accordo, \(num(b.fb, 0)) Hz, il cono gira a vuoto: qui il DSP non deve spingere ma tagliare. La protezione è già tra i filtri.").foregroundStyle(Color.secondary) } }
-            Section {} footer: { Text("I filtri da mandare all'impianto sono in Suono, Correggi col DSP.") }
+            Section {} footer: { Text("I filtri da mandare all'impianto sono in Strumenti, Equalizzatore.") }
         }
     }
 }
@@ -263,7 +211,7 @@ struct ReachCurve: View {
             let l = 28.0, W: Double = Double(s.width) - l, H: Double = Double(s.height) - 20; func X(_ f: Double) -> Double { l + W * log(f / 10) / log(20) }; func Y(_ d: Double) -> Double { let q: Double = (6 - max(-30, min(6, d))) / 36; return 4 + (H - 4) * q }
             for d in [0.0, -10, -20] { var p = Path(); p.move(to: CGPoint(x: l, y: Y(d))); p.addLine(to: CGPoint(x: Double(s.width), y: Y(d))); x.stroke(p, with: .color(.primary.opacity(0.08))); x.draw(Text(num(d, 0)).font(.caption).foregroundStyle(.secondary), at: CGPoint(x: l - 6, y: Y(d)), anchor: .trailing) }
             for f in [20.0, 40, 80] { x.draw(Text(num(f, 0)).font(.caption).foregroundStyle(.secondary), at: CGPoint(x: X(f), y: Double(s.height)), anchor: .bottom) }
-            for on in [false, true] { var p = Path(); for i in 0...100 { let f = 10 * pow(20, Double(i) / 100), r = Audio.response(woofer, box, f), v = dB((on ? r * Reach.gain(woofer, box, f) : r).abs), q = CGPoint(x: X(f), y: Y(v)); if i == 0 { p.move(to: q) } else { p.addLine(to: q) } }; x.stroke(p, with: .color(on ? .blue : .gray), style: StrokeStyle(lineWidth: on ? 2.8 : 1.8, lineCap: .round, lineJoin: .round)) }
+            for on in [false, true] { var p = Path(); for i in 0...100 { let f = 10 * pow(20, Double(i) / 100), r = Audio.response(woofer, box, f), v = dB((on ? r * Reach.gain(woofer, box, f) : r).abs), q = CGPoint(x: X(f), y: Y(v)); if i == 0 { p.move(to: q) } else { p.addLine(to: q) } }; x.stroke(p, with: .color(on ? Theme.ember : .gray), style: StrokeStyle(lineWidth: on ? 2.8 : 1.8, lineCap: .round, lineJoin: .round)) }
         }.accessibilityLabel(Text("Risposta prima e dopo il DSP"))
     }
 }
@@ -304,7 +252,7 @@ enum Graph: String, CaseIterable, Identifiable {
     case risposta, massimo, corsa, impedenza
     var id: String { rawValue }
     var name: String { rawValue.capitalized }
-    var info: String { switch self { case .risposta: "Quanto suona a ogni frequenza, senza la stanza."; case .massimo: "Il livello più alto prima di superare corsa, potenza o aria nel tubo, a 1 metro sul pavimento."; case .corsa: "Quanto si muove il cono alla potenza scelta. La riga arancio è il suo limite."; case .impedenza: "Il carico che vede l'amplificatore, in ohm." } }
+    var info: String { switch self { case .risposta: "Quanto suona a ogni frequenza, senza la stanza."; case .massimo: "Il livello più alto prima di superare corsa, potenza o aria nel tubo, a 1 metro sul pavimento."; case .corsa: "Quanto si muove il cono alla potenza scelta. La riga tratteggiata è il suo limite."; case .impedenza: "Il carico che vede l'amplificatore, in ohm." } }
 }
 struct BuildCurve: View {
     var woofer: Woofer, box: Box, graph: Graph, top: Double
@@ -319,7 +267,7 @@ struct BuildCurve: View {
             var q = r.0; while q <= r.1 + 0.001 { var p = Path(); p.move(to: CGPoint(x: l, y: Y(q))); p.addLine(to: CGPoint(x: Double(s.width), y: Y(q))); x.stroke(p, with: .color(.primary.opacity(0.08))); x.draw(Text(num(q, 0)).font(.caption).foregroundStyle(.secondary), at: CGPoint(x: l - 6, y: Y(q)), anchor: .trailing); q += r.2 }
             for f in top > 300 ? [20.0, 50, 100, 300] : [20.0, 40, 80] { x.draw(Text(num(f, 0)).font(.caption).foregroundStyle(.secondary), at: CGPoint(x: X(f), y: Double(s.height)), anchor: .bottom) }; x.draw(Text("\(num(top, 0)) Hz").font(.caption).foregroundStyle(.secondary), at: CGPoint(x: s.width, y: s.height), anchor: .bottomTrailing)
             if graph == .corsa { var p = Path(); p.move(to: CGPoint(x: l, y: Y(woofer.xmax))); p.addLine(to: CGPoint(x: Double(s.width), y: Y(woofer.xmax))); x.stroke(p, with: .color(.orange), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])) }
-            var c = x; c.clip(to: Path(CGRect(x: l, y: 0, width: W, height: H + 1))); var p = Path(); for i in fs.indices { let z = CGPoint(x: X(fs[i]), y: Y(y[i])); if i == 0 { p.move(to: z) } else { p.addLine(to: z) } }; c.stroke(p, with: .color(.blue), style: StrokeStyle(lineWidth: 2.8, lineCap: .round, lineJoin: .round))
+            var c = x; c.clip(to: Path(CGRect(x: l, y: 0, width: W, height: H + 1))); var p = Path(); for i in fs.indices { let z = CGPoint(x: X(fs[i]), y: Y(y[i])); if i == 0 { p.move(to: z) } else { p.addLine(to: z) } }; c.stroke(p, with: .color(Theme.ember), style: StrokeStyle(lineWidth: 2.8, lineCap: .round, lineJoin: .round))
         }
         .accessibilityLabel(Text(graph.info))
     }
@@ -383,13 +331,13 @@ struct DrawingView: View {
     var drawing: Build.Drawing
     var body: some View {
         Canvas { x, s in
-            let d = drawing, k: Double = min((Double(s.width) - 60) / d.w, (Double(s.height) - 24) / d.h), ox: Double = (Double(s.width) - d.w * k) / 2, oy = 2.0, blue = Color.blue
+            let d = drawing, k: Double = min((Double(s.width) - 60) / d.w, (Double(s.height) - 24) / d.h), ox: Double = (Double(s.width) - d.w * k) / 2, oy = 2.0, blue = Theme.ember
             let board = CGRect(x: ox, y: oy, width: d.w * k, height: d.h * k); x.fill(Path(roundedRect: board, cornerRadius: 3), with: .color(Color(uiColor: UIColor(hex: 0xEFE3D0)))); x.stroke(Path(roundedRect: board, cornerRadius: 3), with: .color(.primary.opacity(0.5)), lineWidth: 1.2)
             for c in d.cuts {
                 let r = CGRect(x: ox + (c.x - c.w / 2) * k, y: oy + (d.h - c.y - c.h / 2) * k, width: c.w * k, height: c.h * k), p = c.round ? Path(ellipseIn: r) : Path(roundedRect: r, cornerRadius: 1.5)
                 x.fill(p, with: .color(c.deep > 0 ? Color.orange.opacity(0.25) : Theme.cell)); x.stroke(p, with: .color(c.deep > 0 ? .orange : blue), style: StrokeStyle(lineWidth: 1.5, dash: c.deep > 0 ? [4, 3] : []))
                 if c.round, c.deep == 0 { let m = CGPoint(x: r.midX, y: r.midY); for (a, b) in [(6.0, 0.0), (0, 6)] { var q = Path(); q.move(to: CGPoint(x: Double(m.x) - a, y: Double(m.y) - b)); q.addLine(to: CGPoint(x: Double(m.x) + a, y: Double(m.y) + b)); x.stroke(q, with: .color(blue), lineWidth: 1) } }
-                if c.deep == 0, r.width > 46, r.height > 30 { x.draw(Text(c.round ? "Ø \(num(c.w))" : "\(num(c.w)) × \(num(c.h))").font(.caption.weight(.semibold)).foregroundStyle(Color.blue), at: CGPoint(x: Double(r.midX), y: Double(r.midY) + 14)) }
+                if c.deep == 0, r.width > 46, r.height > 30 { x.draw(Text(c.round ? "Ø \(num(c.w))" : "\(num(c.w)) × \(num(c.h))").font(.caption.weight(.semibold)).foregroundStyle(Theme.ink), at: CGPoint(x: Double(r.midX), y: Double(r.midY) + 14)) }
             }
             x.draw(Text(num(d.w)).font(.caption).foregroundStyle(.secondary), at: CGPoint(x: ox + d.w * k / 2, y: Double(s.height)), anchor: .bottom); x.draw(Text(num(d.h)).font(.caption).foregroundStyle(.secondary), at: CGPoint(x: ox + d.w * k + 8, y: oy + d.h * k / 2), anchor: .leading)
         }
@@ -400,7 +348,7 @@ struct SheetView: View {
     var spots: [Build.Spot], w: Double, h: Double
     var body: some View {
         Canvas { x, s in
-            let k = Double(s.width) / w, c: [Color] = [.blue, .orange, .green, .purple, .teal, .pink]; let names = spots.reduce(into: [String]()) { if !$0.contains($1.piece) { $0.append($1.piece) } }
+            let k = Double(s.width) / w, c: [Color] = [Theme.ember, Color(uiColor: UIColor(hex: 0xC29C72)), Color(uiColor: UIColor(hex: 0x6F7F6A)), Color(uiColor: UIColor(hex: 0x8D7F93)), Color(uiColor: UIColor(hex: 0x7C8F95)), Color(uiColor: UIColor(hex: 0xB98A7D))]; let names = spots.reduce(into: [String]()) { if !$0.contains($1.piece) { $0.append($1.piece) } }
             x.fill(Path(roundedRect: CGRect(x: 0, y: 0, width: w * k, height: h * k), cornerRadius: 4), with: .color(Color(uiColor: UIColor(hex: 0xEFE3D0))))
             for q in spots {
                 let r = CGRect(x: q.x * k + 0.5, y: q.y * k + 0.5, width: q.w * k - 1, height: q.h * k - 1), col = c[(names.firstIndex(of: q.piece) ?? 0) % c.count]
@@ -492,7 +440,7 @@ struct TweeterList: View {
     @State private var query = ""
     var body: some View {
         let r = Drivers.all.filter { $0.kind == "tweeter" && (query.isEmpty || $0.name.localizedCaseInsensitiveContains(query)) }
-        PanelForm { Section { ForEach(r) { d in Button { store.edit { $0.tweeter = d.name } } label: { HStack { VStack(alignment: .leading, spacing: 2) { Text(d.name).foregroundStyle(Color.primary); Text((["\(num(d.mm, 0)) mm", d.sens.map { "\(num($0, 0)) dB" }, d.lo.map { "da \(num($0, 0)) Hz" }] as [String?]).compactMap { $0 }.joined(separator: ", ")).font(.subheadline).foregroundStyle(Color.secondary) }; Spacer(); if store.project.tweeter == d.name { Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(Color.blue) } }.contentShape(.rect) }.buttonStyle(.plain) } } footer: { Text("Sceglilo con una sensibilità uguale o un po' più alta del woofer. " + Drivers.credit) } }
+        PanelForm { Section { ForEach(r) { d in Button { store.edit { $0.tweeter = d.name } } label: { HStack { VStack(alignment: .leading, spacing: 2) { Text(d.name).foregroundStyle(Color.primary); Text((["\(num(d.mm, 0)) mm", d.sens.map { "\(num($0, 0)) dB" }, d.lo.map { "da \(num($0, 0)) Hz" }] as [String?]).compactMap { $0 }.joined(separator: ", ")).font(.subheadline).foregroundStyle(Color.secondary) }; Spacer(); if store.project.tweeter == d.name { Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(Theme.ink) } }.contentShape(.rect) }.buttonStyle(.plain) } } footer: { Text("Sceglilo con una sensibilità uguale o un po' più alta del woofer. " + Drivers.credit) } }
             .searchable(text: $query, prompt: "Marca o modello").navigationTitle("Tweeter").navigationBarTitleDisplayMode(.inline)
     }
 }

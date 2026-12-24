@@ -31,6 +31,16 @@ struct Sound: Equatable {
         return o.isEmpty ? "Sui bassi cambia poco." : o.prefix(2).joined(separator: " ")
     }
 }
+extension Sound {
+    /// Quanto si sente la differenza, senza decibel. Ai bassi 6 dB in meno suonano circa la metà.
+    func plainChange(_ now: [Double], _ after: [Double]) -> String {
+        let q = Sound(after), a = Learn.soft(now, 3), b = Learn.soft(after, 3), ma = Audio.level(Sim.freqs, a), mb = Audio.level(Sim.freqs, b); func at(_ f: Double) -> Double { let i = Sim.freqs.firstIndex { $0 >= f } ?? 0; return (b[i] - mb) - (a[i] - ma) }
+        if let p = peak, p.db > 6, at(p.f) < -2 { let v = -at(p.f); return v >= 6 ? "Il rimbombo cala di circa la metà" : v >= 3.5 ? "Il rimbombo cala in modo netto" : "Il rimbombo cala un po'" }
+        if q.low < low * 0.88 { return "Arrivano anche i bassi profondi" }
+        if let d = dip, at(d.f) > 2 { return at(d.f) > 6 ? "Il buco nei bassi si riempie quasi tutto" : "Il buco nei bassi si riempie in parte" }
+        return "I bassi diventano più regolari"
+    }
+}
 extension Project {
     /// Un punto della stanza detto a chi è seduto ad ascoltare.
     func whereIs(_ p: Pt) -> String {

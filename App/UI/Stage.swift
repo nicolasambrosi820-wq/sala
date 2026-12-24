@@ -36,7 +36,7 @@ class StageView: SCNView {
         super.init(frame: .zero, options: nil)
         let s = SCNScene(); scene = s; backgroundColor = .clear; isOpaque = false; s.background.contents = UIColor.clear; s.lightingEnvironment.contents = Surf.studio; s.lightingEnvironment.intensity = 0.68
         antialiasingMode = .multisampling4X; rendersContinuously = false; preferredFramesPerSecond = 60; autoenablesDefaultLighting = false; isPlaying = false
-        let c = SCNCamera(); c.fieldOfView = 20; c.projectionDirection = .vertical; c.zNear = 0.1; c.zFar = 120; c.wantsHDR = false
+        let c = SCNCamera(); c.fieldOfView = 20; c.projectionDirection = .vertical; c.categoryBitMask = ~2; c.zNear = 0.1; c.zFar = 120; c.wantsHDR = false
         fill.type = .directional; fill.intensity = 210; fill.color = UIColor(hex: 0xFFFFFF); let fn = SCNNode(); fn.light = fill; rig.addChildNode(fn)
         rig.camera = c; s.rootNode.addChildNode(rig); pointOfView = rig; s.rootNode.addChildNode(world)
         let l = SCNLight(); l.type = .directional; l.intensity = 460; l.color = UIColor(hex: 0xFFF3E4); l.castsShadow = true; l.shadowMode = .forward; l.shadowMapSize = CGSize(width: 2048, height: 2048); l.shadowSampleCount = 32; l.shadowRadius = 15; l.shadowColor = UIColor(hex: 0x2A2620, 0.27); l.shadowBias = 4; l.automaticallyAdjustsShadowProjection = false; l.orthographicScale = 5; l.zNear = 0.1; l.zFar = 60

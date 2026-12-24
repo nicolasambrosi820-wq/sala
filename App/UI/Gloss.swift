@@ -1,0 +1,198 @@
+import SceneKit
+import UIKit
+
+/// Superfici con la luce sfumata e la stanza riflessa dal vivo.
+/// Una lampada grande in alto dà la luce, un'istantanea della stanza presa dal centro dà i riflessi: ogni raggio finisce nel punto giusto delle pareti.
+final class Gloss {
+    /// Dove si registrano i materiali creati adesso.
+    static var current = Gloss.studio
+    static let studio = Gloss()
+    private(set) var lo = SCNVector3(-4.0, -1.25, -4.0), hi = SCNVector3(4.0, 4.0, 4.0), heart = SCNVector3(0.0, 0.6, 0.0), lamp = SCNVector3(1.4, 4.4, 3.8), day = 1.0
+    private var atlas: Any = Gloss.still(false)
+    private let all = NSHashTable<SCNMaterial>.weakObjects()
+
+    func skin(_ hex: UInt32, _ rough: Double, metal: Double = 0, map: UIImage? = nil, zoom: Double = 1, baked: Bool = false, shine: Double = 0.04) -> SCNMaterial {
+        let m = SCNMaterial(); m.lightingModel = .constant; m.isDoubleSided = true; m.diffuse.contents = UIColor(hex: hex)
+        if let map { m.diffuse.contents = map; m.diffuse.wrapS = .mirror; m.diffuse.wrapT = .mirror; m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 8; if zoom != 1 { m.diffuse.contentsTransform = SCNMatrix4MakeScale(Float(zoom), Float(zoom), 1) } }
+        m.shaderModifiers = [.fragment: Gloss.code]; for (k, v) in [("ruvido", rough), ("metallo", metal), ("cotto", baked ? 1.0 : 0), ("lucido", shine)] { m.setValue(NSNumber(value: Float(v)), forKey: k) }
+        all.add(m); push(m); return m
+    }
+    private func push(_ m: SCNMaterial) {
+        for (k, v) in [("sMin", lo), ("sMax", hi), ("cuore", heart), ("lampada", lamp)] { m.setValue(NSValue(scnVector3: v), forKey: k) }
+        let a = Double(lamp.x - heart.x), b = Double(lamp.y - heart.y), c = Double(lamp.z - heart.z); m.setValue(NSNumber(value: Float(0.51 * (a * a + b * b + c * c + 2))), forKey: "potenza"); m.setValue(NSNumber(value: Float(day)), forKey: "giorno")
+        let p = SCNMaterialProperty(contents: atlas); p.mipFilter = .linear; p.wrapS = .clamp; p.wrapT = .clamp; m.setValue(p, forKey: "specchio")
+    }
+    func set(_ a: SCNVector3, _ b: SCNVector3, _ c: SCNVector3, _ l: SCNVector3, day d: Double) { lo = a; hi = b; heart = c; lamp = l; if d != day { atlas = Gloss.still(d < 1) }; day = d; for m in all.allObjects { push(m) } }
+
+    private static let code = """
+    #pragma arguments
+    texture2d<float, access::sample> specchio;
+    float ruvido;
+    float metallo;
+    float cotto;
+    float lucido;
+    float potenza;
+    float giorno;
+    float3 sMin;
+    float3 sMax;
+    float3 cuore;
+    float3 lampada;
+    #pragma body
+    constexpr sampler gSam(filter::linear, mip_filter::linear, address::clamp_to_edge);
+    float3 gP = (scn_frame.inverseViewTransform * float4(_surface.position, 1.0)).xyz;
+    float3 gN = normalize((scn_frame.inverseViewTransform * float4(_surface.normal, 0.0)).xyz);
+    float3 gE = (scn_frame.inverseViewTransform * float4(0.0, 0.0, 0.0, 1.0)).xyz;
+    float3 gV = normalize(gE - gP);
+    if (dot(gN, gV) < 0.0) { gN = -gN; }
+    float3 gBase = _surface.diffuse.rgb;
+    float3 gL = lampada - gP;
+    float gD = dot(gL, gL);
+    float gWrap = max(0.0, dot(gN, gL / sqrt(gD)) * 0.8 + 0.2);
+    float gSky = 0.5 + 0.5 * gN.y;
+    float gEdge = max(0.0, min(min(gP.x - sMin.x, sMax.x - gP.x), min(gP.z - sMin.z, sMax.z - gP.z)) + 0.02);
+    float gAo = (1.0 - 0.45 * exp(-max(0.0, gP.y - sMin.y) / 0.16)) * (1.0 - 0.3 * exp(-gEdge / 0.22));
+    float3 gIrr = (float3(1.12, 1.06, 0.98) * gWrap * potenza / (gD + 2.0) + mix(float3(0.2, 0.165, 0.13), float3(0.33, 0.36, 0.4), gSky)) * gAo * giorno;
+    float gNV = max(0.001, dot(gN, gV));
+    float3 gF0 = mix(float3(lucido), gBase, metallo);
+    float3 gF = gF0 + (max(float3(1.0 - ruvido), gF0) - gF0) * pow(1.0 - gNV, 5.0);
+    float3 gR = reflect(-gV, gN);
+    float3 gQ = (mix(sMin, sMax, step(float3(0.0), gR)) - gP) / (gR + float3(0.00001));
+    float gT = max(0.0, min(gQ.x, min(gQ.y, gQ.z)));
+    float3 gDir = gP + gR * gT - cuore;
+    float3 gA = abs(gDir);
+    float gM; float gX; float gY; float2 gC;
+    if (gA.x >= gA.y && gA.x >= gA.z) { gM = gA.x; gY = gDir.y; if (gDir.x > 0.0) { gX = gDir.z; gC = float2(0.0, 0.0); } else { gX = -gDir.z; gC = float2(1.0, 0.0); } }
+    else if (gA.y >= gA.z) { gM = gA.y; gX = gDir.x; if (gDir.y > 0.0) { gY = gDir.z; gC = float2(2.0, 0.0); } else { gY = -gDir.z; gC = float2(0.0, 1.0); } }
+    else { gM = gA.z; gY = gDir.y; if (gDir.z > 0.0) { gX = -gDir.x; gC = float2(1.0, 1.0); } else { gX = gDir.x; gC = float2(2.0, 1.0); } }
+    float gLod = min(5.0, ruvido * 6.0);
+    float gPad = min(0.2, 0.75 * exp2(gLod) / 512.0);
+    float2 gUv = clamp(float2(0.5 + 0.5 * gX / gM, 0.5 - 0.5 * gY / gM), gPad, 1.0 - gPad);
+    float3 gEnv = specchio.sample(gSam, (gC + gUv) / float2(3.0, 2.0), level(gLod)).rgb;
+    gEnv = mix(mix(float3(dot(gEnv, float3(0.3, 0.59, 0.11))), gEnv, 0.35) * 0.72, gEnv, metallo);
+    if (gR.y > 0.02) {
+        float3 gH = gP + gR * ((lampada.y - gP.y) / gR.y) - lampada;
+        float gS = 0.12 + ruvido * 2.6;
+        gEnv += float3(1.0, 0.97, 0.92) * (1.0 - smoothstep(1.1, 1.1 + gS, abs(gH.x))) * (1.0 - smoothstep(0.75, 0.75 + gS, abs(gH.z))) * 7.0 * giorno / (1.0 + ruvido * 9.0);
+    }
+    float3 gCol = mix(gBase * (1.0 - metallo) * gIrr, gBase * giorno, cotto) + gEnv * gF * mix(gAo, 1.0, cotto);
+    _output.color = float4(gCol, 1.0);
+    """
+
+    /// Studio neutro per quando la stanza non c'è: pareti chiare che sfumano, pavimento di legno.
+    private static func still(_ dark: Bool) -> UIImage {
+        let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = true; let S = 256.0
+        return UIGraphicsImageRenderer(size: CGSize(width: S * 3, height: S * 2), format: f).image { c in
+            let g = c.cgContext, s = CGColorSpaceCreateDeviceRGB()
+            for k in 0..<6 {
+                let qx = Double(k % 3), qy = Double(k / 3), r = CGRect(x: qx * S, y: qy * S, width: S, height: S); g.saveGState(); g.clip(to: r)
+                if k == 2 { UIColor(hex: dark ? 0x25272C : 0xF4F6F8).setFill(); c.fill(r) } else if k == 3 { UIColor(hex: dark ? 0x2A241D : 0xC2A985).setFill(); c.fill(r) } else {
+                    let cs = (dark ? [UIColor(hex: 0x30333A).cgColor, UIColor(hex: 0x23252A).cgColor, UIColor(hex: 0x2A241D).cgColor, UIColor(hex: 0x2A241D).cgColor] : [UIColor(hex: 0xF4F6F8).cgColor, UIColor(hex: 0xCFD3D8).cgColor, UIColor(hex: 0xA08C72).cgColor, UIColor(hex: 0xC2A985).cgColor]) as CFArray
+                    g.drawLinearGradient(CGGradient(colorsSpace: s, colors: cs, locations: [0, 0.62, 0.66, 1])!, start: CGPoint(x: 0, y: qy * S), end: CGPoint(x: 0, y: qy * S + S), options: [])
+                }
+                g.restoreGState()
+            }
+        }
+    }
+
+    // Riflesso della stanza
+    struct Tile { var p: [SIMD3<Double>]; var c: UInt32 }
+    private var job = 0
+    /// Disegna i sei lati di quello che si vede dal centro, con ogni cosa al suo posto. Fuori dal filo principale e senza toccare la scena: la vista non aspetta mai.
+    func mirror(_ tiles: [Tile]) {
+        job += 1; let mine = job, c = SIMD3(Double(heart.x), Double(heart.y), Double(heart.z))
+        DispatchQueue.global(qos: .userInitiated).async {
+            let i = Gloss.draw(tiles, c); DispatchQueue.main.async { guard self.job == mine else { return }; self.atlas = i; for m in self.all.allObjects { self.push(m) } }
+        }
+    }
+    private static func draw(_ tiles: [Tile], _ eye: SIMD3<Double>) -> UIImage {
+        let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = true; let S = 256.0
+        // direzione, alto, destra: come le legge lo shader
+        let look: [(SIMD3<Double>, SIMD3<Double>, SIMD3<Double>)] = [(SIMD3(1, 0, 0), SIMD3(0, 1, 0), SIMD3(0, 0, 1)), (SIMD3(-1, 0, 0), SIMD3(0, 1, 0), SIMD3(0, 0, -1)), (SIMD3(0, 1, 0), SIMD3(0, 0, 1), SIMD3(1, 0, 0)), (SIMD3(0, -1, 0), SIMD3(0, 0, -1), SIMD3(1, 0, 0)), (SIMD3(0, 0, 1), SIMD3(0, 1, 0), SIMD3(-1, 0, 0)), (SIMD3(0, 0, -1), SIMD3(0, 1, 0), SIMD3(1, 0, 0))]
+        return UIGraphicsImageRenderer(size: CGSize(width: S * 3, height: S * 2), format: f).image { x in
+            let g = x.cgContext
+            for (k, q) in look.enumerated() {
+                let ox = Double(k % 3) * S, oy = Double(k / 3) * S; g.saveGState(); g.clip(to: CGRect(x: ox, y: oy, width: S, height: S)); UIColor(hex: 0xE4DFD8).setFill(); x.fill(CGRect(x: ox, y: oy, width: S, height: S))
+                for t in tiles {
+                    var v = t.p.map { o -> SIMD3<Double> in let d = o - eye; return SIMD3((d * q.2).sum(), (d * q.1).sum(), (d * q.0).sum()) }, cut: [SIMD3<Double>] = []; let near = 0.04
+                    for a in v.indices { let m = v[a], n = v[(a + 1) % v.count]; if m.z >= near { cut.append(m) }; if (m.z >= near) != (n.z >= near) { let h = (near - m.z) / (n.z - m.z); cut.append(m + (n - m) * h) } }
+                    v = cut; if v.count < 3 { continue }; let b = UIBezierPath()
+                    for (i, o) in v.enumerated() { let w = CGPoint(x: ox + (0.5 + 0.5 * o.x / o.z) * S, y: oy + (0.5 - 0.5 * o.y / o.z) * S); if i == 0 { b.move(to: w) } else { b.addLine(to: w) } }
+                    b.close(); UIColor(hex: t.c).setFill(); b.fill()
+                }
+                g.restoreGState()
+            }
+        }
+    }
+}
+
+extension Mesh {
+    /// Profilo tornito attorno all'asse che guarda avanti. `flat` stende la trama dritta, come un tessuto vero.
+    static func turn(_ p: [(Double, Double)], _ m: SCNMaterial, flat: Double = 0) -> SCNNode {
+        let S = 96; var q = Mesh()
+        for j in p.indices {
+            let a = p[max(0, j - 1)], b = p[min(p.count - 1, j + 1)], tr = b.0 - a.0, tz = b.1 - a.1, l = max(1e-9, hypot(tr, tz)), nr = tz / l, nz = -tr / l
+            for i in 0...S { let t = Double(i) / Double(S) * 2 * .pi, c = cos(t), s = sin(t); q.p.append(SCNVector3(p[j].0 * c, p[j].0 * s, p[j].1)); q.n.append(SCNVector3(nr * c, nr * s, nz)); q.uv.append(flat > 0 ? CGPoint(x: p[j].0 * c * flat, y: p[j].0 * s * flat) : CGPoint(x: Double(i) / Double(S), y: Double(j) / Double(p.count))) }
+        }
+        for j in 0..<(p.count - 1) { for i in 0..<S { let a = Int32(j * (S + 1) + i), b = a + Int32(S + 1); q.idx += [a, a + 1, b + 1, a, b + 1, b] } }
+        return SCNNode(q.geometry(m))
+    }
+    struct Hole { var x: Double; var y: Double; var a: Double; var b: Double; var square = false
+        func edge(_ t: Double) -> Double { let c = abs(cos(t)) / a, s = abs(sin(t)) / b, p = square ? 9.0 : 2; return pow(pow(c, p) + pow(s, p), -1 / p) } }
+    /// Mobile della cassa: lati arrotondati e frontale bucato, così i coni stanno dentro davvero. Misure dal basso al centro.
+    static func shell(_ w: Double, _ h: Double, _ d: Double, _ r0: Double, _ holes: [Hole], _ body: SCNMaterial, _ front: SCNMaterial, bow: Double = 0, lean: Double = 0, taper: Double = 0) -> SCNNode {
+        let r = min(r0, min(w, min(h, d)) * 0.45), M = 6, x0 = -w / 2 + r, x1 = w / 2 - r, y0 = r, y1 = h - r; var a = Mesh(), f = Mesh(); let n = (M + 1) * 4
+        func loop(_ q: Double, _ z: Double, _ ca: Double, _ sa: Double) {
+            for (sx, sy, t0) in [(1.0, 1.0, 0.0), (-1, 1, 1), (-1, -1, 2), (1, -1, 3)] { for i in 0...M {
+                let t = (t0 + Double(i) / Double(M)) * .pi / 2, c = cos(t), s = sin(t), x = sx * (w / 2 - r) + c * (r - q), y = sy * (h / 2 - r) + s * (r - q)
+                a.p.append(SCNVector3(x, y + h / 2, z)); a.n.append(SCNVector3(c * ca, s * ca, sa)); a.uv.append(abs(s) > 0.8 ? CGPoint(x: z / 0.9, y: x / 0.9) : CGPoint(x: y / 0.9, y: z / 0.9)) } }
+        }
+        for i in stride(from: M, through: 0, by: -1) { let t = Double(i) / Double(M) * .pi / 2; loop(r * (1 - cos(t)), -d / 2 + r * (1 - sin(t)), cos(t), -sin(t)) }
+        let extra = bow > 0 ? 14 : 0; for i in 0..<extra { loop(0, -d / 2 + r + (d - 2 * r) * Double(i + 1) / Double(extra + 1), 1, 0) }
+        for i in 0...M { let t = Double(i) / Double(M) * .pi / 2; loop(r * (1 - cos(t)), d / 2 - r * (1 - sin(t)), cos(t), sin(t)) }
+        for j in 0..<(2 * M + 1 + extra) { for i in 0..<n { let p = Int32(j * n + i), q = Int32(j * n + (i + 1) % n), k = Int32(n); a.idx += [p, q, q + k, p, q + k, p + k] } }
+        let back = SCNVector3(0, 0, -1), z4 = [CGPoint(x: y0 / 0.9, y: x0 / 0.9), CGPoint(x: y0 / 0.9, y: x1 / 0.9), CGPoint(x: y1 / 0.9, y: x1 / 0.9), CGPoint(x: y1 / 0.9, y: x0 / 0.9)]
+        a.quad(SCNVector3(x0, y0, -d / 2), SCNVector3(x1, y0, -d / 2), SCNVector3(x1, y1, -d / 2), SCNVector3(x0, y1, -d / 2), back, z4)
+        func v(_ x: Double, _ y: Double) -> Int32 { f.p.append(SCNVector3(x, y, d / 2)); f.n.append(SCNVector3(0, 0, 1)); f.uv.append(CGPoint(x: y / 0.9, y: x / 0.9)); return Int32(f.p.count - 1) }
+        let wide = w > h * 1.25, cs = holes.sorted { wide ? $0.x < $1.x : $0.y < $1.y }; var lo = wide ? x0 : y0
+        if cs.isEmpty { f.quad(SCNVector3(x0, y0, d / 2), SCNVector3(x1, y0, d / 2), SCNVector3(x1, y1, d / 2), SCNVector3(x0, y1, d / 2), SCNVector3(0, 0, 1), z4) }
+        for (i, c) in cs.enumerated() {
+            let top = wide ? c.x + c.a : c.y + c.b; var end = wide ? x1 : y1; if i + 1 < cs.count { let e = cs[i + 1]; end = (top + (wide ? e.x - e.a : e.y - e.b)) / 2 }
+            let R = wide ? (lo, y0, end, y1) : (x0, lo, x1, end); lo = end; var ang = (0..<72).map { Double($0) / 72 * 2 * .pi }
+            for (cx, cy) in [(R.0, R.1), (R.2, R.1), (R.2, R.3), (R.0, R.3)] { let t = atan2(cy - c.y, cx - c.x); ang.append(t < 0 ? t + 2 * .pi : t) }; ang.sort(); var ring: [Int32] = [], out: [Int32] = []
+            for t in ang { let dx = cos(t), dy = sin(t), e = c.edge(t); let kx: Double = dx > 1e-9 ? (R.2 - c.x) / dx : dx < -1e-9 ? (R.0 - c.x) / dx : 99, ky: Double = dy > 1e-9 ? (R.3 - c.y) / dy : dy < -1e-9 ? (R.1 - c.y) / dy : 99, k = max(e, min(kx, ky)); ring.append(v(c.x + dx * e, c.y + dy * e)); out.append(v(c.x + dx * k, c.y + dy * k)) }
+            for k in ang.indices { let q = (k + 1) % ang.count; f.idx += [ring[k], out[k], out[q], ring[k], out[q], ring[q]] }
+        }
+        if taper > 0 { for q in a.p.indices { a.p[q].z *= Float(1 - taper * Double(a.p[q].y) / h) }; for q in f.p.indices { f.p[q].z *= Float(1 - taper * Double(f.p[q].y) / h); f.n[q] = SCNVector3(0, taper * d / 2 / h, 1) } }
+        if bow > 0 || lean > 0 { a.bend(d, bow, lean); f.bend(d, bow, lean) }
+        let g = SCNNode(); g.add(SCNNode(a.geometry(body)), SCNNode(f.geometry(front))); return g
+    }
+    /// Stringe i fianchi verso il retro con una curva e inclina tutto all'indietro. Le normali seguono la forma vera.
+    mutating func bend(_ d: Double, _ bow: Double, _ lean: Double) {
+        for i in p.indices {
+            let x = Double(p[i].x), y = Double(p[i].y), z = Double(p[i].z), t = max(0, (d / 2 - z) / d), s = 1 - bow * t * t, ds = 2 * bow * t / d
+            p[i] = SCNVector3(x * s, y, z - lean * y)
+            let nx = Double(n[i].x) / s, nz = Double(n[i].z) - x * ds * nx, ny = Double(n[i].y) + lean * nz, l = max(1e-9, (nx * nx + ny * ny + nz * nz).squareRoot()); n[i] = SCNVector3(nx / l, ny / l, nz / l)
+        }
+    }
+    /// Corpo tondo che sta in piedi: cilindro, ovale, capsula o sfera. `k` 2 è un'ellisse, più alto è più squadrato; `r` smussa sopra e sotto.
+    static func round(_ w: Double, _ h: Double, _ d: Double, k: Double = 2, r r0: Double, _ m: SCNMaterial, zoom: Double = 1) -> SCNNode {
+        let S = 96, M = 12, a = w / 2, b = d / 2, r = min(r0, min(h / 2, min(a, b))); var q = Mesh(), rows: [(q: Double, y: Double, c: Double, s: Double)] = []
+        for i in 0...M { let t = Double(i) / Double(M) * .pi / 2; rows.append((r * (1 - sin(t)), r * (1 - cos(t)), sin(t), -cos(t))) }
+        for i in 0...M { let t = Double(i) / Double(M) * .pi / 2; rows.append((r * (1 - cos(t)), h - r * (1 - sin(t)), cos(t), sin(t))) }
+        for o in rows { var run = 0.0, last: (Double, Double)?
+            for i in 0...S {
+                let t = Double(i) / Double(S) * 2 * .pi, c = cos(t), s = sin(t), f = pow(pow(abs(c), k) + pow(abs(s), k), -1 / k), x = c * f, z = s * f
+                var nx = pow(abs(x), k - 1) * (x < 0 ? -1.0 : 1) / a, nz = pow(abs(z), k - 1) * (z < 0 ? -1.0 : 1) / b; let l = max(1e-9, hypot(nx, nz)); nx /= l; nz /= l
+                if let u = last { run += hypot(x * a - u.0, z * b - u.1) }; last = (x * a, z * b)
+                q.p.append(SCNVector3(x * (a - o.q), o.y, z * (b - o.q))); q.n.append(SCNVector3(nx * o.c, o.s, nz * o.c)); q.uv.append(CGPoint(x: run * zoom, y: o.y * zoom))
+            }
+        }
+        for j in 0..<(rows.count - 1) { for i in 0..<S { let e = Int32(j * (S + 1) + i), g = e + Int32(S + 1); q.idx += [e, g, g + 1, e, g + 1, e + 1] } }
+        for (j, y, s) in [(0, 0.0, -1.0), (rows.count - 1, h, 1.0)] {
+            let mid = Int32(q.p.count); q.p.append(SCNVector3(0, y, 0)); q.n.append(SCNVector3(0, s, 0)); q.uv.append(.zero)
+            for i in 0...S { let e = q.p[j * (S + 1) + i]; q.p.append(e); q.n.append(SCNVector3(0, s, 0)); q.uv.append(CGPoint(x: Double(e.x) * zoom, y: Double(e.z) * zoom)) }
+            for i in 0..<S { q.idx += [mid, mid + 1 + Int32(i), mid + 2 + Int32(i)] }
+        }
+        return SCNNode(q.geometry(m))
+    }
+}
