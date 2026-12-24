@@ -56,7 +56,7 @@ extension Project {
     mutating func apply(_ f: Format) {
         format = f; while subs.count > f.subs { subs.removeLast() }
         while subs.count < f.subs { let b = room.bounds; subs.append(subs.isEmpty ? Sub(x: b.x1, y: b.y0) : Sub(x: b.x0, y: b.y1)) }
-        extras = []; arrange()
+        rests = rests.filter { !$0.key.hasPrefix("altra-") }; extras = []; arrange()
     }
     /// Formato vero, contando i sub che ci sono adesso.
     /// I canali in uso: la centrale fantasma non conta.
@@ -67,6 +67,7 @@ extension Project {
     var centreSize: (w: Double, h: Double, d: Double) { let m = surround.centre; return ((m?.w ?? 460) / 1000, (m?.h ?? 170) / 1000, (m?.d ?? 240) / 1000) }
     func extraZ(_ e: Extra) -> Double {
         if e.ch.top { return room.height(e.x, e.y) }
+        if support(.extra(e.id)) != nil { return base(.extra(e.id)) + body(.extra(e.id)).h / 2 }
         if e.ch == .c { let t = room.furniture.filter { f in let (a, b) = half(.furniture(f.id)); return f.kind != .tappeto && f.kind.flat && f.h < 1.1 && abs(f.x - e.x) < a + 0.05 && abs(f.y - e.y) < b + 0.05 }.map { $0.z + $0.h }.max(); return t.map { $0 + centreSize.h / 2 + 0.005 } ?? 0.6 }
         return max(0.3, min(earZ + surround.raise, room.height(e.x, e.y) - 0.2))
     }
@@ -80,6 +81,7 @@ extension Project {
                 while k > 0.05 { p = Pt(x: ear.x + f.x * a * k - f.y * wide * (c.left ? -1 : 1) * min(1, k + 0.2), y: ear.y + f.y * a * k + f.x * wide * (c.left ? -1 : 1) * min(1, k + 0.2)); if fits(p.x, p.y, 0.13, 0.13) { break }; k -= 0.05 }
                 return Extra(ch: c, x: p.x, y: p.y, z: room.height(p.x, p.y))
             }
+            if rests["altra-\(c.rawValue)"] != nil, let old = extras.first(where: { $0.ch == c }), support(.extra(old.id)) != nil { return old } // l'hai messa tu su un mobile
             let p = c == .c ? center(L) : ray(c.left ? -t.best : t.best, max: 6); var e = Extra(ch: c, x: p.x, y: p.y, z: 0); e.z = extraZ(e); return e
         }
         // A sinistra di chi ascolta ci va la prima cassa.

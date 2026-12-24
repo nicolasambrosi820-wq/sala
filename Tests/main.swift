@@ -255,6 +255,14 @@ do { // prima la disposizione, poi i bassi
     check("prima le casse davanti", a?.id == "assetto" && a?.project.wrong == nil && a?.buy == false, a.map { "\($0.act) \($0.say) \($0.project.speakers) io \($0.project.ear) \(String(describing: $0.project.wrong))" } ?? "niente")
     if let a { var n = a.project; let s2 = Sim.solve(n)!, g = n.fixes(s2), b = n.choose(g, now: n.curve(s2).flat); check("torri: niente sub", b == nil || !["posto", "due"].contains(b!.id), b?.act ?? "nessuna"); check("a destra la destra", a.project.angle(a.project.speakers[0]) * a.project.angle(a.project.speakers[1]) < 0); n.speaker = cat.first { $0.name == "Oberon 1" }!; n.speakerZ = 0.6; n.cant = ["posto"]; let c = n.choose(n.fixes(s2), now: 20); check("no al sub vale ovunque", c == nil || !["posto", "due"].contains(c!.id), c?.act ?? "nessuna") }
     q = .start; q.speakers = [Pt(x: q.ear.x - 0.5, y: q.ear.y - 0.8), Pt(x: q.ear.x + 0.5, y: q.ear.y - 0.8)]; check("troppo vicine", q.wrong == .near, q.wrong as Any)
+    do { // surround sul mobile e ampli in libreria
+        var m = Project.start; m.apply(.s51); let id = UUID(), e = m.extras.first { $0.ch == .sl }!; m.add(.libreria, id: id); let i = Item.extra(e.id), f = m.room.furniture.first { $0.id == id }!
+        let top = m.seats(i, on: f).last { $0.fits }; if let t = top { m.seat(i, t.rest) }; let q = m.position(i)!, z = m.extras.first { $0.id == e.id }!.z, b = m.base(i)
+        check("surround sul mobile", top != nil && m.support(i)?.id == id && abs(z - b - m.body(i).h / 2) < 0.01 && abs(q.x - f.x) < 1 && abs(q.y - f.y) < 1, "\(q) \(z) \(b)")
+        let old = q; m.move(.furniture(id), to: Pt(x: f.x + 0.1, y: f.y)); check("si muove col mobile", abs(m.position(i)!.x - old.x - 0.1) < 0.01, m.position(i)!); m.arrange(); check("resta dove l'hai messa", m.support(i)?.id == id); m.apply(.stereo); check("tolta la surround", m.rests.isEmpty, m.rests)
+        m.pick(Amps.parse((try? String(contentsOfFile: "App/ampli.txt", encoding: .utf8)) ?? "")[0]); let g = m.room.furniture.firstIndex { $0.id == id }!; m.room.furniture[g].w = 1.0; m.room.furniture[g].d = 0.45; m.room.furniture[g].shelves = 4; let inside = m.ampPlaces.filter { $0.level >= 0 }
+        check("ampli in libreria", !inside.isEmpty, m.ampPlaces.map(\.name)); if let s = inside.first { m.amp.place = s.id; check("scelto il ripiano", m.ampSpot == s && (m.cable(0) ?? 0) > 0, m.ampSpot as Any) }
+    }
     do { // sul mobile: restano lì se si può, se no giù sugli stand
         var m = Project.start; let v = m.look, id = UUID(); print("guardo", v, "ascolto", m.ear)
         for w in [2.4, 1.0] {

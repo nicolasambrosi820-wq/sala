@@ -105,7 +105,7 @@ final class RoomView: StageView {
     /// Quello che il dito si porta dietro: l'oggetto e le cose che ci stanno sopra.
     private func carried(_ p: Project) -> Set<Item> {
         guard let h = held?.0 else { return [] }; var o: Set<Item> = [h]; guard case .furniture(let id) = h else { return o }
-        for i in p.speakers.indices.map({ Item.speaker($0) }) + p.subs.indices.map({ Item.sub($0) }) { if let k = p.restKey(i), p.rests[k]?.on == id { o.insert(i) } }; return o
+        for (k, r) in p.rests where r.on == id { o.insert(p.item(k)) }; return o
     }
     /// Ricalcola le ombre. Mentre trascini si muove solo quella dell'oggetto sotto il dito: tutte le altre restano ferme, già calcolate bene.
     private func relight(_ p: Project, fast: Bool) {
@@ -271,7 +271,7 @@ final class RoomView: StageView {
         // Niente animazioni a tempo: conta solo l'angolo da cui guardi, così un muro non resta mai appeso a metà.
         let e = SIMD3(Double(rig.position.x), Double(rig.position.y), Double(rig.position.z)); var seen: [Double] = []
         for w in walls {
-            let v = e - w.p, c = (v * w.n).sum() / max(0.01, (v * v).sum().squareRoot()), t = min(1, max(0, (c + 0.004) / 0.03)), o = inside > 0.4 ? 1 : 1 - t * t * (3 - 2 * t); seen.append(o); if abs(Double(w.node.opacity) - o) > 0.001 { w.node.opacity = CGFloat(o) }; w.node.isHidden = o < 0.002
+            let v = e - w.p, c = (v * w.n).sum() / max(0.01, (v * v).sum().squareRoot()), t = min(1, max(0, (c + 0.01) / 0.11)), o = inside > 0.4 ? 1 : 1 - t * t * (3 - 2 * t); seen.append(o); if abs(Double(w.node.opacity) - o) > 0.001 { w.node.opacity = CGFloat(o) }; w.node.isHidden = o < 0.002
         }
         for q in corners where seen.indices.contains(q.a) && seen.indices.contains(q.b) { let o = min(seen[q.a], seen[q.b]); q.node.opacity = CGFloat(o); q.node.isHidden = o < 0.002 }
         if !tags.isEmpty || !hintSigns.isEmpty { label() }
@@ -295,11 +295,11 @@ final class RoomView: StageView {
             let i = Item.sub(k), b = p.base(i), on = p.support(i)
             put(i, "\(look)\(p.subFinish)\(port)\(b)", Pt(x: s.x, y: s.y), on.map { -Double($0.turns) * .pi / 2 } ?? Double(s.turns) * .pi / 2) { let g = SCNNode(), n = Objects3D.speaker(look, p.subFinish, sub: true, port: port); n.position.y = Float(b + 0.02); g.addChildNode(n); for x in [-1.0, 1] { for z in [-1.0, 1] { g.addChildNode(.rod(0.018, 0.022, Surf.pbr(0x111111, 0.8), x * (look.w / 2000 - 0.04), b + 0.011, z * (look.d / 2000 - 0.04))) } }; return g }
         }
-        for e in p.extras { put(.extra(e.id), "\(e.ch)\(e.z)\(p.speakerFinish)\(p.surround)", Pt(x: e.x, y: e.y), atan2(p.ear.x - e.x, p.ear.y - e.y)) { Objects3D.extra(e, p.speakerFinish, p.surround) } }
-        let host = p.ampHost, slot = host.flatMap { h in p.room.furniture.first { $0.id == h } }.flatMap { p.ampSlot(on: $0) } ?? 0
+        for e in p.extras { put(.extra(e.id), "\(e.ch)\(e.z)\(p.speakerFinish)\(p.surround)\(p.support(.extra(e.id)) != nil)", Pt(x: e.x, y: e.y), atan2(p.ear.x - e.x, p.ear.y - e.y)) { Objects3D.extra(e, p.speakerFinish, p.surround, rests: p.support(.extra(e.id)) != nil) } }
+        let spot = p.ampSpot, host = spot?.on, slot = spot?.u ?? 0
         for f in p.room.furniture {
-            let busy = Set(p.rests.values.filter { $0.on == f.id && $0.level >= 0 }.map(\.level))
-            put(.furniture(f.id), "\(f.kind)\(f.w)\(f.d)\(f.h)\(f.z)\(f.shelves)\(f.low)\(f.color ?? 0)\(busy.sorted())\(f.kind == .lampada && Surf.night)\(f.id == host ? "\(p.amp.model?.id ?? "")\(slot)" : "")", Pt(x: f.x, y: f.y), -Double(f.turns) * .pi / 2) { let g = SCNNode(), n = Objects3D.furniture(f, busy: busy); n.position.y = Float(f.z); g.addChildNode(n); if f.id == host, let m = p.amp.model { let a = Objects3D.amp(m); a.position = SCNVector3(slot, f.z + f.h, max(0, min(0, (f.d - m.d / 1000) / 2))); g.addChildNode(a) }; return g }
+            var busy = Set(p.rests.values.filter { $0.on == f.id && $0.level >= 0 }.map(\.level)); if let q = spot, q.on == f.id, q.level >= 0 { busy.insert(q.level) }
+            put(.furniture(f.id), "\(f.kind)\(f.w)\(f.d)\(f.h)\(f.z)\(f.shelves)\(f.low)\(f.color ?? 0)\(busy.sorted())\(f.kind == .lampada && Surf.night)\(f.id == host ? "\(p.amp.model?.id ?? "")\(slot)\(spot?.level ?? -1)" : "")", Pt(x: f.x, y: f.y), -Double(f.turns) * .pi / 2) { let g = SCNNode(), n = Objects3D.furniture(f, busy: busy); n.position.y = Float(f.z); g.addChildNode(n); if f.id == host, let m = p.amp.model { let a = Objects3D.amp(m); a.position = SCNVector3(slot, spot?.y ?? f.z + f.h, max(0, min(0, (f.d - m.d / 1000) / 2))); g.addChildNode(a) }; return g }
         }
         let down = p.ampFloor, sig = down.map { "\(p.amp.model?.id ?? "")\($0.p)\($0.turns)" } ?? ""
         if sig != ampSig { ampSig = sig; ampNode?.removeFromParentNode(); ampNode = nil; fresh = true; if let f = down, let m = p.amp.model { let g = Objects3D.amp(m); g.position = SCNVector3(f.p.x, 0, f.p.y); g.eulerAngles.y = Float(-Double(f.turns) * .pi / 2); world.addChildNode(g); ampNode = g } }
@@ -356,6 +356,8 @@ final class RoomView: StageView {
             var n: SCNNode? = h.node; while let q = n { if let i = nodes.first(where: { $0.value.node === q })?.key { return (.item(i), h.worldCoordinates) }; n = q.parent }
             if let name = h.node.name { if name == "floor" { break }; if name == "lastra", inside > 0.5 { continue }; if name.hasPrefix("wall"), let k = Int(name.dropFirst(4)), (h.node.parent?.opacity ?? 0) > 0.5 { return (.wall(k), h.worldCoordinates) } }
         }
+        // Casse e sub sono piccoli sullo schermo: vale anche un tocco lì accanto.
+        if closeUp == nil, !seated { var best: Item?, far = 30.0; for (i, o) in nodes { switch i { case .speaker, .sub, .extra: let b = o.node.boundingBox, q = projectPoint(o.node.convertPosition(SCNVector3((b.min.x + b.max.x) / 2, b.max.y * 0.75, (b.min.z + b.max.z) / 2), to: nil)), d = hypot(Double(q.x) - Double(p.x), Double(q.y) - Double(p.y)); if d < far { far = d; best = i }; default: break } }; if let i = best, let n = nodes[i]?.node.position { return (.item(i), n) } }
         // La sfera è piccola: basta toccarla vicino.
         if !seated, let e = nodes[.ear]?.node { for y in [0.0, 0.5, 1.0] { let q = projectPoint(SCNVector3(e.position.x, Float(y) * (e.childNodes.first?.position.y ?? 1), e.position.z)); if hypot(Double(q.x) - p.x, Double(q.y) - p.y) < 26 { return (.item(.ear), SCNVector3(e.position.x, 0, e.position.z)) } } }
         return (all.contains { $0.node.name == "floor" } ? .floor : .nothing, SCNVector3Zero)
@@ -367,12 +369,14 @@ final class RoomView: StageView {
     /// L'unico oggetto che il dito può spostare: quello scelto mentre modifichi la stanza.
     var arranging = false { didSet { if arranging != oldValue { moved(); setNeedsDisplay() } } }
     var movable: Item?
+    /// Il tappeto si sposta solo se l'hai scelto: se no lo prendi sempre per sbaglio.
+    private func rug(_ i: Item) -> Bool { if case .furniture(let id) = i { return current?().room.furniture.first { $0.id == id }?.kind == .tappeto }; return false }
     override func grab(_ p: CGPoint) -> Bool {
-        guard let only = movable, case (.item(let i), let w) = hit(p), i == only, let n = nodes[i]?.node, let g = ground(p, Double(w.y)) else { return false }
-        held = (i, SIMD2(g.x - Double(n.position.x), g.y - Double(n.position.z)), Double(w.y)); onGrab(i); return true
+        guard arranging || movable != nil, case (.item(let i), let w) = hit(p), i == movable || arranging && !rug(i), let n = nodes[i]?.node, let g = ground(p, Double(w.y)) else { return false }
+        movable = i; held = (i, SIMD2(g.x - Double(n.position.x), g.y - Double(n.position.z)), Double(w.y)); onGrab(i); return true
     }
     override func lift(_ p: CGPoint) -> Bool {
-        guard closeUp == nil, sightNode == nil, filmNode == nil, current?().ask == nil || arranging, case (.item(let i), _) = hit(p) else { return false }; if case .extra = i { return false }; movable = i; guard grab(p) else { return false }; onHold(i); return true
+        guard closeUp == nil, sightNode == nil, filmNode == nil, current?().ask == nil || arranging, case (.item(let i), _) = hit(p) else { return false }; movable = i; guard grab(p) else { return false }; onHold(i); return true
     }
     override func drag(_ p: CGPoint) {
         guard let h = held, let n = nodes[h.0]?.node, let g = ground(p, h.2) else { return }

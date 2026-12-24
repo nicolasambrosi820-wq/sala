@@ -117,7 +117,7 @@ struct RoomCard: View {
             Line(title: "Ampli", value: p.amp.model?.full ?? (p.speaker.active ? "Dentro le casse" : "Da scegliere"), icon: "amplifier") { store.panel = .amp }
             Line(title: "Stanza", value: "\(num(b.x1 - b.x0, 2)) × \(num(b.y1 - b.y0, 2)) m", icon: "ruler") { store.panel = .room }
             Line(title: "Film", value: p.format == .stereo ? "Solo musica" : p.formatName, icon: "film", last: true) { store.panel = .format }
-            BigButton(title: "Sposta casse e mobili", icon: "hand.draw") { withAnimation(.smooth) { store.arranging = true } }.padding(.top, 12)
+            BigButton(title: "Sposta casse e mobili", icon: "hand.draw") { withAnimation(.smooth) { store.arranging = true; store.top = true } }.padding(.top, 12)
             Text("Oppure tieni premuta una cosa e trascinala.").font(.system(size: 14)).foregroundStyle(Theme.soft).padding(.top, 8)
         }.padding(.horizontal, 24).padding(.vertical, 6)
     }
@@ -131,10 +131,56 @@ struct CarCard: View {
     }
 }
 
+/// Tutto quello che si può fare, ognuno con una frase che dice a cosa serve.
+struct ToolRows: View {
+    @Environment(Store.self) private var store
+    var body: some View {
+        let auto = store.project.car != nil
+        VStack(spacing: 0) {
+            if !auto {
+                row("Ascolta prima e dopo", "Senti con le cuffie come cambierebbero i bassi", "headphones") { store.go(.better); store.panel = .listen }
+                row("Misura col telefono", "Il microfono controlla se i calcoli sono giusti", "mic") { store.go(.better); store.panel = .measure }
+                row("Vedi il suono in 3D", "Le onde che girano nella tua stanza", "dot.radiowaves.left.and.right") { store.go(.better); store.panel = .sound }
+                row("Tutti i consigli", "Ogni rimedio, dal più utile al meno", "list.bullet") { store.go(.better); store.panel = .fixes }
+                row("Siediti sul divano", "Guardi la stanza con i tuoi occhi", "sofa") { store.panel = nil; store.sit(true) }
+                row(store.top ? "Torna in 3D" : "Guarda dall'alto", "La piantina, comoda per spostare le cose", store.top ? "cube" : "square.dashed") { store.panel = nil; store.top.toggle() }
+            }
+            if store.expert, !auto {
+                row("Nota per nota", "Quanto è forte ogni frequenza", "waveform") { store.go(.better); withAnimation(.smooth) { store.noting = true } }
+                row("Filtri e rimedi", "Equalizzatore, ritardi e incroci", "slider.horizontal.3") { store.go(.better); store.panel = .improve }
+            }
+            Toggle(isOn: Binding(get: { store.expert }, set: { v in withAnimation { store.expert = v } })) { VStack(alignment: .leading, spacing: 1) { Text("Modo esperto").font(.system(size: 17, weight: .medium)).foregroundStyle(Theme.ink); Text("Mostra numeri, curve e filtri").font(.system(size: 14)).foregroundStyle(Theme.soft) } }.tint(Theme.ink).padding(.vertical, 12)
+        }
+    }
+    private func row(_ t: String, _ say: String, _ icon: String, _ f: @escaping () -> Void) -> some View {
+        Button(action: f) {
+            HStack(spacing: 14) {
+                Image(systemName: icon).font(.system(size: 19)).foregroundStyle(Theme.ink).frame(width: 28)
+                VStack(alignment: .leading, spacing: 1) { Text(t).font(.system(size: 17, weight: .medium)).foregroundStyle(Theme.ink); Text(say).font(.system(size: 14)).foregroundStyle(Theme.soft).lineLimit(2).multilineTextAlignment(.leading) }
+                Spacer(minLength: 0); Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.soft)
+            }.padding(.vertical, 10).frame(minHeight: 56).contentShape(.rect).overlay(alignment: .bottom) { Theme.line.frame(height: 1) }
+        }.buttonStyle(.plain)
+    }
+}
+
 // MARK: Suono
 /// Prima il problema, poi la cosa che rende di più, poi i passi da fare davvero. Mai due cose insieme.
 struct BetterCard: View {
     @Environment(Store.self) private var store
+    @State private var open = false
+    /// Il motivo in parole normali, per chi non ne sa niente.
+    private func why(_ id: String) -> String? {
+        switch id {
+        case "assetto": "Tu e le due casse dovete formare un triangolo. Solo così la voce di chi canta sta in mezzo, come se fosse lì davanti."
+        case "posto": "Nell'angolo i muri spingono sempre le stesse note: suonano più forti, durano di più e coprono le altre. Spostando il sub quelle note si calmano."
+        case "siediti": "In ogni stanza ci sono punti dove una nota si raddoppia e altri dove sparisce. Spostarti di poco basta per uscirne, senza comprare niente."
+        case "casse": "Il suono rimbalza sul muro dietro le casse e torna in ritardo: alcune note si cancellano. La distanza dal muro decide quali."
+        case "trappole": "Assorbono le note basse che restano a girare negli angoli, così finiscono quando finisce la musica."
+        case "sub2", "due": "Due sub in punti diversi si correggono a vicenda: dove uno crea un buco, l'altro lo riempie."
+        case "dsp": "Un filtro abbassa solo le note troppo forti. Non riempie i buchi, ma toglie il rimbombo."
+        default: nil
+        }
+    }
     var body: some View {
         let p = store.project, todo = p.plan.firstIndex { !$0.done }
         Group {
@@ -160,6 +206,10 @@ struct BetterCard: View {
                         Text(!ready ? "Provo tutto sulla tua stanza." : q == nil && store.spot != nil ? store.spot! : q.map { store.expert || $0.id == "assetto" ? $0.say : s.plainChange(c.sum, $0.curve) } ?? (store.refused ? "Hai scartato le mosse che contano di più." : "Ho provato tutti i rimedi: nessuno cambia in modo che si senta.")).font(.system(size: 15)).foregroundStyle(Theme.soft).lineLimit(3).fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 0); if ready { VStack(alignment: .trailing, spacing: 0) { TrustBadge().padding(.top, -10); if let q { Text(q.buy ? "Da comprare" : "Gratis").font(.system(size: 14, weight: .semibold)).foregroundStyle(q.buy ? Theme.soft : Theme.ember) } } }
+                }
+                if let w = q.flatMap({ why($0.id) }) {
+                    Button { withAnimation(.smooth(duration: 0.25)) { open.toggle() } } label: { HStack(spacing: 6) { Text("Perché?").font(.system(size: 15, weight: .semibold)); Image(systemName: open ? "chevron.up" : "chevron.down").font(.system(size: 11, weight: .bold)); Spacer() }.foregroundStyle(Theme.ink).frame(minHeight: 28).contentShape(.rect) }.buttonStyle(.plain).padding(.vertical, -6)
+                    if open || store.wide { Text(w).font(.system(size: 15)).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) }
                 }
                 if let q { HStack(spacing: 10) { BigButton(title: "Non posso", main: false) { withAnimation { store.cannot(q) } }; BigButton(title: "Mostrami") { withAnimation { store.use(q) } } } }
                 else { HStack(spacing: 10) { if ready { if store.refused { BigButton(title: "Rivedi le mosse", main: false) { withAnimation { store.reconsider() } } } else { BigButton(title: "Posto casse", main: false, busy: store.placing) { store.bestPlace() } } }; BigButton(title: ready ? "Misura" : "Un attimo", busy: !ready) { store.panel = .measure } } }

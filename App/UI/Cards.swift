@@ -64,6 +64,7 @@ struct ItemCard: View {
                 Text("Dal muro").font(.system(size: 17)); Spacer(); key("minus", -0.05)
                 Text("\(num(store.gap(item) * 100, 0)) cm").font(.system(size: 20, weight: .semibold)).monospacedDigit().contentTransition(.numericText()).frame(width: 82); key("plus", 0.05)
             }
+            SeatMenu(item: item) { HStack { Text("Dove sta").font(.system(size: 17)); Spacer(); Text(SeatMenu<EmptyView>.now(item, p)).font(.system(size: 17, weight: .semibold)); Image(systemName: "chevron.up.chevron.down").font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.secondary) }.foregroundStyle(Color.primary).frame(minHeight: 44).contentShape(.rect) }
             if case .speaker = item {
                 AimRow()
                 Button { store.bestPlace() } label: { HStack(spacing: 10) { Image(systemName: "scope").font(.system(size: 18)); VStack(alignment: .leading, spacing: 1) { Text(store.placing ? "Provo tutta la stanza" : "Trova il posto migliore").font(.system(size: 17, weight: .semibold)); if let t = store.spot { Text(t).font(.system(size: 15)).foregroundStyle(Color.secondary).fixedSize(horizontal: false, vertical: true) } }; Spacer(); if store.placing { ProgressView() } else { Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.secondary) } }.foregroundStyle(Theme.ink).frame(minHeight: 44).contentShape(.rect) }.buttonStyle(.plain).disabled(store.placing)
@@ -74,6 +75,28 @@ struct ItemCard: View {
     private func name(_ p: Project) -> String { if sub { return p.subModel?.full ?? "Il tuo sub" }; if case .extra(let c) = item { return Channel(rawValue: c)?.name ?? "Cassa" }; return p.speaker.full }
     private func key(_ i: String, _ d: Double) -> some View { Button { withAnimation(.snappy) { store.nudge(item, d) } } label: { Image(systemName: i).font(.system(size: 17, weight: .semibold)).foregroundStyle(Color.primary).frame(width: 44, height: 44).background(Circle().fill(Theme.quiet)).contentShape(.circle) }.buttonStyle(.plain).buttonRepeatBehavior(.enabled).accessibilityLabel(Text(d < 0 ? "Più vicina" : "Più lontana")) }
     private func wide(_ t: String, _ main: Bool, _ f: @escaping () -> Void) -> some View { Button(action: f) { Text(t).font(.system(size: 17, weight: .semibold)).foregroundStyle(main ? Theme.onInk : Theme.ink).frame(maxWidth: .infinity, minHeight: 50).background(RoundedRectangle(cornerRadius: 14).fill(main ? Theme.ink : Theme.quiet)).contentShape(.rect) }.buttonStyle(.plain) }
+}
+/// Dove sta la cassa: a terra o su uno dei mobili, dentro o sopra. Vale per tutte, surround e centrale compresi.
+struct SeatMenu<L: View>: View {
+    var item: Item
+    @ViewBuilder var label: () -> L
+    @Environment(Store.self) private var store
+    var body: some View {
+        let p = store.project, near = p.room.furniture.filter { $0.kind.flat }
+        if p.restKey(item) != nil, !near.isEmpty {
+            Menu {
+                Button(SeatMenu.ground(item, p), systemImage: "arrow.down.to.line") { withAnimation { store.edit { $0.seat(item, nil) } } }
+                ForEach(near) { f in
+                    Section(f.kind.name) {
+                        ForEach(p.seats(item, on: f), id: \.name) { s in Button(s.name) { withAnimation { store.edit { $0.seat(item, s.rest) } } }.disabled(!s.fits) }
+                        if f.kind == .libreria, !p.seats(item, on: f).contains(where: { $0.fits && $0.rest.level == 0 }) { Button("Adatta la libreria e mettila dentro", systemImage: "wand.and.sparkles") { withAnimation { store.edit { $0.adapt(f.id, to: item) } } } }
+                    }
+                }
+            } label: { label() }.buttonStyle(.plain).accessibilityLabel(Text("Dove appoggiarla"))
+        }
+    }
+    static func ground(_ i: Item, _ p: Project) -> String { switch i { case .sub: "A terra"; case .speaker: p.speaker.form == "f" ? "A terra" : "Su uno stand"; case .extra(let c): c == "c" || p.surround.mount == .piedistallo ? "Su uno stand" : "Alla parete"; default: "A terra" } }
+    static func now(_ i: Item, _ p: Project) -> String { p.support(i).map { "Su: \($0.kind.name.lowercased())" } ?? ground(i, p) }
 }
 /// Come girare le casse: dritte, verso di te o con l'angolo che vuoi.
 struct AimRow: View {

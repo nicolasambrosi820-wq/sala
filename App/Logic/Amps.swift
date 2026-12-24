@@ -49,23 +49,36 @@ extension Project {
     /// Metri di cavo da comprare per la cassa: lungo i muri, su e giù, con un po' di margine.
     func cable(_ k: Int) -> Double? {
         guard speakers.indices.contains(k) else { return nil }; let q = speakers[k]; let a: Pt, z: Double
-        if let id = ampHost, let f = room.furniture.first(where: { $0.id == id }) { a = Pt(x: f.x, y: f.y); z = f.z + f.h } else if let f = ampFloor { a = f.p; z = 0.1 } else { return nil }
+        if let spot = ampSpot, let f = room.furniture.first(where: { $0.id == spot.on }) { a = Pt(x: f.x, y: f.y); z = spot.y } else if let f = ampFloor { a = f.p; z = 0.1 } else { return nil }
         return ((abs(a.x - q.x) + abs(a.y - q.y) + z + base(.speaker(k)) + 0.5) * 1.1 * 2).rounded(.up) / 2
     }
-    /// Dove si può appoggiare sopra un mobile: prima al centro, poi di lato, senza finire dentro casse e sub.
-    func ampSlot(on f: Furniture) -> Double? {
-        guard let m = amp.model, f.kind.flat, !f.kind.hung, f.z + f.h < 1.3, f.w * 1000 >= m.w + 10, f.d * 1000 >= m.d * 0.75 else { return nil }; let half = m.w / 2000, a = -Double(f.turns) * .pi / 2, c = cos(a), s = sin(a), lim = max(0, f.w / 2 - half - 0.01)
-        let busy: [(Double, Double)] = (speakers.indices.map { Item.speaker($0) } + subs.indices.map { Item.sub($0) }).compactMap { i in guard let k = restKey(i), let r = rests[k], r.on == f.id, r.level == -1, let q = position(i) else { return nil }; let b = body(i); return ((q.x - f.x) * c - (q.y - f.y) * s, max(b.w, b.d * 0.8) / 2) }
+    /// Dove si può appoggiare su un mobile: sopra o in un ripiano, prima al centro, poi di lato, senza finire dentro le casse.
+    func ampSlot(on f: Furniture, level: Int = -1) -> Double? {
+        guard let m = amp.model, f.kind.flat, !f.kind.hung, f.w * 1000 >= m.w + (level < 0 ? 10 : 90), f.d * 1000 >= m.d * 0.75 else { return nil }
+        if level < 0 { guard f.z + f.h < 1.3 else { return nil } } else { guard f.bays.indices.contains(level), f.bays[level].free * 1000 >= m.h + 40, f.bays[level].y < 1.5 else { return nil } }
+        let half = m.w / 2000, a = -Double(f.turns) * .pi / 2, c = cos(a), s = sin(a), lim = max(0, f.w / 2 - half - (level < 0 ? 0.01 : 0.045)); var busy: [(Double, Double)] = []
+        for (k, r) in rests where r.on == f.id && r.level == level { let i = item(k); if let q = position(i) { let b = body(i); busy.append(((q.x - f.x) * c - (q.y - f.y) * s, max(b.w, b.d * 0.8) / 2)) } }
         for k in 0...40 { for g in k == 0 ? [1.0] : [-1.0, 1] { let u = g * Double(k) * 0.05; if abs(u) <= lim + 0.001, busy.allSatisfy({ abs($0.0 - u) >= $0.1 + half + 0.01 }) { return u } } }
         return nil
     }
-    /// I mobili dove l'ampli ci sta davvero.
-    var ampSpots: [Furniture] { amp.model == nil ? [] : room.furniture.filter { ampSlot(on: $0) != nil } }
-    /// Il mobile su cui sta: quello scelto da te, altrimenti quello della TV, altrimenti il più vicino alle casse.
-    var ampHost: UUID? {
-        guard amp.model != nil, amp.place != "terra" else { return nil }; let ok = ampSpots; if let w = amp.place, let f = ok.first(where: { $0.id.uuidString == w }) { return f.id }
-        if let f = ok.first(where: { $0.kind == .mobileTV }) { return f.id }; let n = Double(max(1, speakers.count)), x = speakers.map(\.x).reduce(0, +) / n, y = speakers.map(\.y).reduce(0, +) / n
-        // Un tavolo in mezzo alla sala non è il posto dell'ampli: meglio per terra vicino alle casse.
-        return ok.filter { hypot($0.x - x, $0.y - y) < 1.8 }.min { hypot($0.x - x, $0.y - y) < hypot($1.x - x, $1.y - y) }?.id
+    struct AmpSpot: Identifiable, Equatable { var on: UUID; var level: Int; var name: String; var u: Double; var y: Double; var id: String { level < 0 ? on.uuidString : "\(on.uuidString)#\(level)" } }
+    /// Tutti i posti dove l'ampli ci sta davvero, ripiani della libreria compresi.
+    var ampPlaces: [AmpSpot] {
+        guard amp.model != nil else { return [] }; var o: [AmpSpot] = []
+        for f in room.furniture where f.kind.flat {
+            if let u = ampSlot(on: f) { o.append(AmpSpot(on: f.id, level: -1, name: "Sopra: \(f.kind.name.lowercased())", u: u, y: f.z + f.h)) }
+            for (n, b) in f.bays.enumerated() { if let u = ampSlot(on: f, level: n) { o.append(AmpSpot(on: f.id, level: n, name: "\(f.kind.name), ripiano \(n + 1)", u: u, y: b.y)) } }
+        }
+        return o
     }
+    /// Il posto scelto da te, altrimenti il mobile della TV, altrimenti il più vicino alle casse.
+    var ampSpot: AmpSpot? {
+        guard amp.model != nil, amp.place != "terra" else { return nil }; let ok = ampPlaces; if let w = amp.place, let f = ok.first(where: { $0.id == w }) { return f }
+        func at(_ q: AmpSpot) -> Furniture? { room.furniture.first { $0.id == q.on } }
+        if let f = ok.first(where: { at($0)?.kind == .mobileTV }) { return f }; let n = Double(max(1, speakers.count)), x = speakers.map(\.x).reduce(0, +) / n, y = speakers.map(\.y).reduce(0, +) / n
+        // Un tavolo in mezzo alla sala non è il posto dell'ampli: meglio per terra vicino alle casse. In libreria all'altezza delle mani.
+        func far(_ q: AmpSpot) -> Double { at(q).map { hypot($0.x - x, $0.y - y) + abs(q.y - 0.8) * 0.3 } ?? 99 }
+        return ok.filter { q in at(q).map { hypot($0.x - x, $0.y - y) < 1.8 } ?? false }.min { far($0) < far($1) }
+    }
+    var ampHost: UUID? { ampSpot?.on }
 }

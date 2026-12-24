@@ -53,7 +53,7 @@ class StageView: SCNView {
     private var fovY: Double { 20 * .pi / 180 }
     func place() {
         el = max(0.08, min(maxEl, el)); az = max(azMid - azLimit, min(azMid + azLimit, az)); dist = max(limits.lowerBound, min(limits.upperBound, dist)); var ox = 0.0, oy = 0.0, mid = SIMD3<Double>(0, 0, 0)
-        if !hull.isEmpty { zoom = max(0.12, min(2.2, zoom)); let n = need(); mid = hull.reduce(SIMD3<Double>(0, 0, 0), +) / Double(hull.count); dist = n.0 * zoom; ox = n.1; oy = n.2 }
+        if !hull.isEmpty { zoom = max(0.12, min(2.2, zoom)); let n = need(); calm(); mid = hull.reduce(SIMD3<Double>(0, 0, 0), +) / Double(hull.count); dist = n.0 * zoom; ox = n.1; oy = n.2 }
         rig.camera?.zNear = max(0.2, dist * 0.22); rig.camera?.zFar = dist * 3 + 25
         let dir = SIMD3(cos(el) * sin(az), sin(el), cos(el) * cos(az)), up = SIMD3(-sin(el) * sin(az), cos(el), -sin(el) * cos(az))
         // Il pannello copre la parte bassa: si alza l'inquadratura della metà di quello spazio.
@@ -68,6 +68,11 @@ class StageView: SCNView {
         rig.position = SCNVector3(e.x, e.y, e.z); rig.look(at: SCNVector3(t.x, t.y, t.z), up: SCNVector3(head.x, head.y, head.z), localFront: SCNVector3(0, 0, -1)); SCNTransaction.commit(); moved(); setNeedsDisplay()
     }
     func moved() {}
+    /// Intera, la stanza sta sempre al centro. Da vicino ti puoi spostare, ma solo finché resta qualcosa da vedere.
+    private func calm() {
+        let c = hull.reduce(SIMD3<Double>(0, 0, 0), +) / Double(hull.count), R = hull.map { hypot($0.x - c.x, $0.z - c.z) }.max() ?? 1, most = R * max(0, min(1, (1 - zoom) * 1.25)), l = hypot(target.x, target.z); target.y = 0
+        if l > most { let k = l > 1e-9 ? most / l : 0; target.x *= k; target.z *= k }
+    }
     /// In verticale serve più campo per vedere tutte e due le casse.
     private func view() -> Double { let wide = Double(bounds.width) / max(1, Double(bounds.height)); return max(30, min(96, lens + (wide < 0.8 ? 14 : 0))) }
     /// Distanza e centro che fanno stare tutti i punti nello spazio libero, con la vista di adesso.
@@ -107,7 +112,7 @@ class StageView: SCNView {
         if let h = hullGoal, h.count == hull.count { var far = 0.0; for i in hull.indices { let d = h[i] - hull[i]; hull[i] += d * k; far = max(far, abs(d.x) + abs(d.y) + abs(d.z)) }; if far < 0.004 { hullGoal = nil; hull = h }; busy = true }
         if abs(insetGoal - inset) > 0.5 { inset += (insetGoal - inset) * k; busy = true } else { inset = insetGoal }
         if abs(sideGoal - side) > 0.5 { side += (sideGoal - side) * k; busy = true } else { side = sideGoal }
-        if goal == nil, abs(spin.x) + abs(spin.y) > 0.01 { az += spin.x * dt; el += spin.y * dt; spin *= exp(-dt * 5); busy = true }
+        if goal == nil, abs(spin.x) + abs(spin.y) > 0.01 { az += spin.x * dt; el += spin.y * dt; spin *= exp(-dt * 6.5); busy = true }
         place(); if !busy { link?.invalidate(); link = nil; last = 0 }
     }
     override func layoutSubviews() { super.layoutSubviews(); place() }
@@ -124,17 +129,22 @@ class StageView: SCNView {
         let p = g.location(in: self)
         switch g.state {
         case .began: goal = nil; spin = .zero; let t = g.translation(in: self); holding = !seated && grab(CGPoint(x: p.x - t.x, y: p.y - t.y)); g.setTranslation(.zero, in: self); if holding { drag(p) }
-        case .changed: if holding { drag(p) } else if seated { let t = g.translation(in: self), k = view() * .pi / 180 / max(1, Double(bounds.height)); yaw += Double(t.x) * k; pitch = max(-1.1, min(1.1, pitch + Double(t.y) * k)); g.setTranslation(.zero, in: self); place() } else { let t = g.translation(in: self); az -= t.x * 0.0062; el += t.y * 0.0052; g.setTranslation(.zero, in: self); place(); orbited() }
-        case .ended, .cancelled: if holding { drop() } else if !seated { let v = g.velocity(in: self); spin = SIMD2(-v.x * 0.0062, v.y * 0.0052); wake() }; holding = false
+        case .changed: if holding { drag(p) } else if seated { let t = g.translation(in: self), k = view() * .pi / 180 / max(1, Double(bounds.height)); yaw += Double(t.x) * k; pitch = max(-1.1, min(1.1, pitch + Double(t.y) * k)); g.setTranslation(.zero, in: self); place() } else { let t = g.translation(in: self); az -= t.x * 0.0044; el += t.y * 0.0036; g.setTranslation(.zero, in: self); place(); orbited() }
+        case .ended, .cancelled: if holding { drop() } else if !seated { let v = g.velocity(in: self); spin = SIMD2(max(-5, min(5, -v.x * 0.0036)), max(-3, min(3, v.y * 0.0026))); wake() }; holding = false
         default: break
         }
     }
     @objc private func onSlide(_ g: UIPanGestureRecognizer) { guard !seated else { return }; goal = nil; let t = g.translation(in: self); g.setTranslation(.zero, in: self)
         let h: Double = max(1, Double(bounds.height)), k: Double = dist * tan(fovY / 2) * 2 / h, dx: Double = Double(t.x) * k, dy: Double = Double(t.y) * k / max(0.4, sin(el))
         let c: Double = cos(az), s: Double = sin(az); target.x -= c * dx + s * dy; target.z += s * dx - c * dy; place() }
-    @objc private func onPinch(_ g: UIPinchGestureRecognizer) { if seated { lens = max(35, min(85, lens / Double(g.scale))); g.scale = 1; place(); return }; goal = nil; if hull.isEmpty { dist /= g.scale } else { zoom /= g.scale }; g.scale = 1; place()
+    @objc private func onPinch(_ g: UIPinchGestureRecognizer) { if seated { lens = max(35, min(85, lens / Double(g.scale))); g.scale = 1; place(); return }; goal = nil; if hull.isEmpty { dist /= g.scale } else { toward(g.location(in: self), Double(g.scale)); zoom /= g.scale }; g.scale = 1; place()
         // Quasi intera? Torna intera: niente stanze tagliate per un soffio.
         if g.state == .ended, !hull.isEmpty, zoom > 0.8, zoom < 1.3 { go(dist: 1, target: target, animated: true) } }
+    /// Lo zoom va dove sono le dita, non sempre in mezzo.
+    private func toward(_ p: CGPoint, _ s: Double) {
+        guard s > 1, zoom < 1.05 else { return }; let h: Double = max(1, Double(bounds.height)), k: Double = dist * tan(fovY / 2) * 2 / h * (1 - 1 / s), dx: Double = (Double(p.x) - (Double(bounds.width) - side) / 2) * k, dy: Double = (Double(p.y) - (h - inset + topInset) / 2) * k / max(0.4, sin(el)), c: Double = cos(az), q: Double = sin(az)
+        target.x += c * dx + q * dy; target.z += -q * dx + c * dy
+    }
     /// Tieni premuto e trascini: la cosa sotto il dito si stacca e ti segue, senza entrare in nessun menu.
     func lift(_ p: CGPoint) -> Bool { false }
     @objc private func onHold(_ g: UILongPressGestureRecognizer) {

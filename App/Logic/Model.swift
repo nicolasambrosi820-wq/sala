@@ -363,13 +363,14 @@ extension Project {
             guard let k = room.furniture.firstIndex(where: { $0.id == id }) else { return }; let dx = p.x - room.furniture[k].x, dy = p.y - room.furniture[k].y; room.furniture[k].x = p.x; room.furniture[k].y = p.y
             for n in speakers.indices where rests["cassa\(n)"]?.on == id { speakers[n].x += dx; speakers[n].y += dy }
             for n in subs.indices where rests["sub\(n)"]?.on == id { subs[n].x += dx; subs[n].y += dy }
+            for n in extras.indices where rests["altra-\(extras[n].id)"]?.on == id { extras[n].x += dx; extras[n].y += dy }
         }
     }
     /// Metà ingombro in pianta.
     func half(_ i: Item) -> (Double, Double) {
         switch i {
         case .ear: return (0.12, 0.12)
-        case .extra(let c): guard c == "c" else { return (0.11, 0.11) }; let s = centreSize, f = front; return abs(f.y) >= abs(f.x) ? (s.w / 2, s.d / 2) : (s.d / 2, s.w / 2)
+        case .extra(let c): if let f = support(i) { let b = body(i); return f.turns % 2 == 1 ? (b.d / 2, b.w / 2) : (b.w / 2, b.d / 2) }; guard c == "c" else { return (0.11, 0.11) }; let s = centreSize, f = front; return abs(f.y) >= abs(f.x) ? (s.w / 2, s.d / 2) : (s.d / 2, s.w / 2)
         case .speaker(let n): if let f = support(i) { return f.turns % 2 == 1 ? (speaker.d / 2000, speaker.w / 2000) : (speaker.w / 2000, speaker.d / 2000) }; _ = n; let r = max(speaker.w, speaker.d) / 2000; return (r, r)
         case .sub(let n): let m = subLook, t = support(i).map { $0.turns % 2 } ?? (subs.indices.contains(n) ? subs[n].turns % 2 : 0); return t == 1 ? (m.d / 2000, m.w / 2000) : (m.w / 2000, m.d / 2000)
         case .furniture(let id):
@@ -389,14 +390,16 @@ extension Project {
     private func span(_ i: Item) -> (Double, Double)? {
         switch i {
         case .ear: return nil
-        case .extra(let c): guard let e = extras.first(where: { $0.id == c }), !e.ch.top else { return nil }; let r = e.ch == .c ? centreSize.h / 2 : 0.15; return (e.z - r, e.z + r)
+        case .extra(let c): guard let e = extras.first(where: { $0.id == c }), !e.ch.top else { return nil }; if support(i) != nil { let b = base(i); return (b, b + body(i).h) }; let r = e.ch == .c ? centreSize.h / 2 : 0.15; return (e.z - r, e.z + r)
         case .speaker: let b = base(i); return (support(i) == nil ? 0 : b, b + speaker.h / 1000)
         case .sub: let b = base(i); return (b, b + subLook.h / 1000)
         case .furniture(let id): guard let f = room.furniture.first(where: { $0.id == id }), f.kind != .tappeto else { return nil }; return (f.z, f.z + f.h)
         }
     }
     // MARK: appoggi
-    func restKey(_ i: Item) -> String? { switch i { case .speaker(let n): "cassa\(n)"; case .sub(let n): "sub\(n)"; default: nil } }
+    func restKey(_ i: Item) -> String? { switch i { case .speaker(let n): "cassa\(n)"; case .sub(let n): "sub\(n)"; case .extra(let c): c.hasPrefix("t") ? nil : "altra-\(c)"; default: nil } }
+    /// Da una chiave degli appoggi alla cassa.
+    func item(_ k: String) -> Item { k.hasPrefix("sub") ? .sub(Int(k.dropFirst(3)) ?? 0) : k.hasPrefix("altra-") ? .extra(String(k.dropFirst(6))) : .speaker(Int(k.dropFirst(5)) ?? 0) }
     func support(_ i: Item) -> Furniture? { guard let k = restKey(i), let r = rests[k] else { return nil }; return room.furniture.first { $0.id == r.on } }
     /// Quota della base della cassa.
     func base(_ i: Item) -> Double {
@@ -404,7 +407,7 @@ extension Project {
         guard let k = restKey(i), let r = rests[k], let f = support(i) else { return free }
         if r.level == -1 { return f.z + f.h }; if r.level == -2 { return 0 }; let b = f.bays; return b.isEmpty ? f.z + f.h : b[min(r.level, b.count - 1)].y
     }
-    func body(_ i: Item) -> (w: Double, h: Double, d: Double) { if case .sub = i { let m = subLook; return (m.w / 1000, m.h / 1000, m.d / 1000) }; return (speaker.w / 1000, speaker.h / 1000, speaker.d / 1000) }
+    func body(_ i: Item) -> (w: Double, h: Double, d: Double) { if case .sub = i { let m = subLook; return (m.w / 1000, m.h / 1000, m.d / 1000) }; if case .extra(let c) = i { if c == "c" { return centreSize }; let m = surround.model; return ((m?.w ?? 170) / 1000, (m?.h ?? 280) / 1000, (m?.d ?? 160) / 1000) }; return (speaker.w / 1000, speaker.h / 1000, speaker.d / 1000) }
     struct Seat: Equatable { var rest: Rest; var name: String; var fits: Bool }
     /// Tutti i posti possibili su un mobile. Dentro serve aria: 2 cm ai lati e 3 sopra.
     func seats(_ i: Item, on f: Furniture) -> [Seat] {
@@ -416,7 +419,7 @@ extension Project {
     /// Sub in basso, casse all'altezza delle orecchie.
     func bestSeat(_ i: Item, on f: Furniture) -> Rest? {
         let ok = seats(i, on: f).filter(\.fits).map(\.rest); if case .sub = i { return ok.first { $0.level >= 0 } ?? ok.first { $0.level == -2 } ?? ok.first { $0.level == -1 && f.h < 1 } }
-        func gap(_ r: Rest) -> Double { let y = r.level == -1 ? f.z + f.h : r.level == -2 ? -9 : f.bays[r.level].y; return abs(y + speaker.h / 1000 * 0.75 - earZ) }
+        func gap(_ r: Rest) -> Double { let y = r.level == -1 ? f.z + f.h : r.level == -2 ? -9 : f.bays[r.level].y; return abs(y + body(i).h * 0.75 - earZ) }
         return ok.filter { $0.level != -2 }.min { gap($0) < gap($1) }
     }
     /// Dentro il bordo del mobile, davanti a filo, con un po' d'aria dietro.
@@ -495,7 +498,7 @@ extension Project {
         room.panels = room.panels.filter { room.poly.indices.contains($0.wall) }.map { q in var p = q; if p.kind != .trappola { let w = p.kind.size.w / 2, l = room.length(p.wall); p.s = min(max(w, l - w), max(w, p.s)); p.z = min(max(0.62, room.ceiling.high - 0.62), max(0.62, p.z)) }; return p }
         room.openings = room.openings.filter { room.poly.indices.contains($0.wall) }.map { q in var o = q; let l = room.length(o.wall); o.w = min(o.w, max(0.3, l - 0.1)); o.s = min(max(o.w / 2, l - o.w / 2), max(o.w / 2, o.s)); let top = [o.s - o.w / 2, o.s, o.s + o.w / 2].map { v -> Double in let q = room.onWall(o.wall, v); return room.height(q.x, q.y) }.min() ?? room.ceiling.high; o.z = min(o.z, max(0, top - 0.35)); o.h = min(o.h, max(0.3, top - o.z - 0.02)); return o }
         room.clouds = room.clouds.compactMap { q in var c = q; let (a, b) = c.half, B = room.bounds; c.x = min(max(B.x0 + a, B.x1 - a), max(B.x0 + a, c.x)); c.y = min(max(B.y0 + b, B.y1 - b), max(B.y0 + b, c.y)); return room.contains(c.x, c.y) ? c : nil }
-        rests = rests.filter { k, r in guard let f = room.furniture.first(where: { $0.id == r.on }) else { return false }; let i: Item = k.hasPrefix("sub") ? .sub(Int(k.dropFirst(3)) ?? 0) : .speaker(Int(k.dropFirst(5)) ?? 0); return position(i) != nil && seats(i, on: f).contains { $0.rest == r && $0.fits } }
+        rests = rests.filter { k, r in guard let f = room.furniture.first(where: { $0.id == r.on }) else { return false }; let i = item(k); return position(i) != nil && seats(i, on: f).contains { $0.rest == r && $0.fits } }
         for k in room.furniture.indices {
             room.furniture[k].z = min(room.furniture[k].z, max(0, room.ceiling.high - room.furniture[k].h))
             let done = room.furniture[..<k].map { Item.furniture($0.id) }, i = Item.furniture(room.furniture[k].id), p = Pt(x: room.furniture[k].x, y: room.furniture[k].y); var q = placed(i, p, against: done); let h = half(i)

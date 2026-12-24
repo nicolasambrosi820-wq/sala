@@ -74,7 +74,7 @@ enum Objects3D {
             let low = m.cones.map { $0.y * whole - ($0.kind == .guide || $0.kind == .dome ? ($0.plate ?? $0.mm * 2) / 2000 : $0.mm / 1000 * 0.6) }.min() ?? 0, dark = SCNMaterial(); dark.lightingModel = .constant; dark.isDoubleSided = true; dark.diffuse.contents = UIColor(white: 0.025, alpha: 1); func fits(_ y: Double, _ b: Double) -> Bool { !holes.contains { $0.y - $0.b < y + b } && w <= h * 1.25 }
             if v == "fessura" { let H = max(0.012, min(0.024, low * 0.26)), W = min(cw * 0.62, 0.2), y = max(H / 2 + 0.012, low * 0.42); if fits(y, H / 2) { holes.append(Mesh.Hole(x: 0, y: y, a: W / 2, b: H / 2, square: true)); g.addChildNode(.box(W * 1.05, H * 1.4, 0.002, 0.0005, dark, 0, y, z - 0.03)) } }
             else {
-                let n = v == "tre" ? 3 : v == "due" ? 2 : 1, R0 = min(sub ? 0.062 : 0.04, cw * (n == 1 ? 0.155 : n == 2 ? 0.15 : 0.12), low * 0.36), y0 = max(R0 * 1.3 + 0.008, low * 0.5), R = q.port.map { $0.d * w / 2.5 } ?? R0, y = q.port.map { $0.y * whole } ?? y0
+                let n = v == "tre" ? 3 : v == "due" ? 2 : 1, R0 = min(sub ? 0.062 : 0.04, cw * (n == 1 ? 0.155 : n == 2 ? 0.15 : 0.12), low * 0.36), y0 = max(R0 * 1.3 + 0.008, low * 0.5), R = q.port.map { $0.d * w / 2.15 } ?? R0, y = q.port.map { $0.y * whole } ?? y0
                 if R > 0.009, fits(y, R * 1.3) { for x in n == 1 ? [0.0] : n == 2 ? [-cw * 0.24, cw * 0.24] : [-cw * 0.3, 0, cw * 0.3] {
                     let p = Mesh.turn([(R * 0.96, -0.09), (R, -R * 0.5), (R * 1.12, -0.001), (R * 1.27, 0.0014), (R * 1.3, -0.0005)], s.skin(sub && q.ring != nil ? 0x8E9195 : 0x18191B, 0.5)), e = Mesh.turn([(0.0001, -0.085), (R, -0.085)], dark); for k in [p, e] { k.position = SCNVector3(x, y, z); g.addChildNode(k) }; if n == 1 { holes.append(Mesh.Hole(x: x, y: y, a: R * 1.2, b: R * 1.2)) }
                 } }
@@ -92,19 +92,19 @@ enum Objects3D {
         return g
     }
     /// Cassa da parete, da soffitto o centrale.
-    static func extra(_ e: Extra, _ f: Finish, _ u: Surround) -> SCNNode {
+    static func extra(_ e: Extra, _ f: Finish, _ u: Surround, rests: Bool = false) -> SCNNode {
         let g = SCNNode()
         if e.ch.top {
             g.add(.rod(0.115, 0.018, Surf.pbr(0xFBFBFA, 0.5), 0, e.z - 0.009, 0)); g.add(.rod(0.1, 0.004, Surf.pbr(0xE3E5E8, 0.8), 0, e.z - 0.02, 0))
             let line = SCNMaterial(); line.lightingModel = .constant; line.diffuse.contents = UIColor(hex: 0xD9531E); line.transparency = 0.35; let r = SCNNode.rod(0.004, e.z, line, 0, e.z / 2, 0), q = SCNNode(Mesh.lathe([(0.1, 0), (0.115, 0)], line), 0, 0.022, 0); r.castsShadow = false; q.castsShadow = false; g.add(r, q); g.enumerateChildNodes { n, _ in n.castsShadow = false }; return g
         }
         if e.ch != .c, let q = u.model { // modello scelto, col suo piedistallo se serve
-            let n = speaker(q, f, sub: false), low = e.z - q.h / 2000; n.position.y = Float(max(0, low)); g.addChildNode(n); if low > 0.12, u.mount == .piedistallo { g.addChildNode(stand(low, q)) }; return g
+            let n = speaker(q, f, sub: false), low = e.z - q.h / 2000; n.position.y = Float(max(0, low)); g.addChildNode(n); if low > 0.12, !rests, u.mount == .piedistallo { g.addChildNode(stand(low, q)) }; return g
         }
         // Il centrale è basso e largo, coi coni ai lati: non una cassa normale messa in mezzo.
         let c = e.ch == .c, q = c ? u.centre ?? SpeakerModel(brand: "", name: "", h: 170, w: 460, d: 240, f3: 65, cones: Catalog.lay(["130", "t25", "130"], 170, 460, "c"), form: "c") : SpeakerModel(brand: "", name: "", h: 280, w: 170, d: 160, f3: 70, cones: Catalog.lay(["t25", "130"], 280, 170, "s"), form: "s")
         let n = speaker(q, f, sub: false), low = e.z - q.h / 2000; n.position.y = Float(max(0, low)); g.addChildNode(n)
-        if low > 0.12, c ? abs(e.z - 0.6) < 0.001 : u.mount == .piedistallo { g.addChildNode(stand(low, q)) }
+        if low > 0.12, !rests, c ? abs(e.z - 0.6) < 0.001 : u.mount == .piedistallo { g.addChildNode(stand(low, q)) }
         return g
     }
     /// Lana del tappeto: trama vera, e le ombre dei mobili ci cadono sopra.
