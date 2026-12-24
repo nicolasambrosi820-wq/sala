@@ -51,7 +51,7 @@ final class RoomView: StageView {
         for i in r.poly.indices {
             let p = r.poly[i], q = r.poly[r.next(i)], L = r.length(i); if L < 0.02 { continue }
             let ex = (q.x - p.x) / L, ey = (q.y - p.y) / L, nx = ey * sg, ny = -ex * sg, mat = r.walls.indices.contains(i) ? r.walls[i] : .muro, N = r.ceiling.kind == .flat ? 1 : 24, tall = r.ceiling.high
-            let inN = SCNVector3(-nx, 0, -ny), outN = SCNVector3(nx, 0, ny), skin = Surf.lit(mat, r.paint(i), floor: false), back = Surf.lit(mat, r.paint(i), floor: false), edge = flat(0xF2F0EC, 0x5E5A53); skin.isDoubleSided = true; back.isDoubleSided = true
+            let inN = SCNVector3(-nx, 0, -ny), outN = SCNVector3(nx, 0, ny), skin = Surf.lit(mat, r.paint(i), floor: false), back = Surf.lit(mat, r.paint(i), floor: false), edge = flat(0xE2E0DB, 0x5E5A53); skin.isDoubleSided = true; back.isDoubleSided = true
             // Agli angoli i muri si tagliano a quarantacinque gradi, anche nelle rientranze: così due pezzi non si sovrappongono mai.
             func miter(_ a: Pt, _ b: Pt) -> Double { let l = max(1e-6, hypot(b.x - a.x, b.y - a.y)), mx = (b.y - a.y) / l * sg, my = -(b.x - a.x) / l * sg, d = 1 + mx * nx + my * ny; return d < 0.3 ? 0 : (mx * ex + my * ey) / d }
             let m0 = miter(r.poly[(i + r.poly.count - 1) % r.poly.count], p), m1 = miter(q, r.poly[r.next(r.next(i))])

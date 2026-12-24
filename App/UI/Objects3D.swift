@@ -241,6 +241,11 @@ enum Objects3D {
         // Stoffa vera: in alto è arricciata fitta sul bastone, scendendo le pieghe si aprono e cadono un po' storte.
         let rows: [(k: Double, amp: Double, curl: Double, open: Double)] = [(0, 1.3, 0.08, 1.16), (0.12, 1.22, 0.05, 1.12), (0.45, 1.05, 0.05, 1.03), (0.78, 0.82, 0.16, 0.95), (0.92, 0.6, 0.3, 0.92), (0.985, 0.36, 0.55, 0.9), (1, 0.3, 0.6, 0.9)]
         for s in [-1.0, 1] {
+            // Il telo cotto: pieghe morbide e lino che lascia passare la luce verso la finestra.
+            if let n = Stock.piece("tenda") {
+                let span = o.closed ? wide / 2 : min(0.5, wide * 0.27); let k = n.geometry?.materials.first; k?.isDoubleSided = true; if heavy { k?.multiply.contents = UIColor(hex: 0x9C948A) }
+                n.scale = SCNVector3(-s * span / 0.46, top - floor + 0.02, 1); n.position = SCNVector3(s * (wide / 2 - span / 2), floor, z); g.addChildNode(n); continue
+            }
             let span = o.closed ? wide / 2 : min(0.5, wide * 0.27), folds = o.closed ? max(5, (span / 0.075).rounded()) : 8, amp = 0.026, n = Int(folds) * 18, R = rows.count; var v = Mesh()
             func at(_ t: Double, _ q: (k: Double, amp: Double, curl: Double, open: Double)) -> (x: Double, z: Double, deep: Double) {
                 let a = (t + 0.018 * sin(t * 9 + s)) * folds * 2 * .pi, own = 1 + 0.5 * sin(a * 0.41 + s * 1.7) + 0.22 * sin(a * 0.17 + 2.1), drift = 0.034 * sin(a * 0.29 + 1.3 * s) * (1 - q.k), wave = sin(a + (0.35 + 0.85 * (1 - q.k)) * sin(a * 0.33 + s)), small = q.curl * sin(a * 3.1 + s)

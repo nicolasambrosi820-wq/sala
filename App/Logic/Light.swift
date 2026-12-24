@@ -27,7 +27,8 @@ enum Glow {
             case .sedia: part(f, -w, -d + 0.05, 0.41, w, d, 0.48); part(f, -w, -d, 0.62, w, -d + 0.05, h); for a in [-1.0, 1] { for b in [-1.0, 1] { let x: Double = a * (w - 0.05), y: Double = b * (d - 0.06); part(f, x - 0.015, y - 0.015, 0, x + 0.015, y + 0.015, 0.41) } }
             case .pouf: part(f, -w, -d, 0.11, w, d, h)
             case .stufa: part(f, -w * 0.9, -d * 0.9, 0, w * 0.9, d * 0.9, min(h, 1.16)); part(f, -0.07, -0.15, 1.16, 0.07, -0.01, max(1.17, h))
-            case .tv, .armadio, .libreria: part(f, -w, -d, 0, w, d, h)
+            case .tv: part(f, -w + 0.07, -d, -0.05, w - 0.07, d, h - 0.13) // appesa vicina al muro: l'ombra esce solo sotto, non tutto intorno
+            case .armadio, .libreria: part(f, -w, -d, 0, w, d, h)
             }
         }
         func box(_ i: Item, _ q: Pt) {

@@ -51,7 +51,7 @@ class StageView: SCNView {
 
     // Telecamera
     /// La stanza si guarda da lontano con un teleobiettivo: i muri restano dritti, come in un disegno. Il resto si guarda da vicino.
-    private var tele: Double { hull.isEmpty ? 20 : 8 }
+    private var tele: Double { hull.isEmpty ? 20 : 5 }
     private var fovY: Double { tele * .pi / 180 }
     func place() {
         el = max(steady ? 0.2 : 0.08, min(maxEl, el)); az = max(azMid - azLimit, min(azMid + azLimit, az)); dist = max(limits.lowerBound, min(limits.upperBound, dist)); var ox = 0.0, oy = 0.0, mid = SIMD3<Double>(0, 0, 0)
