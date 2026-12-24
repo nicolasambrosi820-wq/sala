@@ -23,11 +23,12 @@ struct PanelView: View {
                 case .pickSub: CatalogView(title: "Il tuo sub", list: Catalog.subs, current: store.project.subModel) { m in store.edit { p in if p.subs.isEmpty { let b = p.room.bounds; p.subs = [Sub(x: b.x0 + 0.4, y: b.y0 + 1.35, turns: 1)] }; p.subModel = m; p.tidy() }; store.ask(3) }
                 case .pickAmp: AmpCatalog(done: close)
                 case .templates: TemplatesPage(sub: store.shop == .sub)
-                case .step(let c): let sub = store.shop == .sub; switch c { case .cono: SpeakerStep(sub: sub); case .cassa: BoxStep(sub: sub); case .incrocio: CrossoverForm(); case .tagli: CutPanel(sub: sub); case .suono: ResultStep(sub: sub) }
+                case .step(let c): let sub = store.shop == .sub; switch c { case .cono: SpeakerStep(sub: sub); case .cassa: BoxStep(sub: sub); case .proposte: ProposalsPage(); case .incrocio: CrossoverForm(); case .tagli: CutPanel(sub: sub); case .suono: ResultStep(sub: sub) }
                 case .wall(let i): WallPanel(index: i)
                 case .furniture(let id): FurniturePage(id: id)
                 case .item(let i): ItemPage(item: i)
                 case .listen: ListenPage()
+                case .sound: SoundPage()
                 }
             }
             .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
@@ -35,7 +36,7 @@ struct PanelView: View {
         }
         .id(panel)
     }
-    private var title: String { switch panel { case .room: auto ? "Auto" : "Stanza"; case .system: "Casse e ampli"; case .improve: "Strumenti"; case .measure: "Misura"; case .fixes: "Tutti i rimedi"; case .trust: "Quanto fidarti"; case .speakers: "Casse"; case .sub: "Sub"; case .amp: "Amplificatore"; case .format: "Musica o film"; case .pickSpeaker: "Le tue casse"; case .pickSub: "Il tuo sub"; case .pickAmp: "Il tuo ampli"; case .templates: "Progetti pronti"; case .step(let c): switch c { case .cono: "Altoparlante"; case .cassa: "Cassa"; case .incrocio: "Crossover"; case .tagli: "Tagli e fori"; case .suono: "Come suona" }; case .wall(let i): "Parete \(i + 1)"; case .furniture: "Mobile"; case .listen: "Prima e dopo"; case .item(let i): if case .sub = i { "Sub" } else { "Cassa" } } }
+    private var title: String { switch panel { case .room: auto ? "Auto" : "Stanza"; case .system: "Casse e ampli"; case .improve: "Strumenti"; case .measure: "Misura"; case .fixes: "Tutti i rimedi"; case .trust: "Quanto fidarti"; case .speakers: "Casse"; case .sub: "Sub"; case .amp: "Amplificatore"; case .format: "Musica o film"; case .pickSpeaker: "Le tue casse"; case .pickSub: "Il tuo sub"; case .pickAmp: "Il tuo ampli"; case .templates: "Progetti pronti"; case .step(let c): switch c { case .proposte: "Proposte"; case .cono: "Altoparlante"; case .cassa: "Cassa"; case .incrocio: "Crossover"; case .tagli: "Tagli e fori"; case .suono: "Come suona" }; case .wall(let i): "Parete \(i + 1)"; case .furniture: "Mobile"; case .listen: "Prima e dopo"; case .sound: "Il suono in 3D"; case .item(let i): if case .sub = i { "Sub" } else { "Cassa" } } }
 }
 
 /// Riga con icona, titolo e riassunto: è il mattone di tutti i pannelli.
@@ -513,6 +514,9 @@ struct AmpPage: View {
                 }.padding(.vertical, 4)
             }
             Section { NavigationLink { AmpCatalog() } label: { IconRow(title: p.amp.model?.full ?? "Scegli il tuo", detail: p.amp.model == nil ? "\(Amps.all.count) modelli" : "\(p.amp.channels) canali da \(num(p.amp.watt, 0)) W", icon: "amplifier") } }
+            if p.amp.model != nil {
+                Section { Picker("Dove sta", selection: Binding(get: { p.amp.place ?? "" }, set: { v in withAnimation { store.edit { $0.amp.place = v.isEmpty ? nil : v } } })) { Text("Scegli tu").tag(""); ForEach(p.ampSpots) { f in Text("Sul \(f.kind.name.lowercased())").tag(f.id.uuidString) }; Text("Per terra").tag("terra") } } footer: { Text(p.ampSpots.isEmpty ? "Su nessun mobile c'è posto: togli qualcosa o mettine uno più grande." : "Da solo lo metto sul mobile della TV, vicino alle casse.") }
+            }
             if let l = p.cable(0), let r = p.cable(1) { Section { LabeledContent("Cavo a sinistra", value: "\(num(l, 1)) m"); LabeledContent("Cavo a destra", value: "\(num(r, 1)) m") } footer: { Text("Seguendo i muri, col margine già dentro. Prendili lunghi uguali: \(num(max(l, r), 1)) m per parte.") } }
             Section {
                 Picker("Le tue casse sono da", selection: Binding(get: { p.amp.ohm }, set: { v in store.edit { q in q.amp.ohm = v; if let m = q.amp.model { q.amp.watt = m.watt(v) } } })) { Text("4 Ω").tag(4.0); Text("6 Ω").tag(6.0); Text("8 Ω").tag(8.0) }
@@ -677,6 +681,7 @@ struct ItemPage: View {
                 NavigationLink { catalog } label: { IconRow(title: "Cambia modello", detail: model(p), icon: sub ? "hifispeaker.fill" : "hifispeaker.2.fill", color: sub ? .orange : Theme.ember) }
                 if !extra { Picker("Finitura", selection: store.bind(sub ? \.subFinish : \.speakerFinish)) { ForEach(Finish.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented) }
             }
+            if case .speaker = item { Section { AimRow().padding(.vertical, 4) } header: { Text("Come sono girate") } }
             Section { ForEach(walls(p), id: \.0) { q in LabeledContent(q.0, value: q.1) } } header: { Text("Dove sta") } footer: { Text("Per spostarla vai in Stanza, Mobili, poi trascinala.") }
             Section {
                 if sub { NavigationLink("Posto, livello e ritardo") { SubPage() } } else if extra { NavigationLink("Formato e angoli") { FormatPage() } } else { NavigationLink("Altezza e distanze") { SpeakersPage() } }

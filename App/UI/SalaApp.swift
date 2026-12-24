@@ -18,7 +18,7 @@ struct ProjectFile: Transferable {
     var body: some Scene { WindowGroup { HomeView().environment(store).onOpenURL { store.receive($0) }.tint(Theme.ink).environment(\.locale, Locale(identifier: "it_IT")) } }
 }
 
-enum Panel: Hashable { case room, system, improve, wall(Int), furniture(UUID), item(Item), listen, measure, fixes, templates, step(Craft), trust, pickSpeaker, pickSub, pickAmp, speakers, sub, amp, format }
+enum Panel: Hashable { case room, system, improve, wall(Int), furniture(UUID), item(Item), listen, measure, fixes, templates, step(Craft), trust, sound, pickSpeaker, pickSub, pickAmp, speakers, sub, amp, format }
 
 struct HomeView: View {
     @Environment(Store.self) private var store
@@ -52,6 +52,8 @@ struct HomeView: View {
                     }
                     .ignoresSafeArea().padding(.trailing, floats ? 396 : 0).transition(.opacity)
                 }
+                // Da vicino la cassa può finire sotto il titolo: un velo dello sfondo lo tiene leggibile.
+                if focus != nil { LinearGradient(colors: [Theme.back, Theme.back.opacity(0.92), Theme.back.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 132).frame(maxHeight: .infinity, alignment: .top).ignoresSafeArea().allowsHitTesting(false).transition(.opacity) }
                 VStack(spacing: 0) {
                     bar; Spacer(minLength: 0)
                     if !(compact && panel != nil) { controls.transition(.move(edge: .bottom).combined(with: .opacity)) }
@@ -96,10 +98,11 @@ struct HomeView: View {
 
     private var bar: some View {
         HStack(spacing: 10) {
-            if focus != nil, panel == nil { round("Torna alla stanza", "chevron.left") { withAnimation(.smooth) { store.selected = nil } } } else if building { VStack(alignment: .leading, spacing: 1) { Text(store.shop == .sub ? "Il tuo sub" : "Le tue casse").font(.system(size: 28, weight: .bold)).tracking(-0.5).foregroundStyle(Theme.ink); Text("\(num(store.shopBox.litres, 0)) litri, \(store.shopBox.wood == .betulla ? "betulla" : store.shopBox.wood.name.lowercased()) \(num(store.shopBox.t * 10, 0)) mm").font(.system(size: 14)).lineLimit(1).foregroundStyle(Theme.soft) } } else { projects }
+            if focus != nil, panel == nil { round("Torna alla stanza", "chevron.left") { withAnimation(.smooth) { store.selected = nil } } } else if building { VStack(alignment: .leading, spacing: 1) { Text(store.shop == .sub ? "Il tuo sub" : (store.project.style ?? .scaffale).yours).font(.system(size: 28, weight: .bold)).tracking(-0.5).foregroundStyle(Theme.ink); Text("\(num(store.shopBox.litres, 0)) litri, \(store.shopBox.wood == .betulla ? "betulla" : store.shopBox.wood.name.lowercased()) \(num(store.shopBox.t * 10, 0)) mm").font(.system(size: 14)).lineLimit(1).foregroundStyle(Theme.soft) } } else { projects }
             Spacer(minLength: 0)
             if !store.undoStack.isEmpty, focus == nil { round("Annulla", "arrow.uturn.backward") { withAnimation { store.undo() } }.transition(.opacity).sensoryFeedback(.impact(weight: .light), trigger: store.undoStack.count) }
             if building { if !store.board { round(store.open ? "Chiudi la cassa" : "Smonta", store.open ? "cube.fill" : "square.3.layers.3d") { store.open.toggle() }.sensoryFeedback(.impact(weight: .medium), trigger: store.open) } }
+            if !building, !auto, !asking, !store.arranging, !store.seat, !store.noting, focus == nil, store.tab == .better, panel == nil { round("Vedi il suono in 3D", "dot.radiowaves.left.and.right") { store.panel = .sound } }
             if store.seat { round("Esci dal divano", "xmark") { store.sit(false) } } else if store.noting { round("Chiudi", "xmark") { withAnimation(.smooth) { store.noting = false } } } else if focus == nil, !store.arranging || asking { view }
         }
         .padding(.leading, focus != nil ? 12 : 24).padding(.trailing, 14).padding(.top, 6).animation(.snappy, value: store.undoStack.isEmpty).animation(.smooth, value: store.selected)
@@ -110,7 +113,7 @@ struct HomeView: View {
     private var view: some View {
         Menu {
             if !auto, !building { Section { Button("Guarda dal divano", systemImage: "sofa") { store.sit(true) }; Button(store.top ? "Di tre quarti" : "Dall'alto", systemImage: store.top ? "cube" : "square.dashed") { store.top.toggle() } } }
-            if !asking, !auto, store.tab == .better { Section { Button("Ascolta prima e dopo", systemImage: "headphones") { store.panel = .listen }; Button("Altri rimedi", systemImage: "list.bullet") { store.panel = .fixes }; Button("Misura col telefono", systemImage: "mic") { store.panel = .measure }; if store.expert { Button("Nota per nota", systemImage: "waveform") { withAnimation(.smooth) { store.noting = true } }; Button("Strumenti", systemImage: "slider.horizontal.3") { store.panel = .improve } } } }
+            if !asking, !auto, store.tab == .better { Section { Button("Vedi il suono in 3D", systemImage: "dot.radiowaves.left.and.right") { store.panel = .sound }; Button("Ascolta prima e dopo", systemImage: "headphones") { store.panel = .listen }; Button("Altri rimedi", systemImage: "list.bullet") { store.panel = .fixes }; Button("Misura col telefono", systemImage: "mic") { store.panel = .measure }; if store.expert { Button("Nota per nota", systemImage: "waveform") { withAnimation(.smooth) { store.noting = true } }; Button("Strumenti", systemImage: "slider.horizontal.3") { store.panel = .improve } } } }
             if !asking { files }
         } label: { disc("ellipsis") }.accessibilityLabel(Text("Altro"))
     }
@@ -218,6 +221,14 @@ struct HomeView: View {
             case "catalog": store.panel = .item(.speaker(0)); store.showCatalog = true
             case "torri": store.edit { $0.speaker = Catalog.all.first { $0.name == "RP-8000F" } ?? $0.speaker; $0.speakerZ = 0; $0.speakerFinish = .legno; $0.tidy() }; store.selected = .speaker(0)
             case "build": store.openShop(.sub); DispatchQueue.main.asyncAfter(deadline: .now() + 2) { store.open = true }
+            case "suono3d": store.go(.better); store.panel = .sound
+            case "c_torre", "c_scaffale", "c_monitor", "c_sub": store.openShop(.casse); store.design(Style(rawValue: String(CommandLine.arguments[k + 1].dropFirst(2))) ?? .torre, CommandLine.arguments[k + 1] == "c_torre" ? 2 : 1)
+            case "proposte": store.openShop(.casse); store.design(.torre, 1); DispatchQueue.main.asyncAfter(deadline: .now() + 8) { store.panel = .step(.proposte) }
+            case "surround": store.edit { $0.apply(.s51) }; store.selected = store.project.extras.first { $0.ch != .c }.map { .extra($0.id) }
+            case "centrale": store.edit { $0.apply(.s51) }; store.selected = store.project.extras.first { $0.ch == .c }.map { .extra($0.id) }
+            case "dritte", "angolo": store.edit { $0.aim = CommandLine.arguments[k + 1] == "dritte" ? .dritte : .angolo; $0.aimAngle = 25 }; store.selected = .speaker(0)
+            case "siediti": store.go(.better); store.showSeat()
+            case "porta": store.edit { p in p.room.openings = [Opening(wall: 0, s: 0.75, w: 0.85, h: 2.1), Opening(kind: .finestra, wall: 0, s: 3.3, w: 1.2, h: 1.35, z: 0.9), Opening(kind: .finestra, wall: 1, s: 1.6, w: 1.6, h: 2.2, z: 0)] ; p.tidy() }; store.go(.room)
             case "main": store.openShop(.casse)
             case "shelf": store.edit { p in let id = UUID(); p.room.furniture.removeAll { $0.kind == .mobileTV }; p.add(.libreria, id: id); p.adapt(id, to: .sub(0)); p.add(.tv); p.add(.pianta); p.add(.comodino); p.room.openings = [Opening(wall: 1, s: 0.7), Opening(kind: .finestra, wall: 0, s: 2.9, w: 1.2, h: 1.2, z: 0.9)]; p.room.wallColor = 0xDCE5DF; p.tidy() }
             case "long", "longfix":
