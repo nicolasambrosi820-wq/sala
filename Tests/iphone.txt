@@ -1,0 +1,1 @@
+stanza mossa b1 b4 g_ampli g_casse g_sub g_film g_rimedi g_terra g_nonposso tools sub templates d_home d_stanza d_b1 m_M-1 trust p_tagli ask4 pick home

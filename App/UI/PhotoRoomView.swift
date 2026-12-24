@@ -44,7 +44,7 @@ struct PhotoRoomView: View {
     private var start: some View {
         VStack(spacing: 18) {
             Spacer(minLength: 0)
-            Image(systemName: "camera.viewfinder").font(.system(size: 64, weight: .medium)).foregroundStyle(Color.blue)
+            Image(systemName: "camera.viewfinder").font(.system(size: 64, weight: .medium)).foregroundStyle(Theme.ink)
             VStack(alignment: .leading, spacing: 12) {
                 Label("Mettiti contro la parete opposta, al centro", systemImage: "1.circle.fill"); Label("Inquadra tutta la parete di fronte, con pavimento e soffitto", systemImage: "2.circle.fill"); Label("Usa l'obiettivo normale o il grandangolo, senza ritagliare la foto", systemImage: "3.circle.fill")
             }
@@ -60,16 +60,16 @@ struct PhotoRoomView: View {
             ZStack(alignment: .topLeading) {
                 Image(uiImage: img).resizable().frame(width: W * k, height: H * k).position(x: ox + W * k / 2, y: oy + H * k / 2)
                 if stage == .corners, corners.count == 4 {
-                    Path { p in p.addLines(corners.map(at)); p.closeSubpath() }.fill(Color.blue.opacity(0.14)); Path { p in p.addLines(corners.map(at)); p.closeSubpath() }.stroke(Color.blue, lineWidth: 2.5)
+                    Path { p in p.addLines(corners.map(at)); p.closeSubpath() }.fill(Theme.ember.opacity(0.14)); Path { p in p.addLines(corners.map(at)); p.closeSubpath() }.stroke(Theme.ember, lineWidth: 2.5)
                     ForEach(0..<4, id: \.self) { i in
-                        Circle().fill(Color.white).stroke(Color.blue, lineWidth: 3).frame(width: 22, height: 22).frame(width: 54, height: 54).contentShape(.circle).position(at(corners[i])).accessibilityLabel(Text("Angolo \(i + 1)"))
+                        Circle().fill(Color.white).stroke(Theme.ember, lineWidth: 3).frame(width: 22, height: 22).frame(width: 54, height: 54).contentShape(.circle).position(at(corners[i])).accessibilityLabel(Text("Angolo \(i + 1)"))
                             .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .named("foto")).onChanged { v in drag = i; let px = (Double(v.location.x) - ox) / k, py = (Double(v.location.y) - oy) / k; corners[i] = Pt(x: min(W, max(0, px)), y: min(H, max(0, py))) }.onEnded { _ in drag = nil })
                     }
                     if let d = drag { loupe(img, corners[d]).position(x: ox + corners[d].x * k < gw / 2 ? gw - 76 : 76, y: 76) }
                 }
                 if stage == .things {
                     ForEach(things) { f in outline(f, at) }
-                    if let p = first { Circle().fill(Color.blue).frame(width: 14, height: 14).position(at(p)) }
+                    if let p = first { Circle().fill(Theme.ember).frame(width: 14, height: 14).position(at(p)) }
                 }
             }
             .contentShape(.rect).coordinateSpace(.named("foto"))
@@ -80,7 +80,7 @@ struct PhotoRoomView: View {
     /// Lente: il dito copre l'angolo, qui si vede.
     private func loupe(_ img: UIImage, _ p: Pt) -> some View {
         let z = 132.0 / (Double(max(img.size.width, img.size.height)) * 0.07), W = Double(img.size.width) * z, H = Double(img.size.height) * z
-        return ZStack { Image(uiImage: img).resizable().frame(width: W, height: H).offset(x: W / 2 - p.x * z, y: H / 2 - p.y * z); Rectangle().fill(Color.blue).frame(width: 1.5, height: 132); Rectangle().fill(Color.blue).frame(width: 132, height: 1.5) }
+        return ZStack { Image(uiImage: img).resizable().frame(width: W, height: H).offset(x: W / 2 - p.x * z, y: H / 2 - p.y * z); Rectangle().fill(Theme.ember).frame(width: 1.5, height: 132); Rectangle().fill(Theme.ember).frame(width: 132, height: 1.5) }
             .frame(width: 132, height: 132).clipShape(.circle).overlay { Circle().stroke(Color.white, lineWidth: 4) }.shadow(color: Color.black.opacity(0.25), radius: 8).allowsHitTesting(false)
     }
     private func outline(_ f: Furniture, _ at: (Pt) -> CGPoint) -> some View {
@@ -106,7 +106,7 @@ struct PhotoRoomView: View {
                 go("Aggiungi i mobili", "sofa") { stage = .things }
             case .things:
                 Text(kind == nil ? "Che mobile vedi?" : first == nil ? "\(kind!.name): tocca l'angolo davanti in basso a sinistra" : "Ora quello a destra").font(.headline)
-                ScrollView(.horizontal) { HStack(spacing: 8) { ForEach(order) { k in Button { kind = kind == k ? nil : k; first = nil } label: { Label(k.name, systemImage: k.icon).font(.subheadline.weight(.medium)).padding(.horizontal, 13).frame(height: 38).foregroundStyle(kind == k ? Color.white : Color.primary).background(Capsule().fill(kind == k ? Color.blue : Theme.cell)) }.buttonStyle(.plain) } } }.scrollIndicators(.hidden)
+                ScrollView(.horizontal) { HStack(spacing: 8) { ForEach(order) { k in Button { kind = kind == k ? nil : k; first = nil } label: { Label(k.name, systemImage: k.icon).font(.subheadline.weight(.medium)).padding(.horizontal, 13).frame(height: 38).foregroundStyle(kind == k ? Color.white : Color.primary).background(Capsule().fill(kind == k ? Theme.ember : Theme.cell)) }.buttonStyle(.plain) } } }.scrollIndicators(.hidden)
                 if let p = problem { Text(p).font(.subheadline).foregroundStyle(Color.orange) } else if !found.isEmpty, things.isEmpty { Text("Per primi quelli che mi sembra di riconoscere nella foto.").font(.subheadline).foregroundStyle(Color.secondary) }
                 HStack(spacing: 12) { if !things.isEmpty { Button("Togli l'ultimo", systemImage: "arrow.uturn.backward") { things.removeLast() }.buttonStyle(.glass) }; go("Crea la stanza", "checkmark") { finish() } }
             }

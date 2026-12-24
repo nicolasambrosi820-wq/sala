@@ -26,7 +26,7 @@ enum Mat: String, Codable, CaseIterable, Identifiable {
     /// Assorbimento a 500 Hz: serve per il rimbombo.
     var mid: Double { switch self { case .muro: 0.03; case .mattone: 0.03; case .gesso: 0.05; case .vetro: 0.06; case .legno: 0.1; case .parquet: 0.07; case .piastrelle: 0.015; case .moquette: 0.2; case .tenda: 0.5; case .trappola: 0.9; case .aperto: 1 } }
     var hex: UInt32 {
-        switch self { case .muro: 0xF6F7F8; case .mattone: 0xC98F74; case .gesso: 0xFBFBFA; case .vetro: 0xCFE6F2; case .legno: 0xC79C6B; case .parquet: 0xE8CFA9; case .piastrelle: 0xE9EAE9; case .moquette: 0xCFD2D6; case .tenda: 0xB9C0CC; case .trappola: 0x7D848E; case .aperto: 0xFFFFFF }
+        switch self { case .muro: 0xE9E4DE; case .mattone: 0xC98F74; case .gesso: 0xEFEBE5; case .vetro: 0xCFE6F2; case .legno: 0xC79C6B; case .parquet: 0xC29C72; case .piastrelle: 0xE9EAE9; case .moquette: 0xCFD2D6; case .tenda: 0xB9C0CC; case .trappola: 0x7D848E; case .aperto: 0xFFFFFF }
     }
     var look: Look {
         switch self { case .muro, .gesso: .plain; case .mattone: .brick; case .vetro: .glass; case .legno, .parquet: .wood; case .piastrelle: .tile; case .moquette, .tenda, .trappola: .cloth; case .aperto: .open }
@@ -191,6 +191,10 @@ struct SpeakerModel: Codable, Equatable, Hashable, Identifiable {
     var brand: String; var name: String; var h: Double; var w: Double; var d: Double; var f3: Double; var order = 2; var cones: [Cone]
     /// s scaffale, f pavimento, m monitor, c centrale, u sub.
     var form: String? = nil
+    /// Come è fatta: `f=` frontale, `c=` mobile, `g=` griglia, `s=` forma, più `guance` e `piede`.
+    var look: String? = nil
+    /// Misure controllate su una scheda tecnica.
+    var seen: Bool? = nil
     var id: String { brand + name }
     var full: String { brand.isEmpty ? name : brand + " " + name }
 }
@@ -224,7 +228,7 @@ struct Box: Codable, Equatable {
     var kind = BoxKind.chiusa
     /// Passabanda: parte del volume dietro il cono. Tromba: gola e bocca in cm², lunghezza in metri.
     var rear = 0.5; var throat = 350.0; var mouth = 2500.0; var horn = 2.2
-    var wood = Wood.mdf; var braces = 1; var ports = 1
+    var wood = Wood.betulla; var braces = 1; var ports = 1
     /// Tubo tondo svasato oppure feritoia larga quanto la cassa, alta `slot` cm.
     var slotted = false; var slot = 3.0
     var back = Back.vaschetta; var joint = Joint.fresata
@@ -278,6 +282,13 @@ struct Project: Codable, Equatable {
     /// Limite basso delle casse rispetto a quello dichiarato. Lo decide la misura.
     var low = 1.0
     var stepSub = 0
+    /// A che punto sei nel percorso di Costruisci.
+    var phaseSub = 0, phaseMain = 0
+    /// Domanda iniziale a cui sei arrivato. Vuoto quando hai finito.
+    var ask: Int?
+    /// Mosse a cui hai risposto "Non posso", e i posti che il sub non può occupare.
+    var cant: [String]?
+    var cantSpots: [Pt]?
     /// Passi della guida già fatti o saltati.
     var done: [String] = []
     var car: Car?
@@ -472,12 +483,12 @@ extension Project {
 extension Project {
     /// La stanza da cui si parte: un salotto già arredato, con te seduto sul divano.
     static var start: Project {
-        var p = Project(), r = Room(); r.poly = [Pt(x: 0, y: 0), Pt(x: 4.4, y: 0), Pt(x: 4.4, y: 5), Pt(x: 0, y: 5)]; r.ceiling.high = 2.6
+        var p = Project(), r = Room(); r.poly = [Pt(x: 0, y: 0), Pt(x: 4.4, y: 0), Pt(x: 4.4, y: 4.6), Pt(x: 0, y: 4.6)]; r.ceiling.high = 2.6
         func f(_ k: FurnitureKind, _ x: Double, _ y: Double, _ t: Int, _ w: Double, _ d: Double, _ h: Double) -> Furniture { var q = Furniture(kind: k, x: x, y: y, turns: t); q.w = w; q.d = d; q.h = h; return q }
-        var tv = f(.tv, 2.2, 0.03, 0, 1.45, 0.06, 0.83); tv.z = 0.86; var green = f(.pianta, 0.35, 4.6, 0, 0.45, 0.45, 1.3); green.z = 0
-        r.furniture = [f(.tappeto, 2.2, 2.35, 0, 2.5, 1.7, 0.02), f(.mobileTV, 2.2, 0.24, 0, 1.8, 0.42, 0.45), tv, f(.divano, 2.2, 3.75, 2, 2.2, 0.95, 0.78), f(.tavolo, 2.2, 2.3, 0, 0.95, 0.55, 0.36), green]
-        r.openings = [Opening(kind: .finestra, wall: 3, s: 2.4, w: 1.5, h: 1.35, z: 0.8, open: false, curtain: .leggera, drawn: false)]
-        p.room = r; p.speakers = [Pt(x: 0.75, y: 0.55), Pt(x: 3.65, y: 0.55)]; p.speakerZ = 0.66; p.subs = [Sub(x: 0.4, y: 1.35, turns: 1)]; p.subFinish = .nero; p.ear = Pt(x: 2.2, y: 3.6); p.earZ = 1.02; p.tidy(); return p
+        var tv = f(.tv, 1.9, 0.03, 0, 1.4, 0.06, 0.8); tv.z = 0.84
+        r.furniture = [f(.tappeto, 1.9, 2.25, 0, 2.5, 1.75, 0.02), f(.mobileTV, 1.9, 0.26, 0, 1.7, 0.42, 0.45), tv, f(.divano, 1.9, 3.5, 2, 2.2, 0.95, 0.78)]
+        r.openings = [Opening(kind: .finestra, wall: 1, s: 2.0, w: 1.3, h: 1.35, z: 0.8, open: false, curtain: .leggera, drawn: false)]
+        p.room = r; p.speakers = [Pt(x: 0.6, y: 0.5), Pt(x: 3.2, y: 0.5)]; p.speakerZ = 0.66; p.subs = [Sub(x: 3.95, y: 0.5, turns: 0)]; p.subFinish = .nero; p.speakerFinish = .legno; p.ear = Pt(x: 1.9, y: 3.35); p.earZ = 1.02; p.tidy(); return p
     }
 }
 extension Project {
@@ -526,13 +537,13 @@ enum Catalog {
     private static let sealed = ["LS3/5a", "P3ESR", "NS-10M", "MixCubes", "5C", "SCM7", "SCM19", "SCM11"], vented = ["PB", "R-1", "SPL-", "PSW", "VTF", "SUB-1", "HS8S", "NS-SW", "LSR", "7040A", "7050C", "KH 750", "T10S", "S10", "Monolith", "SA-CS9", "3060S", "17.8"]
     static func parse(_ t: String) -> [SpeakerModel] {
         t.split(separator: "\n").compactMap { l in
-            let p = l.split(separator: ";", omittingEmptySubsequences: false).map(String.init); guard p.count == 8, let h = Double(p[3]), let w = Double(p[4]), let d = Double(p[5]), let f = Double(p[6]) else { return nil }
+            let p = l.split(separator: ";", omittingEmptySubsequences: false).map(String.init); guard p.count >= 8, let h = Double(p[3]), let w = Double(p[4]), let d = Double(p[5]), let f = Double(p[6]) else { return nil }
             let sub = p[2] == "u", open = sub ? vented.contains { p[1].hasPrefix($0) } : !sealed.contains { p[1].hasPrefix($0) }
-            return SpeakerModel(brand: p[0], name: p[1], h: h, w: w, d: d, f3: f, order: open ? 4 : 2, cones: lay(p[7].split(separator: ",").map(String.init), h, w, p[2]), form: p[2])
+            return SpeakerModel(brand: p[0], name: p[1], h: h, w: w, d: d, f3: f, order: open ? 4 : 2, cones: lay(p[7].split(separator: ",").map(String.init), h, w, p[2], p[0] == "B&W" ? 0.16 : 0.42), form: p[2], look: p.count > 8 && !p[8].isEmpty ? p[8] : nil, seen: p.count > 9 && p[9] == "v" ? true : nil)
         }
     }
     /// Mette gli altoparlanti in fila sul frontale, dall'alto in basso o da sinistra a destra, con lo spazio che hanno davvero.
-    static func lay(_ list: [String], _ h: Double, _ w: Double, _ form: String) -> [Cone] {
+    static func lay(_ list: [String], _ h: Double, _ w: Double, _ form: String, _ high: Double = 0.42) -> [Cone] {
         let c: [(k: Cone.Kind?, mm: Double)] = list.compactMap { s in
             switch s.first { case "t", "i": Double(s.dropFirst()).map { (.dome, $0) }; case "h": Double(s.dropFirst()).map { (.horn, $0) }; case "r": Double(s.dropFirst()).map { (.ribbon, $0) }; case "x": Double(s.dropFirst()).map { (.coax, $0) }; case "p": Double(s.dropFirst()).map { (.panel, $0) }; default: Double(s).map { (nil, $0) } }
         }
@@ -540,7 +551,7 @@ enum Catalog {
         func size(_ q: (k: Cone.Kind?, mm: Double)) -> Double { switch q.k { case .dome: min(side * 0.8, q.mm * (q.mm > 40 ? 1.35 : 2.2)); case .horn: q.mm > 30 ? side * 0.42 : min(side * 0.55, 110); case .ribbon: max(46, q.mm * 1.5); default: min(q.mm * 1.13, side * 0.94) } }
         let s = c.map(size), sum = s.reduce(0, +), free = long - sum, n = Double(c.count), gap = min(free / (n + 1), form == "f" ? 14 : 16), rest = free - gap * (n - 1), k = min(1, long * 0.97 / max(1, sum))
         // Le torri hanno tutto in alto, le altre stanno quasi al centro.
-        var at = flat || n == 1 ? rest / 2 : form == "f" ? min(26, rest / 2) : rest * 0.42; if k < 1 { at = long * 0.015 }
+        var at = flat || n == 1 ? rest / 2 : form == "f" ? min(26, rest / 2) : rest * high; if k < 1 { at = long * 0.015 }
         return zip(c, s).map { q, z in let mid = (at + z * k / 2) / long; at += z * k + max(0, gap); return Cone(mm: q.mm * k, y: flat ? 0.5 : 1 - mid, x: flat ? mid : 0.5, kind: q.k) }
     }
 }

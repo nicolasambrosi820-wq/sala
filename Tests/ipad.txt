@@ -1,0 +1,1 @@
+stanza g_ampli tools d_home mossa

@@ -131,8 +131,8 @@ for (yaw, pitch, known) in [(0.25, 0.12, true), (0.25, 0.12, false), (0.0, 0.05,
     let r = PhotoRoom(corners: [shot(0, 0, HH), shot(W, 0, HH), shot(W, 0, 0), shot(0, 0, 0)], size: (4032, 3024), focal: known ? f : nil, height: HH)
     let q = r?.floor(shot(1.2, 1.1, 0)), v = r?.wall(shot(3, 0, 1)), b = r?.project(1.2, 1.1, 0), t = shot(1.2, 1.1, 0); print("  foto", r?.width ?? 0, r?.camera ?? (0, 0, 0), q ?? Pt(x: 0, y: 0)); check("foto \(yaw) \(known)", r != nil && abs(r!.width - W) < 0.02 && abs(r!.camera.y - 3.9) < 0.03 && abs(q!.x - 1.2) < 0.02 && abs(q!.y - 1.1) < 0.02 && abs(v!.x - 3) < 0.02 && abs(v!.y - 1) < 0.02 && hypot(b!.x - t.x, b!.y - t.y) < 3)
 }
-do { var p = Project.start; p.apply(.s714); p.tidy(); let c = p.extras.first { $0.ch == .c }!; print("  centrale", c.x, c.y, c.z); check("centrale sul mobile TV", abs(c.x - 2.2) < 0.05 && c.y < 0.3 && abs(c.z - 0.54) < 0.01 && p.extras.filter { p.good($0) }.count >= 7, p.extras.map { "\($0.ch) \(Int(p.measured($0)))" }) }
-do { let p = Project.start; print("  inizio", p.room.furniture.map { "\($0.kind) \(num1($0.x)) \(num1($0.y)) \($0.turns)" }, p.speakers, p.subs, p.ear); check("stanza di partenza", abs(p.ear.x - 2.2) < 0.05 && abs(p.speakers[0].x - 0.75) < 0.1 && p.room.furniture.count == 6 && p.room.furniture[3].turns == 2) }
+do { var p = Project.start; p.apply(.s714); p.tidy(); let c = p.extras.first { $0.ch == .c }!; print("  centrale", c.x, c.y, c.z); check("centrale sul mobile TV", abs(c.x - 1.9) < 0.05 && c.y < 0.3 && abs(c.z - 0.54) < 0.01 && p.extras.filter { p.good($0) }.count >= 7, p.extras.map { "\($0.ch) \(Int(p.measured($0)))" }) }
+do { let p = Project.start; print("  inizio", p.room.furniture.map { "\($0.kind) \(num1($0.x)) \(num1($0.y)) \($0.turns)" }, p.speakers, p.subs, p.ear); check("stanza di partenza", abs(p.ear.x - 1.9) < 0.05 && abs(p.speakers[0].x - 0.6) < 0.1 && p.room.furniture.count == 4 && p.room.furniture[3].turns == 2) }
 do { var a = Project(); a.tidy(); var b = a; b.subs[0].x = 2; b.subs[0].y = 3; b.tidy(); b.filter.gain = -4; b.filter.delay = 6; let s = b.steps(from: a); print("  passi:", s.map { $0.what + ": " + $0.how }); check("passi da fare", s.count == 2 && s[0].how.contains("cm dal muro") && a.steps(from: a).isEmpty) }
 do { let t = try! String(contentsOfFile: "App/casse.txt", encoding: .utf8), m = Catalog.parse(t); var bad = 0; for q in m { for c in q.cones { let r = min(c.mm, min(q.w, q.h) * 0.95 / 1.13) / 2, x = (c.x ?? 0.5) * q.w, y = c.y * q.h; if x - r < -2 || x + r > q.w + 2 || y - r < -2 || y + r > q.h + 2 { bad += 1; print("  fuori:", q.full) } }; for i in q.cones.indices { for j in q.cones.indices where j > i { let a = q.cones[i], b = q.cones[j], d = hypot(((a.x ?? 0.5) - (b.x ?? 0.5)) * q.w, (a.y - b.y) * q.h); if d < (min(a.mm, q.w) + min(b.mm, q.w)) / 2 - 1 { bad += 1; print("  sovrapposti:", q.full) } } } }; check("catalogo casse", m.count > 450 && bad == 0 && Set(m.map(\.id)).count == m.count, "\(m.count)") }
 do { let m = Catalog.speakers[0], c = dB(Audio.rolloff(m, m.f3).abs), o = dB(Audio.rolloff(m, m.f3 / 2).abs); check("reflex cala di 24 dB", abs(c + 3) < 0.1 && abs(o + 24) < 1 && dB(Audio.rolloff(m, 200).abs) > -0.1, (c, o)) }
@@ -159,6 +159,21 @@ do {
     let w = Wave.echoes(p).first { $0.wall == 1 }!; p.room.openings = [Opening(kind: .finestra, wall: 1, s: w.along, w: 1.6, h: 1.8, z: 0.4)]; let bare = Wave.echoes(p).first { $0.wall == 1 && $0.speaker == w.speaker }!; p.drape(bare); let soft = Wave.echoes(p).first { $0.wall == 1 && $0.speaker == w.speaker }!; check("tenda pesante", soft.fine && soft.db < bare.db - 3, (bare.db, soft.db)); p.room.openings[0].closed = false; check("tenda aperta non aiuta", abs(Wave.echoes(p).first { $0.wall == 1 && $0.speaker == w.speaker }!.db - bare.db) < 0.01)
     for k in [FurnitureKind.quadro, .quadro, .lampada] { p.add(k) }; p.tidy(); let l = p.room.furniture.last!, q = p.room.furniture.filter { $0.kind == .quadro }; check("lampada al soffitto", abs(l.z + l.h - p.room.ceiling.high) < 1e-6, (l.z, l.h)); check("quadri al muro", q.allSatisfy { let (a, b) = p.half(.furniture($0.id)); return min($0.x - a, $0.y - b, 4.36 - a - $0.x, 5 - b - $0.y) < 0.01 } && hypot(q[0].x - q[1].x, q[0].y - q[1].y) > 0.3, q.map { ($0.x, $0.y, $0.turns) })
     let old = try! JSONDecoder().decode(Opening.self, from: Data("{\"id\":\"\(UUID().uuidString)\",\"kind\":\"finestra\",\"wall\":0,\"s\":1,\"w\":1,\"h\":1,\"z\":1,\"open\":false}".utf8)); check("finestre vecchie si aprono", old.curtain == nil)
+}
+// Domande iniziali: con qualsiasi misura tutto resta dentro la stanza.
+var domande = 0
+for w in [1.8, 2.5, 3.4, 6, 10] { for d in [1.8, 3, 5.5, 12] {
+    var p = Project.fresh; p.subs = [Sub(x: 0.4, y: 1.35, turns: 1)]; p.resize(w, d, 2.5); let b = p.room.bounds; if abs(b.x1 - w) > 1e-9 || abs(b.y1 - d) > 1e-9 { domande += 1 }
+    for q in p.speakers + [p.ear] + p.subs.map({ Pt(x: $0.x, y: $0.y) }) where !(q.x > 0 && q.x < w && q.y > 0 && q.y < d) { domande += 1; print("fuori", w, d, q) }
+    if hypot(p.speakers[0].x - p.speakers[1].x, p.speakers[0].y - p.speakers[1].y) < 0.5 { domande += 1; print("casse vicine", w, d, p.speakers) }
+} }
+check("domande iniziali, stanza di ogni misura", domande == 0, domande)
+do { var p = Project.fresh; for w in [2.0, 9, 3, 4.4] { p.resize(w, 5, 2.6) }; check("misure avanti e indietro", abs(p.ear.x - 2.2) < 0.5, p.ear.x) }
+// Ampli: watt giusti per il carico e verdetto coerente.
+do {
+    let l = Amps.parse((try? String(contentsOfFile: "App/ampli.txt", encoding: .utf8)) ?? ""); check("ampli", l.count > 60 && Set(l.map(\.id)).count == l.count, l.count)
+    check("ampli sensati", l.allSatisfy { $0.w8 >= 10 && $0.w8 <= 500 && ($0.w4 == 0 || $0.w4 >= $0.w8 * 0.9) && $0.w > 100 && $0.h > 40 && $0.d > 90 })
+    var p = Project.start; p.amp.ohm = 4; p.pick(l.first { $0.name == "PM6007" }!); check("watt a 4 ohm", p.amp.watt == 60); p.sens = 80; let no = p.ampOK; p.sens = 95; check("verdetto ampli", !no && p.ampOK, p.ampSay)
 }
 // Test film: potenza costante, elicottero dove le casse lo permettono davvero.
 do {
@@ -198,6 +213,15 @@ if let d = try? Data(contentsOf: URL(fileURLWithPath: "App/drivers.json")) {
         let cs = p[0].cuts.filter { $0.deep == 0 }; for i in cs.indices { for j in cs.indices where j > i { let a = cs[i], c = cs[j]; if hypot(a.x - c.x, a.y - c.y) < (a.w + c.w) / 2 { hit += 1 } } }
     } } }
     print("  casse provate", total, "fuori", out, "sovrapposti", hit, "condotti impossibili", port); check("fori di tutto il catalogo", out == 0 && hit == 0 && port < total / 200)
+}
+do { // la mossa: prima gratis, "Non posso" la toglie, il sub cambia posto
+    var p = Project.start; let s = Sim.solve(p)!, now = p.curve(s).flat, f = p.fixes(s), a = p.choose(f, now: now)
+    check("prima mossa gratis", a.map { !$0.buy } ?? false, a?.act ?? "nessuna")
+    if let a { p.cant = [a.id]; let b = p.choose(f, now: now); check("Non posso passa oltre", b?.id != a.id, b?.act ?? "nessuna") }
+    if let q = f.first(where: { $0.id == "posto" })?.project.subs.first { var t = Project.start; t.cantSpots = [Pt(x: q.x, y: q.y)]; let n = t.optimized(s, moving: 0).subs[0]; check("il sub cambia posto", hypot(n.x - q.x, n.y - q.y) >= 0.8 || hypot(n.x - t.subs[0].x, n.y - t.subs[0].y) < 0.05, (q, n)) }
+    for q in f where q.id == "siediti" || q.id == "casse" { check("mossa valida \(q.id)", q.project.speakers.indices.allSatisfy { let c = q.project.speakers[$0], h = q.project.half(.speaker($0)); return q.project.fits(c.x, c.y, h.0, h.1) } && q.project.room.contains(q.project.ear.x, q.project.ear.y), q.act) }
+    p = .start; p.pick(Amps.parse((try? String(contentsOfFile: "App/ampli.txt", encoding: .utf8)) ?? "")[0]); check("ampli sul mobile", p.ampHost != nil && p.ampFloor == nil && (p.cable(0) ?? 0) > 1, (p.cable(0) ?? 0, p.cable(1) ?? 0))
+    p.room.furniture.removeAll { $0.kind == .mobileTV }; check("ampli per terra", p.ampHost == nil && p.ampFloor != nil, p.ampFloor.map { "\($0.p) \($0.turns)" } ?? "")
 }
 print(bad == 0 ? "TUTTO BENE" : "\(bad) ERRORI"); exit(bad == 0 ? 0 : 1)
 
