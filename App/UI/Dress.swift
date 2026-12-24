@@ -46,7 +46,7 @@ struct Dress {
         case "bianco": return s.skin(0xE9E9E6, 0.4)
         case "crema": return s.skin(0xDEDCA2, 0.45)
         case "chiaro": return s.skin(0xC4C6CA, 0.38, metal: 0.15)
-        case "telanera": return s.skin(0x2E2F31, 0.95, map: image("tela_s"), zoom: 10, shine: 0.02)
+        case "telanera": return s.skin(0x3A3B3D, 0.95, map: image("tela_s"), zoom: 10, shine: 0.02)
         case "tela": return s.skin(light ? 0xD8D8D6 : 0x2E2F31, 0.95, map: image(light ? "tela_c" : "tela_s"), zoom: 10, shine: 0.02)
         case "forata": return s.skin(light ? 0xD8D8D6 : 0x2E2F31, 0.5, map: image(light ? "forata_c" : "forata_s"), zoom: 9)
         default: return Objects3D.paint(f)

@@ -110,7 +110,7 @@ enum Objects3D {
     /// Lana del tappeto: trama vera, e le ombre dei mobili ci cadono sopra.
     static func wool(_ own: UInt32?) -> SCNMaterial {
         let m = Surf.pbr(own ?? 0xE9DFD1, 0.97); m.isDoubleSided = true; guard own == nil, let i = Dress.image("intreccio") else { return m }
-        m.diffuse.contents = i; m.diffuse.wrapS = .repeat; m.diffuse.wrapT = .repeat; m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 16; m.diffuse.contentsTransform = SCNMatrix4MakeScale(1.55, 1.55, 1); return m
+        m.diffuse.contents = i; m.diffuse.wrapS = .repeat; m.diffuse.wrapT = .repeat; m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 16; m.diffuse.contentsTransform = SCNMatrix4MakeScale(1.2, 1.2, 1); return m
     }
     static func stand(_ z: Double, _ m: SpeakerModel) -> SCNNode {
         let g = SCNNode(), k = Gloss.current.skin(0x161616, 0.42), w = max(0.13, m.w / 1000 - 0.03), d = m.d / 1000 * 0.72, top = Mesh.shell(w, 0.01, d, 0.003, [], k, k), pole = Mesh.shell(min(0.075, w * 0.5), z - 0.02, 0.055, 0.004, [], k, k), foot = Mesh.shell(max(0.2, w + 0.05), 0.014, max(0.24, d + 0.05), 0.004, [], k, k)
@@ -155,12 +155,14 @@ enum Objects3D {
         case .poltrona:
             let c = Surf.cloth(f.color ?? 0xB9A58E), pad = Surf.cloth(f.color.map { shade($0, 1.1) } ?? 0xC9B8A4); g.add(.box(w - 0.02, 0.2, d - 0.02, 0.06, c, 0, 0.23, 0), .box(w - 0.3, 0.17, d - 0.2, 0.075, pad, 0, 0.4, 0.07), .box(0.16, 0.44, d, 0.076, c, w / 2 - 0.08, 0.35, 0), .box(0.16, 0.44, d, 0.076, c, -w / 2 + 0.08, 0.35, 0)); let b = SCNNode.box(w - 0.05, h - 0.18, 0.21, 0.1, c, 0, h / 2 + 0.09, -d / 2 + 0.12); b.eulerAngles.x = -0.1; g.addChildNode(b); legs(0.12, 0.12, 0.13, 0.016)
         case .tv: let k = Gloss.current.skin(0x0C0D0F, 0.3), scr = Gloss.current.skin(0x020203, 0.03, shine: 0.045), c = Mesh.shell(w, h, d * 0.6, 0.006, [], k, scr); g.addChildNode(c)
+            // Lo schermo spento specchia piano la stanza: più chiaro in basso, dove riflette pavimento e mobile.
+            let m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = haze; m.transparency = 0.8; m.writesToDepthBuffer = false; if Surf.night { m.multiply.contents = UIColor(hex: 0x707070) }; let p = SCNPlane(width: w - 0.016, height: h - 0.02); p.materials = [m]; let n = SCNNode(p, 0, h / 2 + 0.002, d * 0.3 + 0.0012); n.castsShadow = false; g.addChildNode(n)
         case .pianta:
             let r = min(w, d) / 2; g.addChildNode(SCNNode(Mesh.lathe([(0.001, 0), (r * 0.62, 0), (r * 0.8, 0.28), (r * 0.74, 0.28), (r * 0.7, 0.24), (0.001, 0.24)], Surf.pbr(f.color ?? 0xF1EEE8, 0.6)))); let leaf = Surf.pbr(0x4E8054, 0.55); leaf.isDoubleSided = true; var q = Surf.RNG()
             for i in 0..<16 { let a = Double(i) * 2.4, L = (h - 0.3) * (0.55 + q.next() * 0.45), out = r * (0.5 + q.next() * 0.9), p: [SIMD3<Double>] = [SIMD3(0, 0.24, 0), SIMD3(cos(a) * out * 0.35, 0.24 + L * 0.6, sin(a) * out * 0.35), SIMD3(cos(a) * out, 0.24 + L, sin(a) * out)]; g.addChildNode(SCNNode(Mesh.tube(Mesh.smooth(p), 0.006, leaf, sides: 6))); let s = SCNSphere(radius: 1); s.segmentCount = 20; s.materials = [leaf]; let n = SCNNode(s, cos(a) * out, 0.24 + L, sin(a) * out); n.scale = SCNVector3(0.045, 0.012, 0.13); n.eulerAngles = SCNVector3(Float(0.5), Float(.pi / 2 - a), 0); g.addChildNode(n) }
         case .tappeto: // bordo più scuro e pelo in rilievo
-            let own = f.color, body = Objects3D.wool(own), n = SCNNode(), plan = Mesh.floor([Pt(x: -w / 2, y: -d / 2), Pt(x: w / 2, y: -d / 2), Pt(x: w / 2, y: d / 2), Pt(x: -w / 2, y: d / 2)], y: 0.019, body, scale: 1)
-            n.geometry = plan; g.add(n, .box(w, 0.016, d, 0.006, Surf.cloth(own.map { shade($0, 0.8) } ?? 0xC2B5A0), 0, 0.0095, 0))
+            let own = f.color, body = Objects3D.wool(own), n = SCNNode(), plan = Mesh.floor([Pt(x: -w / 2, y: -d / 2), Pt(x: w / 2, y: -d / 2), Pt(x: w / 2, y: d / 2), Pt(x: -w / 2, y: d / 2)], y: 0.025, body, scale: 1)
+            n.geometry = plan; let sh = blob(w - 0.03, d - 0.03, 0.05, 0.5); sh.position.y = 0.004; g.add(sh, n, .box(w, 0.022, d, 0.008, Surf.cloth(own.map { shade($0, 0.74) } ?? 0xB3A690), 0, 0.0125, 0))
         case .quadro:
             g.add(.box(w, h, d * 0.7, 0.006, own ?? Surf.coat(Surf.pbr(0x2B2724, 0.5), 0.3, 0.3), 0, h / 2, -d * 0.1)); let m = Surf.pbr(0xFFFFFF, 0.7); m.diffuse.contents = art(f); m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 8
             let p = SCNPlane(width: w - 0.05, height: h - 0.05); p.materials = [Surf.coat(m, 0.5, 0.05)]; let n = SCNNode(p, 0, h / 2, d * 0.25 + 0.003); n.castsShadow = false; g.addChildNode(n)
@@ -187,10 +189,10 @@ enum Objects3D {
             }
         }
     }
-    private static let pleat: UIImage = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 64), format: UIGraphicsImageRendererFormat()).image { c in for i in 0..<64 { let t = Double(i) / 63, k = 1 - 0.46 * pow(t, 1.4); UIColor(red: k, green: k * 0.985, blue: k * 0.96, alpha: 1).setFill(); c.fill(CGRect(x: 0, y: i, width: 4, height: 1)) } }
+    private static let pleat: UIImage = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 64), format: UIGraphicsImageRendererFormat()).image { c in for i in 0..<64 { let t = Double(i) / 63, k = 1 - 0.34 * pow(t, 1.2); UIColor(red: k, green: k * 0.985, blue: k * 0.96, alpha: 1).setFill(); c.fill(CGRect(x: 0, y: i, width: 4, height: 1)) } }
     /// Tenda a onde con il suo bastone. Aperta si raccoglie ai lati.
     static func curtain(_ o: Opening, _ c: Curtain, floor: Double = 0.03) -> SCNNode {
-        let g = SCNNode(), wide = o.w + 0.36, top = o.z + o.h + 0.16, z = 0.17, heavy = c == .pesante, m = Surf.pbr(heavy ? 0x7E766A : 0xC9C1B4, 0.97); m.isDoubleSided = true; if !heavy, let i = Dress.image("lino") { m.diffuse.contents = i; m.diffuse.wrapS = .repeat; m.diffuse.wrapT = .repeat; m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 8; m.diffuse.intensity = 0.74 }
+        let g = SCNNode(), wide = o.w + 0.52, top = o.z + o.h + 0.16, z = 0.17, heavy = c == .pesante, m = Surf.pbr(heavy ? 0x7E766A : 0xC9C1B4, 0.97); m.isDoubleSided = true; if !heavy, let i = Dress.image("lino") { m.diffuse.contents = i; m.diffuse.wrapS = .repeat; m.diffuse.wrapT = .repeat; m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 8; m.diffuse.intensity = 0.95 }
         let iron = Gloss.current.skin(0x1C1B1A, 0.4), rod = SCNNode.rod(0.012, wide + 0.12, iron, 0, top + 0.02, z); rod.eulerAngles.z = .pi / 2; g.addChildNode(rod)
         for x in [-1.0, 1] { // pomello e staffa
             let ball = SCNNode(Mesh.lathe([(0.0001, -0.024), (0.015, -0.019), (0.023, -0.004), (0.023, 0.006), (0.014, 0.02), (0.0001, 0.024)], iron, sides: 24), x * (wide / 2 + 0.075), top + 0.02, z); ball.eulerAngles.z = .pi / 2; let arm = SCNNode.rod(0.007, z - 0.02, iron, x * (wide / 2 + 0.03), top + 0.02, z / 2 + 0.01); arm.eulerAngles.x = .pi / 2; g.add(ball, arm)
@@ -198,7 +200,7 @@ enum Objects3D {
         // Stoffa vera: in alto è arricciata fitta sul bastone, scendendo le pieghe si aprono e cadono un po' storte.
         let rows: [(k: Double, amp: Double, curl: Double, open: Double)] = [(0, 1.15, 0, 1.07), (0.12, 1.1, 0, 1.05), (0.45, 1, 0.05, 1.0), (0.78, 0.85, 0.12, 0.95), (0.92, 0.6, 0.3, 0.92), (0.985, 0.36, 0.55, 0.9), (1, 0.3, 0.6, 0.9)]
         for s in [-1.0, 1] {
-            let span = o.closed ? wide / 2 : min(0.46, wide * 0.27), folds = o.closed ? max(5, (span / 0.095).rounded()) : 7, amp = 0.03, n = Int(folds) * 18, R = rows.count; var v = Mesh()
+            let span = o.closed ? wide / 2 : min(0.5, wide * 0.27), folds = o.closed ? max(5, (span / 0.075).rounded()) : 8, amp = 0.026, n = Int(folds) * 18, R = rows.count; var v = Mesh()
             func at(_ t: Double, _ q: (k: Double, amp: Double, curl: Double, open: Double)) -> (x: Double, z: Double, deep: Double) {
                 let a = (t + 0.018 * sin(t * 9 + s)) * folds * 2 * .pi, own = 1 + 0.38 * sin(a * 0.41 + s * 1.7), drift = 0.02 * sin(a * 0.29 + 1.3 * s) * (1 - q.k), wave = sin(a + 0.5 * (1 - q.k) * sin(a * 0.33 + s)), small = q.curl * sin(a * 3.1 + s)
                 let edge = o.closed ? 1.0 : q.open; return (s * (wide / 2 - span * edge * t) + drift, z + amp * q.amp * (wave * own + small), 0.5 - 0.42 * wave - 0.12 * small)
@@ -233,17 +235,48 @@ enum Objects3D {
         }
         /// Telaio: quattro lati larghi `t`.
         mutating func ring(_ x0: Double, _ x1: Double, _ y0: Double, _ y1: Double, _ t: Double, _ z0: Double, _ z1: Double, foot: Double? = nil) { let b = foot ?? t; bar(x0, x0 + t, y0, y1, z0, z1); bar(x1 - t, x1, y0, y1, z0, z1); bar(x0 + t, x1 - t, y1 - t, y1, z0, z1); if b > 0 { bar(x0 + t, x1 - t, y0, y0 + b, z0, z1) } }
-        func node(_ k: Double = 1) -> SCNNode {
+        func node(_ k: Double = 1, sill: Bool = false) -> SCNNode {
             let g = SCNNode(); func m(_ h: UInt32, _ dark: UInt32) -> SCNMaterial { let m = SCNMaterial(); m.lightingModel = .constant; m.isDoubleSided = true; m.diffuse.contents = UIColor(hex: Objects3D.shade(Surf.night ? dark : h, k)); return m }
-            for (a, b) in [(face, m(0xF3F0EA, 0x57534D)), (flank, m(0xD9D3C9, 0x46423D)), (top, m(0xFBF9F5, 0x625E57)), (under, m(0xC9C2B7, 0x3C3935))] where !a.p.isEmpty { g.addChildNode(SCNNode(a.geometry(b))) }; return g
+            for (a, b) in [(face, m(sill ? 0xDDD8D1 : 0xF3F0EA, 0x57534D)), (flank, m(0xD9D3C9, 0x46423D)), (top, m(sill ? 0xFFFEFC : 0xFBF9F5, 0x625E57)), (under, m(0xC9C2B7, 0x3C3935))] where !a.p.isEmpty { g.addChildNode(SCNNode(a.geometry(b))) }; return g
         }
     }
-    /// Quello che si vede fuori: cielo chiaro che sfuma nel verde, di sera blu.
-    private static func outside(_ dark: Bool) -> UIImage {
-        let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = true
-        return UIGraphicsImageRenderer(size: CGSize(width: 8, height: 256), format: f).image { c in
-            let cs = (dark ? [0x1A2536, 0x26344A, 0x2B3340, 0x1C2126] : [0xF7FBFD, 0xFFFFFF, 0xFAFAF8, 0xECECE8]).map { UIColor(hex: UInt32($0)).cgColor } as CFArray
-            c.cgContext.drawLinearGradient(CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: cs, locations: [0, 0.45, 0.72, 1])!, start: .zero, end: CGPoint(x: 0, y: 256), options: [])
+    /// Sfumatura verticale, dall'alto in basso.
+    private static func fade(_ c: [UIColor], _ at: [CGFloat], opaque: Bool) -> UIImage {
+        let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = opaque
+        return UIGraphicsImageRenderer(size: CGSize(width: 8, height: 64), format: f).image { x in x.cgContext.drawLinearGradient(CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: c.map(\.cgColor) as CFArray, locations: at)!, start: .zero, end: CGPoint(x: 0, y: 64), options: []) }
+    }
+    /// Il riflesso della finestra sullo schermo spento: una fascia larga, di traverso, che sfuma ai lati.
+    private static let haze: UIImage = {
+        let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = true; let c = [0x1B1B1C, 0x262625, 0x45423D, 0x3A3733, 0x242322, 0x181819].map { UIColor(hex: UInt32($0)).cgColor } as CFArray
+        return UIGraphicsImageRenderer(size: CGSize(width: 256, height: 144), format: f).image { x in x.cgContext.drawLinearGradient(CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: c, locations: [0, 0.3, 0.56, 0.66, 0.84, 1])!, start: CGPoint(x: 30, y: -20), end: CGPoint(x: 226, y: 164), options: [.drawsBeforeStartLocation, .drawsAfterEndLocation]) }
+    }()
+    private static let under = fade([UIColor.black.withAlphaComponent(0.2), UIColor.black.withAlphaComponent(0.06), UIColor.black.withAlphaComponent(0)], [0, 0.4, 1], opaque: false)
+    /// Telaio di finestra: quattro lati tagliati a 45 gradi, più chiari verso il vetro, con lo smusso che prende la luce da fuori.
+    private struct Casing {
+        var side = Mesh(), top = Mesh(), foot = Mesh(), up = Mesh(), down = Mesh(), lit = Mesh(), over = Mesh(), below = Mesh(), flank = Mesh(), gap = Mesh(), seal = Mesh()
+        typealias Box = (x0: Double, x1: Double, y0: Double, y1: Double)
+        private static func strip(_ m: inout Mesh, _ a: (Double, Double, Double), _ b: (Double, Double, Double), _ c: (Double, Double, Double), _ d: (Double, Double, Double), _ n: SCNVector3) {
+            m.quad(SCNVector3(a.0, a.1, a.2), SCNVector3(b.0, b.1, b.2), SCNVector3(c.0, c.1, c.2), SCNVector3(d.0, d.1, d.2), n, [CGPoint(x: 0, y: 0), CGPoint(x: 1, y: 0), CGPoint(x: 1, y: 1), CGPoint(x: 0, y: 1)])
+        }
+        private static func four(_ A: Box, _ B: Box, _ z0: Double, _ z1: Double, _ low: inout Mesh, _ high: inout Mesh, _ sides: inout Mesh) {
+            let n = SCNVector3(0, 0, 1); strip(&low, (A.x0, A.y0, z0), (A.x1, A.y0, z0), (B.x1, B.y0, z1), (B.x0, B.y0, z1), n); strip(&high, (A.x0, A.y1, z0), (A.x1, A.y1, z0), (B.x1, B.y1, z1), (B.x0, B.y1, z1), n)
+            strip(&sides, (A.x0, A.y0, z0), (A.x0, A.y1, z0), (B.x0, B.y1, z1), (B.x0, B.y0, z1), n); strip(&sides, (A.x1, A.y0, z0), (A.x1, A.y1, z0), (B.x1, B.y1, z1), (B.x1, B.y0, z1), n)
+        }
+        /// Largo `t`, da `z` a `back`, smusso largo `bw` e profondo `bd`. Torna il vetro in vista.
+        mutating func ring(_ x0: Double, _ x1: Double, _ y0: Double, _ y1: Double, _ t: Double, _ z: Double, _ back: Double, _ bw: Double, _ bd: Double, foot b: Double? = nil) -> Box {
+            let O: Box = (x0, x1, y0, y1), I: Box = (x0 + t, x1 - t, y0 + (b ?? t), y1 - t), G: Box = (I.x0 + bw, I.x1 - bw, I.y0 + bw, I.y1 - bw)
+            Self.four(O, I, z, z, &foot, &top, &side); Self.four(I, G, z, z - bd, &up, &down, &lit); Self.four(O, O, z, back, &below, &over, &flank); return G
+        }
+        /// Filo scuro: la fessura tra anta e telaio, o la guarnizione attorno al vetro.
+        mutating func line(_ x0: Double, _ x1: Double, _ y0: Double, _ y1: Double, _ t: Double, _ z: Double, gap g: Bool) {
+            let O: Box = (x0, x1, y0, y1), I: Box = (x0 + t, x1 - t, y0 + t, y1 - t); var a = Mesh(), b = Mesh(), c = Mesh(); Self.four(O, I, z, z, &a, &b, &c)
+            for k in [a, b, c] { for i in stride(from: 0, to: k.p.count, by: 4) { let q = [CGPoint.zero, .zero, .zero, .zero]; if g { gap.quad(k.p[i], k.p[i + 1], k.p[i + 2], k.p[i + 3], SCNVector3(0, 0, 1), q) } else { seal.quad(k.p[i], k.p[i + 1], k.p[i + 2], k.p[i + 3], SCNVector3(0, 0, 1), q) } } }
+        }
+        func node() -> SCNNode {
+            let g = SCNNode(), dark = Surf.night; func c(_ h: UInt32) -> UIColor { UIColor(hex: Objects3D.shade(h, dark ? 0.36 : 1)) }
+            func put(_ m: Mesh, _ what: Any) { guard !m.p.isEmpty else { return }; let k = SCNMaterial(); k.lightingModel = .constant; k.isDoubleSided = true; k.diffuse.contents = what; let n = SCNNode(m.geometry(k)); n.castsShadow = false; g.addChildNode(n) }
+            put(side, Objects3D.fade([c(0xBAB5AE), c(0xC6C1BA), c(0xD9D5CF)], [0, 0.6, 1], opaque: true)); put(top, Objects3D.fade([c(0xB3AEA6), c(0xCDC8C1)], [0, 1], opaque: true)); put(foot, Objects3D.fade([c(0xC1BCB5), c(0xDDD9D3)], [0, 1], opaque: true))
+            put(up, c(0xFEFDFB)); put(down, c(0xE3DFDA)); put(lit, c(0xF6F4F1)); put(over, c(0xEDEAE5)); put(below, c(0xA9A39B)); put(flank, c(0xB4AEA6)); put(gap, c(0x98928A)); put(seal, c(0xBDB9B3)); return g
         }
     }
     /// Porta o finestra dentro il suo buco: spalle nello spessore del muro, telaio arretrato, ante vere.
@@ -263,16 +296,24 @@ enum Objects3D {
             let n = d.node(0.985), h = SCNNode(); h.add(.rod(0.024, 0.008, steel, 0, 0, 0.004), .rod(0.009, 0.045, steel, 0, 0, 0.024), .box(0.125, 0.017, 0.013, 0.006, steel, -0.052, 0, 0.046)); h.childNodes[0].eulerAngles.x = .pi / 2; h.childNodes[1].eulerAngles.x = .pi / 2; h.position = v(W - 0.06, 1.0, 0); if H > 1.3 { n.addChildNode(h) }
             n.position = v(a + 0.023, y0 + 0.006, -0.008); if o.open { n.eulerAngles.y = -1.25 }; g.addChildNode(n); return g
         }
-        let sky = SCNMaterial(); sky.lightingModel = .constant; sky.isDoubleSided = true; sky.diffuse.contents = outside(Surf.night); g.addChildNode(plane(a, b, y0, y1, -th + 0.006, sky))
-        var f = Joinery(); let two = o.w > 0.85, T = 0.045; f.ring(a, b, y0, y1, T, -th + 0.014, -0.05)
-        if y0 > 0.15 { f.bar(a - 0.05, b + 0.05, y0 - 0.032, y0, -0.05, 0.05) }; g.addChildNode(f.node())
-        // Ante a vetro intero, con il profilo sottile.
-        func sash(_ w: Double, _ left: Bool) {
-            var s = Joinery(); let H = o.h - 2 * T + 0.016, t = 0.05, foot = y0 < 0.15 ? 0.16 : t; s.ring(0, w, 0, H, t, -0.03, 0.012, foot: foot); let n = s.node(), side = SCNNode()
-            if !two || left { let h = SCNNode(); h.add(.box(0.022, 0.06, 0.008, 0.003, steel, 0, 0, 0.016), .box(0.012, 0.012, 0.03, 0.004, steel, 0, 0, 0.03), .box(0.013, 0.105, 0.012, 0.005, steel, 0, -0.045, 0.046)); h.position = v(w - t / 2, min(H * 0.48, 1.05), 0); n.addChildNode(h) }
-            if !left { n.position.x = Float(-w) }; side.addChildNode(n); side.position = v(left ? a + T - 0.008 : b - T + 0.008, y0 + T - 0.008, -0.052); if o.open { side.eulerAngles.y = left ? -1.2 : 1.2 }; g.addChildNode(side)
+        // In controluce: il telaio resta grigio, accesi sono solo il vetro e gli smussi che lo toccano.
+        let sky = SCNMaterial(); sky.lightingModel = .constant; sky.isDoubleSided = true; sky.diffuse.contents = Dress.image("fuori") ?? UIColor(hex: 0xFCFCFA); sky.diffuse.mipFilter = .linear
+        if Surf.night { sky.multiply.contents = UIColor(hex: 0x33425A) }; let tall = o.h / max(0.3, o.w); if tall > 1 { sky.diffuse.contentsTransform = SCNMatrix4Mult(SCNMatrix4MakeScale(Float(1 / tall), 1, 1), SCNMatrix4MakeTranslation(Float(0.5 - 0.5 / tall), 0, 0)) }
+        g.addChildNode(plane(a, b, y0, y1, -th + 0.006, sky))
+        let two = o.w > 0.85, T = 0.045, low0 = y0 < 0.15; var f = Casing(); let G0 = f.ring(a, b, y0, y1, T, -0.05, -th + 0.014, 0.006, 0.02); _ = G0
+        let X0 = a + T - 0.008, X1 = b - T + 0.008, V0 = y0 + T - 0.008, V1 = y1 - T + 0.008; if !o.open { f.line(X0 - 0.004, X1 + 0.004, V0 - 0.004, V1 + 0.004, 0.004, -0.0495, gap: true) }; g.addChildNode(f.node())
+        let white = Gloss.current.skin(0xE9E6E1, 0.35), count = two ? 2 : 1, w = (X1 - X0) / Double(count), H = V1 - V0, foot = low0 ? 0.13 : 0.052
+        for i in 0..<count {
+            // Il perno è sul lato esterno: aprendosi l'anta gira dentro la stanza.
+            let left = i == 0, side = SCNNode(), px = left ? X0 : X1, x0 = X0 + Double(i) * w + 0.0015 - px, x1 = X0 + Double(i + 1) * w - 0.0015 - px; var c = Casing()
+            let q = c.ring(x0, x1, 0, H, 0.052, 0.016, -0.03, 0.014, 0.016, foot: foot); c.line(q.x0, q.x1, q.y0, q.y1, 0.004, -0.0005, gap: false); side.addChildNode(c.node())
+            let h = SCNNode(), hx = (two && !left) ? x0 + 0.026 : x1 - 0.026; h.add(.box(0.026, 0.07, 0.01, 0.003, white, 0, 0, 0.021), .box(0.014, 0.014, 0.034, 0.004, white, 0, 0, 0.04), .box(0.016, 0.123, 0.013, 0.005, white, 0, -0.0535, 0.058)); h.position = v(hx, min(H * 0.48, 1.05), 0); side.addChildNode(h)
+            side.position = v(px, V0, -0.052); if o.open { side.eulerAngles.y = left ? -1.2 : 1.2 }; g.addChildNode(side)
         }
-        let span = o.w - 2 * T + 0.016; if two { sash(span / 2, true); sash(span / 2, false) } else { sash(span, true) }
+        if y0 > 0.15 { // davanzale, con la sua ombra sul muro
+            var k = Joinery(); k.bar(a - 0.05, b + 0.05, y0 - 0.032, y0, -0.05, 0.05); g.addChildNode(k.node(sill: true))
+            let m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = under; m.writesToDepthBuffer = false; m.blendMode = .alpha; let d = min(0.16, y0 - 0.04); let n = plane(a - 0.06, b + 0.06, y0 - 0.032 - d, y0 - 0.032, 0.003, m); n.castsShadow = false; g.addChildNode(n)
+        }
         if let c = o.curtain { let n = curtain(o, c); n.position.z = -0.035; g.addChildNode(n) }; return g
     }
     /// Ombra della stanza, con la sua forma vera.

@@ -70,7 +70,7 @@ enum Glow {
     static func walls(_ r: Room, _ side: (x: Double, y: Double)) -> [Float] {
         let area = r.poly.indices.reduce(0.0) { let a = r.poly[$1], b = r.poly[r.next($1)]; return $0 + a.x * b.y - b.x * a.y }, sg = area > 0 ? 1.0 : -1.0, th = 0.12; var o: [Float] = []
         for i in r.poly.indices {
-            let a = r.poly[i], b = r.poly[r.next(i)], l = r.length(i); guard l > 0.05, !r.walls.indices.contains(i) || r.walls[i].look != .open else { continue }; let ex = (b.x - a.x) / l, ey = (b.y - a.y) / l, nx = ey * sg, ny = -ex * sg; guard nx * side.x + ny * side.y > 0.05 else { continue }
+            let a = r.poly[i], b = r.poly[r.next(i)], l = r.length(i); guard l > 0.05, !r.walls.indices.contains(i) || r.walls[i].look != .open else { continue }; let ex = (b.x - a.x) / l, ey = (b.y - a.y) / l, nx = ey * sg, ny = -ex * sg; guard nx * side.x + ny * side.y > 0.62 * hypot(side.x, side.y) else { continue }
             let n = abs(ex) < 0.02 || abs(ey) < 0.02 ? 1 : max(1, Int(l / 0.2))
             for k in 0..<n { let s0 = l * Double(k) / Double(n), s1 = l * Double(k + 1) / Double(n), p = [(a.x + ex * s0, a.y + ey * s0), (a.x + ex * s1, a.y + ey * s1), (a.x + ex * s0 + nx * th, a.y + ey * s0 + ny * th), (a.x + ex * s1 + nx * th, a.y + ey * s1 + ny * th)], h = min(r.height(a.x + ex * (s0 + s1) / 2 - nx * 0.01, a.y + ey * (s0 + s1) / 2 - ny * 0.01), r.ceiling.high); o += [p.map(\.0).min()!, p.map(\.1).min()!, 0, p.map(\.0).max()!, p.map(\.1).max()!, h, 1].map(Float.init) }
         }
@@ -95,10 +95,41 @@ enum Glow {
         for j in 0..<h { let j1 = max(0, j - 1) * w, j2 = max(0, j - 2) * w, j3 = min(h - 1, j + 1) * w, j4 = min(h - 1, j + 2) * w; for i in 0..<w { let near: Float = a[j1 + i] + a[j3 + i] + a[j * w + i]; b[j * w + i] = (a[j2 + i] + a[j4 + i] + near * 2) / 8 } }
         return b
     }
-    /// Un muro prende meno luce verso gli angoli e verso il pavimento: sfuma largo, non solo a filo.
-static func wall(_ s: Shade, _ L: Double, _ tall: Double) -> Shade { var o = s; for j in 0..<s.h { for i in 0..<s.w { let u = (Double(i) + 0.5) / Double(s.w), y = (Double(j) + 0.5) / Double(s.h) * tall, d = min(u, 1 - u) * L, a = max(0, 1 - d / 1.1), b = max(0, 1 - y / 0.4); o.v[j * s.w + i] *= Float((1 - 0.12 * a * a) * (1 - 0.1 * b * b)) } }; return o }
+    /// Un muro prende meno luce verso gli angoli e verso il pavimento: sfuma largo, non solo a filo. Dietro le tende e sotto il davanzale è più scuro.
+    static func wall(_ s: Shade, _ L: Double, _ tall: Double, _ holes: [Opening] = []) -> Shade {
+        var o = s; let drapes = holes.filter { $0.kind == .finestra && $0.curtain != nil }, sills = holes.filter { $0.kind == .finestra && $0.z > 0.15 }
+        for j in 0..<s.h { for i in 0..<s.w {
+            let u = (Double(i) + 0.5) / Double(s.w), x = u * L, y = (Double(j) + 0.5) / Double(s.h) * tall, d = min(u, 1 - u) * L, a = max(0, 1 - d / 1.25), near = max(0, 1 - d / 0.16), b = max(0, 1 - y / 0.45), e = max(0, 1 - y / 0.12); var k = (1 - 0.27 * a * a) * (1 - 0.13 * near * near) * (1 - 0.12 * b * b) * (1 - 0.12 * e * e)
+            for q in drapes { let wide = q.w + 0.52, span = q.closed ? wide / 2 : min(0.5, wide * 0.27), top = q.z + q.h + 0.16; for e in [-1.0, 1] { let c = q.s + e * (wide / 2 - span / 2), dx = max(0, abs(x - c) - span / 2), dy = max(0, y - top), t = max(0, 1 - hypot(dx, dy) / 0.34); k *= 1 - 0.24 * t * t } }
+            for q in sills where y < q.z { let dx = max(0, abs(x - q.s) - q.w / 2), t = max(0, 1 - hypot(dx * 1.4, (q.z - y)) / 0.8); k *= 1 - 0.13 * t }
+            o.v[j * s.w + i] *= Float(k)
+        } }; return o
+    }
+    /// Il chiarore della finestra sul pavimento, a metri quadri di vetro: forte lì davanti, poi si spegne piano verso il fondo.
+    static func sky(_ r: Room, _ b: (x0: Double, y0: Double, x1: Double, y1: Double), _ nu: Int, _ nv: Int) -> Shade {
+        let sg = r.poly.indices.reduce(0.0) { let a = r.poly[$1], b = r.poly[r.next($1)]; return $0 + a.x * b.y - b.x * a.y } > 0 ? 1.0 : -1.0; var out = [Float](repeating: 0, count: nu * nv), win: [(x: Double, y: Double, z: Double, nx: Double, ny: Double, a: Double)] = []
+        for o in r.openings where o.kind == .finestra && r.poly.indices.contains(o.wall) {
+            let a = r.poly[o.wall], e = r.poly[r.next(o.wall)], l = max(0.01, r.length(o.wall)), ex = (e.x - a.x) / l, ey = (e.y - a.y) / l, pass = o.curtain == nil || !o.closed ? 1.0 : o.curtain == .pesante ? 0.04 : 0.45
+            for k in [-0.3, 0, 0.3] { win.append((a.x + ex * (o.s + k * o.w), a.y + ey * (o.s + k * o.w), o.z + o.h * 0.5, -ey * sg, ex * sg, pass * min(1.6, o.w * o.h / 2) / 3)) }
+        }
+        for j in 0..<nv { for i in 0..<nu {
+            let x = b.x0 + (b.x1 - b.x0) * (Double(i) + 0.5) / Double(nu), y = b.y0 + (b.y1 - b.y0) * (Double(j) + 0.5) / Double(nv); var t = 0.0
+            for w in win { let dx = x - w.x, dy = y - w.y, d = max(0, dx * w.nx + dy * w.ny), q = dx * dx + dy * dy + w.z * w.z; t += w.a * w.z * d / (q * q) * 6.6 }
+            out[j * nu + i] = Float(min(1, pow(t, 0.9)))
+        } }
+        return Shade(w: nu, h: nv, v: out)
+    }
+    /// Seconda luce, più bassa e larga: entra dalla finestra e stampa sul muro l'ombra morbida di casse e mobili. `dir` è il verso in cui cammina.
+    static func fill(_ r: Room, _ ahead: (x: Double, y: Double)) -> (lamp: [Float], dir: (x: Double, y: Double))? {
+        let sg = r.poly.indices.reduce(0.0) { let a = r.poly[$1], b = r.poly[r.next($1)]; return $0 + a.x * b.y - b.x * a.y } > 0 ? 1.0 : -1.0
+        guard let o = r.openings.filter({ $0.kind == .finestra && r.poly.indices.contains($0.wall) }).max(by: { $0.w * $0.h < $1.w * $1.h }) else { return nil }
+        let a = r.poly[o.wall], e = r.poly[r.next(o.wall)], l = max(0.01, r.length(o.wall)), ex = (e.x - a.x) / l, ey = (e.y - a.y) / l, nx = -ey * sg, ny = ex * sg
+        // Sta un po' più indietro della finestra, così le ombre delle casse arrivano sul muro che hanno alle spalle.
+        let x = a.x + ex * o.s - nx * 2.2 - ahead.x * 3.4, y = a.y + ey * o.s - ny * 2.2 - ahead.y * 3.4; return ([x, y, 2.5, 1.5, 0.9].map(Float.init), (nx, ny))
+    }
+    static func mix(_ a: Shade, _ b: Shade, _ k: Float) -> Shade { guard a.v.count == b.v.count else { return a }; var o = a; for i in o.v.indices { o.v[i] = a.v[i] * (1 - k + k * b.v[i]) }; return o }
     /// Dove due superfici si incontrano c'è sempre un po' d'ombra. `gap` dice i metri dal bordo più vicino.
-    static func corner(_ s: Shade, _ gap: (Double, Double) -> Double) -> Shade { var o = s; for j in 0..<s.h { for i in 0..<s.w { let d = gap((Double(i) + 0.5) / Double(s.w), (Double(j) + 0.5) / Double(s.h)), t = max(0, 1 - d / 0.5); o.v[j * s.w + i] *= Float(1 - 0.14 * t * t) } }; return o }
+    static func corner(_ s: Shade, _ gap: (Double, Double) -> Double) -> Shade { var o = s; for j in 0..<s.h { for i in 0..<s.w { let d = gap((Double(i) + 0.5) / Double(s.w), (Double(j) + 0.5) / Double(s.h)), t = max(0, 1 - d / 0.5); let q = max(0, 1 - d / 0.085); o.v[j * s.w + i] *= Float((1 - 0.14 * t * t) * (1 - 0.3 * q * q)) } }; return o }
 }
 extension NoteMap {
     /// Mappa liscia sul pavimento, da angolo ad angolo: positivo rimbomba, negativo sparisce.

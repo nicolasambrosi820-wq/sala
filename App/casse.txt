@@ -6,7 +6,7 @@ B&W;606 S3;s;344;189;300;52;t25,165;f=bianco c=bianco p=46:argento;v;;
 B&W;685;s;340;198;331;49;t25,165;f=satin c=ebano b=tondo p=42:argento;v;;
 B&W;686;s;265;170;284;55;t25,130;f=satin c=ebano b=tondo p=42:argento;v;;
 B&W;684;f;910;198;300;44;t25,165,165;f=grigio c=ciliegio b=tondo p=42:argento;v;;
-B&W;685 S2;s;345;190;324;52;t25,165;f=bianco c=bianco b=tondo p=42:argento y=.877,.487 bp=.25,.19;v;;
+B&W;685 S2;s;345;190;324;52;t25,165;f=satin c=noce b=tondo p=42:argento y=.877,.487 bp=.25,.19;v;;
 B&W;686 S2;s;315;160;229;62;t25,130;f=bianco c=bianco b=tondo p=42:argento y=.866,.514 bp=.25,.2;v;;
 B&W;683 S2;f;985;190;364;52;t25,150,165,165;f=satin c=ebano p=42:argento k2=8E9094 y=.957,.827,.642,.451;;;
 B&W;CM1 S2;s;280;165;276;50;t25,130;f=chiaro c=chiaro a=argento y=.802,.378 p=32:argento largo;;;

@@ -9,7 +9,7 @@ extension Project {
         func fit(_ v: Double, _ old: Double, _ new: Double) -> Double { v < old * 0.25 ? min(v, new / 2) : v > old * 0.75 ? max(new - (old - v), new / 2) : v * new / old }
         func at(_ p: Pt) -> Pt { Pt(x: fit(p.x - b.x0, W, w), y: fit(p.y - b.y0, D, d)) }
         room.poly = [Pt(x: 0, y: 0), Pt(x: w, y: 0), Pt(x: w, y: d), Pt(x: 0, y: d)]; room.ceiling.high = h; room.ceiling.low = min(room.ceiling.low, h)
-        for k in room.furniture.indices { let q = at(Pt(x: room.furniture[k].x, y: room.furniture[k].y)); room.furniture[k].x = q.x; room.furniture[k].y = q.y }
+        for k in room.furniture.indices { let q = at(Pt(x: room.furniture[k].x, y: room.furniture[k].y)); room.furniture[k].x = q.x; room.furniture[k].y = q.y; let odd = room.furniture[k].turns % 2 != 0, wide = (odd ? d : w) * 0.62, deep = (odd ? w : d) * 0.3; if room.furniture[k].w > wide { room.furniture[k].w = wide }; if room.furniture[k].d > deep, room.furniture[k].kind != .tappeto { room.furniture[k].d = deep } }
         for k in room.openings.indices { let old = room.openings[k].wall % 2 == 0 ? W : D, new = room.openings[k].wall % 2 == 0 ? w : d; room.openings[k].s = room.openings[k].s / old * new }
         for k in subs.indices { let q = at(Pt(x: subs[k].x, y: subs[k].y)); subs[k].x = q.x; subs[k].y = q.y }
         // Tra le due casse deve restare spazio anche nelle stanze strette: qui conta la proporzione, non il muro.

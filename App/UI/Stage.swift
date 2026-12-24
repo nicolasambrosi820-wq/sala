@@ -50,7 +50,9 @@ class StageView: SCNView {
     func aimSun(_ c: SIMD3<Double>, _ R: Double) { sun.position = SCNVector3(c.x - R * 1.1, c.y + R * 2.1, c.z + R * 1.3); sun.look(at: SCNVector3(c.x, c.y, c.z)); sun.light?.orthographicScale = R; sun.light?.zFar = R * 6 }
 
     // Telecamera
-    private var fovY: Double { 20 * .pi / 180 }
+    /// La stanza si guarda da lontano con un teleobiettivo: i muri restano dritti, come in un disegno. Il resto si guarda da vicino.
+    private var tele: Double { hull.isEmpty ? 20 : 8 }
+    private var fovY: Double { tele * .pi / 180 }
     func place() {
         el = max(steady ? 0.2 : 0.08, min(maxEl, el)); az = max(azMid - azLimit, min(azMid + azLimit, az)); dist = max(limits.lowerBound, min(limits.upperBound, dist)); var ox = 0.0, oy = 0.0, mid = SIMD3<Double>(0, 0, 0)
         if !hull.isEmpty { zoom = max(0.12, min(2.2, zoom)); let n = need(); calm(); mid = hull.reduce(SIMD3<Double>(0, 0, 0), +) / Double(hull.count); dist = n.0 * zoom; ox = n.1; oy = n.2 }
@@ -58,11 +60,11 @@ class StageView: SCNView {
         let dir = SIMD3(cos(el) * sin(az), sin(el), cos(el) * cos(az)), up = SIMD3(-sin(el) * sin(az), cos(el), -sin(el) * cos(az))
         // Il pannello copre la parte bassa: si alza l'inquadratura della metà di quello spazio.
         let unit: Double = dist * tan(fovY / 2) / max(1, Double(bounds.height)), right = SIMD3<Double>(cos(az), 0, -sin(az))
-        let v = inside * inside * (3 - 2 * inside); rig.camera?.fieldOfView = CGFloat(20 + (view() - 20) * v)
-        var t = target + mid; if hull.isEmpty { t += up * (-(inset - topInset) * unit); t += right * (side * unit) } else { t += right * (ox * zoom); t += up * (oy * zoom) }; var e = t + dir * dist, head = up
+        let v = inside * inside * (3 - 2 * inside); let lensNow = tele + (view() - tele) * v, reach = v > 0 ? dist * tan(fovY / 2) / tan(lensNow * .pi / 360) : dist; rig.camera?.fieldOfView = CGFloat(lensNow)
+        var t = target + mid; if hull.isEmpty { t += up * (-(inset - topInset) * unit); t += right * (side * unit) } else { t += right * (ox * zoom); t += up * (oy * zoom) }; var e = t + dir * reach, head = up
         if v > 0 { // tra fuori e dentro la testa si passa volando, senza salti
             let h: Double = max(1, Double(bounds.height)), half: Double = tan(view() * .pi / 360), a: Double = yaw + turned.0 - atan(side / h * half), b: Double = max(-1.2, min(1.2, pitch + turned.1)) - atan((inset - topInset * 0.5) / h * half), see = SIMD3(cos(b) * sin(a), sin(b), cos(b) * cos(a))
-            e += (seatAt - e) * v; t += (seatAt + see * 2 - t) * v; head += (SIMD3(0, 1, 0) - head) * v; rig.camera?.zNear = 0.06 + max(0.14, dist * 0.22) * (1 - v)
+            e += (seatAt - e) * v; t += (seatAt + see * 2 - t) * v; head += (SIMD3(0, 1, 0) - head) * v; rig.camera?.zNear = 0.06 + max(0.14, reach * 0.22) * (1 - v)
         }
         SCNTransaction.begin(); SCNTransaction.disableActions = true
         rig.position = SCNVector3(e.x, e.y, e.z); rig.look(at: SCNVector3(t.x, t.y, t.z), up: SCNVector3(head.x, head.y, head.z), localFront: SCNVector3(0, 0, -1)); SCNTransaction.commit(); moved(); setNeedsDisplay()

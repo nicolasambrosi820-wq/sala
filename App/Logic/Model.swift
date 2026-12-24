@@ -521,12 +521,12 @@ extension Project {
 extension Project {
     /// La stanza da cui si parte: un salotto già arredato, con te seduto sul divano.
     static var start: Project {
-        var p = Project(), r = Room(); r.poly = [Pt(x: 0, y: 0), Pt(x: 4.4, y: 0), Pt(x: 4.4, y: 4.6), Pt(x: 0, y: 4.6)]; r.ceiling.high = 2.6
+        var p = Project(), r = Room(); r.poly = [Pt(x: 0, y: 0), Pt(x: 3.9, y: 0), Pt(x: 3.9, y: 4.0), Pt(x: 0, y: 4.0)]; r.ceiling.high = 2.6
         func f(_ k: FurnitureKind, _ x: Double, _ y: Double, _ t: Int, _ w: Double, _ d: Double, _ h: Double) -> Furniture { var q = Furniture(kind: k, x: x, y: y, turns: t); q.w = w; q.d = d; q.h = h; return q }
-        var tv = f(.tv, 1.9, 0.03, 0, 1.4, 0.06, 0.8); tv.z = 0.84
-        r.furniture = [f(.tappeto, 1.9, 2.25, 0, 2.5, 1.75, 0.02), f(.mobileTV, 1.9, 0.26, 0, 1.7, 0.42, 0.45), tv, f(.divano, 1.9, 3.5, 2, 2.2, 0.95, 0.78)]
-        r.openings = [Opening(kind: .finestra, wall: 1, s: 2.0, w: 1.3, h: 1.35, z: 0.8, open: false, curtain: .leggera, drawn: false)]
-        p.room = r; p.speakers = [Pt(x: 0.6, y: 0.5), Pt(x: 3.2, y: 0.5)]; p.speakerZ = 0.66; p.subs = [Sub(x: 3.95, y: 0.5, turns: 0)]; p.subFinish = .nero; p.speaker = Catalog.first; p.speakerFinish = .legno; p.ear = Pt(x: 1.9, y: 3.35); p.earZ = 1.02; p.tidy(); return p
+        var tv = f(.tv, 1.85, 0.03, 0, 1.45, 0.06, 0.83); tv.z = 0.88
+        r.furniture = [f(.tappeto, 1.85, 2.05, 0, 2.7, 1.95, 0.02), f(.mobileTV, 1.85, 0.28, 0, 1.8, 0.46, 0.5), tv, f(.divano, 1.85, 3.3, 2, 2.4, 1.0, 0.82)]
+        r.openings = [Opening(kind: .finestra, wall: 1, s: 2.0, w: 1.6, h: 1.4, z: 0.8, open: false, curtain: .leggera, drawn: false)]
+        p.room = r; p.speakers = [Pt(x: 0.7, y: 0.5), Pt(x: 3.0, y: 0.5)]; p.speakerZ = 0.66; p.subs = [Sub(x: 3.6, y: 0.72, turns: 0)]; p.subFinish = .nero; p.speaker = Catalog.first; p.speakerFinish = .legno; p.ear = Pt(x: 1.85, y: 3.15); p.earZ = 1.02; p.tidy(); return p
     }
 }
 extension Project {
