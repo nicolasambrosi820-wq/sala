@@ -12,6 +12,8 @@ struct Favorite: Codable, Identifiable {
     private(set) var project = Project.start
     private(set) var solution: Solution?
     private(set) var curve: Curve?
+    /// La curva di prima, quando cambi casse o sub: così vedi cosa è cambiato davvero.
+    private(set) var ghost: Curve?
     private(set) var busy = false
     private(set) var undoStack: [Project] = []
     var selected: Item?
@@ -136,7 +138,7 @@ struct Favorite: Codable, Identifiable {
         if !Room.valid(project.room.poly) { project.room = Room() }
     }
     private func show(_ id: String) {
-        flush(); arranging = false; see(false); film.stop(); seat = false; seeCabin(false); panel = nil; tab = .better; noting = false; board = false; current = id; UserDefaults.standard.set(id, forKey: "progetto"); undoStack = []; lastEdit = (0, .distantPast); selected = nil; heat = nil; fixes = nil; note = nil; part = nil; step = nil; open = false; referenceCurve = nil; solution = nil; curve = nil; solvedKey = nil; field = nil; fieldKey = ""; touched = false
+        flush(); arranging = false; see(false); film.stop(); seat = false; seeCabin(false); panel = nil; tab = .better; noting = false; board = false; current = id; UserDefaults.standard.set(id, forKey: "progetto"); undoStack = []; lastEdit = (0, .distantPast); selected = nil; heat = nil; fixes = nil; note = nil; part = nil; step = nil; open = false; referenceCurve = nil; solution = nil; curve = nil; ghost = nil; solvedKey = nil; field = nil; fieldKey = ""; touched = false
         load(); project.tidy(); solve()
     }
     func openProject(_ id: String) { if id != current { show(id) } }
@@ -187,6 +189,20 @@ struct Favorite: Codable, Identifiable {
         panel = nil; selected = nil; clearHeat(); noting = false; arranging = false; board = false; step = nil; open = false; if t != .better { film.stop(); see(false); trail = nil }; if t == .build { sit(false) }; tab = t; consult()
         if t == .build { let k = shop == .sub ? project.phaseSub : project.phaseMain, n = 3; if k == n { step = shop == .sub ? project.stepSub : project.stepMain }; board = false }
     }
+    /// Le proposte per la tua stanza e quella che stai cercando adesso.
+    private(set) var designs: [Design] = []
+    private(set) var designing = false
+    @ObservationIgnored private var designJob = 0
+    func size(_ s: Style) -> Int { min(2, max(0, (s == .sub ? project.sizeSub : project.sizeMain) ?? 1)) }
+    /// Tipo e grandezza bastano: woofer, tweeter, cassa e taglio li sceglie l'app provando tutto il catalogo.
+    func design(_ s: Style, _ k: Int, apply: Bool = true) {
+        shop = s == .sub ? .sub : .casse; if apply { edit("progetto") { if s == .sub { $0.sizeSub = k } else { $0.style = s; $0.sizeMain = k } } }
+        designJob += 1; let mine = designJob, p = project, sol = solution; designing = true; step = nil
+        DispatchQueue.global(qos: .userInitiated).async { let r = Designer.make(Drivers.all, s, size: k, p, sol); DispatchQueue.main.async { guard self.designJob == mine else { return }; self.designing = false; withAnimation { self.designs = r }; if apply, let f = r.first { self.edit("progetto") { $0.use(f) } } } }
+    }
+    func take(_ d: Design) { edit { $0.use(d) } }
+    /// Solo per le foto di prova.
+    func showSeat() { let a = project.ear; trail = Trail(from: a, to: Pt(x: a.x, y: a.y - 0.45), half: 0.3, you: project.earZ) }
     func openShop(_ s: Shop) { shop = s; go(.build) }
     /// Semplice: parole e centimetri. Esperto: anche numeri, curve ed esportazioni.
     var expert = UserDefaults.standard.bool(forKey: "esperto") || CommandLine.arguments.contains("-esperto") { didSet { UserDefaults.standard.set(expert, forKey: "esperto"); if !expert { noting = false } } }
@@ -198,7 +214,7 @@ struct Favorite: Codable, Identifiable {
     }
     /// Quello che hai costruito è già in uso?
     var placed: Bool { let p = project; if let c = p.car { return shop == .sub ? c.sub && p.subModel == nil : c.frontW == p.mainWoofer }; return shop == .sub ? p.subModel == nil && !p.subs.isEmpty : p.speaker == p.mainLook }
-    func place() { let sub = shop == .sub; edit { p in if p.car != nil { if sub { p.car?.sub = true; p.subModel = nil } else { p.car?.frontW = p.mainWoofer; p.car?.front = p.mainWoofer.name }; return }; if sub { p.subModel = nil; if p.subs.isEmpty { p.subs.append(Sub(x: p.room.bounds.x1, y: p.room.bounds.y0)) } } else { p.speaker = p.mainLook }; p.tidy() } }
+    func place() { let sub = shop == .sub; edit { p in if p.car != nil { if sub { p.car?.sub = true; p.subModel = nil } else { p.car?.frontW = p.mainWoofer; p.car?.front = p.mainWoofer.name }; return }; if sub { p.subModel = nil; if p.subs.isEmpty { p.subs.append(Sub(x: p.room.bounds.x1, y: p.room.bounds.y0)) } } else { p.speaker = p.mainLook; p.speakerZ = p.mainLook.form == "f" ? 0 : max(0.5, p.speakerZ) }; p.tidy() } }
     /// Segna un passo della guida come fatto, senza entrare in Annulla.
     func mark(_ id: String) { guard !project.done.contains(id) else { return }; project.done.append(id); save() }
     private(set) var fixes: [Project.Fix]?
@@ -229,6 +245,8 @@ struct Favorite: Codable, Identifiable {
         let half = b.subLook.w / 2000
         for (k, s) in b.subs.enumerated() { let to = Pt(x: s.x, y: s.y); if k >= a.subs.count { return Trail(from: nil, to: to, half: half + 0.12) }; let d = hypot(a.subs[k].x - s.x, a.subs[k].y - s.y); if d > 0.05 { return Trail(from: Pt(x: a.subs[k].x, y: a.subs[k].y), to: to, half: half) } }
         for (p, q) in zip(a.speakers, b.speakers) where hypot(p.x - q.x, p.y - q.y) > 0.05 { return Trail(from: p, to: q, half: b.speaker.w / 2000) }
+        // Prima mancava proprio questo: se a spostarti sei tu, si deve vedere dove.
+        if hypot(a.ear.x - b.ear.x, a.ear.y - b.ear.y) > 0.05 { return Trail(from: a.ear, to: b.ear, half: 0.25, you: b.earZ) }
         return nil
     }
     func compare() {
@@ -240,8 +258,14 @@ struct Favorite: Codable, Identifiable {
     /// Unico punto da cui cambia il progetto: annulla, salvataggio e calcolo partono da qui.
     func edit(_ k: AnyHashable = UUID(), _ f: (inout Project) -> Void) {
         var p = project; f(&p); guard p != project else { return }
+        if p.speaker != project.speaker || p.subModel != project.subModel || p.subs.count != project.subs.count { ghost = curve } else if p.room != project.room || p.speakers != project.speakers || p.subs != project.subs || p.ear != project.ear { ghost = nil }
         if k != lastEdit.key || Date.now.timeIntervalSince(lastEdit.at) > 1.2 { undoStack.append(project); if undoStack.count > 50 { undoStack.removeFirst() } }
         lastEdit = (k, .now); project = p; changed()
+    }
+    /// Cosa è cambiato e perché, in due frasi.
+    var swapped: String? {
+        guard let a = ghost, let b = curve, !busy else { return nil }; let d = b.flat - a.flat, cut = Int(project.filter.fc.rounded()), first = abs(d) < 0.3 ? "Con questi modelli lo scarto resta \(num(b.flat)) dB." : "Con questi modelli lo scarto passa da \(num(a.flat)) a \(num(b.flat)) dB."
+        return first + (project.subs.isEmpty ? " In questa zona cambia quanto scendono; il resto lo decide la stanza." : " Sotto i \(cut) Hz suona il sub, sopra decide soprattutto la stanza.") + " Il timbro di voci e alti qui non si vede."
     }
     func undo() { guard var p = undoStack.popLast() else { return }; p.done = project.done; lastEdit = (0, .distantPast); project = p; if let s = selected, p.position(s) == nil { selected = nil }; changed() }
     /// Durante il trascinamento: aggiorna la curva senza riempire "annulla".

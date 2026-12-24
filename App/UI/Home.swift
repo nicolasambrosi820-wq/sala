@@ -149,7 +149,8 @@ struct BetterCard: View {
         if let c = store.curve {
             let s = Sound(c.sum), q = store.best, ready = store.fixes != nil
             Sheetlet(title: store.expert ? s.title : s.plain, say: store.expert ? s.meaning : cause(q, s)) {
-                if store.expert { MiniCurve() }
+                if store.expert || store.ghost != nil { MiniCurve() }
+                if let t = store.swapped { Text(t).font(.system(size: 15)).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) }
                 Theme.line.frame(height: 1)
                 HStack(alignment: .top, spacing: 10) {
                     VStack(alignment: .leading, spacing: 3) {
@@ -191,6 +192,7 @@ struct MiniCurve: View {
             guard let c = store.curve else { return }; let d = Learn.soft(c.sum, 3), W = Double(s.width), H = Double(s.height), f = Sim.freqs
             func Y(_ v: Double) -> Double { H * 0.5 - 12 * tanh(v / 12) * H / 27 }
             x.fill(Path(roundedRect: CGRect(x: 0, y: Y(3), width: W, height: Y(-3) - Y(3)), cornerRadius: 5), with: .color(Theme.good.opacity(0.13)))
+            if let g = store.ghost { let o = Learn.soft(g.sum, 3); var p = Path(); for i in f.indices where f[i] >= 20 && f[i] <= 200 { let q = CGPoint(x: W * log(f[i] / 20) / log(10), y: Y(o[i] - g.mean)); if p.isEmpty { p.move(to: q) } else { p.addLine(to: q) } }; x.stroke(p, with: .color(Color.primary.opacity(0.24)), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)) }
             var p = Path(); for i in f.indices where f[i] >= 20 && f[i] <= 200 { let q = CGPoint(x: W * log(f[i] / 20) / log(10), y: Y(d[i] - c.mean)); if p.isEmpty { p.move(to: q) } else { p.addLine(to: q) } }
             x.stroke(p, with: .linearGradient(Gradient(stops: [.init(color: Color(uiColor: Theme.pair(0xCB4A17, 0xF07A45)), location: 0), .init(color: Color(uiColor: Theme.pair(0x8D897F, 0x9A958B)), location: 0.4), .init(color: Color(uiColor: Theme.pair(0x8D897F, 0x9A958B)), location: 0.6), .init(color: Color(uiColor: Theme.pair(0x3D6FA8, 0x7FA9D8)), location: 1)]), startPoint: CGPoint(x: 0, y: 0), endPoint: CGPoint(x: 0, y: H)), style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
         }.frame(height: 54).accessibilityHidden(true)
@@ -227,16 +229,27 @@ struct BuildCard: View {
         Group {
             switch list[at] {
             case .cosa:
-                Sheetlet(title: "Cosa costruisci?", say: "Parti da un progetto pronto, oppure vai avanti e scegli tutto tu.") {
-                    dots
-                    @Bindable var st = store
-                    Picker("Cosa costruisci", selection: $st.shop) { Text("Un sub").tag(Shop.sub); Text("Le casse").tag(Shop.casse) }.pickerStyle(.segmented).controlSize(.large)
-                    pair("Progetti pronti", { store.panel = .templates })
+                let kind: Style = sub ? .sub : store.project.style ?? .scaffale, k = store.size(kind), d = store.designs.first { $0.pick.driver.name == w.name && $0.style == kind }
+                Sheetlet(title: "Cosa costruisci?", say: kind.info) {
+                    Picker("Tipo", selection: Binding(get: { kind }, set: { store.design($0, store.size($0)) })) { ForEach([Style.torre, .scaffale, .monitor, .sub]) { Text($0.name).tag($0) } }.pickerStyle(.segmented).controlSize(.large)
+                    Picker("Grandezza", selection: Binding(get: { k }, set: { store.design(kind, $0) })) { Text("Piccola").tag(0); Text("Media").tag(1); Text("Grande").tag(2) }.pickerStyle(.segmented).controlSize(.large)
+                    HStack(alignment: .top, spacing: 10) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(store.designing ? "Provo il catalogo sulla tua stanza" : b.count == 1 ? w.name : "\(b.count) × \(w.name)").font(.system(size: 18, weight: .semibold)).foregroundStyle(Theme.ink).lineLimit(2)
+                            Text(store.designing ? "\(Drivers.all.count) altoparlanti, un attimo." : "Scende a \(num(d?.pick.f3 ?? Audio.f3(w, b), 0)) Hz, \(num(b.w, 0)) × \(num(b.h, 0)) × \(num(b.d, 0)) cm" + (sub ? "" : ", tweeter \(store.project.tweeter)")).font(.system(size: 15)).foregroundStyle(Theme.soft).lineLimit(3).fixedSize(horizontal: false, vertical: true)
+                        }
+                        Spacer(minLength: 0); if store.designing { ProgressView() }
+                    }
+                    pair("Altre proposte", { store.panel = .step(.proposte) })
                 }
             case .cassa:
                 Sheetlet(title: "Progettala", say: "Va già bene così. Tocca una riga se vuoi cambiarla.") {
                     VStack(spacing: 0) {
-                        Line(title: "Altoparlante", value: w.name, icon: "circle.circle") { store.panel = .step(.cono) }
+                        HStack(spacing: 14) {
+                            Image(systemName: "circle.grid.2x1").font(.system(size: 19)).foregroundStyle(Theme.ink).frame(width: 28); Text("Quanti woofer").font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.ink); Spacer(minLength: 8)
+                            Picker("Quanti woofer", selection: Binding(get: { b.count }, set: { n in withAnimation { store.edit { $0.count(n, sub: sub) } } })) { ForEach(sub ? [1, 2] : [1, 2, 3, 4], id: \.self) { Text("\($0)").tag($0) } }.pickerStyle(.segmented).frame(width: sub ? 90 : 160).disabled(b.kind == .passabanda || b.kind == .tromba)
+                        }.frame(minHeight: 54).overlay(alignment: .bottom) { Theme.line.frame(height: 1).padding(.leading, 42) }
+                        Line(title: sub ? "Altoparlante" : "Woofer", value: w.name, icon: "circle.circle") { store.panel = .step(.cono) }
                         Line(title: "Cassa", value: "\(b.kind.name), \(num(b.litres, 0)) litri", icon: "shippingbox", last: sub) { store.panel = .step(.cassa) }
                         if !sub { Line(title: "Crossover", value: "\(num(store.project.passive.fc, 0)) Hz", icon: "point.3.connected.trianglepath.dotted", last: true) { store.panel = .step(.incrocio) } }
                     }
@@ -265,4 +278,4 @@ struct BuildCard: View {
     private func pair(_ t: String, _ f: @escaping () -> Void) -> some View { HStack(spacing: 10) { BigButton(title: t, main: false, action: f); BigButton(title: "Avanti", icon: nil) { move(at + 1) } } }
 }
 /// Le pagine di Costruisci che si aprono dalla scheda.
-enum Craft: Hashable { case cono, cassa, incrocio, tagli, suono }
+enum Craft: Hashable { case proposte, cono, cassa, incrocio, tagli, suono }

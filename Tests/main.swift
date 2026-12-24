@@ -223,5 +223,27 @@ do { // la mossa: prima gratis, "Non posso" la toglie, il sub cambia posto
     p = .start; p.pick(Amps.parse((try? String(contentsOfFile: "App/ampli.txt", encoding: .utf8)) ?? "")[0]); check("ampli sul mobile", p.ampHost != nil && p.ampFloor == nil && (p.cable(0) ?? 0) > 1, (p.cable(0) ?? 0, p.cable(1) ?? 0))
     p.room.furniture.removeAll { $0.kind == .mobileTV }; check("ampli per terra", p.ampHost == nil && p.ampFloor != nil, p.ampFloor.map { "\($0.p) \($0.turns)" } ?? "")
 }
+
+// 13.1
+do {
+    var q = Project.start; check("casse verso di te", abs(q.yaw(0) - atan2(q.ear.x - q.speakers[0].x, q.ear.y - q.speakers[0].y)) < 1e-9, q.yaw(0)); q.aim = .dritte; let r = q.yaw(0) / (.pi / 2); check("casse dritte", abs(r - r.rounded()) < 1e-9 && abs(q.yaw(0) - q.yaw(1)) < 1e-9, q.yaw(0)); q.aim = .angolo; q.aimAngle = 20; check("casse ad angolo", abs(abs(q.yaw(0) - r * .pi / 2) - 20 * .pi / 180) < 1e-9 && (q.yaw(0) - r * .pi / 2) * (q.yaw(1) - r * .pi / 2) < 0, (q.yaw(0), q.yaw(1)))
+    // Ampli: fra le due casse sul mobile della TV, non sul tavolo in mezzo alla sala.
+    q = .start; q.pick(Amps.parse((try? String(contentsOfFile: "App/ampli.txt", encoding: .utf8)) ?? "")[0]); let tv = q.room.furniture.first { $0.kind == .mobileTV }!; q.add(.tavolo); for k in 0..<2 { if let s = q.seats(.speaker(k), on: tv).first(where: { $0.fits }) { q.seat(.speaker(k), s.rest) } }; q.tidy(); let host = q.ampHost; check("ampli col posto occupato", host != q.room.furniture.first { $0.kind == .tavolo }?.id, host == tv.id ? "mobile TV" : host == nil ? "terra" : "altro"); print("mobile", tv.w, "rests", q.rests.count, q.ampSlot(on: tv) as Any); q.amp.place = "terra"; check("ampli per terra scelto", q.ampHost == nil, "")
+    // La TV davanti a un mobile alto resta sul suo muro.
+    q = .start; q.room.furniture.removeAll { $0.kind == .tv || $0.kind == .mobileTV }; let b = q.room.bounds; var lib = Furniture(kind: .armadio, x: (b.x0 + b.x1) / 2, y: b.y0 + 0.3); lib.turns = 0; q.room.furniture.append(lib); q.add(.tv); let t = q.room.furniture.last!; print("tv", t.x, t.y, t.z, "armadio", lib.x, lib.y, lib.d)
+    let to = q.placed(.furniture(t.id), Pt(x: lib.x, y: b.y0)); print("tv davanti a", to); check("TV davanti all'armadio", to.y > lib.y + lib.d / 2 || abs(to.y - b.y0) > 1, to)
+}
+do {
+    let all = try! JSONDecoder().decode([Driver].self, from: Data(contentsOf: URL(fileURLWithPath: "App/drivers.json"))), p = Project.start
+    for s in Style.allCases { for k in 0..<3 {
+        let t0 = Date(), d = Designer.make(all, s, size: k, p, nil), dt = Date().timeIntervalSince(t0); check("progetto \(s.rawValue) \(k)", d.count >= 3, d.count)
+        for q in d.prefix(2) { let b = q.pick.box, w = q.pick.driver.woofer!; let bad = Build.problems(b, w, main: s != .sub); check("costruibile", bad.isEmpty, bad); let c = Build.drawings(b, w, main: s != .sub)[0].cuts.filter { $0.deep == 0 }.sorted { $0.y < $1.y }; check("fori separati", zip(c, c.dropFirst()).allSatisfy { $0.id.hasPrefix("tubo") && $1.id.hasPrefix("tubo") || $0.y + $0.h / 2 < $1.y - $1.h / 2 + 0.01 }, c.map { "\($0.id) \($0.y) \($0.h)" })
+            print(s.rawValue, k, q.pick.driver.name, q.words, "|", q.tweeter?.name ?? "-", Int(q.fc), "|", String(format: "%.0fx%.0fx%.0f cm %.0f l f3 %.0f Hz %.0f dB  fb %.0f tubo %.1fx%d", b.w, b.h, b.d, b.litres, q.pick.f3, q.pick.db, b.fb, b.port, b.ports), String(format: "%.2fs", dt)) } } }
+    var q = Project.start; q.use(Designer.make(all, .torre, size: 1, q, nil)[0]); let n = q.mainBox.count, v = q.mainBox.litres; q.count(n == 2 ? 3 : 2, sub: false); check("cambio woofer", q.mainBox.count != n && q.mainBox.litres > v * (n == 2 ? 1.2 : 0.3), (v, q.mainBox.litres, q.mainBox.h)); check("coni in vista", q.mainLook.cones.count == q.mainBox.count + 1, q.mainLook.cones)
+    // Due woofer uguali nel doppio del volume scendono come uno solo.
+    var one = Box(kind: .reflex); one = Build.sized(one, litres: 20); var two = Build.sized(one, litres: 40); two.woofers = 2; let w = q.mainWoofer; check("due come uno", abs(Audio.f3(w, one) - Audio.f3(w, two)) < 1.5, (Audio.f3(w, one), Audio.f3(w, two))); check("due più forti", Enclosure.maxSPL(w, two, 40).db - Enclosure.maxSPL(w, one, 40).db > 4.5, Enclosure.maxSPL(w, two, 40).db - Enclosure.maxSPL(w, one, 40).db)
+    let sun = Glow.sun(p.room); check("sole", sun != nil, ""); if let sun { let m = Glow.rays(p.room.bounds, 90, 90, Glow.blocks(p), sun); let lit = m.v.filter { $0 > 0.5 }.count; check("macchia di sole", lit > 40 && lit < 2500, lit) }
+}
+
 print(bad == 0 ? "TUTTO BENE" : "\(bad) ERRORI"); exit(bad == 0 ? 0 : 1)
 

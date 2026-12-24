@@ -110,14 +110,16 @@ enum Audio {
         let ws = 2 * Double.pi * d.fs, wb = 2 * Double.pi * b.fb, a = d.vas / b.litres, ql = 7.0
         return [ws * ws * wb * wb, ws * wb * wb / d.qts + ws * ws * wb / ql, ws * ws * (1 + a) + wb * wb + ws * wb / (d.qts * ql), ws / d.qts + wb / ql, 1]
     }
-    static func response(_ d: Woofer, _ b: Box, _ f: Double) -> Cx {
+    static func response(_ one: Woofer, _ b: Box, _ f: Double) -> Cx {
+        let d = b.kind == .passabanda || b.kind == .tromba ? one : one.times(b.count)
         if b.kind == .passabanda || b.kind == .tromba { return Enclosure.shape(d, b, f) }
         let w = 2 * Double.pi * f, ws = 2 * Double.pi * d.fs
         if b.reflex { return Cx(w * w * w * w) / poly(reflexDen(d, b), w) }
         let k = (1 + d.vas / b.litres).squareRoot(), wc = ws * k; return Cx(-w * w) / poly([wc * wc, wc / (d.qts * k), 1], w)
     }
-    static func excursion(_ d: Woofer, _ b: Box, _ f: Double) -> Double {
-        if b.kind == .passabanda || b.kind == .tromba { return Enclosure.at(d, b, f, volts: (b.watt * d.re).squareRoot()).mm }
+    static func excursion(_ one: Woofer, _ b: Box, _ f: Double) -> Double {
+        let d = one.times(b.count)
+        if b.kind == .passabanda || b.kind == .tromba { return Enclosure.at(one, b, f, volts: (b.watt * d.re).squareRoot()).mm }
         let w = 2 * Double.pi * f, ws = 2 * Double.pi * d.fs, sd = d.sd / 1e4, cms = d.vas / 1000 / (1.18 * 343 * 343 * sd * sd), mms = 1 / (ws * ws * cms), bl = (ws * mms * d.re / d.qes).squareRoot(), F = bl * (2 * b.watt * d.re).squareRoot() / d.re
         if b.reflex { let wb = 2 * Double.pi * b.fb; return 1000 * F / mms * (poly([wb * wb, wb / 7, 1], w) / poly(reflexDen(d, b), w)).abs }
         let k = (1 + d.vas / b.litres).squareRoot(), wc = ws * k; return 1000 * F / mms / poly([wc * wc, wc / (d.qts * k), 1], w).abs

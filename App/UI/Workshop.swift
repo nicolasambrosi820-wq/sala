@@ -40,16 +40,17 @@ final class BoxView: StageView {
         world.childNodes.forEach { $0.removeFromParentNode() }; moving = []; let long = max(b.w, max(b.h, b.d)), k = 2 / long, W = b.w * k, H = b.h * k, D = b.d * k, t = b.t * k, m = Dress.ply, inner = m, e = 0.75
         step = nil; func part(_ n: SCNNode, _ x: Double, _ y: Double, _ z: Double, _ d: SIMD3<Double>, _ order: Int) { n.position = SCNVector3(x, y, z); world.addChildNode(n); moving.append((n, n.position, d, order)) }
         func board(_ a: Double, _ h: Double, _ d: Double, _ mm: SCNMaterial) -> SCNNode { Dress.board(a, h, d) }
-        let dia = (w.sd / .pi).squareRoot() * 2 * 1.1 / 100, cone = SCNNode(), band = b.kind == .passabanda
-        let dr = Objects3D.driver(min(dia, min(b.w, b.h) / 100 * 0.93 / 1.13), nil, Brand(cone: 0x222224, sameCap: true)), sc = Float(k * 100); dr.scale = SCNVector3(sc, sc, sc); cone.addChildNode(dr); let mag = dia * k * 100 * 0.3; let motor = SCNNode.rod(mag, mag * 0.75, Surf.pbr(0x2A2B2F, 0.35, metal: 0.6), 0, 0, -mag * 1.25); motor.eulerAngles.x = .pi / 2; cone.addChildNode(motor)
-        let plan = Build.drawings(b, w, main: tw), spot = plan[0].cuts.first { $0.id == "cono" }, low: Double = ((spot?.y ?? b.h / 2) - b.h / 2) * k, sunk = b.sink > 0 ? 0.004 : 0
+        let dia = (w.sd / .pi).squareRoot() * 2 * 1.1 / 100, band = b.kind == .passabanda
+        let sc = Float(k * 100)
+        func woofer() -> SCNNode { let cone = SCNNode(); let dr = Objects3D.driver(min(dia, min(b.w, b.h) / 100 * 0.93 / 1.13), nil, Brand(cone: 0x222224, sameCap: true)); dr.scale = SCNVector3(sc, sc, sc); cone.addChildNode(dr); let mag = dia * k * 100 * 0.3; let motor = SCNNode.rod(mag, mag * 0.75, Surf.pbr(0x2A2B2F, 0.35, metal: 0.6), 0, 0, -mag * 1.25); motor.eulerAngles.x = .pi / 2; cone.addChildNode(motor); return cone }
+        let plan = Build.drawings(b, w, main: tw), spots = plan[0].cuts.filter { $0.id.hasPrefix("cono") }, low: Double = ((spots.first?.y ?? b.h / 2) - b.h / 2) * k, sunk = b.sink > 0 ? 0.004 : 0
         let hollow = SCNMaterial(); hollow.lightingModel = .constant; hollow.diffuse.contents = UIColor(hex: 0x1A1714)
         /// I fori si vedono smontando: scuri dalle due parti del pannello, svasatura più chiara.
         func punch(_ n: SCNNode, _ d: Build.Drawing) { for c in d.cuts { let x: Double = (c.x - d.w / 2) * k, y: Double = (c.y - d.h / 2) * k; for s in c.deep > 0 ? [1.0] : [-1.0, 1] { let z: Double = s * (t / 2 + (c.deep > 0 ? 0.0012 : 0.002)); if c.round { let q = SCNNode(Mesh.lathe([(c.w / 2 * k, 0), (0.0001, 0)], c.deep > 0 ? Surf.pbr(0x8A6A48, 0.8) : hollow), x, y, z); q.eulerAngles.x = .pi / 2; n.addChildNode(q) } else { n.addChildNode(.box(c.w * k, c.h * k, 0.002, 0.0005, hollow, x, y, z)) } } } }
         // Il frontale ha i buchi veri: il cono si vede scendere dentro.
-        let through = plan[0].cuts.filter { $0.deep == 0 }.map { c -> Mesh.Hole in let r = c.id == "cono" ? min(c.w / 2, min(dia, min(b.w, b.h) / 100 * 0.93 / 1.13) * 54.5) : c.w / 2; return Mesh.Hole(x: (c.x - b.w / 2) * k, y: c.y * k, a: r * k, b: (c.round ? r : c.h / 2) * k, square: !c.round) }.sorted { $0.y < $1.y }, clean = through.count < 2 || W <= H * 1.25 && zip(through, through.dropFirst()).allSatisfy { $0.y + $0.b <= $1.y - $1.b }
+        let through = plan[0].cuts.filter { $0.deep == 0 }.map { c -> Mesh.Hole in let r = c.id.hasPrefix("cono") ? min(c.w / 2, min(dia, min(b.w, b.h) / 100 * 0.93 / 1.13) * 54.5) : c.w / 2; return Mesh.Hole(x: (c.x - b.w / 2) * k, y: c.y * k, a: r * k, b: (c.round ? r : c.h / 2) * k, square: !c.round) }.sorted { $0.y < $1.y }, clean = through.count < 2 || W <= H * 1.25 && zip(through, through.dropFirst()).allSatisfy { $0.y + $0.b <= $1.y - $1.b }
         let front = SCNNode(), slab = Mesh.shell(W, H, t, 0.004, clean ? through : [], Gloss.current.skin(0xBC9C76, 0.6, shine: 0.03), m, open: true); slab.position.y = Float(-H / 2); front.addChildNode(slab); if !clean { punch(front, plan[0]) }
-        if !band { part(cone, 0, low, D / 2 + 0.003 - sunk, SIMD3(0, 0, e * 1.7), 6) }
+        if !band { for q in spots { part(woofer(), 0, (q.y - b.h / 2) * k, D / 2 + 0.003 - sunk, SIMD3(0, 0, e * 1.7), 6) } }
         if tw { let q = Objects3D.driver(0.027, .dome, Brand()); q.scale = SCNVector3(sc, sc, sc); let g = SCNNode(); g.addChildNode(q); part(g, 0, ((plan[0].cuts.first { $0.id == "tweeter" }?.y ?? b.h * 0.83) - b.h / 2) * k, D / 2 + 0.003, SIMD3(0, 0, e * 1.7), 6) }
         part(front, 0, 0, D / 2 - t / 2, SIMD3(0, 0, e), 4); let rearBoard = board(W, H, t, m), kit = plan[1].cuts[0], kx: Double = (kit.x - b.w / 2) * k, ky: Double = (kit.y - b.h / 2) * k; punch(rearBoard, plan[1]); part(rearBoard, 0, 0, -D / 2 + t / 2, SIMD3(0, 0, -e), 3)
         let plate = SCNNode(), dark = Surf.pbr(0x1D1E21, 0.45), gold = Surf.pbr(0xDDB45C, 0.24, metal: 0.95)
@@ -65,7 +66,7 @@ final class BoxView: StageView {
         }
         part(plate, kx, ky, -D / 2 - 0.002, SIMD3(0, 0, -e * 1.5), 5)
         for s in [-1.0, 1] { let flank = board(t, H - 0.002, D - 2 * t, m); if b.joint == .fresata { for y in Build.braceHeights(b, w, main: tw) { flank.addChildNode(.box(0.003, t, D - 2 * t, 0.0005, Surf.pbr(0x6B4F33, 0.85), -s * (t / 2 + 0.0005), (y - b.h / 2) * k, 0)) } }; part(flank, s * (W / 2 - t / 2), 0, 0, SIMD3(s * e, 0, 0), 1); part(board(W - 2 * t, t, D - 2 * t, m), 0, s * (H / 2 - t / 2), 0, SIMD3(0, s * e, 0), s < 0 ? 1 : 2) }
-        if band { let z = -D / 2 + t + (D - 2 * t) * b.rear; part(board(W - 2 * t, H - 2 * t, t, inner), 0, 0, z, SIMD3(0, 0, 0), 2); part(cone, 0, 0, z + t / 2, SIMD3(0, 0, e * 0.35), 2) }
+        if band { let z = -D / 2 + t + (D - 2 * t) * b.rear; part(board(W - 2 * t, H - 2 * t, t, inner), 0, 0, z, SIMD3(0, 0, 0), 2); part(woofer(), 0, 0, z + t / 2, SIMD3(0, 0, e * 0.35), 2) }
         for y in Build.braceHeights(b, w, main: tw) { // cornice: quattro listelli, con la finestra per l'aria
             let g = SCNNode(), a = W - 2 * t, d = D - 2 * t, l = min(a, d) * 0.18
             g.add(.box(a, t, l, 0.004, inner, 0, 0, d / 2 - l / 2), .box(a, t, l, 0.004, inner, 0, 0, -d / 2 + l / 2), .box(l, t, d - 2 * l, 0.004, inner, a / 2 - l / 2, 0, 0), .box(l, t, d - 2 * l, 0.004, inner, -a / 2 + l / 2, 0, 0)); part(g, 0, (y - b.h / 2) * k, 0, SIMD3(0, 0, 0), 2)
@@ -442,5 +443,30 @@ struct TweeterList: View {
         let r = Drivers.all.filter { $0.kind == "tweeter" && (query.isEmpty || $0.name.localizedCaseInsensitiveContains(query)) }
         PanelForm { Section { ForEach(r) { d in Button { store.edit { $0.tweeter = d.name } } label: { HStack { VStack(alignment: .leading, spacing: 2) { Text(d.name).foregroundStyle(Color.primary); Text((["\(num(d.mm, 0)) mm", d.sens.map { "\(num($0, 0)) dB" }, d.lo.map { "da \(num($0, 0)) Hz" }] as [String?]).compactMap { $0 }.joined(separator: ", ")).font(.subheadline).foregroundStyle(Color.secondary) }; Spacer(); if store.project.tweeter == d.name { Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(Theme.ink) } }.contentShape(.rect) }.buttonStyle(.plain) } } footer: { Text("Sceglilo con una sensibilità uguale o un po' più alta del woofer. " + Drivers.credit) } }
             .searchable(text: $query, prompt: "Marca o modello").navigationTitle("Tweeter").navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// Le proposte già pronte per la tua stanza: un tocco e la cassa sopra cambia.
+struct ProposalsPage: View {
+    @Environment(Store.self) private var store
+    var body: some View {
+        let kind: Style = store.shop == .sub ? .sub : store.project.style ?? .scaffale, w = store.shopWoofer, b = store.shopBox
+        PanelForm {
+            Section {
+                if store.designing { HStack(spacing: 10) { ProgressView(); Text("Provo \(Drivers.all.count) altoparlanti") } }
+                ForEach(store.designs) { d in
+                    Button { withAnimation { store.take(d) } } label: {
+                        HStack(alignment: .top) {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(d.pick.driver.name).fontWeight(.semibold).foregroundStyle(Color.primary); Text("\(d.words)\(d.tweeter.map { ", tweeter " + $0.name } ?? "")").font(.subheadline).foregroundStyle(Color.secondary)
+                                Text("Scende a \(num(d.pick.f3, 0)) Hz, \(num(d.pick.db, 0)) dB, \(num(d.pick.box.w, 0)) × \(num(d.pick.box.h, 0)) × \(num(d.pick.box.d, 0)) cm").font(.subheadline).foregroundStyle(Color.secondary)
+                            }
+                            Spacer(); if d.pick.driver.name == w.name, d.pick.box.count == b.count { Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(Theme.ink) }
+                        }.padding(.vertical, 3).contentShape(.rect)
+                    }.buttonStyle(.plain)
+                }
+            } header: { Text("\(kind.name) per la tua stanza") } footer: { Text("Dalla più adatta. Ho provato ogni altoparlante del catalogo nella grandezza che hai scelto, col volume che serve a \(num(store.project.room.volume, 0)) m³. I prezzi non sono compresi.") }
+            Section { NavigationLink("Progetti pronti") { TemplatesPage(sub: store.shop == .sub) }; NavigationLink("Scegli con i tuoi limiti") { ChooserPanel(sub: store.shop == .sub) } }
+        }.onAppear { if store.designs.first?.style != kind, !store.designing { store.design(kind, store.size(kind), apply: false) } }
     }
 }
