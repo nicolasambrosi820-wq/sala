@@ -244,10 +244,12 @@ struct RoomPanel: View {
         let r = store.project.room
         return Page(title: "Materiali e colori") {
             Section("Colori") { ColorRow(label: "Pareti", start: (r.walls.first ?? .muro).hex, value: store.bind(\.room.wallColor)); ColorRow(label: "Pavimento", start: r.floor.hex, value: store.bind(\.room.floorColor)) }
+            Section { ForEach(r.poly.indices, id: \.self) { i in DisclosureGroup { ColorRow(label: "Colore", start: (r.wallColor ?? r.walls[min(i, r.walls.count - 1)].hex), value: tint(i)) } label: { LabeledContent("Parete \(i + 1), \(num(r.length(i), 2)) m") { if let t = r.tints?[i] { Circle().fill(Color(uiColor: UIColor(hex: t))).frame(width: 20, height: 20) } } } } } header: { Text("Una parete diversa") }
             Section { MatPicker(label: "Pavimento", mat: store.bind(\.room.floor)); MatPicker(label: "Soffitto", mat: store.bind(\.room.top)) }
             Section { ForEach(r.poly.indices, id: \.self) { i in MatPicker(label: "Parete \(i + 1), \(num(r.length(i), 2)) m", mat: wall(i)) } } footer: { Text("Da Mobili puoi anche toccare una parete nella stanza.") }
         }
     }
+    private func tint(_ i: Int) -> Binding<UInt32?> { Binding(get: { store.project.room.tints?[i] }, set: { v in store.edit("parete\(i)") { p in var t = p.room.tints ?? [:]; t[i] = v; p.room.tints = t.isEmpty ? nil : t } }) }
     private var things: some View {
         let r = store.project.room
         return Page(title: "Mobili") {
@@ -273,7 +275,7 @@ struct RoomPanel: View {
 struct ColorRow: View {
     var label: String, start: UInt32
     @Binding var value: UInt32?
-    private static let tints: [UInt32] = [0xFAF8F4, 0xE8E2D6, 0xDCE5DF, 0xD5DEE8, 0xE9D8D0, 0xB9C4B4, 0x8C9BAA, 0x5A5F66, 0xB98A5E, 0x6B4A34]
+    private static let tints: [UInt32] = [0xFAF8F4, 0xE8E2D6, 0xDCE5DF, 0xD5DEE8, 0xE9D8D0, 0xB9C4B4, 0x8C9BAA, 0x5A5F66, 0xB98A5E, 0xC05A38, 0x6B4A34]
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack { Text(label); Spacer(); if value != nil { Button("Originale") { value = nil }.font(.subheadline).buttonStyle(.borderless) }; ColorPicker(label, selection: Binding(get: { Color(uiColor: UIColor(hex: value ?? start)) }, set: { value = UIColor($0).hex }), supportsOpacity: false).labelsHidden() }

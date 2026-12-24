@@ -59,7 +59,7 @@ enum Wave {
         func len(_ v: SIMD3<Double>) -> Double { (v * v).sum().squareRoot() }
         // Mobili come scatole: riflettono, assorbono e fanno ombra. Di tavoli e scrivanie conta solo il piano.
         struct Block { var k: FurnitureKind; var lo: SIMD3<Double>; var hi: SIMD3<Double> }
-        let blocks = r.furniture.filter { $0.kind != .tappeto && $0.kind != .pianta && !$0.kind.airy }.map { f -> Block in let (a, b) = p.half(.furniture(f.id)), z1 = f.z + f.h, z0 = f.kind == .tavolo || f.kind == .scrivania ? z1 - 0.04 : f.z; return Block(k: f.kind, lo: SIMD3(f.x - a, f.y - b, z0), hi: SIMD3(f.x + a, f.y + b, z1)) }
+        let blocks = r.furniture.filter { $0.kind != .tappeto && $0.kind != .pianta && $0.kind != .sedia && !$0.kind.airy }.map { f -> Block in let (a, b) = p.half(.furniture(f.id)), z1 = f.z + (f.kind == .stufa ? min(f.h, 1.16) : f.h), z0 = f.kind == .tavolo || f.kind == .scrivania ? z1 - 0.04 : f.z; return Block(k: f.kind, lo: SIMD3(f.x - a, f.y - b, z0), hi: SIMD3(f.x + a, f.y + b, z1)) }
         func inside(_ q: SIMD3<Double>, _ b: Block) -> Bool { q.x > b.lo.x && q.x < b.hi.x && q.y > b.lo.y && q.y < b.hi.y && q.z > b.lo.z && q.z < b.hi.z }
         var live = blocks
         /// Il tratto passa dentro un mobile? Si accorcia un po' ai capi: toccarlo non è attraversarlo.
@@ -68,7 +68,7 @@ enum Wave {
                 for i in 0..<3 { if abs(v[i]) < 1e-9 { if a[i] <= b.lo[i] || a[i] >= b.hi[i] { return false } } else { let p = (b.lo[i] - a[i]) / v[i], q = (b.hi[i] - a[i]) / v[i]; t0 = max(t0, min(p, q)); t1 = min(t1, max(p, q)) } }
                 return t1 - t0 > 0.006 }
         }
-        func soak(_ k: FurnitureKind, _ top: Bool) -> Double { switch k { case .divano, .poltrona: 0.6; case .letto, .lettoDoppio: 0.55; case .libreria: top ? 0.1 : 0.4; default: 0.08 } }
+        func soak(_ k: FurnitureKind, _ top: Bool) -> Double { switch k { case .divano, .poltrona, .pouf: 0.6; case .letto, .lettoDoppio: 0.55; case .libreria: top ? 0.1 : 0.4; default: 0.08 } }
         func clear(_ a: SIMD3<Double>, _ b: SIMD3<Double>) -> Bool { !blocked(a, b) && (1..<20).allSatisfy { let t = Double($0) / 20 * 0.98 + 0.01, q = a + (b - a) * t; return r.contains(q.x, q.y) } }
         for n in p.speakers.indices {
             let s = SIMD3(p.speakers[n].x, p.speakers[n].y, p.base(.speaker(n)) + p.speaker.h / 1000 * 0.8), direct = len(s - ear); live = blocks.filter { !inside(s, $0) && !inside(ear, $0) }

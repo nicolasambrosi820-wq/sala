@@ -19,8 +19,8 @@ B&W;703 S2;f;1025;200;300;46;t25,150,165,165;f=rosso c=rosso p=40:argento a=arge
 B&W;702 S2;f;1087;200;366;45;t25,150,165,165,165;f=bianco c=bianco a=argento k2=2A2B2D cima y=0.965,0.800,0.645,0.490,0.335;v;;
 B&W;707 S3;s;300;165;284;50;t25,130;f=bianco c=bianco p=44:argento y=.87,.45;v;;
 B&W;706 S3;s;345;192;297;50;t25,165;f=bianco c=bianco p=44:argento y=.897,.497;;;
-B&W;805 D3;s;424;238;345;42;t25,165;f=bianco c=bianco s=curvo b=tondo a=argento cima y=.555 bp=.30,.215;v;;
-B&W;805 D4;s;440;240;373;42;t25,165;f=rosso c=rosso s=curvo b=tondo a=argento cima w=7F3B39 y=.555 bp=.30,.215;v;;
+B&W;805 D3;s;424;238;345;42;t25,165;f=bianco c=bianco s=prua b=tondo a=argento cima y=.557 bp=.39,.205;v;;
+B&W;805 D4;s;440;240;373;42;t25,165;f=rosso c=rosso s=prua b=tondo a=argento cima w=842F22 y=.557 bp=.39,.205;v;;
 B&W;HTM6 S2;c;160;480;276;52;130,t25,130;f=satin c=satin k=B9BCC1:trama p=44:argento y=.274,.508,.743;;;
 B&W;HTM62 S2;c;160;480;295;53;130,t25,130;f=bianco c=bianco p=40:argento y=.249,.476,.718;;;
 B&W;HTM72 S2;c;167;480;260;50;130,t25,130;f=lucido c=lucido k=B9BCC1:trama p=44:argento a=argento y=.251,.489,.748;v;;

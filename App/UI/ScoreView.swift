@@ -10,7 +10,7 @@ struct ScoreLine: View {
         if let s = store.score {
             Button { store.panel = .score } label: {
                 HStack(spacing: 10) {
-                    HStack(alignment: .firstTextBaseline, spacing: 3) { Text("\(s.total)").font(.system(size: 22, weight: .bold)).monospacedDigit().contentTransition(.numericText()).foregroundStyle(Theme.ink); Text("su 100").font(.system(size: 14)).foregroundStyle(Theme.soft) }
+                    HStack(alignment: .firstTextBaseline, spacing: 3) { Text("\(s.total)").font(.system(size: 22, weight: .bold)).monospacedDigit().contentTransition(.numericText()).foregroundStyle(Theme.ink); Text("bassi e posizione").font(.system(size: 14)).foregroundStyle(Theme.soft).lineLimit(1) }
                     ScoreBar(value: s.total).frame(height: 6)
                     Text("Come salire").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.ink).lineLimit(1).fixedSize(); Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.soft)
                 }.frame(minHeight: 40).contentShape(.rect)
@@ -33,7 +33,7 @@ struct ScorePage: View {
                 VStack(alignment: .leading, spacing: 26) {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack(alignment: .firstTextBaseline, spacing: 6) { Text("\(s.total)").font(.system(size: 76, weight: .bold)).tracking(-2).monospacedDigit().contentTransition(.numericText()); Text("su 100").font(.system(size: 20)).foregroundStyle(Theme.soft) }
-                        ScoreBar(value: s.total).frame(height: 8); Text(s.name).font(.system(size: 20, weight: .semibold)).padding(.top, 4)
+                        ScoreBar(value: s.total).frame(height: 8); Text(s.name).font(.system(size: 20, weight: .semibold)).padding(.top, 4); Text("Conta bassi, posizione e stanza. Una cassa piccola scende meno e prende meno punti, anche se voci e dettagli sono più belli.").font(.system(size: 15)).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
                     }.foregroundStyle(Theme.ink).animation(.smooth, value: s.total)
                     VStack(alignment: .leading, spacing: 0) {
                         Text("Come salire").font(.system(size: 22, weight: .bold)).foregroundStyle(Theme.ink).padding(.bottom, 4)

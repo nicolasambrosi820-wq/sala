@@ -51,7 +51,7 @@ enum Objects3D {
     static func paint(_ f: Finish) -> SCNMaterial { switch f { case .nero: Gloss.current.skin(0x0D0E10, 0.17); case .bianco: Gloss.current.skin(0xEFEFEC, 0.2); case .legno: Gloss.current.skin(0xFFFFFF, 0.36, map: Surf.plank) } }
     static func speaker(_ m: SpeakerModel, _ f: Finish, sub: Bool, port: Double = 0) -> SCNNode {
         let g = SCNNode(), w = m.w / 1000, whole = m.h / 1000, d = m.d / 1000, q = Dress(m), h = q.top ? whole - 0.055 : whole, b = Brand.of(m).dressed(q, f), z = d / 2, soft = q.shape == .smusso ? min(w, h) * 0.11 : q.shape == .uovo ? min(w, h) * 0.16 : max(0.005, min(b.round, min(w, h) * 0.12)), body = q.skin(f), s = Gloss.current
-        if q.rounded { return pod(m, f, q) }
+        if q.rounded { return pod(m, f, q) }; if q.shape == .prua { return prow(m, f, q, b) }
         let bow = q.shape == .curvo ? 0.42 : 0, lean = q.shape == .inclinato ? 0.09 : 0, slim = q.shape == .rastremato ? 0.27 : 0, tilt = Float(-atan(lean)), wood = q.cheeks ? 0.022 : 0, cw = w - wood * 2, bevel = q.shape == .tagliato ? w * 0.075 : 0, span = w * (q.shape == .tagliato ? 0.85 : q.shape == .uovo ? 0.86 : 1)
         if q.top { // il tweeter ha il suo guscio, sopra il mobile
             let pod = SCNNode(), shell = s.skin(0x9A9DA2, 0.3, metal: 0.9), tip = Mesh.turn([(0.0001, -0.095), (0.009, -0.085), (0.019, -0.045), (0.0245, 0.005), (0.025, 0.043), (0.0245, 0.055), (0.0215, 0.061), (0.0135, 0.059)], shell), dome = driver(0.026, .dome, Brand(silver: true)); dome.position.z = 0.055; pod.addChildNode(tip); pod.addChildNode(dome); pod.position = SCNVector3(0, h + 0.028, z - 0.11); g.addChildNode(pod); let foot = Mesh.shell(0.012, 0.012, 0.05, 0.003, [], shell, shell); foot.position = SCNVector3(0, h - 0.002, z - 0.1); g.addChildNode(foot)
@@ -162,6 +162,9 @@ enum Objects3D {
         case .quadro:
             g.add(.box(w, h, d * 0.7, 0.006, own ?? Surf.coat(Surf.pbr(0x2B2724, 0.5), 0.3, 0.3), 0, h / 2, -d * 0.1)); let m = Surf.pbr(0xFFFFFF, 0.7); m.diffuse.contents = art(f); m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 8
             let p = SCNPlane(width: w - 0.05, height: h - 0.05); p.materials = [Surf.coat(m, 0.5, 0.05)]; let n = SCNNode(p, 0, h / 2, d * 0.25 + 0.003); n.castsShadow = false; g.addChildNode(n)
+        case .sedia: g.add(.box(w - 0.02, 0.07, d - 0.06, 0.03, Surf.cloth(f.color ?? 0x9A948B), 0, 0.45, 0.02), .box(w - 0.03, 0.24, 0.025, 0.01, Surf.finish(.legno), 0, h - 0.12, -d / 2 + 0.03)); legs(0.04, 0.05, 0.42, 0.016)
+        case .pouf: g.addChildNode(.box(w, h - 0.12, d, 0.06, Surf.cloth(f.color ?? 0xB9A58E), 0, h / 2 + 0.06, 0)); legs(0.09, 0.09, 0.12, 0.013)
+        case .stufa: g.add(.rod(min(w, d) / 2, 1.15, Surf.pbr(f.color ?? 0xE9E8E4, 0.3), 0, 0.575, 0), .rod(0.075, max(0.02, h - 1.15), Surf.pbr(0x2B2C2E, 0.5), 0, 1.15 + (h - 1.15) / 2, -0.08))
         case .lampada: // filo, rosone e paralume; di sera si accende
             let hex = f.color ?? 0xF4EFE6, on = Surf.night, tall = min(0.3, h * 0.55), r = w / 2, cloth = Surf.pbr(hex, 0.8), black = Surf.pbr(0x26272A, 0.4, metal: 0.4); cloth.isDoubleSided = true; if on { cloth.emission.contents = UIColor(hex: 0xB98C58) }
             g.add(.rod(0.05, 0.025, black, 0, h - 0.0125, 0), .rod(0.0035, max(0.02, h - tall), black, 0, tall + (h - tall) / 2, 0), SCNNode(Mesh.lathe([(r, 0), (r * 0.72, tall)], cloth)))

@@ -283,4 +283,6 @@ do { // piattelli del tweeter: dentro il frontale, mai sopra un altro altoparlan
     check("piattelli del tweeter", bad == 0, bad)
 }
 do { let p = Project.start, s = Sim.solve(p)!, k = Score(p, p.curve(s)); var q = p; q.speakers = q.speakers.map { Pt(x: $0.x, y: 3.7) }; let z = Score(q, q.curve(s)); check("punteggio", (1...100).contains(k.total) && z.total < k.total - 10 && p.climbs(p.fixes(s), from: k).contains { $0.gain > 0 }, (k.total, z.total)) }
+do { var p = Project(); for k in [FurnitureKind.tavolo, .sedia, .pouf, .stufa] { p.add(k) }; let f = p.room.furniture, t = f.first { $0.kind == .tavolo }!, s = f.first { $0.kind == .sedia }!, st = f.first { $0.kind == .stufa }!
+    check("sedia sotto il tavolo, stufa fino al soffitto", !p.collides(.furniture(s.id), t.x, t.y, against: [.furniture(t.id)]) && abs(st.h - p.room.ceiling.high) < 0.01 && f.allSatisfy { p.room.contains($0.x, $0.y) }, "\(st.h)") }
 print(bad == 0 ? "TUTTO BENE" : "\(bad) ERRORI"); exit(bad == 0 ? 0 : 1)

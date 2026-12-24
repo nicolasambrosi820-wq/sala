@@ -142,7 +142,7 @@ struct ToolRows: View {
                 row("Ascolta prima e dopo", "Senti con le cuffie come cambierebbero i bassi", "headphones") { store.go(.better); store.panel = .listen }
                 row("Misura col telefono", "Il microfono controlla se i calcoli sono giusti", "mic") { store.go(.better); store.panel = .measure }
                 row("Vedi il suono in 3D", "Le onde che girano nella tua stanza", "dot.radiowaves.left.and.right") { store.go(.better); store.panel = .sound }
-                row("Punteggio dell'impianto", "Quanto rende e come farlo salire", "gauge.with.needle") { store.panel = .score }
+                row("Voto a bassi e posizione", "Come farlo salire, senza giudicare le casse", "gauge.with.needle") { store.panel = .score }
                 row("Tutti i consigli", "Ogni rimedio, dal più utile al meno", "list.bullet") { store.go(.better); store.panel = .fixes }
                 row("Siediti sul divano", "Guardi la stanza con i tuoi occhi", "sofa") { store.panel = nil; store.sit(true) }
                 row(store.top ? "Torna in 3D" : "Guarda dall'alto", "La piantina, comoda per spostare le cose", store.top ? "cube" : "square.dashed") { store.panel = nil; store.top.toggle() }

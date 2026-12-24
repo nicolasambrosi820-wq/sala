@@ -273,7 +273,7 @@ extension Room {
         for i in poly.indices { let m = walls.indices.contains(i) ? walls[i].mid : 0.03; A += length(i) * h * m }
         for p in pads(\.mid) { A += max(0, p.s1 - p.s0) * max(0, min(h, p.z1) - p.z0) * max(0, p.a - (walls.indices.contains(p.wall) ? walls[p.wall].mid : 0.03)) }
         for o in openings { A += o.w * o.h * o.mid }; A += Double(clouds.count) * 0.72 * 1.2
-        for f in furniture { switch f.kind { case .letto: A += 1.6; case .lettoDoppio: A += 2.8; case .divano: A += 2.2; case .tappeto: A += 0.5; case .libreria: A += 0.6; case .poltrona: A += 1; case .quadro, .lampada: break; default: A += 0.15 } }
+        for f in furniture { switch f.kind { case .letto: A += 1.6; case .lettoDoppio: A += 2.8; case .divano: A += 2.2; case .tappeto: A += 0.5; case .libreria: A += 0.6; case .poltrona: A += 1; case .pouf: A += 0.6; case .sedia: A += 0.1; case .quadro, .lampada: break; default: A += 0.15 } }
         return 0.161 * volume / max(0.1, A)
     }
     func onWall(_ i: Int, _ s: Double) -> Pt { let a = poly[i], b = poly[next(i)], l = max(1e-9, length(i)); return Pt(x: a.x + (b.x - a.x) * s / l, y: a.y + (b.y - a.y) * s / l) }

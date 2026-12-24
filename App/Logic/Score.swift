@@ -21,7 +21,7 @@ struct Score: Equatable {
             place = Self.ramp(abs(a - 58), [(6, 100), (14, 88), (30, 62)]) - Int(min(25, abs(d[0] - d[1]) * 70))
         }
         parts.append(Part(id: "posto", name: "Posizione", say: bad?.title ?? (place > 87 ? "Tu e le casse siete messi bene." : "Quasi un triangolo: si può affinare."), points: place, weight: 25))
-        parts.append(Part(id: "regolari", name: "Bassi regolari", say: s.plainRough, points: Self.ramp(flat, [(1.8, 100), (3, 86), (4.5, 66), (6.5, 42), (10, 12)]), weight: 30))
+        parts.append(Part(id: "regolari", name: "Bassi regolari", say: s.plainRough, points: min(Self.ramp(flat, [(1.8, 100), (3, 86), (4.5, 66), (6.5, 42), (10, 12)]), (s.peak?.db ?? 0) > 6 ? 55 : s.dip != nil ? 60 : 100), weight: 30))
         parts.append(Part(id: "profondi", name: "Bassi profondi", say: "Scendono fino a \(Int(s.low.rounded())) Hz.", points: Self.ramp(s.low, [(24, 100), (34, 86), (45, 68), (60, 44), (90, 12)]), weight: 15))
         // La potenza conta solo se si sa quale ampli c'è.
         if p.amp.model != nil {

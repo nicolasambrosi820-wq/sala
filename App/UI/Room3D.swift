@@ -165,7 +165,7 @@ final class RoomView: StageView {
             if c.z < e { t.append(q([SIMD3(a, y0, e), SIMD3(b, y0, e), SIMD3(b, y1, e), SIMD3(a, y1, e)], 0.65)) }; if c.z > f { t.append(q([SIMD3(a, y0, f), SIMD3(b, y0, f), SIMD3(b, y1, f), SIMD3(a, y1, f)], 0.85)) }
             solid.append((hypot(x - c.x, z - c.z), t))
         }
-        for f in r.furniture where f.kind != .lampada && f.kind != .quadro { let s = f.turns % 2 == 0, hex: UInt32 = f.color ?? { switch f.kind { case .divano, .poltrona: 0x8F8D88; case .tv: 0x0C0C0D; case .tappeto: 0xD2C7B7; case .pianta: 0x5C7A56; case .letto, .lettoDoppio: 0xC9C1B4; case .armadio: 0xE6E2DB; default: 0xC09A6C } }(); block(f.x, f.y, s ? f.w : f.d, s ? f.d : f.w, f.z, f.z + max(0.01, f.h * (f.kind == .divano ? 0.8 : 1)), hex) }
+        for f in r.furniture where f.kind != .lampada && f.kind != .quadro { let s = f.turns % 2 == 0, hex: UInt32 = f.color ?? { switch f.kind { case .divano, .poltrona, .pouf: 0x8F8D88; case .stufa: 0xB9B7B2; case .tv: 0x0C0C0D; case .tappeto: 0xD2C7B7; case .pianta: 0x5C7A56; case .letto, .lettoDoppio: 0xC9C1B4; case .armadio: 0xE6E2DB; default: 0xC09A6C } }(); block(f.x, f.y, s ? f.w : f.d, s ? f.d : f.w, f.z, f.z + max(0.01, f.h * (f.kind == .divano ? 0.8 : 1)), hex) }
         for i in p.speakers.indices { let q = p.speakers[i], b = p.body(.speaker(i)), z = p.base(.speaker(i)); block(q.x, q.y, b.w, b.d, z, z + b.h, 0x2B2521) }; for i in p.subs.indices { let q = p.subs[i], b = p.body(.sub(i)); block(q.x, q.y, b.w, b.d, 0, b.h, 0x1C1C1D) }
         for q in solid.sorted(by: { $0.0 > $1.0 }) { o += q.1 }; return o
     }

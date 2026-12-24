@@ -139,7 +139,7 @@ struct PhotoRoomView: View {
         guard let c = img.cgImage else { return }
         DispatchQueue.global(qos: .userInitiated).async {
             let q = VNClassifyImageRequest(); try? VNImageRequestHandler(cgImage: c, options: [:]).perform([q]); let names = (q.results ?? []).filter { $0.confidence > 0.12 }.map { $0.identifier.lowercased() }
-            let map: [(String, FurnitureKind)] = [("bed", .lettoDoppio), ("sofa", .divano), ("couch", .divano), ("armchair", .poltrona), ("bookshelf", .libreria), ("bookcase", .libreria), ("shelf", .libreria), ("wardrobe", .armadio), ("closet", .armadio), ("desk", .scrivania), ("table", .tavolo), ("television", .tv), ("monitor", .tv), ("houseplant", .pianta), ("plant", .pianta), ("rug", .tappeto), ("carpet", .tappeto), ("nightstand", .comodino)]
+            let map: [(String, FurnitureKind)] = [("bed", .lettoDoppio), ("sofa", .divano), ("couch", .divano), ("armchair", .poltrona), ("bookshelf", .libreria), ("bookcase", .libreria), ("shelf", .libreria), ("wardrobe", .armadio), ("closet", .armadio), ("desk", .scrivania), ("table", .tavolo), ("television", .tv), ("monitor", .tv), ("houseplant", .pianta), ("plant", .pianta), ("rug", .tappeto), ("carpet", .tappeto), ("nightstand", .comodino), ("chair", .sedia), ("ottoman", .pouf), ("stove", .stufa), ("fireplace", .stufa)]
             var o: [FurnitureKind] = []; for (w, k) in map where !o.contains(k) && names.contains(where: { $0.split(separator: "_").contains(Substring(w)) }) { o.append(k) }
             DispatchQueue.main.async { found = o }
         }

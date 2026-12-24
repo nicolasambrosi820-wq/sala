@@ -258,7 +258,7 @@ enum Stock {
         parts[name] = q; return q
     }
     /// Colore di partenza delle parti che si possono ricolorare.
-    private static func base(_ k: FurnitureKind) -> UInt32 { switch k { case .divano, .poltrona: 0x9C968D; case .letto, .lettoDoppio: 0xB4AC9F; case .armadio: 0xE2E1DE; case .pianta: 0xDCD9D4; case .scrivania: 0xB89369; default: 0xAC8052 } }
+    private static func base(_ k: FurnitureKind) -> UInt32 { switch k { case .divano, .poltrona, .pouf: 0x9C968D; case .sedia: 0x9A948B; case .stufa: 0xE9E8E4; case .letto, .lettoDoppio: 0xB4AC9F; case .armadio: 0xE2E1DE; case .pianta: 0xDCD9D4; case .scrivania: 0xB89369; default: 0xAC8052 } }
     private static func image(_ name: String, _ hex: UInt32?, _ from: UInt32) -> UIImage? {
         let key = name + (hex.map { "\($0)" } ?? ""); if let i = looks[key] { return i }; guard let u = Bundle.main.url(forResource: name, withExtension: "jpg"), let i = UIImage(contentsOfFile: u.path(percentEncoded: false)) else { return nil }
         guard let hex, let c = i.cgImage else { looks[key] = i; return i }
@@ -270,7 +270,7 @@ enum Stock {
         guard let q = Surf.bitmap(px, w, h) else { return i }; let r = UIImage(cgImage: q); looks[key] = r; return r
     }
     /// Luce già dentro il colore, riflessi dal vivo sopra. La stoffa non riflette quasi niente.
-    private static func skin(_ k: FurnitureKind, _ i: UIImage?) -> SCNMaterial { let r: Double = switch k { case .divano, .poltrona, .letto, .lettoDoppio: 0.97; case .pianta: 0.6; default: 0.4 }; return Gloss.current.skin(0xFFFFFF, r, map: i, baked: true, cloth: r > 0.9 ? 1 : 0) }
+    private static func skin(_ k: FurnitureKind, _ i: UIImage?) -> SCNMaterial { let r: Double = switch k { case .divano, .poltrona, .letto, .lettoDoppio, .pouf: 0.97; case .pianta: 0.6; default: 0.4 }; return Gloss.current.skin(0xFFFFFF, r, map: i, baked: true, cloth: r > 0.9 ? 1 : 0) }
     /// `nil` se quel mobile non ha un modello: allora si disegna a pezzi.
     static func node(_ f: Furniture) -> SCNNode? {
         let name = f.kind.rawValue; guard let q = load(name) else { return nil }; let s = f.kind.size

@@ -34,12 +34,12 @@ enum Mat: String, Codable, CaseIterable, Identifiable {
 }
 
 enum FurnitureKind: String, Codable, CaseIterable, Identifiable {
-    case letto, lettoDoppio, divano, poltrona, libreria, armadio, mobileTV, comodino, scrivania, tavolo, tv, pianta, tappeto, quadro, lampada
+    case letto, lettoDoppio, divano, poltrona, libreria, armadio, mobileTV, comodino, scrivania, tavolo, tv, pianta, tappeto, quadro, lampada, sedia, pouf, stufa
     var id: String { rawValue }
-    var name: String { switch self { case .letto: "Letto"; case .lettoDoppio: "Letto doppio"; case .scrivania: "Scrivania"; case .armadio: "Armadio"; case .divano: "Divano"; case .libreria: "Libreria"; case .mobileTV: "Mobile TV"; case .tappeto: "Tappeto"; case .quadro: "Quadro"; case .lampada: "Lampada a soffitto"; case .poltrona: "Poltrona"; case .comodino: "Comodino"; case .tavolo: "Tavolo"; case .tv: "TV"; case .pianta: "Pianta" } }
-    var icon: String { switch self { case .letto, .lettoDoppio: "bed.double"; case .scrivania, .tavolo: "table.furniture"; case .armadio, .comodino, .mobileTV: "cabinet"; case .divano: "sofa"; case .poltrona: "chair.lounge"; case .libreria: "books.vertical"; case .tv: "tv"; case .pianta: "leaf"; case .tappeto: "rectangle"; case .quadro: "photo.artframe"; case .lampada: "lamp.ceiling" } }
+    var name: String { switch self { case .letto: "Letto"; case .lettoDoppio: "Letto doppio"; case .scrivania: "Scrivania"; case .armadio: "Armadio"; case .divano: "Divano"; case .libreria: "Libreria"; case .mobileTV: "Mobile TV"; case .tappeto: "Tappeto"; case .quadro: "Quadro"; case .lampada: "Lampada a soffitto"; case .poltrona: "Poltrona"; case .comodino: "Comodino"; case .tavolo: "Tavolo"; case .tv: "TV"; case .pianta: "Pianta"; case .sedia: "Sedia"; case .pouf: "Pouf"; case .stufa: "Stufa" } }
+    var icon: String { switch self { case .letto, .lettoDoppio: "bed.double"; case .scrivania, .tavolo: "table.furniture"; case .armadio, .comodino, .mobileTV: "cabinet"; case .divano: "sofa"; case .poltrona: "chair.lounge"; case .libreria: "books.vertical"; case .tv: "tv"; case .pianta: "leaf"; case .tappeto: "rectangle"; case .quadro: "photo.artframe"; case .lampada: "lamp.ceiling"; case .sedia: "chair"; case .pouf: "square.fill"; case .stufa: "flame" } }
     /// Larghezza, profondità, altezza di partenza in metri.
-    var size: (w: Double, d: Double, h: Double) { switch self { case .letto: (1, 2, 0.5); case .lettoDoppio: (1.7, 2.05, 0.5); case .scrivania: (1.3, 0.65, 0.74); case .armadio: (1.2, 0.6, 2.1); case .divano: (1.9, 0.9, 0.75); case .libreria: (0.9, 0.32, 1.9); case .mobileTV: (1.5, 0.42, 0.45); case .tappeto: (2, 1.4, 0.02); case .poltrona: (0.8, 0.85, 0.8); case .comodino: (0.45, 0.4, 0.5); case .tavolo: (1.4, 0.8, 0.75); case .tv: (1.23, 0.06, 0.71); case .pianta: (0.45, 0.45, 1.3); case .quadro: (0.9, 0.035, 0.65); case .lampada: (0.42, 0.42, 0.7) } }
+    var size: (w: Double, d: Double, h: Double) { switch self { case .letto: (1, 2, 0.5); case .lettoDoppio: (1.7, 2.05, 0.5); case .scrivania: (1.3, 0.65, 0.74); case .armadio: (1.2, 0.6, 2.1); case .divano: (1.9, 0.9, 0.75); case .libreria: (0.9, 0.32, 1.9); case .mobileTV: (1.5, 0.42, 0.45); case .tappeto: (2, 1.4, 0.02); case .poltrona: (0.8, 0.85, 0.8); case .comodino: (0.45, 0.4, 0.5); case .tavolo: (1.4, 0.8, 0.75); case .tv: (1.23, 0.06, 0.71); case .pianta: (0.45, 0.45, 1.3); case .quadro: (0.9, 0.035, 0.65); case .lampada: (0.42, 0.42, 0.7); case .sedia: (0.46, 0.52, 0.88); case .pouf: (0.8, 0.6, 0.42); case .stufa: (0.5, 0.5, 2.7) } }
     /// Attaccato al muro: scorre solo lungo la parete.
     var hung: Bool { self == .tv || self == .quadro }
     /// Non occupa posto a terra e non cambia il suono.
@@ -445,6 +445,7 @@ extension Project {
     /// Spazio fino al soffitto nel punto più basso sopra l'oggetto.
     func clearance(_ x: Double, _ y: Double, _ a: Double, _ b: Double) -> Double { [(-1.0, -1.0), (1, -1), (1, 1), (-1, 1)].map { room.height(x + $0.0 * a, y + $0.1 * b) }.min() ?? room.ceiling.high }
     func under(_ i: Item, _ x: Double, _ y: Double, _ a: Double, _ b: Double) -> Bool { guard room.ceiling.kind != .flat, case .furniture(let id) = i, let f = room.furniture.first(where: { $0.id == id }), f.kind != .tappeto, f.kind != .lampada else { return true }; return f.z + f.h <= clearance(x, y, a, b) + 0.001 }
+    private func tucks(_ a: Item, _ b: Item) -> Bool { guard case .furniture(let m) = a, case .furniture(let n) = b, let f = room.furniture.first(where: { $0.id == m }), f.kind == .sedia || f.kind == .pouf, let g = room.furniture.first(where: { $0.id == n }) else { return false }; return g.kind.hollow }
     /// Vero se in quel punto entrerebbe dentro un altro oggetto.
     func collides(_ i: Item, _ x: Double, _ y: Double, against: [Item]? = nil) -> Bool {
         guard let s = span(i) else { return false }; let (a, b) = half(i)
@@ -453,6 +454,8 @@ extension Project {
             // Quello che è appoggiato su un mobile non si scontra col mobile stesso.
             if case .furniture(let id) = o, support(i)?.id == id { return false }
             if case .furniture(let id) = i, support(o)?.id == id { return false }
+            // Sedie e pouf entrano sotto tavoli e scrivanie.
+            if tucks(i, o) || tucks(o, i) { return false }
             if t.0 >= s.1 - 0.005 || s.0 >= t.1 - 0.005 { return false }
             return abs(x - q.x) < a + c - 0.005 && abs(y - q.y) < b + d - 0.005
         }
@@ -545,8 +548,9 @@ extension Project {
             }
             move(i, to: onWall(i, Pt(x: cx, y: cy))); return
         }
+        if kind == .stufa { room.furniture[k].h = room.ceiling.high }
         if kind == .lampada { move(i, to: placed(i, Pt(x: cx, y: cy))); tidy(); return }
-        if kind == .pianta || kind == .tavolo { move(i, to: placed(i, kind == .tavolo ? Pt(x: cx, y: cy) : Pt(x: b.x0, y: b.y0))); return }
+        if kind == .pianta || kind == .tavolo || kind == .pouf || kind == .sedia { move(i, to: placed(i, kind != .pianta ? Pt(x: cx, y: cy) : Pt(x: b.x0, y: b.y0))); return }
         if kind != .tappeto { for t in [0, 3, 1, 2] {
             room.furniture[k].turns = t; let (w, d) = half(i), along = t % 2 == 0, lo = along ? b.x0 + w : b.y0 + d, hi = along ? b.x1 - w : b.y1 - d; if lo > hi { continue }
             for s in stride(from: 0.0, through: 1, by: 0.05) { let v = lo + (hi - lo) * s, p = along ? Pt(x: v, y: t == 0 ? b.y0 + d : b.y1 - d) : Pt(x: t == 3 ? b.x0 + w : b.x1 - w, y: v); if fits(p.x, p.y, w, d), !collides(i, p.x, p.y), under(i, p.x, p.y, w, d) { move(i, to: p); return } }

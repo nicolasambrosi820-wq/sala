@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Com'è vestita una cassa: materiale del frontale e del mobile, forma, griglia. Descrive un tipo di mobile, non copia un disegno.
 struct Dress {
-    enum Shape: String { case dritto, smusso, curvo, inclinato, rastremato, cilindro, ovale, capsula, sfera, tagliato, uovo }
+    enum Shape: String { case dritto, smusso, curvo, inclinato, rastremato, cilindro, ovale, capsula, sfera, tagliato, uovo, prua }
     var front: String?, body: String?, grille: String?, vent: String?, plate: String?, ring: String?, cone: String?, lower: String?, cap: String?, tint: String?, port: (d: Double, y: Double)?, wideRing = false, ribs = false, top = false, shape = Shape.dritto, cheeks = false, foot = false
     init(_ m: SpeakerModel) {
         for w in (m.look ?? "").split(separator: " ") {
@@ -22,7 +22,7 @@ struct Dress {
     static func image(_ n: String) -> UIImage? { if let i = kept[n] { return i }; let i = Bundle.main.url(forResource: n, withExtension: "jpg").flatMap { UIImage(contentsOfFile: $0.path(percentEncoded: false)) }; kept[n] = i; return i }
     /// La stessa venatura portata al colore di quel modello.
     /// Rovere nella tinta che serve.
-    static func wood(_ hex: String) -> UIImage? { dyed("rovere", hex) }
+    static func wood(_ hex: String, from n: String = "rovere") -> UIImage? { dyed(n, hex) }
     private static func dyed(_ n: String, _ hex: String) -> UIImage? {
         if let i = kept[n + hex] { return i }; guard let v = UInt32(hex, radix: 16), let src = image(n)?.cgImage else { return image(n) }; let N = 1024; var px = [UInt8](repeating: 255, count: N * N * 4)
         guard let c = CGContext(data: &px, width: N, height: N, bitsPerComponent: 8, bytesPerRow: N * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return image(n) }; c.draw(src, in: CGRect(x: 0, y: 0, width: N, height: N))
@@ -82,6 +82,32 @@ struct Dress {
 }
 
 extension Objects3D {
+    private static func solid(_ q: Prow, _ m: SCNMaterial) -> SCNNode { var o = Mesh(); o.p = q.p.map { SCNVector3($0.x, $0.y, $0.z) }; o.n = q.n.map { SCNVector3($0.x, $0.y, $0.z) }; o.uv = q.uv.map { CGPoint(x: $0.0, y: $0.1) }; o.idx = q.idx; return SCNNode(o.geometry(m)) }
+    /// Frontale curvo, coperchio di metallo, tweeter in un guscio lungo appoggiato sopra e coni dentro anelli torniti.
+    static func prow(_ m: SpeakerModel, _ f: Finish, _ q: Dress, _ b: Brand) -> SCNNode {
+        let g = SCNNode(), s = Gloss.current, w = m.w / 1000, d = m.d / 1000 - 0.02, whole = m.h / 1000, top = whole - 0.066, plan = Prow.Plan(w: w, d: d, nose: w * 0.36, tail: 0.5), light = f == .bianco
+        let chrome = s.skin(0xC6C7C9, 0.26, metal: 0.92), graphite = s.skin(light ? 0xA9ABAE : f == .legno ? 0x85868A : 0x3A3B3E, 0.36, metal: 0.8), slate = s.skin(light ? 0xB9BABC : f == .legno ? 0x4C4D50 : 0x1E1F21, 0.34, metal: 0.7), dark = s.skin(0x131415, 0.5), black = SCNMaterial(); black.lightingModel = .constant; black.isDoubleSided = true; black.diffuse.contents = UIColor(white: 0.02, alpha: 1)
+        let paint = f == .legno ? s.skin(0x7E2C20, 0.2, map: Dress.wood(q.tint ?? "7E2C20", from: q.wood), shine: 0.05) : s.skin(light ? 0xF1F1EE : 0x0A0B0C, light ? 0.22 : 0.07)
+        let woofer = m.cones.last { $0.mm > 40 } ?? Cone(mm: 165, y: 0.555), Y = woofer.y * whole, R = min(woofer.mm / 1000 * 0.579, w * 0.4), py = (q.port?.y ?? 0.215) * whole, P = (q.port?.d ?? 0.43) * w / 2
+        var side = Prow(); side.wall(plan, [(0.006, 0.0035), (0.0075, 0.0012), (0.0105, 0)] + stride(from: 0.0145, to: top - 0.013, by: 0.004).map { ($0, 0) } + [(top - 0.0105, 0)], holes: [(Y, R * 0.86), (py, P * 0.86)]); g.addChildNode(solid(side, paint))
+        var foot = Prow(); foot.wall(plan, [(0, 0.008), (0.007, 0.008)]); g.addChildNode(solid(foot, dark))
+        var band = Prow(); band.wall(plan, [(top - 0.0105, 0.0008), (top - 0.0098, 0), (top - 0.005, 0), (top - 0.0025, 0.001), (top - 0.001, 0.0035)]); g.addChildNode(solid(band, chrome))
+        var lid = Prow(); lid.lid(plan, y: top - 0.001, rise: 0.011, inset: 0.0035); g.addChildNode(solid(lid, slate))
+        // Ogni foro ha il suo anello tornito, che esce dalla curva del mobile.
+        func ring(_ y: Double, _ r: Double, _ lip: Double) -> Double { let z = plan.front(0) + 0.003, deep = z - plan.front(r) + 0.012; let n = Mesh.turn([(lip, -0.006), (lip + 0.001, 0.0002), (r - 0.0022, 0.0022), (r - 0.0021, 0.0022)], graphite), e = Mesh.turn([(r - 0.0024, 0.0021), (r - 0.0014, 0.003), (r - 0.0003, 0.0022), (r, 0.0008), (r, -deep)], chrome); for k in [n, e] { k.position = SCNVector3(0, y, z); g.addChildNode(k) }; return z }
+        let zw = ring(Y, R, R * 0.835); var look = b; look.cone = 0xDADBDD; look.woven = true; look.bullet = true; look.bolts = false; look.ring = nil
+        let cone = driver(R * 1.52, nil, look); cone.position = SCNVector3(0, Y, zw - 0.0035); g.addChildNode(cone)
+        let zp = ring(py, P, P * 0.86), tube = Mesh.turn([(P * 0.6, -0.1), (P * 0.6, -0.045), (P * 0.64, -0.026), (P * 0.72, -0.011), (P * 0.82, -0.002), (P * 0.88, 0.0006)], s.skin(0x2A2B2D, 0.55)), end = Mesh.turn([(0.0001, -0.09), (P * 0.61, -0.09)], black); for n in [tube, end] { n.position = SCNVector3(0, py, zp); g.addChildNode(n) }
+        // Tweeter: tubo lungo e pieno che si assottiglia verso il dorso, filo di metallo davanti e cupola dietro la retina.
+        let r = 0.0345, pod = SCNNode(), skin = light ? s.skin(0xC9CACC, 0.3, metal: 0.85) : s.skin(0x18191B, 0.24, metal: 0.55), y = top + 0.0035 + r, z = d / 2 - 0.022
+        pod.addChildNode(Mesh.turn([(0.0001, -0.268), (r * 0.1, -0.265), (r * 0.2, -0.254), (r * 0.36, -0.224), (r * 0.54, -0.182), (r * 0.72, -0.134), (r * 0.87, -0.086), (r * 0.965, -0.044), (r, -0.012), (r * 0.995, 0.002), (r * 0.965, 0.009), (r * 0.93, 0.0118)], skin))
+        pod.addChildNode(Mesh.turn([(r * 0.85, 0.0105), (r * 0.87, 0.0126), (r * 0.91, 0.0132), (r * 0.935, 0.0116)], chrome)); pod.addChildNode(Mesh.turn([(r * 0.5, 0.004), (r * 0.66, 0.0055), (r * 0.8, 0.0095), (r * 0.86, 0.0108)], dark))
+        let dome = Mesh.turn((0...12).map { let t = Double($0) / 12 * .pi / 2; return (r * 0.4 * sin(t) + 0.0001, 0.003 + r * 0.16 * cos(t)) }, s.skin(0x8E9094, 0.22, metal: 0.9)); pod.addChildNode(dome)
+        let net = Mesh.turn((0...12).map { let t = Double($0) / 12 * .pi / 2; return (r * 0.55 * sin(t) + 0.0001, 0.0045 + r * 0.24 * cos(t)) }, Dress.stuff("forata", .nero), flat: 1.6, shift: 0.5); net.geometry?.materials.first?.transparency = 0.72; pod.addChildNode(net)
+        pod.position = SCNVector3(0, y, z); g.addChildNode(pod)
+        let neck = Mesh.shell(0.016, 0.016, 0.09, 0.005, [], dark, dark); neck.position = SCNVector3(0, top + 0.004, z - 0.075); g.addChildNode(neck)
+        return g
+    }
     /// Casse tonde: un corpo solo, vestito di tela o di lamiera forata, con il piatto dei comandi sopra.
     static func pod(_ m: SpeakerModel, _ f: Finish, _ q: Dress) -> SCNNode {
         let g = SCNNode(), w = m.w / 1000, d = m.d / 1000, base = q.foot ? 0.028 : 0, h = m.h / 1000 - base, cloth = q.grille.map { Dress.stuff($0, f) } ?? q.skin(f), hard = q.skin(f)
