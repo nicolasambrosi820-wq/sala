@@ -158,7 +158,7 @@ struct SoundPage: View {
     private var slider: some View {
         let f = store.high, name: String = f < 500 ? "Voce maschile" : f < 1200 ? "Voce, chitarra" : f < 3500 ? "Presenza, violini" : f < 8000 ? "Piatti, S della voce" : "Aria, brillantezza"
         return VStack(alignment: .leading, spacing: 8) {
-            HStack { Text(name); Spacer(); Text("\(num(f, 0)) Hz").monospacedDigit().fontWeight(.medium).foregroundStyle(Color.blue) }
+            HStack { Text(name); Spacer(); Text("\(num(f, 0)) Hz").monospacedDigit().fontWeight(.medium).foregroundStyle(Theme.ink) }
             Slider(value: Binding(get: { log2(store.high / 200) }, set: { v in let q = 200 * pow(2, (v * 6).rounded() / 6), r = q < 1000 ? (q / 10).rounded() * 10 : (q / 100).rounded() * 100; if r != store.high { store.high = r } }), in: 0...6.3) { Text("Frequenza") }
         }.padding(.vertical, 2)
     }

@@ -3,13 +3,18 @@ import SwiftUI
 /// Colori di fondo, chiari e scuri. Seguono il telefono.
 enum Theme {
     static func pair(_ light: UInt32, _ dark: UInt32) -> UIColor { UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: dark) : UIColor(hex: light) } }
-    static let back = Color(uiColor: pair(0xEEF0F3, 0x16181C))
-    static let sky = LinearGradient(colors: [Color(uiColor: pair(0xFAFBFC, 0x1B1E23)), Color(uiColor: pair(0xEDF1F6, 0x15181C)), Color(uiColor: pair(0xDFE6EF, 0x101215))], startPoint: .top, endPoint: .bottom)
-    static let form = Color(uiColor: pair(0xF2F3F6, 0x1A1C20))
-    static let cell = Color(uiColor: pair(0xFFFFFF, 0x282B30))
-    static let pill = Color(uiColor: pair(0xEFF1F5, 0x3A3E45))
-    static let line = Color(uiColor: pair(0xE2E5EA, 0x34383F))
-    static func stage(_ night: Bool) -> UIColor { UIColor(hex: night ? 0x16181C : 0xEEF0F3) }
+    static let back = Color(uiColor: pair(0xF4F2EE, 0x141413))
+    static let ink = Color(uiColor: pair(0x151515, 0xF3F0EA))
+    static let onInk = Color(uiColor: pair(0xFFFFFF, 0x151515))
+    static let soft = Color(uiColor: pair(0x6B6862, 0xA29E96))
+    static let ember = Color(uiColor: pair(0xCB4A17, 0xF07A45))
+    static let good = Color(uiColor: pair(0x2C7A4B, 0x6FC48F))
+    static let quiet = Color(uiColor: pair(0xE7E3DC, 0x2A2927))
+    static let form = Color(uiColor: pair(0xF4F2EE, 0x141413))
+    static let cell = Color(uiColor: pair(0xFFFFFF, 0x232220))
+    static let pill = Color(uiColor: pair(0xEFECE6, 0x383633))
+    static let line = Color(uiColor: pair(0xDDD8CF, 0x35332F))
+    static func stage(_ night: Bool) -> UIColor { UIColor(hex: night ? 0x141413 : 0xF4F2EE) }
 }
 extension View {
     /// Superficie della barra e delle schede sopra la stanza: quasi piena, non prende il colore di quello che c'è sotto.

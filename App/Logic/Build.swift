@@ -313,17 +313,20 @@ extension Project {
     }
     struct Fix: Identifiable { var curve: [Double] = []; var id: String; var name: String; var detail: String; var flat: Double; var reverb: Double; var project: Project
         /// Cosa fare e cosa cambia, in parole.
-        var act = ""; var say = "" }
+        var act = ""; var say = ""
+        /// Serve comprare qualcosa.
+        var buy = false }
     /// Prova ogni rimedio sulla stanza vera e dice quanto migliora.
     func fixes(_ s: Solution) -> [Fix] {
         func fix(_ id: String, _ n: String, _ d: String, _ p: Project, _ q: Solution) -> Fix { { let c = p.curve(q); return Fix(curve: c.sum.map { $0 - c.mean }, id: id, name: n, detail: d, flat: c.flat, reverb: p.room.reverb, project: p) }() }
         func dsp(_ p: Project, _ q: Solution) -> Project { var r = p; r.eqOn = false; let c = r.curve(q).sum; r.eq = Audio.autoEQ(Sim.freqs, c, 20, 160); r.eqOn = !r.eq.isEmpty; return r }
         var out: [Fix] = []
         let moved = optimized(s, moving: 0); let none = subs.isEmpty; out.append(none ? fix("posto", "Aggiungi un sub", "Già nel posto migliore e allineato alle casse.", moved, s) : fix("posto", "Sposta e allinea il sub", "Gratis. Cambia posto, livello e ritardo.", moved, s))
+        if let q = pushed(s) { out.append(fix("casse", "Sposta le casse", "Gratis.", q, s)) }; if let (q, t) = seated(curve(s).flat) { out.append(fix("siediti", "Cambia posto", "Gratis.", q, t)) }
         out.append(fix("dsp", "Correggi con un DSP", "Taglia i picchi. I buchi restano.", dsp(self, s), s))
         var two = moved; if two.subs.count < 4 { let b = room.bounds, corners = [Pt(x: b.x0, y: b.y0), Pt(x: b.x1, y: b.y0), Pt(x: b.x1, y: b.y1), Pt(x: b.x0, y: b.y1)], have = two.subs; func near(_ c: Pt) -> Double { have.map { hypot($0.x - c.x, $0.y - c.y) }.min() ?? 0 }; let far = corners.max { near($0) < near($1) } ?? corners[0]; two.subs.append(Sub(x: far.x, y: far.y)); two.tidy(); two = two.optimized(s, moving: two.subs.count - 1); // Si riparte anche dal primo: con due sub il posto migliore di uno può cambiare.
             for k in two.subs.indices.dropLast() { let t = two.optimized(s, moving: k); if t.curve(s).flat < two.curve(s).flat { two = t } }
-            if two.curve(s).flat < moved.curve(s).flat - 0.15 { out.append(fix("due", none ? "Aggiungi due sub" : "Aggiungi un altro sub", "In due si compensano e riempiono anche i buchi.", two, s)) } }
+            if two.curve(s).flat < moved.curve(s).flat - 0.8 { out.append(fix("due", none ? "Aggiungi due sub" : "Aggiungi un altro sub", "In due si compensano e riempiono anche i buchi.", two, s)) } }
         var soft = self; soft.addTraps(); if soft.room.panels != room.panels, let q = Sim.solve(soft) { soft.filter = soft.aligned(q); out.append(fix("trappole", "Trappole negli angoli", "\(soft.room.panels.count - room.panels.count) trappole di lana da 35 cm.", soft, q)) }
         var mid = self; mid.addReflections(); if mid.room.panels != room.panels { out.append(fix("pannelli", "Pannelli sui rimbalzi", "\(mid.room.panels.count - room.panels.count) pannelli da 10 cm: per il rimbombo, non per i bassi.", mid, s)) }
         var all = moved; all.addTraps(); all.addReflections(); if let q = Sim.solve(all) { all = dsp(all.optimized(q, moving: 0), q); out.append(fix("tutto", "Tutto insieme", none ? "Un sub, trappole, pannelli e DSP." : "Posto, trappole, pannelli e DSP.", all, q)) }
@@ -331,13 +334,47 @@ extension Project {
         return out.map { f in
             var f = f; f.say = f.id == "pannelli" ? "Meno eco sulle voci e sugli alti. Sui bassi cambia poco." : sound.change(now, f.curve); let q = f.project
             switch f.id {
-            case "posto": f.act = q.subs.first.map { "Metti il sub \(q.whereIs(Pt(x: $0.x, y: $0.y)))." } ?? ""
-            case "due": f.act = "Uno " + q.subs.map { q.whereIs(Pt(x: $0.x, y: $0.y)) }.joined(separator: ", uno ") + "."
-            case "dsp": f.act = "Abbassa \(q.eq.count == 1 ? "una frequenza" : "\(q.eq.count) frequenze") col DSP o con l'equalizzatore."
+            case "casse":
+                let v = front, a = ((q.speakers[0].x - speakers[0].x) * v.x + (q.speakers[0].y - speakers[0].y) * v.y) * 100, w0 = hypot(speakers[0].x - speakers[1].x, speakers[0].y - speakers[1].y), w1 = hypot(q.speakers[0].x - q.speakers[1].x, q.speakers[0].y - q.speakers[1].y), k = Int((abs(a) / 5).rounded()) * 5, e = Int((abs(w1 - w0) * 50 / 5).rounded()) * 5
+                var t: [String] = []; if k > 0 { t.append(a < 0 ? "porta le casse \(k) cm verso di te" : "porta le casse \(k) cm verso il muro") }; if e > 0 { t.append(t.isEmpty ? "\(w1 > w0 ? "allarga" : "avvicina") le casse di \(e) cm per parte" : "\(w1 > w0 ? "allargale" : "avvicinale") di \(e) cm per parte") }; let j = t.joined(separator: " e "); f.act = j.prefix(1).uppercased() + j.dropFirst() + "."
+            case "siediti": let v = front, a = ((q.ear.x - ear.x) * v.x + (q.ear.y - ear.y) * v.y) * 100; f.act = "Siediti \(Int((abs(a) / 5).rounded()) * 5) cm più \(a > 0 ? "avanti" : "indietro")."
+            case "posto": f.act = q.subs.first.map { "\(none ? "Aggiungi un sub" : "Metti il sub") \(q.whereIs(Pt(x: $0.x, y: $0.y)))." } ?? ""
+            case "due": let w = q.subs.map { q.whereIs(Pt(x: $0.x, y: $0.y)).replacingOccurrences(of: "contro il muro, ", with: "").replacingOccurrences(of: "nell'angolo ", with: "") }; f.act = "\(none ? "Due" : "\(w.count)") sub: " + (Set(w).count == 1 ? "tutti \(w[0])" : w.joined(separator: " e ")) + "."
+            case "dsp": f.act = "Abbassa i rimbombi con un equalizzatore."
             default: f.act = f.detail
             }
-            return f
+            f.buy = ["due", "trappole", "pannelli", "dsp", "tutto"].contains(f.id) || f.id == "posto" && none; return f
         }
+    }
+    /// La mossa da proporre: prima quelle gratis, poi quelle da comprare, e solo se la differenza si sente davvero.
+    func choose(_ f: [Fix], now: Double) -> Fix? {
+        let ok = f.filter { $0.id != "tutto" && !(cant ?? []).contains($0.id) }
+        return ok.filter { !$0.buy && now - $0.flat > 1 }.min { $0.flat < $1.flat } ?? ok.filter { $0.buy && now - $0.flat > 1 }.min { $0.flat < $1.flat }
+    }
+    /// Le casse un po' più avanti, indietro, larghe o strette: mai più di 60 cm, e solo dove ci stanno.
+    private func pushed(_ s: Solution) -> Project? {
+        guard speakers.count == 2, support(.speaker(0)) == nil, support(.speaker(1)) == nil else { return nil }
+        let v = front, l = max(0.01, hypot(v.x, v.y)), fx = v.x / l, fy = v.y / l, sx = speakers[1].x - speakers[0].x, sy = speakers[1].y - speakers[0].y, w = max(0.01, hypot(sx, sy)), ux = sx / w, uy = sy / w; var best: Project?, bf = curve(s).flat - 0.3
+        for a in [-0.6, -0.45, -0.3, -0.15, 0, 0.15, 0.3] { for e in [-0.15, 0, 0.15, 0.3] where (a != 0 || e != 0) && w + 2 * e > 1.1 {
+            var t = self; let p = [Pt(x: speakers[0].x + fx * a - ux * e, y: speakers[0].y + fy * a - uy * e), Pt(x: speakers[1].x + fx * a + ux * e, y: speakers[1].y + fy * a + uy * e)]; t.speakers = p
+            guard p.indices.allSatisfy({ let h = t.half(.speaker($0)); return t.fits(p[$0].x, p[$0].y, h.0, h.1) && !t.collides(.speaker($0), p[$0].x, p[$0].y) && hypot(p[$0].x - ear.x, p[$0].y - ear.y) > 1 }) else { continue }
+            if !t.subs.isEmpty { t.filter = t.aligned(s) }; let c = t.curve(s).flat + 0.25 * abs(a) + (e < 0 ? 2.5 : 0.6) * abs(e); if c < bf { bf = c; best = t }
+        } }
+        return best
+    }
+    /// Il posto d'ascolto spostato in avanti o indietro, col divano o la poltrona dietro.
+    private func seated(_ now: Double) -> (Project, Solution)? {
+        let v = front, l = max(0.01, hypot(v.x, v.y)), seat = room.furniture.firstIndex { ($0.kind == .divano || $0.kind == .poltrona) && hypot($0.x - ear.x, $0.y - ear.y) < 0.8 }; var best: (Project, Solution)?, bf = now - 0.3
+        var tries: [Project] = []
+        for a in [0.3, 0.6, -0.3, -0.6] {
+            var t = self; let dx = v.x / l * a, dy = v.y / l * a; t.ear = Pt(x: ear.x + dx, y: ear.y + dy); guard t.fits(t.ear.x, t.ear.y, 0.2, 0.2), t.speakers.allSatisfy({ hypot($0.x - t.ear.x, $0.y - t.ear.y) > 1 }) else { continue }
+            if let k = seat { t.room.furniture[k].x += dx; t.room.furniture[k].y += dy; let f = t.room.furniture[k], h = t.half(.furniture(f.id)); guard t.fits(f.x, f.y, h.0, h.1), !t.collides(.furniture(f.id), f.x, f.y) else { continue } }
+            tries.append(t)
+        }
+        // Una prova per ogni nucleo: sul telefono sono quattro calcoli insieme invece che in fila.
+        let lock = NSLock(); var found: [Int: Solution] = [:]; DispatchQueue.concurrentPerform(iterations: tries.count) { k in if let q = Sim.solve(tries[k]) { lock.lock(); found[k] = q; lock.unlock() } }
+        for k in tries.indices { guard let q = found[k] else { continue }; var t = tries[k]; if !t.subs.isEmpty { t.filter = t.aligned(q) }; let c = t.curve(q).flat; if c < bf { bf = c; best = (t, q) } }
+        return best
     }
 }
 

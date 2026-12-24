@@ -12,7 +12,18 @@ struct PanelView: View {
                 case .room: if auto { CarPanel() } else { RoomPanel() }
                 case .system: if auto { CarSystemPanel() } else { SystemPanel() }
                 case .improve: if auto { CarAdvice() } else { ImprovePanel() }
-                case .build: BuildPanel()
+                case .measure: MeasurePanel()
+                case .fixes: FixesPage()
+                case .trust: TrustPage()
+                case .speakers: SpeakersPage()
+                case .sub: SubPage()
+                case .amp: AmpPage()
+                case .format: FormatPage()
+                case .pickSpeaker: CatalogView(title: "Le tue casse", list: Catalog.speakers, current: store.project.speaker, pick: { m in store.edit { $0.speaker = m; $0.speakerFinish = Dress.natural(m); $0.speakerZ = m.form == "f" ? 0 : max(0.5, $0.speakerZ); $0.tidy() }; store.mark("casse"); close() }, role: .cassa)
+                case .pickSub: CatalogView(title: "Il tuo sub", list: Catalog.subs, current: store.project.subModel) { m in store.edit { p in if p.subs.isEmpty { let b = p.room.bounds; p.subs = [Sub(x: b.x0 + 0.4, y: b.y0 + 1.35, turns: 1)] }; p.subModel = m; p.tidy() }; store.ask(3) }
+                case .pickAmp: AmpCatalog(done: close)
+                case .templates: TemplatesPage(sub: store.shop == .sub)
+                case .step(let c): let sub = store.shop == .sub; switch c { case .cono: SpeakerStep(sub: sub); case .cassa: BoxStep(sub: sub); case .incrocio: CrossoverForm(); case .tagli: CutPanel(sub: sub); case .suono: ResultStep(sub: sub) }
                 case .wall(let i): WallPanel(index: i)
                 case .furniture(let id): FurniturePage(id: id)
                 case .item(let i): ItemPage(item: i)
@@ -24,16 +35,16 @@ struct PanelView: View {
         }
         .id(panel)
     }
-    private var title: String { switch panel { case .room: auto ? "Auto" : "Stanza"; case .system: "Impianto"; case .improve: "Ascolta"; case .build: "Costruisci"; case .wall(let i): "Parete \(i + 1)"; case .furniture: "Mobile"; case .listen: "Prima e dopo"; case .item(let i): if case .sub = i { "Sub" } else { "Cassa" } } }
+    private var title: String { switch panel { case .room: auto ? "Auto" : "Stanza"; case .system: "Casse e ampli"; case .improve: "Strumenti"; case .measure: "Misura"; case .fixes: "Tutti i rimedi"; case .trust: "Quanto fidarti"; case .speakers: "Casse"; case .sub: "Sub"; case .amp: "Amplificatore"; case .format: "Musica o film"; case .pickSpeaker: "Le tue casse"; case .pickSub: "Il tuo sub"; case .pickAmp: "Il tuo ampli"; case .templates: "Progetti pronti"; case .step(let c): switch c { case .cono: "Altoparlante"; case .cassa: "Cassa"; case .incrocio: "Crossover"; case .tagli: "Tagli e fori"; case .suono: "Come suona" }; case .wall(let i): "Parete \(i + 1)"; case .furniture: "Mobile"; case .listen: "Prima e dopo"; case .item(let i): if case .sub = i { "Sub" } else { "Cassa" } } }
 }
 
 /// Riga con icona, titolo e riassunto: è il mattone di tutti i pannelli.
 struct IconRow: View {
     var title: String, detail: String, icon: String
-    var color = Color.blue
+    var color = Theme.ink
     var body: some View {
         HStack(spacing: 13) {
-            Image(systemName: icon).font(.system(size: 16, weight: .semibold)).foregroundStyle(.white).frame(width: 34, height: 34).background(RoundedRectangle(cornerRadius: 9).fill(color))
+            Image(systemName: icon).font(.system(size: 19)).foregroundStyle(Theme.ink).frame(width: 28)
             VStack(alignment: .leading, spacing: 1) { Text(title).foregroundStyle(Color.primary); if !detail.isEmpty { Text(detail).font(.subheadline).foregroundStyle(Color.secondary).lineLimit(1) } }
         }
         .padding(.vertical, 3)
@@ -58,7 +69,7 @@ struct MainButton: View {
     let action: () -> Void
     var body: some View {
         Button(action: action) { HStack(spacing: 9) { if busy { ProgressView().tint(.white) } else { Image(systemName: icon) }; Text(title) }.font(.headline).frame(maxWidth: .infinity, minHeight: 34) }
-            .buttonStyle(.glassProminent).disabled(busy).listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)).listRowBackground(Color.clear)
+            .foregroundStyle(Theme.onInk).buttonStyle(.borderedProminent).buttonBorderShape(.roundedRectangle(radius: 14)).tint(Theme.ink).disabled(busy).listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)).listRowBackground(Color.clear)
     }
 }
 
@@ -68,7 +79,7 @@ struct PanelForm<C: View>: View {
     /// Dentro il vetro dell'iPad il fondo non serve.
     private var clear: Bool { width != .compact }
     @ViewBuilder var content: () -> C
-    var body: some View { Form { Group { content() }.listRowBackground(Theme.cell.opacity(clear ? 0.8 : 1)) }.scrollContentBackground(.hidden).contentMargins(.top, 6, for: .scrollContent).listSectionSpacing(18).background(clear ? Color.clear : Theme.form).containerBackground(.clear, for: .navigation) }
+    var body: some View { Form { Group { content() }.listRowBackground(Color.clear).listRowSeparatorTint(Color(uiColor: .separator)) }.scrollContentBackground(.hidden).contentMargins(.top, 6, for: .scrollContent).listSectionSpacing(18).background(clear ? Color.clear : Theme.form).containerBackground(.clear, for: .navigation) }
 }
 
 /// Quanto vale uno scatto e fin dove si va, in base all'unità.
@@ -101,7 +112,7 @@ struct ValuePill: View {
     var body: some View {
         HStack(spacing: 0) {
             key("minus", -1)
-            Text(text).fontWeight(.medium).monospacedDigit().foregroundStyle(open || scrubbing ? Color.white : Color.blue).lineLimit(1).minimumScaleFactor(0.7).frame(minWidth: 66, minHeight: 34).padding(.horizontal, 4).background(RoundedRectangle(cornerRadius: 10).fill(open || scrubbing ? Color.blue : Color.clear)).contentShape(.rect)
+            Text(text).fontWeight(.medium).monospacedDigit().foregroundStyle(open || scrubbing ? Color.white : Theme.ink).lineLimit(1).minimumScaleFactor(0.7).frame(minWidth: 66, minHeight: 34).padding(.horizontal, 4).background(RoundedRectangle(cornerRadius: 10).fill(open || scrubbing ? Theme.ink : Color.clear)).contentShape(.rect)
                 .onTapGesture(perform: tap)
                 .highPriorityGesture(DragGesture(minimumDistance: 6).updating($scrubbing) { _, s, _ in s = true }.onChanged { v in
                     guard abs(v.translation.width) > abs(v.translation.height) || from != nil else { return }
@@ -115,7 +126,7 @@ struct ValuePill: View {
         .accessibilityElement(children: .ignore).accessibilityLabel(Text(label)).accessibilityValue(Text(text)).accessibilityAdjustableAction { d in switch d { case .increment: move(1); case .decrement: move(-1); default: break } }
     }
     private func key(_ i: String, _ d: Double) -> some View {
-        Button { move(d) } label: { Image(systemName: i).font(.system(size: 14, weight: .bold)).foregroundStyle(Color.blue).frame(width: 40, height: 36).contentShape(.rect) }.buttonStyle(.plain).buttonRepeatBehavior(.enabled).disabled(d < 0 ? value <= range.lowerBound : value >= range.upperBound)
+        Button { move(d) } label: { Image(systemName: i).font(.system(size: 14, weight: .bold)).foregroundStyle(Theme.ink).frame(width: 40, height: 36).contentShape(.rect) }.buttonStyle(.plain).buttonRepeatBehavior(.enabled).disabled(d < 0 ? value <= range.lowerBound : value >= range.upperBound)
     }
     /// Uno scatto porta sempre su un numero tondo.
     private func move(_ d: Double) { let q = value / step; set((d > 0 ? floor(q + 1.0001) : ceil(q - 1.0001)) * step) }
@@ -142,7 +153,7 @@ struct Ruler: View {
                 var p = Path(); p.move(to: CGPoint(x: px, y: 8)); p.addLine(to: CGPoint(x: px, y: 8 + h)); x.stroke(p, with: .color(.primary.opacity((big ? 0.75 : 0.35) * fade)), style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
                 if big { x.draw(Text(num(v, 2)).font(.caption2).foregroundStyle(Color.secondary.opacity(fade)), at: CGPoint(x: px, y: H - 1), anchor: .bottom) }
             }
-            var p = Path(); p.move(to: CGPoint(x: W / 2, y: 2)); p.addLine(to: CGPoint(x: W / 2, y: 36)); x.stroke(p, with: .color(.blue), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+            var p = Path(); p.move(to: CGPoint(x: W / 2, y: 2)); p.addLine(to: CGPoint(x: W / 2, y: 36)); x.stroke(p, with: .color(Theme.ember), style: StrokeStyle(lineWidth: 3, lineCap: .round))
         }
         .frame(height: 54).contentShape(.rect)
         .highPriorityGesture(DragGesture(minimumDistance: 3).onChanged { v in
@@ -203,12 +214,12 @@ struct RoomPanel: View {
             Section { PlanEditor().frame(height: 270).listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8)) }
             Section {
                 NavigationLink { size } label: { IconRow(title: "Forma e misure", detail: "\(num(b.x1 - b.x0, 2)) × \(num(b.y1 - b.y0, 2)) m, alta \(num(r.ceiling.high, 2))", icon: "ruler") }
-                NavigationLink { materials } label: { IconRow(title: "Materiali e colori", detail: "\(r.floor.name), \((r.walls.first ?? .muro).name.lowercased())", icon: "square.stack.3d.up.fill", color: .orange) }
-                NavigationLink { OpeningsPage() } label: { IconRow(title: "Porte, finestre e tende", detail: r.openings.isEmpty ? "Nessuna" : r.openings.map(\.name).joined(separator: ", "), icon: "door.left.hand.closed", color: .gray) }
-                NavigationLink { things } label: { IconRow(title: "Mobili", detail: r.furniture.isEmpty ? "Nessuno" : "\(r.furniture.count) nella stanza", icon: "sofa.fill", color: .green) }
-                NavigationLink { PadsPage() } label: { IconRow(title: "Pannelli acustici", detail: r.panels.isEmpty && r.clouds.isEmpty ? "Nessuno" : "\(r.panels.count + r.clouds.count) montati", icon: "square.grid.2x2.fill", color: .purple) }
+                NavigationLink { materials } label: { IconRow(title: "Materiali e colori", detail: "\(r.floor.name), \((r.walls.first ?? .muro).name.lowercased())", icon: "square.stack.3d.up.fill") }
+                NavigationLink { OpeningsPage() } label: { IconRow(title: "Porte, finestre e tende", detail: r.openings.isEmpty ? "Nessuna" : r.openings.map(\.name).joined(separator: ", "), icon: "door.left.hand.closed") }
+                NavigationLink { things } label: { IconRow(title: "Mobili", detail: r.furniture.isEmpty ? "Nessuno" : "\(r.furniture.count) nella stanza", icon: "sofa.fill") }
+                NavigationLink { PadsPage() } label: { IconRow(title: "Pannelli acustici", detail: r.panels.isEmpty && r.clouds.isEmpty ? "Nessuno" : "\(r.panels.count + r.clouds.count) montati", icon: "square.grid.2x2.fill") }
             }
-            Section { Button { store.photo = true } label: { IconRow(title: "Rifalla da una foto", detail: "Misure, colori e mobili", icon: "camera.fill", color: .teal) }.buttonStyle(.plain) }
+            Section { Button { store.photo = true } label: { IconRow(title: "Rifalla da una foto", detail: "Misure, colori e mobili", icon: "camera.fill") }.buttonStyle(.plain) }
         }
     }
     private var size: some View {
@@ -231,7 +242,7 @@ struct RoomPanel: View {
         return Page(title: "Materiali e colori") {
             Section("Colori") { ColorRow(label: "Pareti", start: (r.walls.first ?? .muro).hex, value: store.bind(\.room.wallColor)); ColorRow(label: "Pavimento", start: r.floor.hex, value: store.bind(\.room.floorColor)) }
             Section { MatPicker(label: "Pavimento", mat: store.bind(\.room.floor)); MatPicker(label: "Soffitto", mat: store.bind(\.room.top)) }
-            Section { ForEach(r.poly.indices, id: \.self) { i in MatPicker(label: "Parete \(i + 1), \(num(r.length(i), 2)) m", mat: wall(i)) } } footer: { Text("Con la matita accesa puoi anche toccare una parete nella stanza.") }
+            Section { ForEach(r.poly.indices, id: \.self) { i in MatPicker(label: "Parete \(i + 1), \(num(r.length(i), 2)) m", mat: wall(i)) } } footer: { Text("Da Mobili puoi anche toccare una parete nella stanza.") }
         }
     }
     private var things: some View {
@@ -245,7 +256,7 @@ struct RoomPanel: View {
                 Menu("Aggiungi", systemImage: "plus") { ForEach(FurnitureKind.allCases) { k in Button(k.name, systemImage: k.icon) { add(k) } } }
             } footer: { Text("Solo armadio, libreria e mobile TV cambiano i bassi.") }
             let mine = store.saved.filter { $0.role == .mobile }
-            if !mine.isEmpty { Section("I tuoi preferiti") { ForEach(mine) { f in Button { withAnimation { store.place(f) } } label: { HStack { Label(f.name, systemImage: f.furniture?.kind.icon ?? "star"); Spacer(); Image(systemName: "plus.circle.fill").foregroundStyle(Color.blue) }.contentShape(.rect) }.buttonStyle(.plain) }.onDelete { s in s.map { mine[$0] }.forEach(store.unkeep) } } }
+            if !mine.isEmpty { Section("I tuoi preferiti") { ForEach(mine) { f in Button { withAnimation { store.place(f) } } label: { HStack { Label(f.name, systemImage: f.furniture?.kind.icon ?? "star"); Spacer(); Image(systemName: "plus.circle.fill").foregroundStyle(Theme.ink) }.contentShape(.rect) }.buttonStyle(.plain) }.onDelete { s in s.map { mine[$0] }.forEach(store.unkeep) } } }
         }
     }
     private func wall(_ i: Int) -> Binding<Mat> { Binding(get: { let w = store.project.room.walls; return w.indices.contains(i) ? w[i] : .muro }, set: { v in store.edit { if $0.room.walls.indices.contains(i) { $0.room.walls[i] = v } } }) }
@@ -263,7 +274,7 @@ struct ColorRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack { Text(label); Spacer(); if value != nil { Button("Originale") { value = nil }.font(.subheadline).buttonStyle(.borderless) }; ColorPicker(label, selection: Binding(get: { Color(uiColor: UIColor(hex: value ?? start)) }, set: { value = UIColor($0).hex }), supportsOpacity: false).labelsHidden() }
-            HStack(spacing: 7) { ForEach(Self.tints, id: \.self) { t in Button { value = t } label: { Circle().fill(Color(uiColor: UIColor(hex: t))).stroke(value == t ? Color.blue : Color.primary.opacity(0.15), lineWidth: value == t ? 3 : 1).frame(height: 26).frame(maxWidth: .infinity) }.buttonStyle(.plain) } }
+            HStack(spacing: 7) { ForEach(Self.tints, id: \.self) { t in Button { value = t } label: { Circle().fill(Color(uiColor: UIColor(hex: t))).stroke(value == t ? Theme.ink : Color.primary.opacity(0.15), lineWidth: value == t ? 3 : 1).frame(height: 26).frame(maxWidth: .infinity) }.buttonStyle(.plain) } }
         }
         .padding(.vertical, 4)
     }
@@ -343,7 +354,7 @@ struct WallPanel: View {
             Section {
                 ForEach(Mat.allCases) { m in
                     Button { store.edit { if $0.room.walls.indices.contains(index) { $0.room.walls[index] = m } } } label: {
-                        HStack(spacing: 12) { RoundedRectangle(cornerRadius: 8).fill(Color(uiColor: UIColor(hex: m.hex))).strokeBorder(.primary.opacity(0.12)).frame(width: 34, height: 34); Text(m.name).foregroundStyle(Color.primary); Spacer(); if m == now { Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(Color.blue) } }.contentShape(.rect)
+                        HStack(spacing: 12) { RoundedRectangle(cornerRadius: 8).fill(Color(uiColor: UIColor(hex: m.hex))).strokeBorder(.primary.opacity(0.12)).frame(width: 34, height: 34); Text(m.name).foregroundStyle(Color.primary); Spacer(); if m == now { Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(Theme.ink) } }.contentShape(.rect)
                     }.buttonStyle(.plain)
                 }
             }
@@ -361,16 +372,16 @@ struct PlanEditor: View {
             let W = Double(g.size.width), H = Double(g.size.height), r = store.project.room, b = frozen ?? (r.bounds.x0, r.bounds.y0, r.bounds.x1, r.bounds.y1), k: Double = min((W - 150) / (b.2 - b.0), (H - 56) / (b.3 - b.1)), ox: Double = (W - (b.2 - b.0) * k) / 2 - b.0 * k, oy: Double = (H - (b.3 - b.1) * k) / 2 - b.1 * k
             let at: (Pt) -> CGPoint = { CGPoint(x: ox + $0.x * k, y: oy + $0.y * k) }
             ZStack {
-                Path { p in p.addLines(r.poly.map(at)); p.closeSubpath() }.fill(.blue.opacity(0.07))
+                Path { p in p.addLines(r.poly.map(at)); p.closeSubpath() }.fill(Theme.quiet.opacity(0.6))
                 Path { p in p.addLines(r.poly.map(at)); p.closeSubpath() }.stroke(.primary.opacity(0.75), style: StrokeStyle(lineWidth: 4, lineJoin: .round))
                 ForEach(r.poly.indices, id: \.self) { i in
                     let p = at(r.poly[i]), q = at(r.poly[r.next(i)]), m = CGPoint(x: (p.x + q.x) / 2, y: (p.y + q.y) / 2), l = max(1, hypot(q.x - p.x, q.y - p.y)), s = outward(r.poly), n = CGPoint(x: (q.y - p.y) / l * s, y: -(q.x - p.x) / l * s)
                     // I muri corti stanno più in fuori, così le scritte non si toccano.
                     if l > 26 { Text("\(num(r.length(i), 2)) m").font((l < 60 ? Font.caption2 : .footnote).weight(.medium)).monospacedDigit().foregroundStyle(.secondary).position(x: m.x + n.x * 38, y: m.y + n.y * 17) }
-                    if l > 70 { Button { split(i) } label: { Image(systemName: "plus.circle.fill").font(.system(size: 17)).foregroundStyle(.white, .blue).frame(width: 40, height: 40).contentShape(.rect) }.buttonStyle(.plain).position(m).accessibilityLabel(Text("Aggiungi un angolo sulla parete \(i + 1)")) }
+                    if l > 70 { Button { split(i) } label: { Image(systemName: "plus.circle.fill").font(.system(size: 17)).foregroundStyle(.white, Theme.ember).frame(width: 40, height: 40).contentShape(.rect) }.buttonStyle(.plain).position(m).accessibilityLabel(Text("Aggiungi un angolo sulla parete \(i + 1)")) }
                 }
                 ForEach(r.poly.indices, id: \.self) { i in
-                    Circle().fill(.white).stroke(.blue, lineWidth: 3).frame(width: active == i ? 24 : min(18, max(11, near(i) * k * 0.55))).shadow(color: .black.opacity(0.15), radius: 3, y: 1).frame(width: 44, height: 44).contentShape(.circle)
+                    Circle().fill(.white).stroke(Theme.ember, lineWidth: 3).frame(width: active == i ? 24 : min(18, max(11, near(i) * k * 0.55))).shadow(color: .black.opacity(0.15), radius: 3, y: 1).frame(width: 44, height: 44).contentShape(.circle)
                         .contextMenu { if r.poly.count > 3 { Button("Togli angolo", systemImage: "trash", role: .destructive) { remove(i) } } }
                         .position(at(r.poly[i]))
                         .highPriorityGesture(DragGesture(minimumDistance: 2, coordinateSpace: .named("pianta")).onChanged { v in
@@ -403,12 +414,12 @@ struct SystemPanel: View {
         PanelForm {
             Section {
                 NavigationLink { SpeakersPage() } label: { IconRow(title: "Casse", detail: p.speaker.full, icon: "hifispeaker.2.fill") }
-                NavigationLink { SubPage() } label: { IconRow(title: p.subs.count > 1 ? "\(p.subs.count) sub" : "Sub", detail: p.subs.isEmpty ? "Nessuno" : p.subModel?.full ?? "Quello costruito da te", icon: "hifispeaker.fill", color: .orange) }
-                NavigationLink { AmpPage() } label: { IconRow(title: "Amplificatore", detail: "\(p.amp.channels) canali da \(num(p.amp.watt, 0)) W", icon: "bolt.fill", color: .gray) }
+                NavigationLink { SubPage() } label: { IconRow(title: p.subs.count > 1 ? "\(p.subs.count) sub" : "Sub", detail: p.subs.isEmpty ? "Nessuno" : p.subModel?.full ?? "Quello costruito da te", icon: "hifispeaker.fill") }
+                NavigationLink { AmpPage() } label: { IconRow(title: "Amplificatore", detail: p.amp.model?.full ?? "\(p.amp.channels) canali da \(num(p.amp.watt, 0)) W", icon: "bolt.fill") }
             }
             Section {
-                NavigationLink { FormatPage() } label: { IconRow(title: "Stereo, 5.1 o Atmos", detail: p.formatName + (p.format.atmos ? " Atmos" : film ? ", film" : ", musica"), icon: "square.grid.3x3.middle.filled", color: .purple) }
-                if film { NavigationLink { FilmPage() } label: { IconRow(title: "Guida film", detail: "Schermo e sintoampli", icon: "film.fill", color: .red) } }
+                NavigationLink { FormatPage() } label: { IconRow(title: "Stereo, 5.1 o Atmos", detail: p.formatName + (p.format.atmos ? " Atmos" : film ? ", film" : ", musica"), icon: "square.grid.3x3.middle.filled") }
+                if film { NavigationLink { FilmPage() } label: { IconRow(title: "Guida film", detail: "Schermo e sintoampli", icon: "film.fill") } }
             }
         }
     }
@@ -422,11 +433,11 @@ struct FormatPage: View {
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                     ForEach(Format.allCases) { f in
                         let on = f == p.format && f.subs == p.subs.count
-                        Button { withAnimation { store.use(f) } } label: { VStack(spacing: 3) { Text(f.rawValue).font(.title3.weight(.semibold)).monospacedDigit(); Text(f.atmos ? "Atmos" : f.parts[0] == 2 ? "Musica" : "Film").font(.footnote).opacity(0.75) }.foregroundStyle(on ? Color.white : Color.primary).frame(maxWidth: .infinity, minHeight: 66).background(RoundedRectangle(cornerRadius: 16).fill(on ? Color.blue : Theme.cell)) }.buttonStyle(.plain)
+                        Button { withAnimation { store.use(f) } } label: { VStack(spacing: 3) { Text(f.rawValue).font(.title3.weight(.semibold)).monospacedDigit(); Text(f.atmos ? "Atmos" : f.parts[0] == 2 ? "Musica" : "Film").font(.footnote).opacity(0.75) }.foregroundStyle(on ? Theme.onInk : Theme.ink).frame(maxWidth: .infinity, minHeight: 66).background(RoundedRectangle(cornerRadius: 16).fill(on ? Theme.ink : Theme.quiet)) }.buttonStyle(.plain)
                     }
                 }
                 .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)).listRowBackground(Color.clear)
-            } footer: { Text(p.format.info + ". Le casse vanno da sole al loro posto. Per ritoccarle usa la matita in alto.") }
+            } footer: { Text(p.format.info + ". Le casse vanno da sole al loro posto. Per ritoccarle vai in Stanza, Mobili.") }
             if p.format.parts[0] > 2 {
                 Section {
                     Toggle("Centrale fantasma", isOn: Binding(get: { p.phantom }, set: { v in withAnimation { store.edit { $0.phantom = v; $0.arrange() } } }))
@@ -435,7 +446,7 @@ struct FormatPage: View {
                 } footer: { Text(p.phantom ? "Hai un \(p.formatName): le voci le fanno sinistra e destra. " + (p.offCenter < 0.15 ? "Sei al centro, funziona bene." : "Sei spostato di \(num(p.offCenter * 100, 0)) cm verso una cassa: le voci tireranno da quella parte.") : "Attivala se non hai la centrale.") }
             }
             if !p.extras.isEmpty {
-                Section { ForEach(p.extras) { e in let ok = p.good(e); Button { store.selected = .extra(e.id) } label: { HStack { VStack(alignment: .leading, spacing: 1) { Text(e.ch.name).foregroundStyle(Color.primary); if !ok { Text("Ideale tra \(num(p.target(e.ch).lo, 0)) e \(num(p.target(e.ch).hi, 0))°").font(.subheadline).foregroundStyle(Color.secondary) } }; Spacer(); Text("\(num(p.measured(e), 0))°").monospacedDigit().foregroundStyle(Color.secondary); Image(systemName: ok ? "checkmark.circle.fill" : "exclamationmark.circle.fill").foregroundStyle(ok ? Color.green : Color.orange) }.contentShape(.rect) }.buttonStyle(.plain) } } header: { Text("Angoli da dove ascolti") } footer: { Text("Secondo le guide Dolby. Se uno è arancio, sposta un po' te o la cassa: in stanze piccole non sempre ci stanno tutte.") }
+                Section { ForEach(p.extras) { e in let ok = p.good(e); Button { store.selected = .extra(e.id) } label: { HStack { VStack(alignment: .leading, spacing: 1) { Text(e.ch.name).foregroundStyle(Color.primary); if !ok { Text("Ideale tra \(num(p.target(e.ch).lo, 0)) e \(num(p.target(e.ch).hi, 0))°").font(.subheadline).foregroundStyle(Color.secondary) } }; Spacer(); Text("\(num(p.measured(e), 0))°").monospacedDigit().foregroundStyle(Color.secondary); Image(systemName: ok ? "checkmark.circle.fill" : "exclamationmark.circle.fill").foregroundStyle(ok ? Theme.ink : Theme.ember) }.contentShape(.rect) }.buttonStyle(.plain) } } header: { Text("Angoli da dove ascolti") } footer: { Text("Secondo le guide Dolby. Se uno è segnato in arancione, sposta un po' te o la cassa: in stanze piccole non sempre ci stanno tutte.") }
                 Section { Button("Rimetti agli angoli giusti", systemImage: "arrow.triangle.2.circlepath") { withAnimation { store.edit { $0.arrange() } } } }
             }
         }
@@ -467,7 +478,7 @@ struct FilmPage: View {
         let p = store.project, front = p.speakers.isEmpty ? 2.5 : p.speakers.map { hypot($0.x - p.ear.x, $0.y - p.ear.y) }.reduce(0, +) / Double(p.speakers.count), d = p.screen?.meters ?? front
         Page(title: "Guida film") {
             Section {
-                if let s = p.screen { LabeledContent("La tua TV", value: "\(num(s.inches, 0)) pollici a \(num(s.meters, 1)) m"); LabeledContent("Quanto riempie") { Text("\(num(s.angle, 0))°").foregroundStyle(s.angle < 28 ? Color.orange : Color.green) } }
+                if let s = p.screen { LabeledContent("La tua TV", value: "\(num(s.inches, 0)) pollici a \(num(s.meters, 1)) m"); LabeledContent("Quanto riempie") { Text("\(num(s.angle, 0))°").foregroundStyle(s.angle < 28 ? Theme.ember : Theme.ink) } }
                 else { Button("Aggiungi la TV", systemImage: "tv") { store.edit { $0.add(.tv) } } }
                 LabeledContent("Da \(num(d, 1)) m ci starebbe", value: "\(num(Project.inches(Project.screenWidth(d, angle: 30)), 0))-\(num(Project.inches(Project.screenWidth(d, angle: 40)), 0)) pollici")
             } header: { Text("Schermo") } footer: { Text("Come al cinema: lo schermo dovrebbe riempire tra 30 e 40 gradi di quello che vedi.") }
@@ -486,28 +497,70 @@ struct FilmPage: View {
             } header: { Text("Consigli") }
         }
     }
-    private func tip(_ i: String, _ t: String, _ d: String) -> some View { HStack(alignment: .top, spacing: 13) { Image(systemName: i).foregroundStyle(Color.blue).frame(width: 26); VStack(alignment: .leading, spacing: 2) { Text(t).fontWeight(.medium); Text(d).font(.subheadline).foregroundStyle(Color.secondary) } }.padding(.vertical, 2) }
+    private func tip(_ i: String, _ t: String, _ d: String) -> some View { HStack(alignment: .top, spacing: 13) { Image(systemName: i).foregroundStyle(Theme.ink).frame(width: 26); VStack(alignment: .leading, spacing: 2) { Text(t).fontWeight(.medium); Text(d).font(.subheadline).foregroundStyle(Color.secondary) } }.padding(.vertical, 2) }
     private func text(_ p: Project) -> String { "IMPIANTO \(p.formatName)\n" + p.setup.map { "\($0.name): \(num($0.meters, 2)) m" + ($0.id.hasPrefix("sub") ? "" : ", \(num($0.trim)) dB") }.joined(separator: "\n") + "\nCasse: Piccola, taglio \(num(p.filter.fc, 0)) Hz\nLFE: 120 Hz" + (p.phantom ? "\nCentrale: Nessuna" : "") }
 }
 struct AmpPage: View {
     @Environment(Store.self) private var store
     var body: some View {
-        let p = store.project, need = p.channelsNeeded, top = p.level(p.farthest), goal = p.format.parts[0] > 2 ? 100.0 : 95, more = p.amp.watt * pow(10, (goal - top) / 10)
+        let p = store.project, ok = p.ampOK
         Page(title: "Amplificatore") {
             Section {
-                Stepper("Canali: \(p.amp.channels)", value: store.bind(\.amp.channels), in: 1...16)
-                NumberRow(label: "Watt per canale", unit: "W", value: store.number(\.amp.watt, 1...2000), digits: 0, range: 1...2000)
-                Picker("Con casse da", selection: store.bind(\.amp.ohm)) { Text("4 Ω").tag(4.0); Text("6 Ω").tag(6.0); Text("8 Ω").tag(8.0) }.pickerStyle(.segmented)
-                NumberRow(label: "Sensibilità delle casse", unit: "dB", value: store.number(\.sens, 75...110), digits: 1, range: 75...110)
-            } footer: { Text("La sensibilità è scritta sulla scheda delle casse. Usa i watt dichiarati a \(num(p.amp.ohm, 0)) Ω.") }
+                VStack(alignment: .leading, spacing: 8) {
+                    if let m = p.amp.model, let i = Portrait.photo(m.full) { Image(uiImage: i).resizable().scaledToFit().frame(maxWidth: .infinity).frame(height: 150).accessibilityHidden(true) }
+                    Text(p.amp.model == nil ? (p.speaker.active ? "Non ti serve" : "Che ampli hai?") : ok ? "Ti basta" : "Non ti basta").font(.system(size: 28, weight: .bold)).tracking(-0.4).foregroundStyle(ok || p.amp.model == nil ? Theme.ink : Theme.ember)
+                    Text(p.ampSay).font(.system(size: 17)).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
+                }.padding(.vertical, 4)
+            }
+            Section { NavigationLink { AmpCatalog() } label: { IconRow(title: p.amp.model?.full ?? "Scegli il tuo", detail: p.amp.model == nil ? "\(Amps.all.count) modelli" : "\(p.amp.channels) canali da \(num(p.amp.watt, 0)) W", icon: "amplifier") } }
+            if let l = p.cable(0), let r = p.cable(1) { Section { LabeledContent("Cavo a sinistra", value: "\(num(l, 1)) m"); LabeledContent("Cavo a destra", value: "\(num(r, 1)) m") } footer: { Text("Seguendo i muri, col margine già dentro. Prendili lunghi uguali: \(num(max(l, r), 1)) m per parte.") } }
             Section {
-                check(p.amp.channels >= need, "Canali", p.amp.channels >= need ? "Bastano: ne servono \(need)" : "Ne servono \(need), ne mancano \(need - p.amp.channels)")
-                check(top >= goal, "Volume", top >= goal ? "Arriva a \(num(top, 0)) dB dove ascolti" : "Si ferma a \(num(top, 0)) dB. Per \(num(goal, 0)) servono \(num(more, 0)) W")
-                if p.amp.ohm < 6 { check(false, "Impedenza", "Controlla che regga 4 Ω su tutti i canali") }
-            } header: { Text("Ti basta?") } footer: { Text("Calcolato sulla cassa più lontana, \(num(p.farthest, 1)) m, con i picchi in mente. I sub attivi hanno il loro ampli e non contano.") }
+                Picker("Le tue casse sono da", selection: Binding(get: { p.amp.ohm }, set: { v in store.edit { q in q.amp.ohm = v; if let m = q.amp.model { q.amp.watt = m.watt(v) } } })) { Text("4 Ω").tag(4.0); Text("6 Ω").tag(6.0); Text("8 Ω").tag(8.0) }
+                NumberRow(label: "Sensibilità delle casse", unit: "dB", value: store.number(\.sens, 75...110), digits: 1, range: 75...110)
+            } footer: { Text("Li trovi dietro le casse o sulla scheda. Con 4 Ω controlla che l'ampli li accetti.") }
+            Details {
+                Stepper("Canali: \(p.amp.channels)", value: own(\.amp.channels), in: 1...16)
+                NumberRow(label: "Watt per canale", unit: "W", value: Binding(get: { p.amp.watt }, set: { v in store.edit("watt") { $0.amp.watt = min(2000, max(1, v)); $0.amp.model = nil } }), digits: 0, range: 1...2000)
+                Text("Conto fatto sulla cassa più lontana, a \(num(p.farthest, 1)) m. I sub attivi hanno il loro ampli.").font(.footnote).foregroundStyle(Color.secondary)
+            }
         }
     }
-    private func check(_ ok: Bool, _ t: String, _ d: String) -> some View { HStack(spacing: 12) { Image(systemName: ok ? "checkmark.circle.fill" : "exclamationmark.circle.fill").font(.title3).foregroundStyle(ok ? Color.green : Color.orange); VStack(alignment: .leading, spacing: 1) { Text(t); Text(d).font(.subheadline).foregroundStyle(Color.secondary) } } }
+    /// Se scrivi i numeri a mano il modello non vale più.
+    private func own(_ k: WritableKeyPath<Project, Int>) -> Binding<Int> { Binding(get: { store.project[keyPath: k] }, set: { v in store.edit { $0[keyPath: k] = v; $0.amp.model = nil } }) }
+}
+/// Gli ampli come le casse: foto, una scelta, un pulsante.
+struct AmpCatalog: View {
+    var done: (() -> Void)? = nil
+    @Environment(Store.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    @State private var query = ""
+    @State private var fit = false
+    @State private var chosen: String?
+    var body: some View {
+        let words = query.split(separator: " ").map(String.init), p = store.project, on = chosen ?? p.amp.model?.id
+        let list = Amps.all.filter { m in words.allSatisfy { m.full.localizedCaseInsensitiveContains($0) } && (!fit || { var q = p; q.pick(m); return q.ampOK }()) }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                HStack(spacing: 10) { Image(systemName: "magnifyingglass").foregroundStyle(Theme.soft); TextField("Marca o modello", text: $query).font(.system(size: 17)).autocorrectionDisabled() }.padding(.horizontal, 14).frame(height: 50).overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.soft.opacity(0.6), lineWidth: 1) }
+                Toggle("Solo quelli che ti bastano", isOn: $fit).font(.system(size: 15, weight: .semibold)).tint(Theme.ink)
+                if list.isEmpty { Text("Non c'è. Scrivi i watt a mano nella pagina dell'ampli.").foregroundStyle(Theme.soft) }
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 16), GridItem(.flexible())], spacing: 26) { ForEach(list) { m in cell(m, m.id == on) } }
+                Text("Watt e misure indicativi. Il segno indica quelli ricontrollati sulla scheda. Le immagini sono disegni.").font(.system(size: 13)).foregroundStyle(Theme.soft)
+            }.padding(.horizontal, 24).padding(.top, 8).padding(.bottom, 20)
+        }
+        .background(Theme.form).navigationTitle("Amplificatori").navigationBarTitleDisplayMode(.inline)
+        .safeAreaInset(edge: .bottom, spacing: 0) { if let m = Amps.all.first(where: { $0.id == on }) { VStack(spacing: 0) { Theme.line.frame(height: 1); BigButton(title: "È questo") { store.edit { $0.pick(m) }; store.mark("ampli"); if let done { done() } else { dismiss() } }.padding(.horizontal, 24).padding(.vertical, 12) }.background(Theme.form) } }
+    }
+    private func cell(_ m: AmpModel, _ on: Bool) -> some View {
+        Button { chosen = m.id } label: {
+            VStack(spacing: 4) {
+                Group { if let i = Portrait.photo(m.full) { Image(uiImage: i).resizable().scaledToFit() } else { Image(systemName: "amplifier").font(.system(size: 40)).foregroundStyle(Theme.soft) } }.frame(height: 100).accessibilityHidden(true)
+                HStack(spacing: 7) { if on { Circle().fill(Theme.ember).frame(width: 9, height: 9) }; Text(m.name).font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.7) }
+                Text(m.brand).font(.system(size: 14)).foregroundStyle(Theme.soft)
+                HStack(spacing: 4) { Text("\(m.channels) × \(num(m.w8, 0)) W"); if m.seen { Image(systemName: "checkmark.seal").accessibilityLabel(Text("Dati controllati")) } }.font(.system(size: 13)).foregroundStyle(Theme.soft)
+            }.frame(maxWidth: .infinity).contentShape(.rect)
+        }.buttonStyle(.plain)
+    }
 }
 struct SpeakersPage: View {
     @Environment(Store.self) private var store
@@ -515,7 +568,7 @@ struct SpeakersPage: View {
         let p = store.project
         Page(title: "Casse") {
             Section {
-                NavigationLink { CatalogView(title: "Modelli", list: Catalog.speakers, current: p.speaker, pick: { m in store.edit { $0.speaker = m; $0.tidy() }; store.mark("casse") }, role: .cassa) } label: { LabeledContent("Modello") { Text(p.speaker.full).lineLimit(1) } }
+                NavigationLink { CatalogView(title: "Modelli", list: Catalog.speakers, current: p.speaker, pick: { m in store.edit { $0.speaker = m; $0.speakerFinish = Dress.natural(m); $0.tidy() }; store.mark("casse") }, role: .cassa) } label: { LabeledContent("Modello") { Text(p.speaker.full).lineLimit(1) } }
                 NavigationLink("Non c'è? Scrivi le misure") { FreeSize(sub: false).onDisappear { store.mark("casse") } }
                 Picker("Finitura", selection: store.bind(\.speakerFinish)) { ForEach(Finish.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented)
             }
@@ -527,55 +580,79 @@ struct SpeakersPage: View {
     private func d(_ a: Pt, _ b: Pt) -> Double { hypot(a.x - b.x, a.y - b.y) }
     private func triangle() { store.edit { p in let a = p.speakers[0], b = p.speakers[1], mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, h = 3.0.squareRoot() / 2, ax = -(b.y - a.y) * h, ay = (b.x - a.x) * h, u = Pt(x: mx + ax, y: my + ay), v = Pt(x: mx - ax, y: my - ay); p.ear = p.placed(.ear, d(u, p.ear) < d(v, p.ear) ? u : v) } }
 }
+/// Le tue casse, riconosciute a occhio: foto grandi, una scelta, un pulsante.
 struct CatalogView: View {
     let title: String, list: [SpeakerModel], current: SpeakerModel?
     let pick: (SpeakerModel) -> Void
     var role: Favorite.Role?
     @Environment(Store.self) private var store
-    @State private var query = ""
     @Environment(\.dismiss) private var dismiss
+    @State private var query = ""
+    @State private var brand: String?
+    @State private var chosen: String?
     var body: some View {
-        PanelForm {
-            if query.isEmpty {
-                if let r = role { mine(r) }
-                if let c = current, list.contains(where: { $0.id == c.id }) { Section("Adesso") { ModelRow(m: c, on: true) { dismiss() } } }
-                Section { ForEach(brands, id: \.0) { b in NavigationLink { BrandPage(brand: b.0, list: list.filter { $0.brand == b.0 }, current: current) { m in pick(m); dismiss() } } label: { LabeledContent(b.0) { Text("\(b.1)").monospacedDigit() } } } } header: { Text("Marche") } footer: { Text("\(list.count) modelli. Le misure sono indicative: se la tua è diversa anche di un centimetro, scrivi quelle che leggi col metro.") }
-            } else { Section { ForEach(found) { m in ModelRow(m: m, on: m.id == current?.id) { pick(m); dismiss() } } } }
+        let shown = found, on = chosen ?? current?.id
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                HStack(spacing: 10) {
+                    Image(systemName: "magnifyingglass").foregroundStyle(Theme.soft); TextField("Marca o modello", text: $query).font(.system(size: 17)).autocorrectionDisabled()
+                    if !query.isEmpty { Button { query = "" } label: { Image(systemName: "xmark").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.soft).frame(width: 36, height: 36).contentShape(.rect) }.buttonStyle(.plain).accessibilityLabel(Text("Cancella")) }
+                }.padding(.horizontal, 14).frame(height: 50).overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.soft.opacity(0.6), lineWidth: 1) }
+                HStack {
+                    Menu { Button("Tutte le marche") { brand = nil }; ForEach(brands, id: \.self) { b in Button(b) { brand = b } } } label: { HStack(spacing: 6) { Text(brand ?? "Tutte le marche").font(.system(size: 15, weight: .semibold)); Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold)) }.foregroundStyle(Theme.ink).frame(minHeight: 36).contentShape(.rect) }.buttonStyle(.plain)
+                    Spacer(); Text("\(shown.count)").font(.system(size: 15)).monospacedDigit().foregroundStyle(Theme.soft)
+                }
+                if query.isEmpty, brand == nil, let r = role { mine(r) }
+                if shown.isEmpty { Text("Non c'è. Scegline una simile, poi correggi le misure nella sua pagina.").foregroundStyle(Theme.soft) }
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 16), GridItem(.flexible())], spacing: 26) { ForEach(shown) { m in cell(m, m.id == on) } }
+                Text("Il segno indica le misure ricontrollate sulla scheda. Le immagini sono disegni, non foto del prodotto.").font(.system(size: 13)).foregroundStyle(Theme.soft)
+            }.padding(.horizontal, 24).padding(.top, 8).padding(.bottom, 20)
         }
-        .searchable(text: $query, prompt: "Marca o modello").navigationTitle(title).navigationBarTitleDisplayMode(.inline)
-        .overlay { if !query.isEmpty, found.isEmpty { ContentUnavailableView.search(text: query) } }
+        .background(Theme.form).navigationTitle(title).navigationBarTitleDisplayMode(.inline)
+        .safeAreaInset(edge: .bottom, spacing: 0) { if let m = list.first(where: { $0.id == on }) { VStack(spacing: 0) { Theme.line.frame(height: 1); BigButton(title: role == .sub ? "È questo" : "Sono queste") { pick(m); dismiss() }.padding(.horizontal, 24).padding(.vertical, 12) }.background(Theme.form) } }
     }
-    private var brands: [(String, Int)] { var n: [String: Int] = [:]; for m in list { n[m.brand, default: 0] += 1 }; return n.map { ($0.key, $0.value) }.sorted { ($0.0 == "Generica" ? 1 : 0, $0.0.lowercased()) < ($1.0 == "Generica" ? 1 : 0, $1.0.lowercased()) } }
-    /// Basta che ci siano tutte le parole, in qualsiasi ordine.
-    private var found: [SpeakerModel] { let w = query.split(separator: " ").map(String.init); return list.filter { m in w.allSatisfy { m.full.localizedCaseInsensitiveContains($0) } } }
-    @ViewBuilder private func mine(_ r: Favorite.Role) -> some View {
-        let list = store.saved.filter { $0.role == r }
-        if !list.isEmpty { Section("I tuoi preferiti") { ForEach(list) { f in Button { store.place(f); dismiss() } label: { HStack { Label(f.name, systemImage: "star.fill"); Spacer() }.contentShape(.rect) }.buttonStyle(.plain) }.onDelete { s in s.map { list[$0] }.forEach(store.unkeep) } } }
-    }
-}
-struct ModelRow: View {
-    let m: SpeakerModel, on: Bool, pick: () -> Void
-    var body: some View {
-        Button(action: pick) {
-            HStack(spacing: 14) {
-                Front(m: m).frame(width: 40, height: 56)
-                VStack(alignment: .leading, spacing: 2) { Text(m.name).foregroundStyle(Color.primary); Text("\(num(m.h / 10)) × \(num(m.w / 10)) × \(num(m.d / 10)) cm, da \(num(m.f3, 0)) Hz").font(.subheadline).foregroundStyle(Color.secondary) }
-                Spacer(); if on { Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(Color.blue) }
-            }.contentShape(.rect)
+    private func cell(_ m: SpeakerModel, _ on: Bool) -> some View {
+        Button { chosen = m.id } label: {
+            VStack(spacing: 4) {
+                Portrait(m: m).frame(height: 150)
+                HStack(spacing: 7) { if on { Circle().fill(Theme.ember).frame(width: 9, height: 9) }; Text(m.name).font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.7) }
+                Text(m.brand).font(.system(size: 14)).foregroundStyle(Theme.soft)
+                HStack(spacing: 4) { Text("\(num(m.h / 10, 0)) × \(num(m.w / 10, 0)) × \(num(m.d / 10, 0)) cm"); if m.seen == true { Image(systemName: "checkmark.seal").accessibilityLabel(Text("Misure controllate")) } }.font(.system(size: 13)).foregroundStyle(Theme.soft)
+            }.frame(maxWidth: .infinity).contentShape(.rect)
         }.buttonStyle(.plain)
     }
+    private var brands: [String] { Array(Set(list.map(\.brand))).filter { $0 != "Generica" }.sorted { $0.lowercased() < $1.lowercased() } + (list.contains { $0.brand == "Generica" } ? ["Generica"] : []) }
+    /// Basta che ci siano tutte le parole, in qualsiasi ordine. Quella di adesso sta davanti.
+    private var found: [SpeakerModel] {
+        let w = query.split(separator: " ").map(String.init), r = list.filter { m in (brand == nil || m.brand == brand) && w.allSatisfy { m.full.localizedCaseInsensitiveContains($0) } }
+        guard query.isEmpty, brand == nil, let c = current, let k = r.firstIndex(where: { $0.id == c.id }) else { return r }; var o = r; o.insert(o.remove(at: k), at: 0); return o
+    }
+    @ViewBuilder private func mine(_ r: Favorite.Role) -> some View {
+        let list = store.saved.filter { $0.role == r }
+        if !list.isEmpty { VStack(alignment: .leading, spacing: 0) { Text("I tuoi preferiti").font(.system(size: 15, weight: .semibold)); ForEach(list) { f in Button { store.place(f); dismiss() } label: { HStack { Label(f.name, systemImage: "star"); Spacer() }.frame(minHeight: 44).contentShape(.rect) }.buttonStyle(.plain) } } }
+    }
 }
-struct BrandPage: View {
-    let brand: String, list: [SpeakerModel], current: SpeakerModel?, pick: (SpeakerModel) -> Void
-    var body: some View { PanelForm { Section { ForEach(list) { m in ModelRow(m: m, on: m.id == current?.id) { pick(m) } } } }.navigationTitle(brand).navigationBarTitleDisplayMode(.inline) }
+/// L'immagine calcolata del modello. Se manca resta il disegno dalle misure.
+struct Portrait: View {
+    let m: SpeakerModel
+    var body: some View { if let i = Portrait.image(m) { Image(uiImage: i).resizable().scaledToFit().accessibilityHidden(true) } else { Front(m: m).padding(.vertical, 14).padding(.horizontal, 30) } }
+    private static let kept = NSCache<NSString, UIImage>()
+    static func file(_ full: String) -> String { full.unicodeScalars.reduce(into: "") { o, c in if c.isASCII, CharacterSet.alphanumerics.contains(c) { o.unicodeScalars.append(c) } else if o.last != "_" { o += "_" } }.trimmingCharacters(in: CharacterSet(charactersIn: "_")) }
+    private static func image(_ m: SpeakerModel) -> UIImage? { photo(m.full) }
+    static func photo(_ full: String) -> UIImage? {
+        let n = file(full); if let i = kept.object(forKey: n as NSString) { return i }
+        guard let u = Bundle.main.url(forResource: n, withExtension: "webp"), let i = UIImage(contentsOfFile: u.path(percentEncoded: false)) else { return nil }; kept.setObject(i, forKey: n as NSString); return i
+    }
 }
 /// Il frontale in piccolo, disegnato dalle misure: così riconosci la tua a colpo d'occhio.
 struct Front: View {
     let m: SpeakerModel
     var body: some View {
         Canvas { x, s in
-            let k: Double = min(Double(s.width) / m.w, Double(s.height) / m.h), W: Double = m.w * k, H: Double = m.h * k, x0: Double = (Double(s.width) - W) / 2, y0: Double = Double(s.height) - H, look = Brand.of(m)
-            x.fill(Path(roundedRect: CGRect(x: x0, y: y0, width: W, height: H), cornerRadius: 2.5), with: .color(Color(uiColor: UIColor(hex: 0x2A2C30))))
+            let k: Double = min(Double(s.width) / m.w, Double(s.height) / m.h), W: Double = m.w * k, H: Double = m.h * k, x0: Double = (Double(s.width) - W) / 2, y0: Double = Double(s.height) - H, look = Brand.of(m), dress = Dress(m), corner: Double = dress.shape == .sfera ? min(W, H) / 2 : dress.rounded ? min(W, H) * 0.3 : dress.shape == .smusso ? 5 : 2.5
+            x.fill(Path(roundedRect: CGRect(x: x0, y: y0, width: W, height: H), cornerRadius: corner), with: .color(Color(uiColor: UIColor(hex: dress.cheeks ? dress.side : dress.flat))))
+            if dress.cheeks { x.fill(Path(CGRect(x: x0 + W * 0.1, y: y0, width: W * 0.8, height: H)), with: .color(Color(uiColor: UIColor(hex: dress.flat)))) }
+            if dress.grille != nil { return }
             for c in m.cones {
                 let cx: Double = x0 + (c.x ?? 0.5) * W, cy: Double = y0 + (1 - c.y) * H
                 if c.kind == .panel { x.fill(Path(CGRect(x: x0 + W * 0.1, y: y0 + H * 0.06, width: W * 0.8, height: H * 0.86)), with: .color(Color(uiColor: UIColor(hex: 0x8A8780)))); continue }
@@ -597,10 +674,10 @@ struct ItemPage: View {
         let p = store.project
         PanelForm {
             Section {
-                NavigationLink { catalog } label: { IconRow(title: "Cambia modello", detail: model(p), icon: sub ? "hifispeaker.fill" : "hifispeaker.2.fill", color: sub ? .orange : .blue) }
+                NavigationLink { catalog } label: { IconRow(title: "Cambia modello", detail: model(p), icon: sub ? "hifispeaker.fill" : "hifispeaker.2.fill", color: sub ? .orange : Theme.ember) }
                 if !extra { Picker("Finitura", selection: store.bind(sub ? \.subFinish : \.speakerFinish)) { ForEach(Finish.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented) }
             }
-            Section { ForEach(walls(p), id: \.0) { q in LabeledContent(q.0, value: q.1) } } header: { Text("Dove sta") } footer: { Text("Per spostarla tocca la matita in alto, poi trascinala.") }
+            Section { ForEach(walls(p), id: \.0) { q in LabeledContent(q.0, value: q.1) } } header: { Text("Dove sta") } footer: { Text("Per spostarla vai in Stanza, Mobili, poi trascinala.") }
             Section {
                 if sub { NavigationLink("Posto, livello e ritardo") { SubPage() } } else if extra { NavigationLink("Formato e angoli") { FormatPage() } } else { NavigationLink("Altezza e distanze") { SpeakersPage() } }
                 if !extra { Button(kept(p) ? "Nei preferiti" : "Salva nei preferiti", systemImage: kept(p) ? "star.fill" : "star") { withAnimation { store.keep(favorite(p)) } } }
@@ -612,7 +689,7 @@ struct ItemPage: View {
         let p = store.project
         if sub { CatalogView(title: "Sub", list: Catalog.subs, current: p.subModel, pick: { m in store.edit { $0.subModel = m; $0.tidy() } }, role: .sub) }
         else if extra { CatalogView(title: "Surround", list: Catalog.speakers, current: p.surround.model, pick: { m in store.edit { $0.surround.model = m } }) }
-        else { CatalogView(title: "Modelli", list: Catalog.speakers, current: p.speaker, pick: { m in store.edit { $0.speaker = m; $0.tidy() }; store.mark("casse") }, role: .cassa) }
+        else { CatalogView(title: "Modelli", list: Catalog.speakers, current: p.speaker, pick: { m in store.edit { $0.speaker = m; $0.speakerFinish = Dress.natural(m); $0.tidy() }; store.mark("casse") }, role: .cassa) }
     }
     private func model(_ p: Project) -> String { if sub { return p.subModel?.full ?? "Quello costruito da te" }; if extra { return p.surround.model?.full ?? "Generiche" }; return p.speaker.full }
     private func favorite(_ p: Project) -> Favorite {
@@ -693,11 +770,11 @@ struct LearnSection: View {
     var body: some View {
         Section {
             if let v = store.learning { VStack(alignment: .leading, spacing: 10) { Text("Confronto calcolo e realtà"); ProgressView(value: v) }.padding(.vertical, 4) } else { MainButton(title: tuned ? "Impara di nuovo" : "Impara dalla mia stanza", icon: "brain") { store.learn() } }
-        } header: { Text("Rendi veri i consigli") } footer: { Text("Il calcolo usa muri e casse da manuale, i tuoi sono diversi. Qui Sala li corregge finché il blu somiglia all'arancio. Il suono in casa non cambia, cambiano i consigli.") }
+        } header: { Text("Rendi veri i consigli") } footer: { Text("Il calcolo usa muri e casse da manuale, i tuoi sono diversi. Qui Sala li corregge finché la curva calcolata somiglia a quella misurata. Il suono in casa non cambia, cambiano i consigli.") }
         if store.learned != nil || tuned {
             Section {
-                if let t = store.learned { Text(t).foregroundStyle(tuned ? Color.green : Color.orange) }
-                if tuned { Button("Cosa mi conviene fare", systemImage: "arrow.right.circle.fill") { store.panel = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { store.panel = .improve; store.compare() } }.fontWeight(.semibold); values }
+                if let t = store.learned { Text(t).foregroundStyle(tuned ? Theme.ink : Theme.ember) }
+                if tuned { Button("Cosa mi conviene fare", systemImage: "arrow.right.circle.fill") { store.go(.better); store.compare() }.fontWeight(.semibold); values }
             } footer: { Text(note) }
         }
     }

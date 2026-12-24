@@ -1,57 +1,26 @@
 import SwiftUI
 
-/// Suono: prima cosa si sente, poi cosa fare, poi gli strumenti.
+/// Gli strumenti per chi vuole andare più a fondo.
 struct ImprovePanel: View {
     @Environment(Store.self) private var store
     var body: some View {
         PanelForm {
-            Section { CurveView(full: true); if let c = store.curve { Text(Sound(c.sum).meaning).foregroundStyle(Color.secondary) } }
-            PlanSection()
-            advice
-            Section {
-                NavigationLink { MeasurePanel() } label: { IconRow(title: "Misura la stanza", detail: measure, icon: "mic.fill", color: .orange) }
-                NavigationLink { FilmTestPage() } label: { IconRow(title: "Test film", detail: "Elicottero ed esplosione, dal divano", icon: "film.fill", color: .indigo) }
-                NavigationLink { SoundPage() } label: { IconRow(title: "Vedi il suono", detail: "In 3D, dove rimbomba e dove sparisce", icon: "dot.radiowaves.left.and.right", color: .pink) }
-                NavigationLink { ExamPage() } label: { IconRow(title: "Controlla l'ascolto", detail: "Scena, voce, rimbalzi", icon: "checklist", color: .teal) }
-                NavigationLink { DSPPanel() } label: { IconRow(title: "Correggi col DSP", detail: store.project.eqOn ? "Attivo" : "Spento", icon: "slider.vertical.3", color: .green) }
-                NavigationLink { ListenPage() } label: { IconRow(title: "Prima e dopo", detail: "Ascolta e confronta", icon: "headphones") }
-            } header: { Text("Strumenti") }
+            Section { CurveView(full: true) }
+            Section("Ascolta") {
+                NavigationLink { SoundPage() } label: { IconRow(title: "Vedi il suono", detail: "Le onde nella stanza in 3D", icon: "dot.radiowaves.left.and.right") }
+                NavigationLink { FilmTestPage() } label: { IconRow(title: "Prova un film", detail: "Elicottero ed esplosione", icon: "film") }
+            }
+            Section("Misura") {
+                NavigationLink { MeasurePanel() } label: { IconRow(title: "Col telefono", detail: measure, icon: "mic") }
+                NavigationLink { ExamPage() } label: { IconRow(title: "Controllo completo", detail: "Scena, voce, rimbalzi", icon: "checklist") }
+            }
+            Section("Correggi") {
+                NavigationLink { DSPPanel() } label: { IconRow(title: "Equalizzatore", detail: store.project.eqOn ? "Attivo" : "Abbassa i rimbombi", icon: "slider.vertical.3") }
+                NavigationLink { PadsPage() } label: { IconRow(title: "Pannelli acustici", detail: store.project.room.panels.isEmpty ? "Nessuno" : "\(store.project.room.panels.count) in stanza", icon: "square.grid.2x2") }
+            }
         }
-        .onAppear { store.advise(after: 0.3) }
     }
     private var measure: String { let p = store.project; return store.takes.isEmpty ? "Rende veri i consigli" : p.room.damp != 1 || p.low != 1 ? "Fatta, i consigli sono i tuoi" : "Fatta" }
-    @ViewBuilder private var advice: some View {
-        if let n = store.note { Section { Label(n, systemImage: "checkmark.circle.fill").foregroundStyle(Color.green) } }
-        if let f = store.fixes, let now = store.curve?.flat {
-            let list = ranked(f), top = Array(list.filter { $0.id != "tutto" }.prefix(2))
-            Section {
-                ForEach(top) { q in FixRow(fix: q, now: now, best: q.id == top.first?.id) }
-                NavigationLink { FixesPage() } label: { Text("Tutti i rimedi") }
-            } header: { Text("Cosa ti conviene") } footer: { Text("Toccane uno: la stanza cambia e ti scrivo cosa fare col metro. Puoi sempre annullare.") }
-        } else { Section { MainButton(title: store.fixing ? "Provo tutto sulla tua stanza" : "Cosa posso migliorare?", icon: "wand.and.sparkles", busy: store.fixing) { store.compare() }.disabled(store.solution == nil) } }
-    }
-}
-/// Il consiglio tradotto in cose da fare col metro in mano, una alla volta.
-struct PlanSection: View {
-    @Environment(Store.self) private var store
-    var body: some View {
-        let list = store.project.plan
-        if !list.isEmpty {
-            Section {
-                ForEach(Array(list.enumerated()), id: \.element.id) { i, q in
-                    Button { withAnimation { store.tick(q.id) } } label: {
-                        HStack(alignment: .top, spacing: 13) {
-                            ZStack { Circle().fill(q.done ? Color.green : Color.blue); if q.done { Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)) } else { Text("\(i + 1)").font(.system(size: 15, weight: .semibold)) } }.foregroundStyle(Color.white).frame(width: 30, height: 30)
-                            VStack(alignment: .leading, spacing: 2) { Text(q.what).fontWeight(.semibold).foregroundStyle(q.done ? Color.secondary : Color.primary); if !q.how.isEmpty { Text(q.how).foregroundStyle(Color.secondary).fixedSize(horizontal: false, vertical: true) } }
-                            Spacer(minLength: 0)
-                        }.padding(.vertical, 3).contentShape(.rect)
-                    }.buttonStyle(.plain).accessibilityHint(Text(q.done ? "Fatto" : "Segna come fatto"))
-                }
-                if list.allSatisfy(\.done) { NavigationLink { MeasurePanel() } label: { Label("Misura e senti la differenza", systemImage: "mic.fill") } }
-                Button("Chiudi l'elenco") { withAnimation { store.dropPlan() } }.foregroundStyle(Color.secondary)
-            } header: { Text("Adesso fallo davvero") } footer: { Text("Le distanze sono dal bordo della cassa al muro. Tocca una riga quando l'hai fatta.") }
-        }
-    }
 }
 struct FixesPage: View {
     @Environment(Store.self) private var store
@@ -60,18 +29,18 @@ struct FixesPage: View {
             if let f = store.fixes, let now = store.curve?.flat {
                 Section { ForEach(ranked(f)) { q in FixRow(fix: q, now: now, best: false) } }
                 Details { ForEach(ranked(f)) { q in LabeledContent(q.name, value: "\(num(now)) → \(num(q.flat)) dB") }; Text("Di quanto i bassi si scostano dal piatto tra 25 e 120 Hz. Meno è meglio.").font(.footnote).foregroundStyle(Color.secondary) }
-            } else { Section { Label(store.note ?? "Applicato.", systemImage: "checkmark.circle.fill").foregroundStyle(Color.green) } }
+            } else { Section { Label(store.note ?? "Applicato.", systemImage: "checkmark.circle.fill").foregroundStyle(Theme.ink) } }
         }
     }
 }
 /// Prima chi rende di più per la fatica che chiede: "tutto insieme" resta in fondo.
-private func ranked(_ f: [Project.Fix]) -> [Project.Fix] { f.sorted { a, b in (a.id == "tutto" ? 1 : 0, a.flat) < (b.id == "tutto" ? 1 : 0, b.flat) } }
+func ranked(_ f: [Project.Fix]) -> [Project.Fix] { f.sorted { a, b in (a.id == "tutto" ? 2 : a.buy ? 1 : 0, a.flat) < (b.id == "tutto" ? 2 : b.buy ? 1 : 0, b.flat) } }
 struct PadsPage: View {
     @Environment(Store.self) private var store
     var body: some View {
         let p = store.project
         Page(title: "Pannelli acustici") {
-            Section { Text(p.room.reverb > 0.6 ? "La stanza è viva: l'eco copre le voci. Servono materiali morbidi." : p.room.reverb < 0.25 ? "La stanza è già molto spenta." : "L'eco è giusta per ascoltare musica."); LabeledContent("Durata dell'eco") { Text("\(num(p.room.reverb)) s, bene tra 0,3 e 0,5").foregroundStyle(p.room.reverb > 0.6 ? Color.orange : Color.secondary) } }
+            Section { Text(p.room.reverb > 0.6 ? "La stanza è viva: l'eco copre le voci. Servono materiali morbidi." : p.room.reverb < 0.25 ? "La stanza è già molto spenta." : "L'eco è giusta per ascoltare musica."); LabeledContent("Durata dell'eco") { Text("\(num(p.room.reverb)) s, bene tra 0,3 e 0,5").foregroundStyle(p.room.reverb > 0.6 ? Theme.ember : Color.secondary) } }
             Section { MainButton(title: "Mettili nei punti migliori", icon: "sparkles") { withAnimation { store.edit { $0.addTraps(); $0.addReflections(); $0.addClouds() } } } }
             Section {
                 ForEach(p.room.panels) { q in NavigationLink { PadEditor(id: q.id) } label: { LabeledContent(q.kind.name) { Text(q.kind == .trappola ? "Angolo \(q.wall + 1)" : "Parete \(q.wall + 1)") } } }.onDelete { s in store.edit { $0.room.panels.remove(atOffsets: s) } }
@@ -88,11 +57,11 @@ struct FixRow: View {
     @Environment(Store.self) private var store
     var body: some View {
         let gain = now - fix.flat, good = gain > 0.3
-        Button { withAnimation { store.use(fix) } } label: {
+        Button { withAnimation { store.use(fix); store.go(.better) } } label: {
             HStack(alignment: .top, spacing: 13) {
-                Image(systemName: icon).font(.system(size: 16, weight: .semibold)).foregroundStyle(.white).frame(width: 34, height: 34).background(RoundedRectangle(cornerRadius: 9).fill(good ? Color.green : Color.gray))
+                Image(systemName: icon).font(.system(size: 19)).foregroundStyle(good ? Theme.ink : Theme.soft).frame(width: 28)
                 VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 8) { Text(fix.name).fontWeight(.semibold); if best, good { Text("Il migliore").font(.caption.weight(.semibold)).foregroundStyle(Color.green).padding(.horizontal, 8).padding(.vertical, 3).background(Capsule().fill(Color.green.opacity(0.14))) } }
+                    HStack(spacing: 8) { Text(fix.name).fontWeight(.semibold); Spacer(minLength: 0); Text(fix.buy ? "Da comprare" : "Gratis").font(.system(size: 13, weight: .semibold)).foregroundStyle(fix.buy ? Theme.soft : Theme.ember); if best, good { Text("Il migliore").font(.caption.weight(.semibold)).foregroundStyle(Theme.ink).padding(.horizontal, 8).padding(.vertical, 3).background(Capsule().fill(Theme.ink.opacity(0.14))) } }
                     if !fix.act.isEmpty { Text(fix.act).fixedSize(horizontal: false, vertical: true) }
                     Text(fix.say).font(.subheadline).foregroundStyle(Color.secondary).fixedSize(horizontal: false, vertical: true)
                 }
@@ -102,7 +71,7 @@ struct FixRow: View {
         }
         .buttonStyle(.plain).accessibilityHint(Text("Applica questo rimedio"))
     }
-    private var icon: String { switch fix.id { case "posto": "hifispeaker.fill"; case "due": "hifispeaker.2.fill"; case "dsp": "slider.vertical.3"; case "trappole": "square.stack.3d.up.fill"; case "pannelli": "square.grid.2x2.fill"; default: "sparkles" } }
+    private var icon: String { switch fix.id { case "siediti": "sofa"; case "casse": "hifispeaker.2"; case "posto": "hifispeaker.fill"; case "due": "hifispeaker.2.fill"; case "dsp": "slider.vertical.3"; case "trappole": "square.stack.3d.up.fill"; case "pannelli": "square.grid.2x2.fill"; default: "sparkles" } }
 }
 struct PadEditor: View {
     let id: UUID

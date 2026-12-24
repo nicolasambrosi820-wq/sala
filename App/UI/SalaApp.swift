@@ -15,10 +15,10 @@ struct ProjectFile: Transferable {
 
 @main struct SalaApp: App {
     @State private var store = Store.shared
-    var body: some Scene { WindowGroup { HomeView().environment(store).onOpenURL { store.receive($0) }.tint(.blue).environment(\.locale, Locale(identifier: "it_IT")) } }
+    var body: some Scene { WindowGroup { HomeView().environment(store).onOpenURL { store.receive($0) }.tint(Theme.ink).environment(\.locale, Locale(identifier: "it_IT")) } }
 }
 
-enum Panel: Hashable { case room, system, improve, build, wall(Int), furniture(UUID), item(Item), listen }
+enum Panel: Hashable { case room, system, improve, wall(Int), furniture(UUID), item(Item), listen, measure, fixes, templates, step(Craft), trust, pickSpeaker, pickSub, pickAmp, speakers, sub, amp, format }
 
 struct HomeView: View {
     @Environment(Store.self) private var store
@@ -31,18 +31,19 @@ struct HomeView: View {
     @State private var importing = false
     @State private var deleting = false
     @State private var title = ""
+    @State private var cardHeight = 360.0
     @State private var welcome = !UserDefaults.standard.bool(forKey: "benvenuto") && !CommandLine.arguments.contains("-demo")
     @State private var start: WelcomeView.Start?
     private var compact: Bool { width == .compact }
-    private var building: Bool { panel == .build }
+    private var building: Bool { store.tab == .build }
     private var auto: Bool { store.project.car != nil }
 
     var body: some View {
         ZStack(alignment: .trailing) {
         GeometryReader { g in
-            let sheet: Double = Double(g.size.height) * 0.48 + 20, side = Double(g.safeAreaInsets.trailing), low: Double = compact && panel != nil ? sheet : !showsCard ? 96 : focus != nil ? 300 : store.selected != nil && store.selected != .ear ? 176 : auto ? 190 : 344, p = store.project
+            let sheet: Double = Double(g.size.height) * 0.48 + 20, side = floats ? 0 : min(70, Double(g.safeAreaInsets.trailing)), low: Double = compact && panel != nil ? sheet : !showsCard ? 96 : focus != nil ? 300 : store.selected != nil && store.selected != .ear ? 176 : Double(cardHeight) + 42, p = store.project
             ZStack {
-                Theme.sky.ignoresSafeArea()
+                Theme.back.ignoresSafeArea()
                 Group { if auto { CarStage(inset: low, side: side) } else { RoomStage(inset: low, side: side) } }.ignoresSafeArea().padding(.trailing, floats ? 396 : 0).opacity(building ? 0 : 1).allowsHitTesting(!building).id(store.current)
                 if building {
                     Group {
@@ -61,13 +62,13 @@ struct HomeView: View {
         }
         .ignoresSafeArea(.keyboard)
             // Su iPad il pannello galleggia sopra la stanza, che resta a tutto schermo.
-            if floats, let p = panel { PanelView(panel: p, close: close).frame(width: 384).clipShape(.rect(cornerRadius: 30)).glassEffect(.regular, in: .rect(cornerRadius: 30)).padding(.trailing, 12).padding(.vertical, 8).transition(.move(edge: .trailing).combined(with: .opacity)) }
+            if floats, let p = panel { PanelView(panel: p, close: close).frame(width: 384).background(Theme.form).clipShape(.rect(cornerRadius: 22)).overlay { RoundedRectangle(cornerRadius: 22).strokeBorder(Theme.line, lineWidth: 1) }.padding(.trailing, 12).padding(.vertical, 8).transition(.move(edge: .trailing).combined(with: .opacity)) }
         }
         .animation(.smooth(duration: 0.35), value: panel)
         .inspector(isPresented: Binding(get: { compact && panel != nil }, set: { if !$0 { close() } })) {
             PanelView(panel: panel ?? shown, close: close)
                 .inspectorColumnWidth(min: 340, ideal: 380, max: 440)
-                .presentationDetents([.fraction(0.48), .large]).presentationBackgroundInteraction(.enabled(upThrough: .fraction(0.48))).presentationDragIndicator(.visible).presentationContentInteraction(.scrolls)
+                .presentationDetents(tall ? [.large] : [.fraction(0.48), .large]).presentationBackgroundInteraction(.enabled(upThrough: .fraction(0.48))).presentationDragIndicator(.visible).presentationContentInteraction(.scrolls)
         }
         .sensoryFeedback(.selection, trigger: store.selected).sensoryFeedback(.selection, trigger: store.part)
         .sensoryFeedback(.impact(weight: .light), trigger: panel)
@@ -83,81 +84,84 @@ struct HomeView: View {
         .onAppear(perform: shot)
     }
     /// Con il pannello aperto restano solo i nomi: la curva è già lì.
+    /// Gli elenchi con le foto si aprono grandi.
+    private var tall: Bool { switch panel ?? shown { case .pickSpeaker, .pickSub, .pickAmp: true; default: false } }
     private var floats: Bool { !compact && panel != nil }
     /// La cassa in primo piano.
-    private var focus: Item? { if store.arranging { return nil }; switch store.selected { case .speaker, .sub, .extra: return store.selected; default: return nil } }
-    private var showsCard: Bool { if case .item = panel { return false }; return !store.seat && panel == nil || (!building && store.selected != nil && store.selected != .ear) }
-    private func begin() { let s = start; start = nil; switch s { case .room: store.arranging = true; store.panel = .room; case .photo: store.photo = true; case .build: store.openShop(.sub); case .car: store.newCar(); case nil: break } }
-    private func close() { store.panel = nil; store.open = false; store.clearHeat() }
+    private var focus: Item? { if store.arranging || asking { return nil }; switch store.selected { case .speaker, .sub, .extra: return store.selected; default: return nil } }
+    private var asking: Bool { store.project.ask != nil && !auto }
+    private var showsCard: Bool { panel == nil && (!store.seat || store.film.show == nil) }
+    private func begin() { let s = start; start = nil; switch s { case .room: store.ask(0); case .photo: store.photo = true; case .build: store.openShop(.sub); case .car: store.newCar(); case nil: break } }
+    private func close() { store.panel = nil; store.clearHeat() }
 
     private var bar: some View {
         HStack(spacing: 10) {
-            if focus != nil, panel == nil { round("Torna alla stanza", "chevron.left") { withAnimation(.smooth) { store.selected = nil } } } else { projects }
+            if focus != nil, panel == nil { round("Torna alla stanza", "chevron.left") { withAnimation(.smooth) { store.selected = nil } } } else if building { VStack(alignment: .leading, spacing: 1) { Text(store.shop == .sub ? "Il tuo sub" : "Le tue casse").font(.system(size: 28, weight: .bold)).tracking(-0.5).foregroundStyle(Theme.ink); Text("\(num(store.shopBox.litres, 0)) litri, \(store.shopBox.wood == .betulla ? "betulla" : store.shopBox.wood.name.lowercased()) \(num(store.shopBox.t * 10, 0)) mm").font(.system(size: 14)).lineLimit(1).foregroundStyle(Theme.soft) } } else { projects }
             Spacer(minLength: 0)
-            if !store.undoStack.isEmpty { round("Annulla", "arrow.uturn.backward") { withAnimation { store.undo() } }.transition(.opacity).sensoryFeedback(.impact(weight: .light), trigger: store.undoStack.count) }
+            if !store.undoStack.isEmpty, focus == nil { round("Annulla", "arrow.uturn.backward") { withAnimation { store.undo() } }.transition(.opacity).sensoryFeedback(.impact(weight: .light), trigger: store.undoStack.count) }
             if building { if !store.board { round(store.open ? "Chiudi la cassa" : "Smonta", store.open ? "cube.fill" : "square.3.layers.3d") { store.open.toggle() }.sensoryFeedback(.impact(weight: .medium), trigger: store.open) } }
-            else if auto { round("Impianto", "hifispeaker.2") { store.panel = .system } }
-            else if store.seat { round("Esci dal divano", "xmark") { store.sit(false) } }
-            else if store.arranging { adding; Button { withAnimation(.smooth) { store.arranging = false; store.panel = nil } } label: { Text("Fine").font(.system(size: 17, weight: .semibold)).foregroundStyle(Color.white).padding(.horizontal, 20).frame(height: 46).background(Capsule().fill(Color(uiColor: UIColor(hex: 0x0A66D6)))).contentShape(.capsule) }.buttonStyle(.plain) }
-            else if focus == nil { view; round("Modifica la stanza", "pencil") { withAnimation(.smooth) { store.panel = nil; store.arranging = true } } }
+            if store.seat { round("Esci dal divano", "xmark") { store.sit(false) } } else if store.noting { round("Chiudi", "xmark") { withAnimation(.smooth) { store.noting = false } } } else if focus == nil, !store.arranging || asking { view }
         }
-        .padding(.horizontal, 16).padding(.top, 4).animation(.snappy, value: store.undoStack.isEmpty).animation(.smooth, value: store.selected)
+        .padding(.leading, focus != nil ? 12 : 24).padding(.trailing, 14).padding(.top, 6).animation(.snappy, value: store.undoStack.isEmpty).animation(.smooth, value: store.selected)
     }
     private func round(_ t: String, _ icon: String, _ f: @escaping () -> Void) -> some View { Button(action: f) { disc(icon) }.buttonStyle(.plain).accessibilityLabel(Text(t)) }
-    private func disc(_ icon: String) -> some View { Image(systemName: icon).font(.system(size: 18, weight: .semibold)).foregroundStyle(Color.primary).frame(width: 46, height: 46).contentShape(.circle).glassEffect(.regular.interactive(), in: .circle) }
+    private func disc(_ icon: String) -> some View { Image(systemName: icon).font(.system(size: 20, weight: .medium)).foregroundStyle(Theme.ink).frame(width: 44, height: 44).contentShape(.rect) }
+    /// Una sola voce per la vista e per tutto quello che riguarda i progetti.
     private var view: some View {
-        Menu { Button("Dal divano", systemImage: "sofa") { store.sit(true) }; Button(store.top ? "Di tre quarti" : "Dall'alto", systemImage: store.top ? "cube" : "square.dashed") { store.top.toggle() } } label: { disc("cube") }.accessibilityLabel(Text("Vista"))
-    }
-    /// Tutto quello che si può mettere o cambiare nella stanza.
-    private var adding: some View {
         Menu {
-            Section { Menu("Mobile", systemImage: "sofa") { ForEach(FurnitureKind.allCases) { k in Button(k.name, systemImage: k.icon) { let id = UUID(); withAnimation { store.edit { $0.add(k, id: id) }; store.selected = .furniture(id) } } } } }
-            Section { Button("Forma, misure e colori", systemImage: "ruler") { store.panel = .room }; Button("Casse, sub e ampli", systemImage: "hifispeaker.2") { store.panel = .system } }
-        } label: { disc("plus") }.accessibilityLabel(Text("Aggiungi"))
+            if !auto, !building { Section { Button("Guarda dal divano", systemImage: "sofa") { store.sit(true) }; Button(store.top ? "Di tre quarti" : "Dall'alto", systemImage: store.top ? "cube" : "square.dashed") { store.top.toggle() } } }
+            if !asking, !auto, store.tab == .better { Section { Button("Ascolta prima e dopo", systemImage: "headphones") { store.panel = .listen }; Button("Altri rimedi", systemImage: "list.bullet") { store.panel = .fixes }; Button("Misura col telefono", systemImage: "mic") { store.panel = .measure }; if store.expert { Button("Nota per nota", systemImage: "waveform") { withAnimation(.smooth) { store.noting = true } }; Button("Strumenti", systemImage: "slider.horizontal.3") { store.panel = .improve } } } }
+            if !asking { files }
+        } label: { disc("ellipsis") }.accessibilityLabel(Text("Altro"))
     }
-    /// Tutto quello che riguarda i progetti sta dietro il nome.
+    /// Il nome della stanza, grande. Toccalo per passare a un'altra.
     private var projects: some View {
-        Menu {
+        let r = store.project.room.bounds
+        return Menu {
             Section { ForEach(store.entries) { e in Button(e.name, systemImage: e.id == store.current ? "checkmark" : e.car ? "car" : "cube") { withAnimation { store.openProject(e.id) } } } }
-            Section { Button("Nuova stanza", systemImage: "plus") { withAnimation { store.newProject() } }; Button("Nuova auto", systemImage: "car") { withAnimation { store.newCar() } }; Button("Nuova stanza da una foto", systemImage: "photo") { store.photoNew = true; store.photo = true }; Button("Duplica", systemImage: "plus.square.on.square") { store.duplicate() }; Button("Rinomina", systemImage: "pencil") { title = store.name; naming = true } }
+            Section { Button("Nuova stanza", systemImage: "plus") { withAnimation { store.newProject() } } }
+        } label: {
+            VStack(alignment: .leading, spacing: 1) {
+                HStack(spacing: 6) { Text(store.name).font(.system(size: 28, weight: .bold)).tracking(-0.5).minimumScaleFactor(0.7).lineLimit(1); Image(systemName: "chevron.down").font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.soft) }.foregroundStyle(Theme.ink)
+                if !auto { Text("\(num(r.x1 - r.x0, 2)) × \(num(r.y1 - r.y0, 2)) m").font(.system(size: 14)).monospacedDigit().foregroundStyle(Theme.soft) }
+            }.frame(maxWidth: 230, alignment: .leading).contentShape(.rect)
+        }.buttonStyle(.plain).disabled(asking)
+    }
+    @ViewBuilder private var files: some View {
+            Section { Button("Nuova auto", systemImage: "car") { withAnimation { store.newCar() } }; Button("Nuova stanza da una foto", systemImage: "photo") { store.photoNew = true; store.photo = true }; Button("Duplica", systemImage: "plus.square.on.square") { store.duplicate() }; Button("Rinomina", systemImage: "pencil") { title = store.name; naming = true } }
+            Section { Toggle(isOn: Binding(get: { store.expert }, set: { v in withAnimation { store.expert = v } })) { Label("Modo esperto", systemImage: "dial.medium"); Text("Numeri, curve e filtri") } }
             Section { ShareLink("Condividi", item: ProjectFile(), preview: SharePreview(store.name)); Button("Apri un file", systemImage: "folder") { importing = true } }
             if store.entries.count > 1 { Button("Elimina", systemImage: "trash", role: .destructive) { deleting = true } }
-        } label: { HStack(spacing: 6) { Text(store.name).font(.headline).lineLimit(1); Image(systemName: "chevron.down").font(.footnote.weight(.semibold)) }.foregroundStyle(Color.primary).frame(maxWidth: 170).padding(.horizontal, 18).frame(height: 46).contentShape(.capsule).glassEffect(.regular.interactive(), in: .capsule) }
-            .buttonStyle(.plain).fixedSize()
     }
+    /// La parte bassa è piena, dello stesso colore dello sfondo: niente si legge attraverso la stanza.
     private var controls: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 0) {
             if showsCard {
                 Group {
-                    if let i = focus { ItemCard(item: i) } else if store.arranging { if let i = store.selected { selection(i) } else { arrange } } else if auto { sound } else { NoteCard() }
+                    if asking, !(store.arranging && store.selected != nil) { SetupCard(at: store.project.ask ?? 0) } else if let i = focus { ItemCard(item: i) } else if store.arranging { if let i = store.selected { selection(i) } else { arrange } } else { switch store.tab { case .better: BetterCard(); case .room: if auto { CarCard() } else { RoomCard() }; case .build: BuildCard() } }
                 }
-                .frame(maxWidth: .infinity).glassEffect(.regular, in: .rect(cornerRadius: 34)).transition(.opacity.combined(with: .scale(scale: 0.97)))
+                .frame(maxWidth: 560).frame(maxWidth: .infinity).transition(.opacity)
             }
-            if !store.arranging { HStack(spacing: 2) { tab(auto ? "Auto" : "Stanza", nil); tab("Ascolta", .improve); tab("Costruisci", .build) }
-                .padding(4).frame(height: 58).glassEffect(.regular, in: .capsule) }
+            if !store.arranging, !asking {
+                HStack(spacing: 0) { tab(auto ? "Consigli" : "Suono", "speaker.wave.2", .better); tab(auto ? "Auto" : "Stanza", auto ? "car.side" : "square.split.bottomrightquarter", .room); tab("Costruisci", "wrench.and.screwdriver", .build) }
+                    .padding(.top, 7).frame(maxWidth: 560).frame(maxWidth: .infinity).overlay(alignment: .top) { Theme.line.frame(height: 1) }
+            }
         }
-        .frame(maxWidth: 430).padding(.horizontal, 12).padding(.bottom, 4).animation(.smooth(duration: 0.35), value: store.selected).animation(.smooth(duration: 0.35), value: panel)
+        .background(alignment: .top) { LinearGradient(colors: [Theme.back.opacity(0), Theme.back], startPoint: .top, endPoint: .bottom).frame(height: 34).offset(y: -34).allowsHitTesting(false) }
+        .background { GeometryReader { g in Theme.back.ignoresSafeArea().onAppear { cardHeight = Double(g.size.height) }.onChange(of: Double(g.size.height)) { _, n in cardHeight = n } } }
+        .animation(.smooth(duration: 0.3), value: store.selected).animation(.smooth(duration: 0.3), value: panel)
     }
-    /// Cosa si può fare mentre modifichi, a parole.
     private var arrange: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 3) { Text("Sistema la stanza").font(.system(size: 24, weight: .semibold)); Text("Tocca un oggetto, poi trascinalo. Quando premi Fine resta tutto fermo.").font(.system(size: 16)).foregroundStyle(Color.secondary).fixedSize(horizontal: false, vertical: true) }
-            HStack(spacing: 10) { pill("Forma e misure", "ruler") { store.panel = .room }; pill("Casse", "hifispeaker.2") { store.panel = .system } }
-        }.padding(.horizontal, 20).padding(.vertical, 18)
-    }
-    private func pill(_ t: String, _ icon: String, _ f: @escaping () -> Void) -> some View { Button(action: f) { Label(t, systemImage: icon).font(.system(size: 16, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(Color.primary).frame(maxWidth: .infinity, minHeight: 48).background(Capsule().fill(Theme.cell.opacity(0.8))).contentShape(.capsule) }.buttonStyle(.plain) }
-    private func tab(_ t: String, _ p: Panel?) -> some View {
-        let on = p == nil ? panel != .improve && panel != .build : panel == p
-        return Button { store.clearHeat(); store.selected = nil; if p == nil, auto, panel == nil { store.panel = .room } else { store.panel = p }; if p == .build { store.sit(false) } } label: {
-            Text(t).font(.system(size: 16, weight: on ? .semibold : .medium)).foregroundStyle(on ? Color.primary : Color.secondary).frame(maxWidth: .infinity, maxHeight: .infinity).background { if on { Capsule().fill(Theme.cell.opacity(0.85)).shadow(color: Color.black.opacity(0.1), radius: 6, y: 2) } }.contentShape(.capsule)
-        }.buttonStyle(.plain)
-    }
-    /// La curva è il tasto per migliorare i bassi.
-    private var sound: some View {
-        Button { store.panel = .improve } label: {
-            HStack(spacing: 12) { Group { if auto { CarCurveView() } else { CurveView() } }; Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color.secondary) }.padding(.leading, 18).padding(.trailing, 14).padding(.vertical, 13).contentShape(.rect)
+        Sheetlet(title: "Sposta", say: "Tocca una cosa e trascinala.") {
+            HStack(spacing: 10) {
+                Menu { ForEach(FurnitureKind.allCases) { k in Button(k.name, systemImage: k.icon) { let id = UUID(); withAnimation { store.edit { $0.add(k, id: id) }; store.selected = .furniture(id) } } } } label: { Text("Aggiungi").font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.ink).frame(maxWidth: .infinity, minHeight: 54).background(RoundedRectangle(cornerRadius: 14).fill(Theme.quiet)).contentShape(.rect) }.buttonStyle(.plain)
+                BigButton(title: "Fine") { withAnimation(.smooth) { store.arranging = false; store.panel = nil; store.mark("posto") } }
+            }
         }
-        .buttonStyle(.plain).accessibilityHint(Text("Apre i consigli per migliorare"))
+    }
+    private func tab(_ t: String, _ icon: String, _ p: Tab) -> some View {
+        let on = store.tab == p
+        return Button { withAnimation(.smooth(duration: 0.3)) { store.go(p) } } label: { VStack(spacing: 4) { Image(systemName: icon).font(.system(size: 20, weight: on ? .semibold : .regular)).frame(height: 24); Text(t).font(.system(size: 11, weight: on ? .semibold : .medium)) }.foregroundStyle(on ? Theme.ink : Theme.soft).frame(maxWidth: .infinity, minHeight: 48).contentShape(.rect) }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
     }
     private func selection(_ i: Item) -> some View {
         HStack(spacing: 4) {
@@ -208,6 +212,9 @@ struct HomeView: View {
             case "atmos": store.use(.s724)
             case "arrange": store.arranging = true; DispatchQueue.main.asyncAfter(deadline: .now() + 1) { store.selected = store.project.room.furniture.first { $0.kind == .divano }.map { .furniture($0.id) } }
             case "card": store.selected = .speaker(0)
+            case "cardr": store.selected = .speaker(1)
+            case "sub": store.selected = .sub(0)
+            case "kef", "jbl", "klipsch", "genelec": let n = ["kef": "R3 Meta", "jbl": "L100 Classic", "klipsch": "RP-600M", "genelec": "8030C"][CommandLine.arguments[k + 1]]; store.edit { $0.speaker = Catalog.all.first { $0.name == n } ?? $0.speaker; $0.speakerFinish = n == "RP-600M" ? .legno : n == "R3 Meta" ? .bianco : .nero; $0.tidy() }; store.selected = .speaker(0)
             case "catalog": store.panel = .item(.speaker(0)); store.showCatalog = true
             case "torri": store.edit { $0.speaker = Catalog.all.first { $0.name == "RP-8000F" } ?? $0.speaker; $0.speakerZ = 0; $0.speakerFinish = .legno; $0.tidy() }; store.selected = .speaker(0)
             case "build": store.openShop(.sub); DispatchQueue.main.asyncAfter(deadline: .now() + 2) { store.open = true }
@@ -228,9 +235,37 @@ struct HomeView: View {
             case "steps": store.openShop(.sub); store.edit { $0.stepSub = 4 }; DispatchQueue.main.asyncAfter(deadline: .now() + 2) { store.step = 4 }
             case "xo": store.openShop(.casse); DispatchQueue.main.asyncAfter(deadline: .now() + 1) { store.board = true }
             case "onda", "nota", "alti", "rimbalzi": store.sightMode = SightMode(rawValue: CommandLine.arguments[k + 1]) ?? .colpo; if store.sightMode == .colpo { store.sightMode = .colpo }; store.see(true)
-            case "improve": store.panel = .improve; DispatchQueue.main.asyncAfter(deadline: .now() + 4) { store.compare() }
+            case "improve": store.go(.better); DispatchQueue.main.asyncAfter(deadline: .now() + 5) { store.compare() }
             case "select": store.selected = .sub(0)
+            case "better": store.go(.better)
+            case "stanza", "home": store.edit { p in if let m = Amps.all.first(where: { $0.name == "PM6007" }) { p.pick(m) }; if let m = Catalog.speakers.first(where: { $0.name == "Concertino" }) { p.speaker = m; p.speakerFinish = .legno }; p.tidy() }; store.go(CommandLine.arguments[k + 1] == "home" ? .better : .room)
+            case "pick": store.panel = .pickSpeaker
+            case "pickamp": store.panel = .pickAmp
+            case "ask0", "ask1", "ask2", "ask3", "ask4": store.edit { $0 = .fresh }; store.ask(Int(CommandLine.arguments[k + 1].dropFirst(3)))
+            case "trust": store.go(.better); store.panel = .trust
+            case "x_better": store.expert = true; store.go(.better)
+            case "note": store.go(.better); store.noting = true
+            case "plan": store.go(.better); DispatchQueue.main.asyncAfter(deadline: .now() + 5) { store.compare() }; DispatchQueue.main.asyncAfter(deadline: .now() + 11) { if let f = store.fixes?.min(by: { $0.flat < $1.flat }) { store.use(f) } }
+            case "tools": store.go(.better); store.panel = .improve
+            case "mossa": store.go(.better); func prova(_ n: Int) { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { if let q = store.best { store.use(q) } else if n < 40 { prova(n + 1) } } }; prova(0)
+            case "g_ampli": store.edit { p in if let m = Amps.all.first(where: { $0.name == "PM6007" }) { p.pick(m) } }; store.panel = .amp
+            case "g_casse": store.panel = .speakers
+            case "g_sub": store.panel = .sub
+            case "g_film": store.panel = .format
+            case "g_rimedi": store.go(.better); DispatchQueue.main.asyncAfter(deadline: .now() + 9) { store.panel = .fixes }
+            case "g_terra": store.edit { p in p.room.furniture.removeAll { $0.kind == .mobileTV }; if let m = Amps.all.first(where: { $0.name == "PM6007" }) { p.pick(m) } }; store.go(.room)
+            case "g_nonposso": store.go(.better); DispatchQueue.main.asyncAfter(deadline: .now() + 9) { if let q = store.best { store.cannot(q) } }
+            case "fixes": store.go(.better); DispatchQueue.main.asyncAfter(deadline: .now() + 5) { store.compare() }; DispatchQueue.main.asyncAfter(deadline: .now() + 10) { store.panel = .fixes }
+            case "measure": store.go(.better); store.panel = .measure
+            case "listen": store.go(.better); store.panel = .listen
+            case "templates": store.openShop(.sub); store.panel = .templates
+            case "p_cono", "p_cassa", "p_tagli", "p_suono": store.openShop(.sub); store.panel = .step(["p_cono": .cono, "p_cassa": .cassa, "p_tagli": .tagli, "p_suono": .suono][CommandLine.arguments[k + 1]] ?? .cono)
+            case "p_incrocio": store.openShop(.casse); store.board = true; store.panel = .step(.incrocio)
+            case "b1", "b2", "b3", "b4", "b5": store.edit { $0.phaseSub = Int(CommandLine.arguments[k + 1].dropFirst()) ?? 0; $0.stepSub = 4 }; store.openShop(.sub)
+            case "ampli": store.edit { p in if let m = Amps.all.first(where: { $0.name == "PM6007" }) { p.pick(m) } }; store.panel = .system
             case "attic": store.edit { $0.room.poly = RoomShape.elle.points(5, 4); $0.room.walls = [.mattone, .vetro, .muro, .legno, .tenda, .muro]; $0.room.ceiling.kind = .slope; $0.speakerFinish = .legno; $0.room.furniture.append(Furniture(kind: .divano, x: 1.2, y: 3)); $0.room.furniture.append(Furniture(kind: .libreria, x: 4.5, y: 0.2)); $0.tidy() }
+            case let q where q.hasPrefix("m_"): // un modello qualsiasi in primo piano
+                let n = q.dropFirst(2).replacingOccurrences(of: "_", with: " "); store.edit { p in if let m = Catalog.speakers.first(where: { $0.name == n }) { p.speaker = m; p.speakerFinish = Dress.natural(m); p.speakerZ = m.form == "f" ? 0 : 0.66; p.tidy() } }; store.selected = .speaker(0)
             default: break
             }
         }
@@ -251,6 +286,9 @@ struct RoomStage: UIViewRepresentable {
             if s.film.show != nil || s.sight != nil { if case .item(let i) = h { s.selected = i }; return }
             switch h { case .item(let i):
                 switch i { case .speaker, .sub, .extra: s.selected = i; if s.panel != nil, !s.arranging { s.panel = .item(i) }
+                case .furniture(let id) where !s.arranging:
+                    guard s.project.ask == nil, s.project.car == nil, !s.seat, let f = s.project.room.furniture.first(where: { $0.id == id }) else { return }
+                    s.selected = nil; if f.id == s.project.ampHost { s.panel = .amp } else if f.kind == .tv { s.panel = .format } else if s.tab == .room { s.furnitureOpen = id; s.panel = .furniture(id) }
                 case .ear, .furniture: if s.arranging { s.selected = i } }
             case .wall(let k): s.selected = nil; if s.arranging { s.panel = .wall(k) }
             case .floor, .nothing: s.selected = nil; if case .item = s.panel { s.panel = nil } } }
@@ -260,9 +298,11 @@ struct RoomStage: UIViewRepresentable {
         let m = c.coordinator; v.setInset(inset, side: side, animated: m.ready)
         v.show(store.project, selected: store.selected, top: store.top, night: scheme == .dark, animated: m.ready); v.seat(store.project, store.seat, animated: m.ready); m.ready = true
         v.film(store.film.show, store.project)
+        v.arranging = store.arranging
         switch store.selected { case .speaker, .sub, .extra: v.movable = store.arranging ? store.selected : nil; v.focus(store.seat || store.top || store.arranging ? nil : store.selected, store.project, animated: true); default: v.movable = store.arranging ? store.selected : nil; v.focus(nil, store.project, animated: true) }
-        let calm = store.panel == nil && store.sight == nil && store.film.show == nil && !store.seat && !store.arranging && v.closeUp == nil; v.tint(calm ? store.picked : nil, calm ? store.pickedStamp : "")
+        let calm = store.panel == nil && store.sight == nil && store.film.show == nil && !store.seat && !store.arranging && store.noting && v.closeUp == nil; v.tint(calm ? store.picked : nil, calm ? store.pickedStamp : "")
         v.sound(store.sight, store.project)
+        v.hint(store.panel == nil && !store.arranging && !store.seat ? store.trail : nil)
         if m.heat != store.heat?.bestFlat { m.heat = store.heat?.bestFlat; v.heat(store.heat, store.solution) }
     }
 }
