@@ -187,15 +187,29 @@ enum Objects3D {
             }
         }
     }
+    private static let pleat: UIImage = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 64), format: UIGraphicsImageRendererFormat()).image { c in for i in 0..<64 { let t = Double(i) / 63, k = 1 - 0.46 * pow(t, 1.4); UIColor(red: k, green: k * 0.985, blue: k * 0.96, alpha: 1).setFill(); c.fill(CGRect(x: 0, y: i, width: 4, height: 1)) } }
     /// Tenda a onde con il suo bastone. Aperta si raccoglie ai lati.
     static func curtain(_ o: Opening, _ c: Curtain, floor: Double = 0.03) -> SCNNode {
-        let g = SCNNode(), wide = o.w + 0.36, top = o.z + o.h + 0.16, z = 0.17, heavy = c == .pesante, m = Surf.pbr(heavy ? 0x8C8376 : 0xE6DFD3, 0.97); m.isDoubleSided = true; if !heavy, let i = Dress.image("lino") { m.diffuse.contents = i; m.diffuse.wrapS = .repeat; m.diffuse.wrapT = .repeat; m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 8; m.diffuse.intensity = 0.87 }
-        let rod = SCNNode.rod(0.011, wide + 0.1, Gloss.current.skin(0x1C1B1A, 0.4), 0, top + 0.02, z); rod.eulerAngles.z = .pi / 2; g.addChildNode(rod)
+        let g = SCNNode(), wide = o.w + 0.36, top = o.z + o.h + 0.16, z = 0.17, heavy = c == .pesante, m = Surf.pbr(heavy ? 0x7E766A : 0xC9C1B4, 0.97); m.isDoubleSided = true; if !heavy, let i = Dress.image("lino") { m.diffuse.contents = i; m.diffuse.wrapS = .repeat; m.diffuse.wrapT = .repeat; m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 8; m.diffuse.intensity = 0.74 }
+        let iron = Gloss.current.skin(0x1C1B1A, 0.4), rod = SCNNode.rod(0.012, wide + 0.12, iron, 0, top + 0.02, z); rod.eulerAngles.z = .pi / 2; g.addChildNode(rod)
+        for x in [-1.0, 1] { // pomello e staffa
+            let ball = SCNNode(Mesh.lathe([(0.0001, -0.024), (0.015, -0.019), (0.023, -0.004), (0.023, 0.006), (0.014, 0.02), (0.0001, 0.024)], iron, sides: 24), x * (wide / 2 + 0.075), top + 0.02, z); ball.eulerAngles.z = .pi / 2; let arm = SCNNode.rod(0.007, z - 0.02, iron, x * (wide / 2 + 0.03), top + 0.02, z / 2 + 0.01); arm.eulerAngles.x = .pi / 2; g.add(ball, arm)
+        }
+        // Stoffa vera: in alto è arricciata fitta sul bastone, scendendo le pieghe si aprono e cadono un po' storte.
+        let rows: [(k: Double, amp: Double, curl: Double, open: Double)] = [(0, 1.15, 0, 1.07), (0.12, 1.1, 0, 1.05), (0.45, 1, 0.05, 1.0), (0.78, 0.85, 0.12, 0.95), (0.92, 0.6, 0.3, 0.92), (0.985, 0.36, 0.55, 0.9), (1, 0.3, 0.6, 0.9)]
         for s in [-1.0, 1] {
-            let span = o.closed ? wide / 2 : min(0.42, wide * 0.25), folds = o.closed ? max(4, (span / 0.11).rounded()) : 6, amp = o.closed ? 0.028 : 0.032, n = Int(folds) * 14; var v = Mesh()
-            for i in 0...n { let t = Double(i) / Double(n), a = t * folds * 2 * .pi, x = s * (wide / 2 - span * t), q = z + amp * sin(a), k = amp * cos(a) * folds * 2 * .pi / span, l = (1 + k * k).squareRoot(); let j = 1 + 0.45 * sin(a * 0.37 + s), w = 0.022 * sin(a * 0.31 + 1.3 * s); for (y, e, g) in [(floor, 1.15, 1.0), (top, 0.62, 0.35)] { v.p.append(SCNVector3(x + w * g, y, z + (q - z) * e * j)); v.n.append(SCNVector3(s * k * j * 0.55 / l, 0, 1 / l)); v.uv.append(CGPoint(x: t * span * 3.4, y: y * 1.5)) } }
-            for i in 0..<Int32(n) { let a = i * 2; v.idx += s < 0 ? [a, a + 2, a + 1, a + 1, a + 2, a + 3] : [a, a + 1, a + 2, a + 1, a + 3, a + 2] }
-            g.addChildNode(SCNNode(v.geometry(m)))
+            let span = o.closed ? wide / 2 : min(0.46, wide * 0.27), folds = o.closed ? max(5, (span / 0.095).rounded()) : 7, amp = 0.03, n = Int(folds) * 18, R = rows.count; var v = Mesh()
+            func at(_ t: Double, _ q: (k: Double, amp: Double, curl: Double, open: Double)) -> (x: Double, z: Double, deep: Double) {
+                let a = (t + 0.018 * sin(t * 9 + s)) * folds * 2 * .pi, own = 1 + 0.38 * sin(a * 0.41 + s * 1.7), drift = 0.02 * sin(a * 0.29 + 1.3 * s) * (1 - q.k), wave = sin(a + 0.5 * (1 - q.k) * sin(a * 0.33 + s)), small = q.curl * sin(a * 3.1 + s)
+                let edge = o.closed ? 1.0 : q.open; return (s * (wide / 2 - span * edge * t) + drift, z + amp * q.amp * (wave * own + small), 0.5 - 0.42 * wave - 0.12 * small)
+            }
+            for i in 0...n { let t = Double(i) / Double(n), e = 0.4 / Double(n); for q in rows {
+                let p = at(t, q), a = at(max(0, t - e), q), b = at(min(1, t + e), q), dx = b.x - a.x, dz = b.z - a.z, l = max(1e-9, hypot(dx, dz)), y = floor + (top - floor) * q.k
+                v.p.append(SCNVector3(p.x, y, p.z)); v.n.append(SCNVector3(-dz / l * (dx < 0 ? -1 : 1), 0, abs(dx) / l)); v.uv.append(CGPoint(x: t * span * 3.4, y: y * 1.5)); v.light.append(CGPoint(x: 0.5, y: min(0.98, max(0.02, p.deep))))
+            } }
+            for i in 0..<n { for r in 0..<(R - 1) { let a = Int32(i * R + r), b = a + Int32(R); v.idx += [a, b, b + 1, a, b + 1, a + 1] } }
+            // Dentro la piega la luce non arriva.
+            m.multiply.contents = pleat; m.multiply.mappingChannel = 1; g.addChildNode(SCNNode(v.geometry(m)))
         }
         return g
     }
@@ -228,7 +242,7 @@ enum Objects3D {
     private static func outside(_ dark: Bool) -> UIImage {
         let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = true
         return UIGraphicsImageRenderer(size: CGSize(width: 8, height: 256), format: f).image { c in
-            let cs = (dark ? [0x1A2536, 0x26344A, 0x2B3340, 0x1C2126] : [0xF7FBFD, 0xFFFFFF, 0xF4F6EF, 0xD5DECB]).map { UIColor(hex: UInt32($0)).cgColor } as CFArray
+            let cs = (dark ? [0x1A2536, 0x26344A, 0x2B3340, 0x1C2126] : [0xF7FBFD, 0xFFFFFF, 0xFAFAF8, 0xECECE8]).map { UIColor(hex: UInt32($0)).cgColor } as CFArray
             c.cgContext.drawLinearGradient(CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: cs, locations: [0, 0.45, 0.72, 1])!, start: .zero, end: CGPoint(x: 0, y: 256), options: [])
         }
     }
@@ -252,9 +266,9 @@ enum Objects3D {
         let sky = SCNMaterial(); sky.lightingModel = .constant; sky.isDoubleSided = true; sky.diffuse.contents = outside(Surf.night); g.addChildNode(plane(a, b, y0, y1, -th + 0.006, sky))
         var f = Joinery(); let two = o.w > 0.85, T = 0.045; f.ring(a, b, y0, y1, T, -th + 0.014, -0.05)
         if y0 > 0.15 { f.bar(a - 0.05, b + 0.05, y0 - 0.032, y0, -0.05, 0.05) }; g.addChildNode(f.node())
-        // Ante a vetro: profilo sottile e un traverso in alto, come una finestra di casa.
+        // Ante a vetro intero, con il profilo sottile.
         func sash(_ w: Double, _ left: Bool) {
-            var s = Joinery(); let H = o.h - 2 * T + 0.016, t = 0.05, foot = y0 < 0.15 ? 0.16 : t, bar = H * 0.66; s.ring(0, w, 0, H, t, -0.03, 0.012, foot: foot); s.bar(t, w - t, bar - 0.011, bar + 0.011, -0.022, 0.004); let n = s.node(), side = SCNNode()
+            var s = Joinery(); let H = o.h - 2 * T + 0.016, t = 0.05, foot = y0 < 0.15 ? 0.16 : t; s.ring(0, w, 0, H, t, -0.03, 0.012, foot: foot); let n = s.node(), side = SCNNode()
             if !two || left { let h = SCNNode(); h.add(.box(0.022, 0.06, 0.008, 0.003, steel, 0, 0, 0.016), .box(0.012, 0.012, 0.03, 0.004, steel, 0, 0, 0.03), .box(0.013, 0.105, 0.012, 0.005, steel, 0, -0.045, 0.046)); h.position = v(w - t / 2, min(H * 0.48, 1.05), 0); n.addChildNode(h) }
             if !left { n.position.x = Float(-w) }; side.addChildNode(n); side.position = v(left ? a + T - 0.008 : b - T + 0.008, y0 + T - 0.008, -0.052); if o.open { side.eulerAngles.y = left ? -1.2 : 1.2 }; g.addChildNode(side)
         }

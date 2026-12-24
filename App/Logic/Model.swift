@@ -26,7 +26,7 @@ enum Mat: String, Codable, CaseIterable, Identifiable {
     /// Assorbimento a 500 Hz: serve per il rimbombo.
     var mid: Double { switch self { case .muro: 0.03; case .mattone: 0.03; case .gesso: 0.05; case .vetro: 0.06; case .legno: 0.1; case .parquet: 0.07; case .piastrelle: 0.015; case .moquette: 0.2; case .tenda: 0.5; case .trappola: 0.9; case .aperto: 1 } }
     var hex: UInt32 {
-        switch self { case .muro: 0xE9E4DE; case .mattone: 0xC98F74; case .gesso: 0xEFEBE5; case .vetro: 0xCFE6F2; case .legno: 0xC79C6B; case .parquet: 0xC29C72; case .piastrelle: 0xE9EAE9; case .moquette: 0xCFD2D6; case .tenda: 0xB9C0CC; case .trappola: 0x7D848E; case .aperto: 0xFFFFFF }
+        switch self { case .muro: 0xE7E4DD; case .mattone: 0xC98F74; case .gesso: 0xEFEBE5; case .vetro: 0xCFE6F2; case .legno: 0xC79C6B; case .parquet: 0xC29C72; case .piastrelle: 0xE9EAE9; case .moquette: 0xCFD2D6; case .tenda: 0xB9C0CC; case .trappola: 0x7D848E; case .aperto: 0xFFFFFF }
     }
     var look: Look {
         switch self { case .muro, .gesso: .plain; case .mattone: .brick; case .vetro: .glass; case .legno, .parquet: .wood; case .piastrelle: .tile; case .moquette, .tenda, .trappola: .cloth; case .aperto: .open }
@@ -511,6 +511,8 @@ extension Project {
         var done = room.furniture.map { Item.furniture($0.id) }
         for n in speakers.indices { speakers[n] = placed(.speaker(n), speakers[n], against: done); done.append(.speaker(n)) }
         for n in subs.indices { let q = placed(.sub(n), Pt(x: subs[n].x, y: subs[n].y), against: done); subs[n].x = q.x; subs[n].y = q.y; done.append(.sub(n)) }
+        // Una surround sopra un mobile ci si appoggia: niente stand piantato in mezzo.
+        for e in extras where !e.ch.top && surround.mount == .piedistallo && support(.extra(e.id)) == nil { for f in room.furniture where f.kind.flat { let (a, b) = half(.furniture(f.id)); if abs(e.x - f.x) < a, abs(e.y - f.y) < b, let r = seats(.extra(e.id), on: f).last(where: { $0.fits && $0.rest.level == -1 }), let k = restKey(.extra(e.id)) { rests[k] = r.rest; break } } }
         for e in extras { let q = placed(.extra(e.id), Pt(x: e.x, y: e.y)); move(.extra(e.id), to: q) }
         ear = placed(.ear, ear); earZ = min(earZ, max(0.4, room.height(ear.x, ear.y) - 0.1))
     }

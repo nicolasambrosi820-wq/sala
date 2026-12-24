@@ -44,6 +44,9 @@ struct Dress {
         case "allu": return s.skin(light ? 0xC9CCD0 : 0x8D9197, 0.32, metal: 0.9)
         case "blu": return s.skin(0x2F4A66, 0.45)
         case "bianco": return s.skin(0xE9E9E6, 0.4)
+        case "crema": return s.skin(0xDEDCA2, 0.45)
+        case "chiaro": return s.skin(0xC4C6CA, 0.38, metal: 0.15)
+        case "telanera": return s.skin(0x2E2F31, 0.95, map: image("tela_s"), zoom: 10, shine: 0.02)
         case "tela": return s.skin(light ? 0xD8D8D6 : 0x2E2F31, 0.95, map: image(light ? "tela_c" : "tela_s"), zoom: 10, shine: 0.02)
         case "forata": return s.skin(light ? 0xD8D8D6 : 0x2E2F31, 0.5, map: image(light ? "forata_c" : "forata_s"), zoom: 9)
         default: return Objects3D.paint(f)
@@ -71,7 +74,7 @@ struct Dress {
     func face(_ f: Finish) -> SCNMaterial? { front.map { Dress.stuff(Dress.woods.contains($0) && f != .legno ? "satin" : $0, f, tint: tint) } }
     /// Tinta del frontale nelle miniature del catalogo.
     var flat: UInt32 {
-        switch front ?? grille ?? body ?? "" { case "pelle": 0x262627; case "noce": 0x6B442B; case "ciliegio": 0x99572F; case "palissandro": 0x4E2A1E; case "rovere": 0xC8A070; case "rosso": 0x6A2A20; case "ebano": 0x1F1D1C; case "allu": 0x9DA1A7; case "blu": 0x2F4A66; case "bianco": 0xDCDCD9; case "grigio": 0x4A4D52; case "tela", "forata": 0x3A3B3E; default: 0x2A2C30 }
+        switch front ?? grille ?? body ?? "" { case "pelle": 0x262627; case "noce": 0x6B442B; case "ciliegio": 0x99572F; case "palissandro": 0x4E2A1E; case "rovere": 0xC8A070; case "rosso": 0x6A2A20; case "ebano": 0x1F1D1C; case "allu": 0x9DA1A7; case "blu": 0x2F4A66; case "bianco": 0xDCDCD9; case "grigio": 0x4A4D52; case "chiaro": 0xBFC1C5; case "tela", "telanera", "forata": 0x3A3B3E; default: 0x2A2C30 }
     }
     var side: UInt32 { switch body ?? "" { case "noce": 0x7A4E31; case "ciliegio": 0xA5623A; case "palissandro": 0x5A3123; case "rosso": 0x6A2A20; case "ebano": 0x1F1D1C; case "rovere": 0xC8A070; default: flat } }
 }

@@ -52,7 +52,7 @@ class StageView: SCNView {
     // Telecamera
     private var fovY: Double { 20 * .pi / 180 }
     func place() {
-        el = max(0.08, min(maxEl, el)); az = max(azMid - azLimit, min(azMid + azLimit, az)); dist = max(limits.lowerBound, min(limits.upperBound, dist)); var ox = 0.0, oy = 0.0, mid = SIMD3<Double>(0, 0, 0)
+        el = max(steady ? 0.2 : 0.08, min(maxEl, el)); az = max(azMid - azLimit, min(azMid + azLimit, az)); dist = max(limits.lowerBound, min(limits.upperBound, dist)); var ox = 0.0, oy = 0.0, mid = SIMD3<Double>(0, 0, 0)
         if !hull.isEmpty { zoom = max(0.12, min(2.2, zoom)); let n = need(); calm(); mid = hull.reduce(SIMD3<Double>(0, 0, 0), +) / Double(hull.count); dist = n.0 * zoom; ox = n.1; oy = n.2 }
         rig.camera?.zNear = max(0.2, dist * 0.22); rig.camera?.zFar = dist * 3 + 25
         let dir = SIMD3(cos(el) * sin(az), sin(el), cos(el) * cos(az)), up = SIMD3(-sin(el) * sin(az), cos(el), -sin(el) * cos(az))
@@ -75,11 +75,17 @@ class StageView: SCNView {
     }
     /// In verticale serve più campo per vedere tutte e due le casse.
     private func view() -> Double { let wide = Double(bounds.width) / max(1, Double(bounds.height)); return max(30, min(96, lens + (wide < 0.8 ? 14 : 0))) }
+    /// La stanza vista come un tamburo tondo: girandola non cambia mai grandezza e non si sposta.
+    private func drum(_ c: SIMD3<Double>) -> [SIMD3<Double>] {
+        let R = (hull.map { hypot($0.x - c.x, $0.z - c.z) }.max() ?? 1) * 0.985, lo = hull.map(\.y).min() ?? 0, hi = hull.map(\.y).max() ?? 1; var o: [SIMD3<Double>] = []
+        for k in 0..<16 { let t = Double(k) * .pi / 8 + az; for y in [lo, hi] { o.append(SIMD3(c.x + R * sin(t), y, c.z + R * cos(t))) } }; return o
+    }
     /// Distanza e centro che fanno stare tutti i punti nello spazio libero, con la vista di adesso.
+    var steady = false
     private func need() -> (Double, Double, Double) {
         let h: Double = max(1, Double(bounds.height)), w: Double = max(1, Double(bounds.width)), tv: Double = tan(fovY / 2), tx: Double = tv * max(120, w - side - 36) / h, ty: Double = tv * max(120, h - inset - topInset - 24) / h
-        let c = hull.reduce(SIMD3<Double>(0, 0, 0), +) / Double(hull.count), dir = SIMD3<Double>(cos(el) * sin(az), sin(el), cos(el) * cos(az)), up = SIMD3<Double>(-sin(el) * sin(az), cos(el), -sin(el) * cos(az)), right = SIMD3<Double>(cos(az), 0, -sin(az))
-        let q: [SIMD3<Double>] = hull.map { let v = $0 - c; return SIMD3<Double>((v * right).sum(), (v * up).sum(), (v * dir).sum()) }
+        let c = hull.reduce(SIMD3<Double>(0, 0, 0), +) / Double(hull.count), solid = steady ? drum(c) : hull, dir = SIMD3<Double>(cos(el) * sin(az), sin(el), cos(el) * cos(az)), up = SIMD3<Double>(-sin(el) * sin(az), cos(el), -sin(el) * cos(az)), right = SIMD3<Double>(cos(az), 0, -sin(az))
+        let q: [SIMD3<Double>] = solid.map { let v = $0 - c; return SIMD3<Double>((v * right).sum(), (v * up).sum(), (v * dir).sum()) }
         // Centro dello spazio libero rispetto al centro della vista: il pannello sposta l'inquadratura.
         let mx: Double = -side * tv / h, my: Double = (inset - topInset) * tv / h, near: Double = (q.map(\.z).max() ?? 0) + 0.4
         var ox = 0.0, oy = 0.0, d: Double = near * 3
@@ -129,7 +135,7 @@ class StageView: SCNView {
         let p = g.location(in: self)
         switch g.state {
         case .began: goal = nil; spin = .zero; let t = g.translation(in: self); holding = !seated && grab(CGPoint(x: p.x - t.x, y: p.y - t.y)); g.setTranslation(.zero, in: self); if holding { drag(p) }
-        case .changed: if holding { drag(p) } else if seated { let t = g.translation(in: self), k = view() * .pi / 180 / max(1, Double(bounds.height)); yaw += Double(t.x) * k; pitch = max(-1.1, min(1.1, pitch + Double(t.y) * k)); g.setTranslation(.zero, in: self); place() } else { let t = g.translation(in: self); az -= t.x * 0.0044; el += t.y * 0.0036; g.setTranslation(.zero, in: self); place(); orbited() }
+        case .changed: if holding { drag(p) } else if seated { let t = g.translation(in: self), k = view() * .pi / 180 / max(1, Double(bounds.height)); yaw += Double(t.x) * k; pitch = max(-1.1, min(1.1, pitch + Double(t.y) * k)); g.setTranslation(.zero, in: self); place() } else { let t = g.translation(in: self); let across = abs(t.x) > abs(t.y) * 1.3; az -= t.x * 0.0044; el += t.y * 0.0036 * (across ? 0.25 : 1); g.setTranslation(.zero, in: self); place(); orbited() }
         case .ended, .cancelled: if holding { drop() } else if !seated { let v = g.velocity(in: self); spin = SIMD2(max(-5, min(5, -v.x * 0.0036)), max(-3, min(3, v.y * 0.0026))); wake() }; holding = false
         default: break
         }
