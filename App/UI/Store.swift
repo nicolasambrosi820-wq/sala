@@ -19,6 +19,8 @@ struct Favorite: Codable, Identifiable {
     var selected: Item?
     var top = false { didSet { if top { seat = false } } }
     /// Stai sistemando la stanza. Fuori da qui niente si muove: il dito gira solo la vista.
+    /// Scheda in colonna, con più spazio: iPad in orizzontale.
+    var wide = false
     var arranging = false { didSet { guard arranging != oldValue else { return }; if arranging { sit(false); see(false); clearHeat(); film.stop() }; selected = nil } }
     /// Guardi la stanza da dove ascolti.
     private(set) var seat = false
@@ -78,7 +80,9 @@ struct Favorite: Codable, Identifiable {
         guard let q = project.position(i) else { return }; let r = project.room; var best = (9e9, Pt(x: 0, y: 0)); for k in r.poly.indices { let a = r.poly[k], b = r.poly[r.next(k)], l = max(1e-6, r.length(k)), t = max(0, min(1, ((q.x - a.x) * (b.x - a.x) + (q.y - a.y) * (b.y - a.y)) / (l * l))), o = Pt(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t), m = hypot(q.x - o.x, q.y - o.y); if m < best.0 { best = (m, o) } }
         guard best.0 > 0.01 else { return }; let to = Pt(x: q.x + (q.x - best.1.x) / best.0 * d, y: q.y + (q.y - best.1.y) / best.0 * d); edit("sposta") { p in p.move(i, to: p.placed(i, to)); p.tidy() }
     }
-    func gap(_ i: Item) -> Double { guard let q = project.position(i) else { return 0 }; let r = project.room; return r.poly.indices.map { Sim.segment(q.x, q.y, r.poly[$0], r.poly[r.next($0)]) }.min() ?? 0 }
+    /// Dal muro al retro della cassa, come lo misuri col metro.
+    func gap(_ i: Item) -> Double { max(0, middle(i) - project.body(i).d / 2) }
+    func middle(_ i: Item) -> Double { guard let q = project.position(i) else { return 0 }; let r = project.room; return r.poly.indices.map { Sim.segment(q.x, q.y, r.poly[$0], r.poly[r.next($0)]) }.min() ?? 0 }
     /// La mappa delle note non dipende da dove sei seduto.
     private var keyNoEar: String { let p = project; return "\(p.room)\(p.earZ)\(p.speakers)\(p.speaker)\(p.subs)\(p.subLook)\(p.filter)\(p.rests)\(p.low)\(p.speakerZ)\(p.box)" }
     func see(_ on: Bool) {
@@ -269,7 +273,7 @@ struct Favorite: Codable, Identifiable {
         guard let s = solution, !placing else { return }; placing = true; spot = nil; let p = project, old = curve?.flat ?? 0
         DispatchQueue.global(qos: .userInitiated).async { let f = p.bestSpeakers(s); DispatchQueue.main.async {
             self.placing = false; guard self.project == p, let f else { return }
-            if f.project.speakers == p.speakers { self.spot = p.support(.speaker(0)) != nil ? "Sono appoggiate su un mobile: il posto lo decide lui. Per cercarne uno migliore mettile a terra o su stativi." : "Sono già nel posto migliore di questa stanza."; return }
+            if f.project.speakers == p.speakers { self.spot = p.support(.speaker(0)) != nil ? "Su questo mobile sono già nel posto migliore." : "Sono già nel posto migliore di questa stanza."; return }
             withAnimation { self.selected = nil; self.use(f); self.spot = nil }; self.note = "Scarto da \(num(old)) a \(num(f.flat)) dB."
         } }
     }

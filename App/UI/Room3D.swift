@@ -51,7 +51,10 @@ final class RoomView: StageView {
             let p = r.poly[i], q = r.poly[r.next(i)], L = r.length(i); if L < 0.02 { continue }
             let ex = (q.x - p.x) / L, ey = (q.y - p.y) / L, nx = ey * sg, ny = -ex * sg, mat = r.walls.indices.contains(i) ? r.walls[i] : .muro, N = r.ceiling.kind == .flat ? 1 : 24, tall = r.ceiling.high
             let inN = SCNVector3(-nx, 0, -ny), outN = SCNVector3(nx, 0, ny), skin = Surf.lit(mat, r.wallColor, floor: false), back = Surf.lit(mat, r.wallColor, floor: false), edge = flat(0xEBE8E3, 0x5E5A53); skin.isDoubleSided = true; back.isDoubleSided = true
-            func P(_ s: Double, _ y: Double, _ o: Double) -> SCNVector3 { SCNVector3(p.x + ex * s + nx * o, y, p.y + ey * s + ny * o) }
+            // Agli angoli i muri si tagliano a quarantacinque gradi, anche nelle rientranze: così due pezzi non si sovrappongono mai.
+            func miter(_ a: Pt, _ b: Pt) -> Double { let l = max(1e-6, hypot(b.x - a.x, b.y - a.y)), mx = (b.y - a.y) / l * sg, my = -(b.x - a.x) / l * sg, d = 1 + mx * nx + my * ny; return d < 0.3 ? 0 : (mx * ex + my * ey) / d }
+            let m0 = miter(r.poly[(i + r.poly.count - 1) % r.poly.count], p), m1 = miter(q, r.poly[r.next(r.next(i))])
+            func P(_ s: Double, _ y: Double, _ o: Double) -> SCNVector3 { let s = s < 1e-6 ? s + m0 * o : s > L - 1e-6 ? s + m1 * o : s; return SCNVector3(p.x + ex * s + nx * o, y, p.y + ey * s + ny * o) }
             func H(_ s: Double) -> Double { let t = min(L - 0.001, max(0.001, s)); return r.height(p.x + ex * t, p.y + ey * t) }
             var face = Mesh(), rear = Mesh(), rim = Mesh(), ends = Mesh()
             // I buchi delle aperture sono veri: il muro si taglia a strisce intorno a porte e finestre.
@@ -217,12 +220,12 @@ final class RoomView: StageView {
     /// Linee a terra fino ai due muri più vicini, con i centimetri.
     private func measure(_ p: Project) {
         rule.removeFromParentNode(); guard let i = closeUp, let q = nodes[i]?.node.position else { return }; let (own, z) = shape(i, p), y0 = z < 0.12 ? 0.034 : z + 0.02; let x = Double(q.x), y = Double(q.z), r = p.room; rule = SCNNode()
-        let near = r.poly.indices.compactMap { k -> (Double, Pt)? in let a = r.poly[k], b = r.poly[r.next(k)], l = r.length(k), t = ((x - a.x) * (b.x - a.x) + (y - a.y) * (b.y - a.y)) / max(1e-6, l * l); guard t > 0, t < 1 else { return nil }; let o = Pt(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t); return (hypot(o.x - x, o.y - y), o) }.sorted { $0.0 < $1.0 }.prefix(2)
+        let near = r.poly.indices.compactMap { k -> (Double, Pt)? in let a = r.poly[k], b = r.poly[r.next(k)], l = r.length(k), t = ((x - a.x) * (b.x - a.x) + (y - a.y) * (b.y - a.y)) / max(1e-6, l * l); guard t > 0, t < 1 else { return nil }; let o = Pt(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t); return (hypot(o.x - x, o.y - y), o) }.sorted { $0.0 < $1.0 }.prefix(2).enumerated().filter { $0.offset == 0 || $0.element.0 < 1.5 }.map(\.element)
         func line(_ o: Pt, _ hex: UInt32, _ w: Double, _ h: Double) { let m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = UIColor(hex: hex); let n = SCNNode(Mesh.tube([SIMD3(x, h, y), SIMD3(o.x, h, o.y)], w, m, sides: 10)); n.castsShadow = false; rule.addChildNode(n) }
         for (k, o) in near.enumerated() {
             line(o.1, 0xD9531E, z < 0.12 ? 0.006 : 0.0035, y0)
             if tags.count <= k { let (v, t) = RoomView.sign(); addSubview(v); tags.append((v, t, SIMD3(0, 0, 0))) }
-            tags[k].1.text = "\(Int((o.0 * 100).rounded())) cm"; if case .sub = i { tags[k].2 = SIMD3(o.1.x, own.h + 0.16, o.1.y) } else { let far = max(0.0001, o.0), t = min(1, max(k == 0 ? 0.5 : 0.62, (max(own.w, own.d) / 2 + 0.05) / far)); tags[k].2 = SIMD3(x + (o.1.x - x) * t, y0, y + (o.1.y - y) * t) }
+            tags[k].1.text = "\(Int((max(0, o.0 - (k == 0 ? own.d : own.w) / 2) * 100).rounded())) cm"; if case .sub = i { tags[k].2 = SIMD3(o.1.x, own.h + 0.16, o.1.y) } else { let far = max(0.0001, o.0), t = min(1, max(k == 0 ? 0.5 : 0.62, (max(own.w, own.d) / 2 + 0.05) / far)); tags[k].2 = SIMD3(x + (o.1.x - x) * t, y0, y + (o.1.y - y) * t) }
         }
         while tags.count > near.count { tags.removeLast().0.removeFromSuperview() }; world.addChildNode(rule); label()
     }

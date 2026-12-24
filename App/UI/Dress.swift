@@ -3,15 +3,15 @@ import SwiftUI
 
 /// Com'è vestita una cassa: materiale del frontale e del mobile, forma, griglia. Descrive un tipo di mobile, non copia un disegno.
 struct Dress {
-    enum Shape: String { case dritto, smusso, curvo, inclinato, rastremato, cilindro, ovale, capsula, sfera }
-    var front: String?, body: String?, grille: String?, vent: String?, shape = Shape.dritto, cheeks = false, foot = false
+    enum Shape: String { case dritto, smusso, curvo, inclinato, rastremato, cilindro, ovale, capsula, sfera, tagliato, uovo }
+    var front: String?, body: String?, grille: String?, vent: String?, plate: String?, ring: String?, cone: String?, lower: String?, cap: String?, tint: String?, port: (d: Double, y: Double)?, wideRing = false, ribs = false, top = false, shape = Shape.dritto, cheeks = false, foot = false
     init(_ m: SpeakerModel) {
         for w in (m.look ?? "").split(separator: " ") {
             let q = w.split(separator: "=", maxSplits: 1).map(String.init)
-            switch q[0] { case "f": front = q.last; case "c": body = q.last; case "g": grille = q.count > 1 ? q[1] : "tela"; case "s": shape = Shape(rawValue: q.last ?? "") ?? .dritto; case "b": vent = q.last; case "guance": cheeks = true; case "piede": foot = true; default: break }
+            switch q[0] { case "f": front = q.last; case "c": body = q.last; case "g": grille = q.count > 1 ? q[1] : "tela"; case "s": shape = Shape(rawValue: q.last ?? "") ?? .dritto; case "b": vent = q.last; case "p": let v = (q.last ?? "").split(separator: ":"); plate = v.count > 1 ? String(v[1]) : nil; case "a": ring = q.last; case "k": cone = q.last; case "k2": lower = q.last; case "cap": cap = q.last; case "w": tint = q.last; case "bp": let v = (q.last ?? "").split(separator: ",").compactMap { Double($0) }; if v.count == 2 { port = (v[0], v[1]) }; case "largo": wideRing = true; case "coste": ribs = true; case "cima": top = true; case "guance": cheeks = true; case "piede": foot = true; default: break }
         }
     }
-    static let woods: Set<String> = ["noce", "rovere", "ciliegio", "palissandro", "ebano"]
+    static let woods: Set<String> = ["noce", "rovere", "ciliegio", "palissandro", "ebano", "rosso"]
     var wood: String { body.flatMap { Dress.woods.contains($0) ? $0 : nil } ?? "rovere" }
     /// Corpo tutto tondo, senza un frontale piatto.
     var rounded: Bool { switch shape { case .cilindro, .ovale, .capsula, .sfera: true; default: false } }
@@ -20,11 +20,21 @@ struct Dress {
 
     private static var kept: [String: UIImage] = [:]
     static func image(_ n: String) -> UIImage? { if let i = kept[n] { return i }; let i = Bundle.main.url(forResource: n, withExtension: "jpg").flatMap { UIImage(contentsOfFile: $0.path(percentEncoded: false)) }; kept[n] = i; return i }
-    static func stuff(_ n: String, _ f: Finish) -> SCNMaterial {
+    /// La stessa venatura portata al colore di quel modello.
+    private static func dyed(_ n: String, _ hex: String) -> UIImage? {
+        if let i = kept[n + hex] { return i }; guard let v = UInt32(hex, radix: 16), let src = image(n)?.cgImage else { return image(n) }; let N = 1024; var px = [UInt8](repeating: 255, count: N * N * 4)
+        guard let c = CGContext(data: &px, width: N, height: N, bitsPerComponent: 8, bytesPerRow: N * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return image(n) }; c.draw(src, in: CGRect(x: 0, y: 0, width: N, height: N))
+        var sum = [0.0, 0, 0], k = 0.0; for i in stride(from: 0, to: px.count, by: 4 * 37) { for j in 0..<3 { sum[j] += Double(px[i + j]) }; k += 1 }
+        var gain: [Float] = [1, 1, 1]; for j in 0..<3 { let want = Double((v >> UInt32(16 - 8 * j)) & 255), have = max(1.0, sum[j] / k); gain[j] = Float(want / have) }
+        for i in stride(from: 0, to: px.count, by: 4) { for j in 0..<3 { px[i + j] = UInt8(min(255, Float(px[i + j]) * gain[j])) } }
+        guard let g = Surf.bitmap(px, N, N) else { return image(n) }; let i = UIImage(cgImage: g); kept[n + hex] = i; return i
+    }
+    static func stuff(_ n: String, _ f: Finish, tint: String? = nil) -> SCNMaterial {
+        if let t = tint, woods.contains(n) { return Gloss.current.skin(0x6B442B, 0.46, map: dyed(n, t), shine: 0.012) }
         let s = Gloss.current, light = f == .bianco
         switch n {
         case "pelle": return s.skin(0x1D1D1E, 0.5, map: image("pelle"), zoom: 11, shine: 0.05)
-        case "noce", "ciliegio", "palissandro", "ebano": return s.skin(0x6B442B, 0.46, map: image(n), shine: 0.012)
+        case "noce", "ciliegio", "palissandro", "ebano", "rosso": return s.skin(0x6B442B, 0.46, map: image(n), shine: 0.012)
         case "rovere": return s.skin(0xC8A070, 0.46, map: Surf.plank, shine: 0.014)
         case "lucido": return light ? s.skin(0xEFEFEC, 0.07) : s.skin(0x0A0B0C, 0.06)
         case "satin": return light ? s.skin(0xE9E9E6, 0.4) : s.skin(0x17181A, 0.4)
@@ -54,16 +64,16 @@ struct Dress {
     }
     /// Il mobile segue la finitura scelta: legno vuol dire il suo legno, non sempre rovere.
     func skin(_ f: Finish) -> SCNMaterial {
-        if f == .legno { return Dress.stuff(wood, f) }
+        if f == .legno { return Dress.stuff(wood, f, tint: tint) }
         if let b = body, !Dress.woods.contains(b) { return Dress.stuff(b, f) }
         return Objects3D.paint(f)
     }
-    func face(_ f: Finish) -> SCNMaterial? { front.map { Dress.stuff(Dress.woods.contains($0) && f != .legno ? "satin" : $0, f) } }
+    func face(_ f: Finish) -> SCNMaterial? { front.map { Dress.stuff(Dress.woods.contains($0) && f != .legno ? "satin" : $0, f, tint: tint) } }
     /// Tinta del frontale nelle miniature del catalogo.
     var flat: UInt32 {
-        switch front ?? grille ?? body ?? "" { case "pelle": 0x262627; case "noce": 0x6B442B; case "ciliegio": 0x99572F; case "palissandro": 0x4E2A1E; case "rovere": 0xC8A070; case "ebano": 0x3A2C24; case "allu": 0x9DA1A7; case "blu": 0x2F4A66; case "bianco": 0xDCDCD9; case "grigio": 0x4A4D52; case "tela", "forata": 0x3A3B3E; default: 0x2A2C30 }
+        switch front ?? grille ?? body ?? "" { case "pelle": 0x262627; case "noce": 0x6B442B; case "ciliegio": 0x99572F; case "palissandro": 0x4E2A1E; case "rovere": 0xC8A070; case "rosso": 0x6A2A20; case "ebano": 0x1F1D1C; case "allu": 0x9DA1A7; case "blu": 0x2F4A66; case "bianco": 0xDCDCD9; case "grigio": 0x4A4D52; case "tela", "forata": 0x3A3B3E; default: 0x2A2C30 }
     }
-    var side: UInt32 { switch body ?? "" { case "noce": 0x7A4E31; case "ciliegio": 0xA5623A; case "palissandro": 0x5A3123; case "ebano": 0x3A2C24; case "rovere": 0xC8A070; default: flat } }
+    var side: UInt32 { switch body ?? "" { case "noce": 0x7A4E31; case "ciliegio": 0xA5623A; case "palissandro": 0x5A3123; case "rosso": 0x6A2A20; case "ebano": 0x1F1D1C; case "rovere": 0xC8A070; default: flat } }
 }
 
 extension Objects3D {

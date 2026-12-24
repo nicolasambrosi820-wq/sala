@@ -338,7 +338,7 @@ extension Project {
         return out.map { f in
             var f = f; f.say = f.id == "pannelli" ? "Meno eco sulle voci e sugli alti. Sui bassi cambia poco." : sound.change(now, f.curve); let q = f.project
             switch f.id {
-            case "assetto": f.act = wrong == .behind || wrong == .side ? "Metti le casse davanti a te." : "Metti le casse dove ti mostro."; let d = hypot(q.speakers[0].x - q.ear.x, q.speakers[0].y - q.ear.y), w = hypot(q.speakers[0].x - q.speakers[1].x, q.speakers[0].y - q.speakers[1].y); f.say = String(format: "A %.1f m da te e %.1f m tra loro.", d, w).replacingOccurrences(of: ".", with: ",").replacingOccurrences(of: "loro,", with: "loro.") + (q.wrong == .near ? " La stanza è piccola per queste casse: è il meglio che si può." : "")
+            case "assetto": f.act = wrong == .behind || wrong == .side ? "Metti le casse davanti a te." : "Metti le casse dove ti mostro."; let d = hypot(q.speakers[0].x - q.ear.x, q.speakers[0].y - q.ear.y), w = hypot(q.speakers[0].x - q.speakers[1].x, q.speakers[0].y - q.speakers[1].y); f.say = String(format: "A %.1f m da te e %.1f m tra loro.", d, w).replacingOccurrences(of: ".", with: ",").replacingOccurrences(of: "loro,", with: "loro.") + (speaker.form != "f" && support(.speaker(0)) != nil && q.support(.speaker(0)) == nil ? " Sul mobile non possono suonare bene: mettile su due stand." : q.support(.speaker(0)) != nil ? " Restano sul mobile." : "") + (q.wrong == .near ? " La stanza è piccola per queste casse: è il meglio che si può." : "")
             case "casse":
                 let v = front, a = ((q.speakers[0].x - speakers[0].x) * v.x + (q.speakers[0].y - speakers[0].y) * v.y) * 100, w0 = hypot(speakers[0].x - speakers[1].x, speakers[0].y - speakers[1].y), w1 = hypot(q.speakers[0].x - q.speakers[1].x, q.speakers[0].y - q.speakers[1].y), k = Int((abs(a) / 5).rounded()) * 5, e = Int((abs(w1 - w0) * 50 / 5).rounded()) * 5
                 var t: [String] = []; if k > 0 { t.append(a < 0 ? "porta le casse \(k) cm verso di te" : "porta le casse \(k) cm verso il muro") }; if e > 0 { t.append(t.isEmpty ? "\(w1 > w0 ? "allarga" : "avvicina") le casse di \(e) cm per parte" : "\(w1 > w0 ? "allargale" : "avvicinale") di \(e) cm per parte") }; let j = t.joined(separator: " e "); f.act = j.prefix(1).uppercased() + j.dropFirst() + "."
@@ -365,13 +365,13 @@ extension Project {
     func bestSpeakers(_ s: Solution) -> Fix? {
         guard speakers.count == 2 else { return nil }
         if wrong == nil { // già a posto: si cerca solo di meglio, senza muovere te
-            var best = self, bf = curve(s).flat + placeCost - 0.1; if support(.speaker(0)) == nil, support(.speaker(1)) == nil { for q in places() { var u = q.p; if !u.subs.isEmpty { u.filter = u.aligned(s) }; let c = u.curve(s).flat + q.cost; if c < bf { bf = c; best = u } } }
+            var best = self, bf = curve(s).flat + placeCost - 0.1; if support(.speaker(0)) != nil { if let q = shelved(s), q.curve(s).flat + q.placeCost < bf { best = q } } else if support(.speaker(1)) == nil { for q in places() { var u = q.p; if !u.subs.isEmpty { u.filter = u.aligned(s) }; let c = u.curve(s).flat + q.cost; if c < bf { bf = c; best = u } } }
             let c = best.curve(s); return Fix(curve: c.sum.map { $0 - c.mean }, id: "casse", name: "Sposta le casse", detail: "Gratis.", flat: c.flat, reverb: best.room.reverb, project: best)
         }
         guard let q = arranged(s) else { return nil }; let c = q.p.curve(q.s); return Fix(curve: c.sum.map { $0 - c.mean }, id: "assetto", name: "Metti le casse al loro posto", detail: "Gratis.", flat: c.flat, reverb: q.p.room.reverb, project: q.p)
     }
     /// Il difetto di dove stanno adesso, con lo stesso metro usato per i posti nuovi.
-    private var placeCost: Double {
+    var placeCost: Double {
         let v = look, deep = room.poly.map { ($0.x - ear.x) * v.x + ($0.y - ear.y) * v.y }.max() ?? 3, mx = (speakers[0].x + speakers[1].x) / 2 - ear.x, my = (speakers[0].y + speakers[1].y) / 2 - ear.y, a = mx * v.x + my * v.y, h = hypot(speakers[0].x - speakers[1].x, speakers[0].y - speakers[1].y) / 2
         return max(0, abs(2 * atan2(h, max(0.1, a)) * 180 / .pi - 58) - 8) * 0.09 + max(0, deep - a - 0.7) * 2
     }

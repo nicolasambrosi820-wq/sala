@@ -151,7 +151,7 @@ struct BetterCard: View {
             let s = { var s = Sound(c.sum); if store.project.speaker.form == "f", store.project.subs.isEmpty { s.enough = 45 }; return s }(), q = store.best, ready = store.fixes != nil
             let bad = q?.id == "assetto" ? store.project.wrong : nil
             Sheetlet(title: bad?.title ?? (store.expert ? s.title : s.plain), say: bad?.say ?? (store.expert ? s.meaning : cause(q, s))) {
-                if bad == nil, store.expert || store.ghost != nil { MiniCurve() }
+                if bad == nil, store.expert || store.wide || store.ghost != nil { MiniCurve() }
                 if bad == nil, let t = store.swapped { Text(t).font(.system(size: 15)).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) }
                 Theme.line.frame(height: 1)
                 HStack(alignment: .top, spacing: 10) {

@@ -32,35 +32,41 @@ struct HomeView: View {
     @State private var deleting = false
     @State private var title = ""
     @State private var cardHeight = 360.0
+    @State private var lying = false
     @State private var welcome = !UserDefaults.standard.bool(forKey: "benvenuto") && !CommandLine.arguments.contains("-demo")
     @State private var start: WelcomeView.Start?
     private var compact: Bool { width == .compact }
+    /// iPad in orizzontale: la stanza a sinistra, tutto il resto in una colonna a destra.
+    private var wide: Bool { !compact && lying }
+    private var column: Double { 430 }
     private var building: Bool { store.tab == .build }
     private var auto: Bool { store.project.car != nil }
 
     var body: some View {
         ZStack(alignment: .trailing) {
         GeometryReader { g in
-            let sheet: Double = Double(g.size.height) * 0.48 + 20, side = floats ? 0 : min(70, Double(g.safeAreaInsets.trailing)), low: Double = compact && panel != nil ? sheet : !showsCard ? 96 : focus != nil ? 300 : store.selected != nil && store.selected != .ear ? 176 : Double(cardHeight) + 42, p = store.project
+            let sheet: Double = Double(g.size.height) * 0.48 + 20, side = floats || wide ? 0 : min(70, Double(g.safeAreaInsets.trailing)), low: Double = wide ? 28 : compact && panel != nil ? sheet : !showsCard ? 96 : focus != nil ? 300 : store.selected != nil && store.selected != .ear ? 176 : Double(cardHeight) + 42, p = store.project
             ZStack {
                 Theme.back.ignoresSafeArea()
-                Group { if auto { CarStage(inset: low, side: side) } else { RoomStage(inset: low, side: side) } }.ignoresSafeArea().padding(.trailing, floats ? 396 : 0).opacity(building ? 0 : 1).allowsHitTesting(!building).id(store.current)
+                Group { if auto { CarStage(inset: low, side: side) } else { RoomStage(inset: low, side: side) } }.ignoresSafeArea().padding(.trailing, wide ? column : floats ? 396 : 0).opacity(building ? 0 : 1).allowsHitTesting(!building).id(store.current)
                 if building {
                     Group {
                         if store.board { BoardStage(passive: p.passive, inset: low, side: side) }
                         else { BoxStage(box: store.shopBox, woofer: store.shopWoofer, finish: store.shop == .sub ? p.subFinish : p.speakerFinish, tweeter: store.shop == .casse, open: store.open ? 1 : 0, step: store.step, inset: low, side: side) }
                     }
-                    .ignoresSafeArea().padding(.trailing, floats ? 396 : 0).transition(.opacity)
+                    .ignoresSafeArea().padding(.trailing, wide ? column : floats ? 396 : 0).transition(.opacity)
                 }
                 // Da vicino la cassa può finire sotto il titolo: un velo dello sfondo lo tiene leggibile.
-                if focus != nil { LinearGradient(colors: [Theme.back, Theme.back.opacity(0.92), Theme.back.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 132).frame(maxHeight: .infinity, alignment: .top).ignoresSafeArea().allowsHitTesting(false).transition(.opacity) }
+                if focus != nil { LinearGradient(colors: [Theme.back, Theme.back.opacity(0.92), Theme.back.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 132).frame(maxHeight: .infinity, alignment: .top).padding(.trailing, wide ? column : 0).ignoresSafeArea().allowsHitTesting(false).transition(.opacity) }
                 VStack(spacing: 0) {
                     bar; Spacer(minLength: 0)
-                    if !(compact && panel != nil) { controls.transition(.move(edge: .bottom).combined(with: .opacity)) }
+                    if !wide, !(compact && panel != nil) { controls.transition(.move(edge: .bottom).combined(with: .opacity)) }
                 }
-                .padding(.trailing, floats ? 396 : 0)
+                .padding(.trailing, wide ? column : floats ? 396 : 0)
+                if wide { rail.frame(width: column).frame(maxWidth: .infinity, alignment: .trailing).transition(.opacity) }
             }
             .animation(.smooth(duration: 0.35), value: panel).animation(.smooth(duration: 0.3), value: store.board)
+            .onAppear { flip(g.size) }.onChange(of: g.size) { _, n in flip(n) }
         }
         .ignoresSafeArea(.keyboard)
             // Su iPad il pannello galleggia sopra la stanza, che resta a tutto schermo.
@@ -88,7 +94,8 @@ struct HomeView: View {
     /// Con il pannello aperto restano solo i nomi: la curva è già lì.
     /// Gli elenchi con le foto si aprono grandi.
     private var tall: Bool { switch panel ?? shown { case .pickSpeaker, .pickSub, .pickAmp: true; default: false } }
-    private var floats: Bool { !compact && panel != nil }
+    private var floats: Bool { !compact && !wide && panel != nil }
+    private func flip(_ s: CGSize) { lying = s.width > s.height * 1.05; store.wide = wide }
     /// La cassa in primo piano.
     private var focus: Item? { if store.arranging || asking { return nil }; switch store.selected { case .speaker, .sub, .extra: return store.selected; default: return nil } }
     private var asking: Bool { store.project.ask != nil && !auto }
@@ -140,19 +147,35 @@ struct HomeView: View {
             Section { Button("Rinomina", systemImage: "pencil") { title = store.name; naming = true }; Button("Duplica", systemImage: "plus.square.on.square") { store.duplicate() }; ShareLink("Condividi", item: ProjectFile(), preview: SharePreview(store.name)); Button("Apri un file", systemImage: "folder") { importing = true } }
             if store.entries.count > 1 { Button("Elimina", systemImage: "trash", role: .destructive) { deleting = true } }
     }
+    /// La colonna di destra: la scheda in alto, all'altezza del titolo, e i tre nomi in fondo.
+    private var rail: some View {
+        VStack(spacing: 0) {
+            if let p = panel { PanelView(panel: p, close: close).background(Theme.form).transition(.opacity) }
+            else {
+                ViewThatFits(in: .vertical) { VStack(spacing: 0) { card; Spacer(minLength: 0) }; ScrollView { card }.scrollIndicators(.hidden) }.padding(.top, 4)
+                if !store.arranging, !asking { tabs }
+            }
+        }
+        .background(Theme.back.ignoresSafeArea()).overlay(alignment: .leading) { Theme.line.frame(width: 1).ignoresSafeArea() }
+        .animation(.smooth(duration: 0.3), value: store.selected).animation(.smooth(duration: 0.3), value: panel)
+    }
+    private var tabs: some View {
+        HStack(spacing: 0) { tab(auto ? "Consigli" : "Suono", "speaker.wave.2", .better); tab(auto ? "Auto" : "Stanza", auto ? "car.side" : "square.split.bottomrightquarter", .room); tab("Costruisci", "wrench.and.screwdriver", .build) }
+            .padding(.top, 7).frame(maxWidth: 560).frame(maxWidth: .infinity).overlay(alignment: .top) { Theme.line.frame(height: 1) }
+    }
+    @ViewBuilder private var card: some View {
+        if showsCard {
+            Group {
+                if asking, !(store.arranging && store.selected != nil) { SetupCard(at: store.project.ask ?? 0) } else if let i = focus { ItemCard(item: i) } else if store.arranging { if let i = store.selected { selection(i) } else { arrange } } else { switch store.tab { case .better: BetterCard(); case .room: if auto { CarCard() } else { RoomCard() }; case .build: BuildCard() } }
+            }
+            .frame(maxWidth: 560).frame(maxWidth: .infinity).transition(.opacity)
+        }
+    }
     /// La parte bassa è piena, dello stesso colore dello sfondo: niente si legge attraverso la stanza.
     private var controls: some View {
         VStack(spacing: 0) {
-            if showsCard {
-                Group {
-                    if asking, !(store.arranging && store.selected != nil) { SetupCard(at: store.project.ask ?? 0) } else if let i = focus { ItemCard(item: i) } else if store.arranging { if let i = store.selected { selection(i) } else { arrange } } else { switch store.tab { case .better: BetterCard(); case .room: if auto { CarCard() } else { RoomCard() }; case .build: BuildCard() } }
-                }
-                .frame(maxWidth: 560).frame(maxWidth: .infinity).transition(.opacity)
-            }
-            if !store.arranging, !asking {
-                HStack(spacing: 0) { tab(auto ? "Consigli" : "Suono", "speaker.wave.2", .better); tab(auto ? "Auto" : "Stanza", auto ? "car.side" : "square.split.bottomrightquarter", .room); tab("Costruisci", "wrench.and.screwdriver", .build) }
-                    .padding(.top, 7).frame(maxWidth: 560).frame(maxWidth: .infinity).overlay(alignment: .top) { Theme.line.frame(height: 1) }
-            }
+            card
+            if !store.arranging, !asking { tabs }
         }
         .background(alignment: .top) { LinearGradient(colors: [Theme.back.opacity(0), Theme.back], startPoint: .top, endPoint: .bottom).frame(height: 34).offset(y: -34).allowsHitTesting(false) }
         .background { GeometryReader { g in Theme.back.ignoresSafeArea().onAppear { cardHeight = Double(g.size.height) }.onChange(of: Double(g.size.height)) { _, n in cardHeight = n } } }

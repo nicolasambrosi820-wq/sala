@@ -182,10 +182,12 @@ enum RoomShape: String, CaseIterable, Identifiable {
 }
 
 struct Cone: Codable, Equatable, Hashable {
-    enum Kind: String, Codable { case dome, horn, ribbon, coax, panel }
+    enum Kind: String, Codable { case dome, horn, ribbon, coax, panel, guide }
     var mm: Double; var y: Double
     /// Da sinistra a destra, 0.5 al centro. `kind` vuoto: cupola se è piccolo, cono se è grande.
     var x: Double? = nil; var kind: Kind? = nil
+    /// Diametro della piastra o della conca intorno al tweeter, in mm.
+    var plate: Double? = nil
 }
 struct SpeakerModel: Codable, Equatable, Hashable, Identifiable {
     var brand: String; var name: String; var h: Double; var w: Double; var d: Double; var f3: Double; var order = 2; var cones: [Cone]
@@ -572,19 +574,28 @@ enum Catalog {
         t.split(separator: "\n").compactMap { l in
             let p = l.split(separator: ";", omittingEmptySubsequences: false).map(String.init); guard p.count >= 8, let h = Double(p[3]), let w = Double(p[4]), let d = Double(p[5]), let f = Double(p[6]) else { return nil }
             let sub = p[2] == "u", open = sub ? vented.contains { p[1].hasPrefix($0) } : !sealed.contains { p[1].hasPrefix($0) }
-            return SpeakerModel(brand: p[0], name: p[1], h: h, w: w, d: d, f3: f, order: open ? 4 : 2, cones: lay(p[7].split(separator: ",").map(String.init), h, w, p[2], p[0] == "B&W" || p.count > 8 && p[8].contains("b=") ? 0.16 : 0.42), form: p[2], look: p.count > 8 && !p[8].isEmpty ? p[8] : nil, seen: p.count > 9 && p[9] == "v" ? true : nil, db: p.count > 10 ? Double(p[10]) : nil, ohm: p.count > 11 ? Double(p[11].prefix { $0.isNumber }) : nil)
+            return SpeakerModel(brand: p[0], name: p[1], h: h, w: w, d: d, f3: f, order: open ? 4 : 2, cones: arranged(p, h, w), form: p[2], look: p.count > 8 && !p[8].isEmpty ? p[8] : nil, seen: p.count > 9 && p[9] == "v" ? true : nil, db: p.count > 10 ? Double(p[10]) : nil, ohm: p.count > 11 ? Double(p[11].prefix { $0.isNumber }) : nil)
         }
     }
     /// Mette gli altoparlanti in fila sul frontale, dall'alto in basso o da sinistra a destra, con lo spazio che hanno davvero.
-    static func lay(_ list: [String], _ h: Double, _ w: Double, _ form: String, _ high: Double = 0.42) -> [Cone] {
+    /// Dal catalogo: quanto è grande la piastra del tweeter, se tutto sta in alto, se il tweeter è sopra il mobile.
+    private static func arranged(_ p: [String], _ h: Double, _ w: Double) -> [Cone] {
+        let look = p.count > 8 ? p[8].split(separator: " ").map(String.init) : [], vent = look.contains { $0.hasPrefix("b=") }, high = look.contains("su") ? 0.1 : p[0] == "B&W" || vent ? 0.16 : 0.3, plate = look.first { $0.hasPrefix("p=") }.flatMap { Double($0.dropFirst(2).split(separator: ":")[0]) } ?? (p[2] == "f" ? 44 : 50), top = look.contains("cima")
+        var list = p[7].split(separator: ",").map(String.init); if top { list.removeAll { $0.hasPrefix("t") } }; var o = lay(list, h - (top ? 55 : 0), w, p[2], high, plate); if top { let k = (h - 55) / h; o = o.map { var c = $0; c.y *= k; return c } }
+        // Altezze misurate sulle foto del modello vero.
+        if let at = look.first(where: { $0.hasPrefix("y=") })?.dropFirst(2).split(separator: ",").compactMap({ Double($0) }), at.count == o.count { for i in o.indices { if w > h * 1.25 { o[i].x = at[i] } else { o[i].y = at[i] } }; return o }
+        if p[2] == "u", vent, o.count == 1 { o[0].y = 1 - (o[0].mm * 0.6 + 30) / h }; return o
+    }
+    static func lay(_ list: [String], _ h: Double, _ w: Double, _ form: String, _ high: Double = 0.3, _ plate: Double = 50) -> [Cone] {
         let c: [(k: Cone.Kind?, mm: Double)] = list.compactMap { s in
-            switch s.first { case "t", "i": Double(s.dropFirst()).map { (.dome, $0) }; case "h": Double(s.dropFirst()).map { (.horn, $0) }; case "r": Double(s.dropFirst()).map { (.ribbon, $0) }; case "x": Double(s.dropFirst()).map { (.coax, $0) }; case "p": Double(s.dropFirst()).map { (.panel, $0) }; default: Double(s).map { (nil, $0) } }
+            switch s.first { case "t", "i": Double(s.dropFirst()).map { (.dome, $0) }; case "h": Double(s.dropFirst()).map { (.horn, $0) }; case "r": Double(s.dropFirst()).map { (.ribbon, $0) }; case "g": Double(s.dropFirst()).map { (.guide, $0) }; case "x": Double(s.dropFirst()).map { (.coax, $0) }; case "p": Double(s.dropFirst()).map { (.panel, $0) }; default: Double(s).map { (nil, $0) } }
         }
         let flat = w > h * 1.25, long = flat ? w : h, side = flat ? h : w; if c.contains(where: { $0.k == .panel }) { return [Cone(mm: c[0].mm, y: 0.52, x: 0.5, kind: .panel)] }
-        func size(_ q: (k: Cone.Kind?, mm: Double)) -> Double { switch q.k { case .dome: min(side * 0.8, q.mm * (q.mm > 40 ? 1.35 : 2.2)); case .horn: q.mm > 30 ? side * 0.42 : min(side * 0.55, 110); case .ribbon: max(46, q.mm * 1.5); default: min(q.mm * 1.13, side * 0.94) } }
+        func around(_ mm: Double) -> Double { min(side * 0.94, max(mm * (mm > 40 ? 1.5 : 2.1), side * plate / 100)) }
+        func size(_ q: (k: Cone.Kind?, mm: Double)) -> Double { switch q.k { case .dome, .guide: around(q.mm); case .horn: q.mm > 30 ? side * 0.42 : min(side * 0.55, 110); case .ribbon: max(46, q.mm * 1.5); default: min(q.mm * 1.13, side * 0.94) } }
         let s = c.map(size), sum = s.reduce(0, +), free = long - sum, n = Double(c.count), gap = min(free / (n + 1), form == "f" ? 14 : 16), rest = free - gap * (n - 1), k = min(1, long * 0.97 / max(1, sum))
         // Le torri hanno tutto in alto, le altre stanno quasi al centro.
         var at = flat || n == 1 ? rest / 2 : form == "f" ? min(26, rest / 2) : rest * high; if k < 1 { at = long * 0.015 }
-        return zip(c, s).map { q, z in let mid = (at + z * k / 2) / long; at += z * k + max(0, gap); return Cone(mm: q.mm * k, y: flat ? 0.5 : 1 - mid, x: flat ? mid : 0.5, kind: q.k) }
+        return zip(c, s).map { q, z in let mid = (at + z * k / 2) / long; at += z * k + max(0, gap); return Cone(mm: q.mm * k, y: flat ? 0.5 : 1 - mid, x: flat ? mid : 0.5, kind: q.k, plate: q.k == .dome || q.k == .guide ? around(q.mm) : q.k == .ribbon ? side * plate / 100 : nil) }
     }
 }

@@ -255,5 +255,16 @@ do { // prima la disposizione, poi i bassi
     check("prima le casse davanti", a?.id == "assetto" && a?.project.wrong == nil && a?.buy == false, a.map { "\($0.act) \($0.say) \($0.project.speakers) io \($0.project.ear) \(String(describing: $0.project.wrong))" } ?? "niente")
     if let a { var n = a.project; let s2 = Sim.solve(n)!, g = n.fixes(s2), b = n.choose(g, now: n.curve(s2).flat); check("torri: niente sub", b == nil || !["posto", "due"].contains(b!.id), b?.act ?? "nessuna"); check("a destra la destra", a.project.angle(a.project.speakers[0]) * a.project.angle(a.project.speakers[1]) < 0); n.speaker = cat.first { $0.name == "Oberon 1" }!; n.speakerZ = 0.6; n.cant = ["posto"]; let c = n.choose(n.fixes(s2), now: 20); check("no al sub vale ovunque", c == nil || !["posto", "due"].contains(c!.id), c?.act ?? "nessuna") }
     q = .start; q.speakers = [Pt(x: q.ear.x - 0.5, y: q.ear.y - 0.8), Pt(x: q.ear.x + 0.5, y: q.ear.y - 0.8)]; check("troppo vicine", q.wrong == .near, q.wrong as Any)
+    do { // sul mobile: restano lì se si può, se no giù sugli stand
+        var m = Project.start; let v = m.look, id = UUID(); print("guardo", v, "ascolto", m.ear)
+        for w in [2.4, 1.0] {
+            m = .start; m.subs = []; m.room.furniture.removeAll { $0.kind.flat || $0.kind == .tv }; m.add(.mobileTV, id: id)
+            guard let j = m.room.furniture.firstIndex(where: { $0.id == id }) else { check("mobile", false, "manca"); break }
+            m.room.furniture[j].w = w; let far = m.room.poly.map { ($0.x - m.ear.x) * v.x + ($0.y - m.ear.y) * v.y }.max()! - 0.3; m.room.furniture[j].x = m.ear.x + v.x * far; m.room.furniture[j].y = m.ear.y + v.y * far; m.speaker = Catalog.first; let f = m.room.furniture[j]; m.speakers = [Pt(x: f.x - 0.2 * abs(v.y), y: f.y - 0.2 * abs(v.x)), Pt(x: f.x + 0.2 * abs(v.y), y: f.y + 0.2 * abs(v.x))]
+            for n in 0...1 { m.rests["cassa\(n)"] = Rest(on: id, level: -1); m.speakers[n] = m.seated(.speaker(n), m.speakers[n], f, -1) }
+            let s = Sim.solve(m)!, a = m.choose(m.fixes(s), now: m.curve(s).flat), on = a?.project.support(.speaker(0)) != nil
+            check("mobile largo \(w)", a?.id == "assetto" && a?.project.wrong == nil && on == (w > 2), a.map { "\($0.id) \($0.act) \($0.say) \($0.project.speakers) su mobile \(on) \(String(describing: m.wrong))" } ?? "niente")
+        }
+    }
 }
 print(bad == 0 ? "TUTTO BENE" : "\(bad) ERRORI"); exit(bad == 0 ? 0 : 1)

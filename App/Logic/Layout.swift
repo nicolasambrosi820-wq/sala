@@ -38,11 +38,25 @@ extension Project {
         } }
         return o
     }
+    /// Il posto migliore restando sul mobile dove sono già appoggiate. Vuoto se lì non possono andare bene.
+    func shelved(_ s: Solution) -> Project? {
+        guard speakers.count == 2, speaker.form != "f", let f = support(.speaker(0)), support(.speaker(1))?.id == f.id, let r = rests["cassa0"], r.level != -2 else { return nil }
+        let a = -Double(f.turns) * .pi / 2, rx = cos(a), ry = -sin(a), s0 = (speakers[0].x - f.x) * rx + (speakers[0].y - f.y) * ry, s1 = (speakers[1].x - f.x) * rx + (speakers[1].y - f.y) * ry, k = s0 <= s1 ? 1.0 : -1.0; var best: Project?, bf = Double.infinity
+        for half in stride(from: body(.speaker(0)).w / 2 + 0.02, through: f.w / 2, by: 0.05) { for mid in [0.0, -0.1, 0.1, -0.2, 0.2] {
+            var t = self; for n in 0...1 { let u = mid + (n == 0 ? -half : half) * k, q = seated(.speaker(n), Pt(x: f.x + rx * u, y: f.y + ry * u), f, r.level); t.speakers[n] = q }
+            guard t.wrong == nil, (0...1).allSatisfy({ !t.collides(.speaker($0), t.speakers[$0].x, t.speakers[$0].y) }) else { continue }
+            if !t.subs.isEmpty { t.filter = t.aligned(s) }; let c = t.curve(s).flat + t.placeCost + abs(mid) * 2; if c < bf - 0.01 { bf = c; best = t }
+        } }
+        return best
+    }
     /// La disposizione giusta: prima provo a muovere solo le casse, poi anche dove ti siedi, e solo alla fine accetto una stanza troppo piccola.
     func arranged(_ s: Solution) -> (p: Project, s: Solution, tight: Bool)? {
         func pick(_ t: Project, _ s: Solution, _ tight: Bool) -> Project? {
             var best: Project?, bf = Double.infinity; for q in t.places(tight: tight).sorted(by: { $0.cost < $1.cost }).prefix(60) { var u = q.p; if !u.subs.isEmpty { u.filter = u.aligned(s) }; let c = u.curve(s).flat + q.cost; if c < bf { bf = c; best = u } }; return best
         }
+        // Se sono su un mobile restano lì, anche spostando un po' te. Solo se non basta vanno giù sugli stand.
+        if let p = shelved(s) { return (p, s, false) }
+        if support(.speaker(0)) != nil { for a in [-0.2, -0.4, -0.6, -0.8, 0.2, 0.4] { if let t = sitting(a), t.wrong != .behind, t.wrong != .side, let q = Sim.solve(t), let p = t.shelved(q) { return (p, q, false) } } }
         if let p = pick(self, s, false) { return (p, s, false) }
         for a in [-0.2, -0.4, -0.6, -0.8, 0.3] { if let t = sitting(a), !t.places().isEmpty, let q = Sim.solve(t), let p = pick(t, q, false) { return (p, q, false) } }
         let back = [-0.8, -0.6, -0.4, -0.2].lazy.compactMap { self.sitting($0) }.first; if let t = back, let q = Sim.solve(t), let p = pick(t, q, true) { return (p, q, true) }
