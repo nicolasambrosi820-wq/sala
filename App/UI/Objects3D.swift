@@ -127,7 +127,7 @@ enum Objects3D {
     /// Lana del tappeto: trama vera, e le ombre dei mobili ci cadono sopra.
     static func wool(_ own: UInt32?) -> SCNMaterial {
         let m = Surf.pbr(own ?? 0xE9DFD1, 0.97); m.isDoubleSided = true; guard own == nil, let i = Dress.image("intreccio") else { return m }
-        m.diffuse.contents = i; m.diffuse.wrapS = .repeat; m.diffuse.wrapT = .repeat; m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 16; m.diffuse.contentsTransform = SCNMatrix4MakeScale(1.2, 1.2, 1); m.multiply.contents = UIColor(hex: 0xE4E0DF); return m
+        m.diffuse.contents = i; m.diffuse.wrapS = .repeat; m.diffuse.wrapT = .repeat; m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 16; m.diffuse.contentsTransform = SCNMatrix4MakeScale(1.2, 1.2, 1); m.multiply.contents = UIColor(hex: 0xD0CECD); return m
     }
     static func stand(_ z: Double, _ m: SpeakerModel) -> SCNNode {
         let g = SCNNode(), k = Gloss.current.skin(0x161616, 0.42), w = max(0.13, m.w / 1000 - 0.03), d = m.d / 1000 * 0.72, top = Mesh.shell(w, 0.01, d, 0.003, [], k, k), pole = Mesh.shell(min(0.075, w * 0.5), z - 0.02, 0.055, 0.004, [], k, k), foot = Mesh.shell(max(0.2, w + 0.05), 0.014, max(0.24, d + 0.05), 0.004, [], k, k)
@@ -233,7 +233,7 @@ enum Objects3D {
     private static let pleat: UIImage = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 64), format: UIGraphicsImageRendererFormat()).image { c in for i in 0..<64 { let t = Double(i) / 63, k = 1 - 0.34 * pow(t, 1.2); UIColor(red: k, green: k * 0.985, blue: k * 0.96, alpha: 1).setFill(); c.fill(CGRect(x: 0, y: i, width: 4, height: 1)) } }
     /// Tenda a onde con il suo bastone. Aperta si raccoglie ai lati.
     static func curtain(_ o: Opening, _ c: Curtain, floor: Double = 0.03) -> SCNNode {
-        let g = SCNNode(), wide = o.w + 0.52, top = o.z + o.h + 0.16, z = 0.17, heavy = c == .pesante, m = Surf.pbr(heavy ? 0x7E766A : 0xC9C1B4, 0.97); m.isDoubleSided = true; if !heavy, let i = Dress.image("lino") { m.diffuse.contents = i; m.diffuse.wrapS = .repeat; m.diffuse.wrapT = .repeat; m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 8; m.diffuse.intensity = 0.95; m.multiply.contents = UIColor(hex: 0xE9EDEE) }
+        let g = SCNNode(), wide = o.w + 0.52, top = o.z + o.h + 0.16, z = 0.17, heavy = c == .pesante, m = Surf.pbr(heavy ? 0x7E766A : 0xC9C1B4, 0.97); m.isDoubleSided = true; if !heavy, let i = Dress.image("lino") { m.diffuse.contents = i; m.diffuse.wrapS = .repeat; m.diffuse.wrapT = .repeat; m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 8; m.diffuse.intensity = 0.95; m.multiply.contents = UIColor(hex: 0xCDD1D2) }
         let iron = Gloss.current.skin(0x1C1B1A, 0.4), rod = SCNNode.rod(0.012, wide + 0.12, iron, 0, top + 0.02, z); rod.eulerAngles.z = .pi / 2; g.addChildNode(rod)
         for x in [-1.0, 1] { // pomello e staffa
             let ball = SCNNode(Mesh.lathe([(0.0001, -0.024), (0.015, -0.019), (0.023, -0.004), (0.023, 0.006), (0.014, 0.02), (0.0001, 0.024)], iron, sides: 24), x * (wide / 2 + 0.075), top + 0.02, z); ball.eulerAngles.z = .pi / 2; let arm = SCNNode.rod(0.007, z - 0.02, iron, x * (wide / 2 + 0.03), top + 0.02, z / 2 + 0.01); arm.eulerAngles.x = .pi / 2; g.add(ball, arm)

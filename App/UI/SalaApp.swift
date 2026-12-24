@@ -225,7 +225,7 @@ struct HomeView: View {
             case "system": store.edit { $0.apply(.s714) }; store.panel = .format
             case "atmos": store.use(.s724)
             case "arrange": store.arranging = true; DispatchQueue.main.asyncAfter(deadline: .now() + 1) { store.selected = store.project.room.furniture.first { $0.kind == .divano }.map { .furniture($0.id) } }
-            case "rack": store.edit { $0.add(.rack) }; store.go(.room)
+            case "rack": store.edit { p in p.add(.rack); if let m = Amps.all.first(where: { $0.name == "C 3050" }) { p.pick(m) } }; store.go(.room)
             case "card": store.selected = .speaker(0)
             case "cardr": store.selected = .speaker(1)
             case "sub": store.selected = .sub(0)
@@ -266,7 +266,7 @@ struct HomeView: View {
             case "better": store.go(.better)
             case "x_correggi": store.expert = true; store.go(.better); store.panel = .improve
             case "coperta": store.edit { p in let id = UUID(); p.add(.armadio, id: id); if let k = p.room.furniture.firstIndex(where: { $0.id == id }) { let s = p.speakers[0]; p.room.furniture[k].w = 0.7; p.room.furniture[k].d = 0.4; p.room.furniture[k].x = (s.x + p.ear.x) / 2; p.room.furniture[k].y = (s.y + p.ear.y) / 2 } }; store.go(.better)
-            case "stanza", "home": store.edit { p in if let m = Amps.all.first(where: { $0.name == "PM6007" }) { p.pick(m) }; if let m = Catalog.speakers.first(where: { $0.name == "Concertino" }) { p.speaker = m; p.speakerFinish = .legno }; p.tidy() }; store.go(CommandLine.arguments[k + 1] == "home" ? .better : .room)
+            case "stanza", "home": store.edit { p in if let m = Amps.all.first(where: { $0.name == "PM6007" }) { p.pick(m) }; if let m = Catalog.speakers.first(where: { $0.name == "Minima Amator II" }) { p.speaker = m; p.speakerFinish = .legno }; p.tidy() }; store.go(CommandLine.arguments[k + 1] == "home" ? .better : .room)
             case "pick": store.panel = .pickSpeaker
             case "pickamp": store.panel = .pickAmp
             case "ask0", "ask1", "ask2", "ask3", "ask4": store.edit { $0 = .fresh }; store.ask(Int(CommandLine.arguments[k + 1].dropFirst(3)))

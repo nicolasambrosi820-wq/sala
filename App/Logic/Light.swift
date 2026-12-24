@@ -22,7 +22,7 @@ enum Glow {
             case .divano: part(f, -w, -d, 0.1, w, d, 0.42); part(f, -w, -d, 0.12, w, -d + 0.24, h + 0.05); part(f, -w, -d, 0.1, -w + 0.2, d, 0.6); part(f, w - 0.2, -d, 0.1, w, d, 0.6)
             case .poltrona: part(f, -w, -d, 0.12, w, d, 0.44); part(f, -w, -d, 0.12, w, -d + 0.2, h); part(f, -w, -d, 0.12, -w + 0.15, d, 0.58); part(f, w - 0.15, -d, 0.12, w, d, 0.58)
             case .mobileTV, .comodino: part(f, -w, -d, 0.12, w, d, h)
-            case .rack: part(f, -w, -d, 0.05, w, d, h * 0.9)
+            case .rack: part(f, -w, -d, 0.05, w, d, h); if f.racks.last != .vuoto { part(f, -w * 0.72, -d * 0.76, h, w * 0.72, d * 0.76, h + 0.09) }
             case .pianta: part(f, -0.15, -0.15, 0, 0.15, 0.15, 0.3); part(f, -w * 0.8, -d * 0.8, 0.5, w * 0.8, d * 0.8, h, 0.3)
             case .sedia: part(f, -w, -d + 0.05, 0.41, w, d, 0.48); part(f, -w, -d, 0.62, w, -d + 0.05, h); for a in [-1.0, 1] { for b in [-1.0, 1] { let x: Double = a * (w - 0.05), y: Double = b * (d - 0.06); part(f, x - 0.015, y - 0.015, 0, x + 0.015, y + 0.015, 0.41) } }
             case .pouf: part(f, -w, -d, 0.11, w, d, h)
@@ -100,10 +100,12 @@ enum Glow {
         return b
     }
     /// Un muro prende meno luce verso gli angoli e verso il pavimento: sfuma largo, non solo a filo. Dietro le tende e sotto il davanzale è più scuro.
-    static func wall(_ s: Shade, _ L: Double, _ tall: Double, _ holes: [Opening] = []) -> Shade {
+    static func wall(_ s: Shade, _ L: Double, _ tall: Double, _ holes: [Opening] = [], dim: Bool = false) -> Shade {
         var o = s; let drapes = holes.filter { $0.kind == .finestra && $0.curtain != nil }, sills = holes.filter { $0.kind == .finestra && $0.z > 0.15 }
         for j in 0..<s.h { for i in 0..<s.w {
             let u = (Double(i) + 0.5) / Double(s.w), x = u * L, y = (Double(j) + 0.5) / Double(s.h) * tall, d = min(u, 1 - u) * L, a = max(0, 1 - d / 1.25), near = max(0, 1 - d / 0.16), b = max(0, 1 - y / 0.45), e = max(0, 1 - y / 0.12); var k = (1 - 0.34 * a * a) * (1 - 0.15 * near * near) * (1 - 0.12 * b * b) * (1 - 0.12 * e * e)
+            // La parete controluce si spegne verso il basso, e di più nell'angolo.
+            if dim { let g = max(0, 1 - y / 1.5); k *= (1 - 0.17 * g) * (1 - 0.2 * a * a * g) } else { let g = max(0, 1 - y / 1.3); k *= 1 - 0.16 * a * a * g }
             for q in drapes { let wide = q.w + 0.52, span = q.closed ? wide / 2 : min(0.5, wide * 0.27), top = q.z + q.h + 0.16; for e in [-1.0, 1] { let c = q.s + e * (wide / 2 - span / 2), dx = max(0, abs(x - c) - span / 2), dy = max(0, y - top), t = max(0, 1 - hypot(dx, dy) / 0.34); k *= 1 - 0.24 * t * t } }
             for q in sills where y < q.z { let dx = max(0, abs(x - q.s) - q.w / 2), t = max(0, 1 - hypot(dx * 1.4, (q.z - y)) / 0.8); k *= 1 - 0.13 * t }
             o.v[j * s.w + i] *= Float(k)

@@ -145,8 +145,19 @@ extension Objects3D {
         let H = min(0.105, (h - low) * 0.86), r = min(0.022, H * 0.24); for i in 0..<4 { bulb((Double(i) - 1.5) * w * 0.21, d * 0.06, r, H) }; for i in 0..<4 { bulb((Double(i) - 1.5) * w * 0.15, z - 0.05, r * 0.5, H * 0.52) }
         return g
     }
+    /// Riempie il rack con quello che hai scelto. Se hai un ampli vero, sul suo ripiano c'è il tuo.
+    static func fill(_ f: Furniture, _ own: AmpModel?, _ level: Int?, _ g: SCNNode) {
+        let k = f.h / FurnitureKind.rack.size.h
+        for (n, q) in f.racks.enumerated() where q != .vuoto {
+            let y = Gear.floors[n].y * k; var o: SCNNode?, deep = 0.0
+            if q == .ampli, n == level, let own { o = amp(own); deep = min(0, (f.d - own.d / 1000) / 2 - 0.01) } else { o = Stock.piece("g_" + q.rawValue) }
+            guard let o else { continue }; o.position = SCNVector3(0, y, deep); g.addChildNode(o)
+            let s = blob(0.42, q == .vinili ? 0.3 : 0.32, 0.03, 0.35); s.position = SCNVector3(0, y + 0.0015, 0); s.castsShadow = false; g.addChildNode(s)
+        }
+    }
     /// Amplificatore nelle sue misure, con i comandi tipici del suo genere. Niente loghi.
     static func amp(_ m: AmpModel) -> SCNNode {
+        if let n = Cotta.amp(m) { return n }
         let g = SCNNode(), s = Gloss.current, w = m.w / 1000, h = m.h / 1000 - 0.012, d = m.d / 1000, dark = s.skin(0x151618, 0.42), knob = s.skin(["Marantz", "Yamaha", "Technics", "Luxman", "Audiolab", "Arcam", "Rotel", "Hegel", "NAD"].contains(m.brand) ? 0xA9A6A0 : 0x2A2C30, 0.24, metal: 0.7), glass = s.skin(0x050607, 0.05), z = d / 2
         let pale = Set(["Marantz", "Yamaha", "Technics", "Luxman", "Audiolab", "Arcam", "Rotel", "Hegel", "WiiM", "NAD"]).contains(m.brand) && (m.kind != .av || m.brand != "Marantz")
         let face = pale ? s.skin(0xBDBAB4, 0.36, metal: 0.55) : m.kind == .av || m.kind == .piccolo ? s.skin(0x1B1C1F, 0.35) : s.skin(0x2B2D31, 0.34, metal: 0.55)

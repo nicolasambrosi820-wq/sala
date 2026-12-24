@@ -39,9 +39,15 @@ extension Project {
         if top < goal - 3 { let w = amp.watt * pow(10, (goal - top) / 10); return "Da te arriva a \(Int(top.rounded())) dB. Per \(Int(goal)) servono circa \(Int((w / 5).rounded(.up) * 5)) W." }
         return top < goal ? "Da te arriva a \(Int(top.rounded())) dB: va bene, ai volumi da festa è al limite." : "Da te arriva a \(Int(top.rounded())) dB: abbastanza anche per i picchi."
     }
+    /// Il rack ha già il suo amplificatore dentro: se non dici altro, il tuo sta lì e non se ne disegna un secondo.
+    var racked: Furniture? { amp.place == nil ? room.furniture.first { ampLevel($0) != nil } : nil }
+    /// Il ripiano del rack dove il tuo ampli ci sta davvero.
+    func ampLevel(_ f: Furniture) -> Int? {
+        let k = f.h / FurnitureKind.rack.size.h; return f.racks.indices.first { n in f.racks[n] == .ampli && (amp.model.map { $0.h / 1000 <= Gear.floors[n].free * k && $0.w / 1000 <= f.w - 0.06 } ?? true) }
+    }
     /// Per terra, quando non c'è un mobile adatto: vicino a una cassa, contro il muro, dove non c'è niente.
     var ampFloor: (p: Pt, turns: Int)? {
-        guard let m = amp.model, ampHost == nil, speakers.count > 1 else { return nil }; let f = front, turns = abs(f.x) > abs(f.y) ? (f.x > 0 ? 1 : 3) : (f.y > 0 ? 2 : 0), w = m.w / 2000 + 0.02, d = m.d / 2000 + 0.02, a = turns % 2 == 1 ? d : w, b = turns % 2 == 1 ? w : d, B = room.bounds
+        guard let m = amp.model, racked == nil, ampHost == nil, speakers.count > 1 else { return nil }; let f = front, turns = abs(f.x) > abs(f.y) ? (f.x > 0 ? 1 : 3) : (f.y > 0 ? 2 : 0), w = m.w / 2000 + 0.02, d = m.d / 2000 + 0.02, a = turns % 2 == 1 ? d : w, b = turns % 2 == 1 ? w : d, B = room.bounds
         func free(_ x: Double, _ y: Double) -> Bool { fits(x, y, a, b) && !items.contains { o in if o == .ear { return false }; if case .furniture(let id) = o, let q = room.furniture.first(where: { $0.id == id }), q.kind == .tappeto || q.z > m.h / 1000 + 0.05 { return false }; if case .extra = o { return false }; guard let q = position(o) else { return false }; let (c, e) = half(o); return abs(x - q.x) < a + c && abs(y - q.y) < b + e } }
         for s in stride(from: 0.5, through: 1.3, by: 0.05) { for g in [s, 1 - s] { let x = speakers[0].x + (speakers[1].x - speakers[0].x) * g, y = speakers[0].y + (speakers[1].y - speakers[0].y) * g, p = turns == 0 ? Pt(x: x, y: B.y0 + b + 0.05) : turns == 2 ? Pt(x: x, y: B.y1 - b - 0.05) : turns == 1 ? Pt(x: B.x1 - a - 0.05, y: y) : Pt(x: B.x0 + a + 0.05, y: y); if free(p.x, p.y) { return (p, turns) } } }
         return nil
@@ -49,7 +55,7 @@ extension Project {
     /// Metri di cavo da comprare per la cassa: lungo i muri, su e giù, con un po' di margine.
     func cable(_ k: Int) -> Double? {
         guard speakers.indices.contains(k) else { return nil }; let q = speakers[k]; let a: Pt, z: Double
-        if let spot = ampSpot, let f = room.furniture.first(where: { $0.id == spot.on }) { a = Pt(x: f.x, y: f.y); z = spot.y } else if let f = ampFloor { a = f.p; z = 0.1 } else { return nil }
+        if let f = racked { a = Pt(x: f.x, y: f.y); z = Gear.floors[ampLevel(f) ?? 1].y } else if let spot = ampSpot, let f = room.furniture.first(where: { $0.id == spot.on }) { a = Pt(x: f.x, y: f.y); z = spot.y } else if let f = ampFloor { a = f.p; z = 0.1 } else { return nil }
         return ((abs(a.x - q.x) + abs(a.y - q.y) + z + base(.speaker(k)) + 0.5) * 1.1 * 2).rounded(.up) / 2
     }
     /// Dove si può appoggiare su un mobile: sopra o in un ripiano, prima al centro, poi di lato, senza finire dentro le casse.
@@ -73,7 +79,7 @@ extension Project {
     }
     /// Il posto scelto da te, altrimenti il mobile della TV, altrimenti il più vicino alle casse.
     var ampSpot: AmpSpot? {
-        guard amp.model != nil, amp.place != "terra" else { return nil }; let ok = ampPlaces; if let w = amp.place, let f = ok.first(where: { $0.id == w }) { return f }
+        guard amp.model != nil, amp.place != "terra", racked == nil else { return nil }; let ok = ampPlaces; if let w = amp.place, let f = ok.first(where: { $0.id == w }) { return f }
         func at(_ q: AmpSpot) -> Furniture? { room.furniture.first { $0.id == q.on } }
         if let f = ok.first(where: { at($0)?.kind == .mobileTV }) { return f }; let n = Double(max(1, speakers.count)), x = speakers.map(\.x).reduce(0, +) / n, y = speakers.map(\.y).reduce(0, +) / n
         // Un tavolo in mezzo alla sala non è il posto dell'ampli: meglio per terra vicino alle casse. In libreria all'altezza delle mani.

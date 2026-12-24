@@ -39,7 +39,7 @@ enum FurnitureKind: String, Codable, CaseIterable, Identifiable {
     var name: String { switch self { case .letto: "Letto"; case .lettoDoppio: "Letto doppio"; case .scrivania: "Scrivania"; case .armadio: "Armadio"; case .divano: "Divano"; case .libreria: "Libreria"; case .mobileTV: "Mobile TV"; case .tappeto: "Tappeto"; case .quadro: "Quadro"; case .lampada: "Lampada a soffitto"; case .poltrona: "Poltrona"; case .comodino: "Comodino"; case .tavolo: "Tavolo"; case .tv: "TV"; case .pianta: "Pianta"; case .sedia: "Sedia"; case .pouf: "Pouf"; case .stufa: "Stufa"; case .rack: "Rack hi-fi" } }
     var icon: String { switch self { case .letto, .lettoDoppio: "bed.double"; case .scrivania, .tavolo: "table.furniture"; case .armadio, .comodino, .mobileTV: "cabinet"; case .divano: "sofa"; case .poltrona: "chair.lounge"; case .libreria: "books.vertical"; case .tv: "tv"; case .pianta: "leaf"; case .tappeto: "rectangle"; case .quadro: "photo.artframe"; case .lampada: "lamp.ceiling"; case .sedia: "chair"; case .pouf: "square.fill"; case .stufa: "flame"; case .rack: "hifispeaker.and.appletv" } }
     /// Larghezza, profondità, altezza di partenza in metri.
-    var size: (w: Double, d: Double, h: Double) { switch self { case .letto: (1, 2, 0.5); case .lettoDoppio: (1.7, 2.05, 0.5); case .scrivania: (1.3, 0.65, 0.74); case .armadio: (1.2, 0.6, 2.1); case .divano: (1.9, 0.9, 0.75); case .libreria: (0.9, 0.32, 1.9); case .mobileTV: (1.5, 0.42, 0.45); case .tappeto: (2, 1.4, 0.02); case .poltrona: (0.8, 0.85, 0.8); case .comodino: (0.45, 0.4, 0.5); case .tavolo: (1.4, 0.8, 0.75); case .tv: (1.23, 0.06, 0.71); case .pianta: (0.45, 0.45, 1.3); case .quadro: (0.9, 0.035, 0.65); case .lampada: (0.42, 0.42, 0.7); case .sedia: (0.46, 0.52, 0.88); case .pouf: (0.8, 0.6, 0.42); case .stufa: (0.5, 0.5, 2.7); case .rack: (0.6, 0.44, 0.94) } }
+    var size: (w: Double, d: Double, h: Double) { switch self { case .letto: (1, 2, 0.5); case .lettoDoppio: (1.7, 2.05, 0.5); case .scrivania: (1.3, 0.65, 0.74); case .armadio: (1.2, 0.6, 2.1); case .divano: (1.9, 0.9, 0.75); case .libreria: (0.9, 0.32, 1.9); case .mobileTV: (1.5, 0.42, 0.45); case .tappeto: (2, 1.4, 0.02); case .poltrona: (0.8, 0.85, 0.8); case .comodino: (0.45, 0.4, 0.5); case .tavolo: (1.4, 0.8, 0.75); case .tv: (1.23, 0.06, 0.71); case .pianta: (0.45, 0.45, 1.3); case .quadro: (0.9, 0.035, 0.65); case .lampada: (0.42, 0.42, 0.7); case .sedia: (0.46, 0.52, 0.88); case .pouf: (0.8, 0.6, 0.42); case .stufa: (0.5, 0.5, 2.7); case .rack: (0.6, 0.44, 0.838) } }
     /// Attaccato al muro: scorre solo lungo la parete.
     var hung: Bool { self == .tv || self == .quadro }
     /// Non occupa posto a terra e non cambia il suono.
@@ -52,15 +52,30 @@ enum FurnitureKind: String, Codable, CaseIterable, Identifiable {
     var hollow: Bool { self == .scrivania || self == .tavolo }
     var painted: Bool { self != .pianta && self != .tv }
 }
+/// Quello che metti nel rack, un ripiano alla volta.
+enum Gear: String, Codable, CaseIterable, Identifiable {
+    case vuoto, giradischi, cd, ampli, vinili
+    var id: String { rawValue }
+    var name: String { switch self { case .vuoto: "Niente"; case .giradischi: "Giradischi"; case .cd: "Lettore CD"; case .ampli: "Amplificatore"; case .vinili: "Vinili" } }
+    /// Quota dei quattro ripiani dal basso e spazio libero sopra, col rack alto 84 cm.
+    static let floors: [(y: Double, free: Double)] = [(0.068, 0.344), (0.438, 0.174), (0.638, 0.174), (0.838, 9)]
+    static let start: [Gear] = [.vinili, .ampli, .cd, .giradischi]
+    /// Il giradischi vuole aria sopra, i vinili ci stanno in piedi solo in basso.
+    static func choices(_ level: Int) -> [Gear] { level == 0 ? [.vinili, .ampli, .cd, .vuoto] : level == 3 ? [.giradischi, .cd, .ampli, .vuoto] : [.ampli, .cd, .vuoto] }
+    static let places = ["In basso", "Secondo ripiano", "Terzo ripiano", "Sopra"]
+}
 /// Mobile con le sue misure. `z` è la distanza da terra, `low` l'altezza del vano in basso della libreria.
 struct Furniture: Codable, Equatable, Identifiable {
     var id = UUID(); var kind: FurnitureKind; var x: Double; var y: Double; var turns = 0
     var w = 0.0, d = 0.0, h = 0.0, z = 0.0, shelves = 5, low = 0.0
     var color: UInt32?
+    var gear: [Gear]?
+    /// Ripiani del rack pieni come li hai scelti tu.
+    var racks: [Gear] { guard kind == .rack else { return [] }; let g = gear ?? Gear.start; return (0..<4).map { g.indices.contains($0) ? g[$0] : .vuoto } }
     init(id: UUID = UUID(), kind: FurnitureKind, x: Double, y: Double, turns: Int = 0) { self.id = id; self.kind = kind; self.x = x; self.y = y; self.turns = turns; let s = kind.size; w = s.w; d = s.d; h = s.h; z = kind == .tv ? 0.95 : kind == .quadro ? 1.3 : kind == .lampada ? 2 : 0 }
     init(from c: Decoder) throws {
         let k = try c.container(keyedBy: CodingKeys.self); self.init(id: try k.decode(UUID.self, forKey: .id), kind: try k.decode(FurnitureKind.self, forKey: .kind), x: try k.decode(Double.self, forKey: .x), y: try k.decode(Double.self, forKey: .y), turns: try k.decodeIfPresent(Int.self, forKey: .turns) ?? 0)
-        w = try k.decodeIfPresent(Double.self, forKey: .w) ?? w; d = try k.decodeIfPresent(Double.self, forKey: .d) ?? d; h = try k.decodeIfPresent(Double.self, forKey: .h) ?? h; z = try k.decodeIfPresent(Double.self, forKey: .z) ?? z; shelves = try k.decodeIfPresent(Int.self, forKey: .shelves) ?? shelves; low = try k.decodeIfPresent(Double.self, forKey: .low) ?? low; color = try k.decodeIfPresent(UInt32.self, forKey: .color)
+        w = try k.decodeIfPresent(Double.self, forKey: .w) ?? w; d = try k.decodeIfPresent(Double.self, forKey: .d) ?? d; h = try k.decodeIfPresent(Double.self, forKey: .h) ?? h; z = try k.decodeIfPresent(Double.self, forKey: .z) ?? z; shelves = try k.decodeIfPresent(Int.self, forKey: .shelves) ?? shelves; low = try k.decodeIfPresent(Double.self, forKey: .low) ?? low; color = try k.decodeIfPresent(UInt32.self, forKey: .color); gear = try k.decodeIfPresent([Gear].self, forKey: .gear)
     }
     /// Vani della libreria dal basso: quota del ripiano e spazio libero sopra.
     var bays: [(y: Double, free: Double)] {

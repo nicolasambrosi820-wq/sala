@@ -291,6 +291,9 @@ struct FurniturePage: View {
         if let k = index {
             let f = store.project.room.furniture[k], top = store.project.room.ceiling.high
             Page(title: f.kind.name) {
+                if f.kind == .rack {
+                    Section { ForEach([3, 2, 1, 0], id: \.self) { n in Picker(Gear.places[n], selection: Binding(get: { f.racks[n] }, set: { v in withAnimation { set { var g = $0.racks; g[n] = v; $0.gear = g } } })) { ForEach(Gear.choices(n)) { Text($0.name).tag($0) } } } } header: { Text("Cosa ci metti") } footer: { Text(store.project.amp.model.map { "Dove scegli Amplificatore c'è il tuo \($0.full)." } ?? "Scegli il tuo ampli in Stanza e lo vedi qui sul suo ripiano.") }
+                }
                 Section { row("Larghezza", \.w, 0.2...6); if !f.kind.hung { row("Profondità", \.d, 0.15...4) }; if ![.letto, .lettoDoppio, .divano, .tappeto].contains(f.kind) { row(f.kind == .lampada ? "Quanto scende" : "Altezza", \.h, 0.2...max(0.3, top - 0.02)) } } footer: { if f.kind == .tv { Text("\(num(Project.inches(f.w), 0)) pollici") } }
                 if f.kind != .tappeto, f.kind != .lampada { Section { SliderRow(label: "Da terra", text: "\(num(f.z * 100, 0)) cm", value: value(\.z), range: 0...max(0.05, top - f.h), step: 0.01) } }
                 if f.kind == .libreria {

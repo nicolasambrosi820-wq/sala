@@ -221,6 +221,7 @@ do { // la mossa: prima gratis, "Non posso" la toglie, il sub cambia posto
     if let q = f.first(where: { $0.id == "posto" })?.project.subs.first { var t = Project.start; t.cantSpots = [Pt(x: q.x, y: q.y)]; let n = t.optimized(s, moving: 0).subs[0]; check("il sub cambia posto", hypot(n.x - q.x, n.y - q.y) >= 0.8 || hypot(n.x - t.subs[0].x, n.y - t.subs[0].y) < 0.05, (q, n)) }
     for q in f where q.id == "siediti" || q.id == "casse" { check("mossa valida \(q.id)", q.project.speakers.indices.allSatisfy { let c = q.project.speakers[$0], h = q.project.half(.speaker($0)); return q.project.fits(c.x, c.y, h.0, h.1) } && q.project.room.contains(q.project.ear.x, q.project.ear.y), q.act) }
     p = .start; p.pick(Amps.parse((try? String(contentsOfFile: "App/ampli.txt", encoding: .utf8)) ?? "")[0]); check("ampli sul mobile", p.ampHost != nil && p.ampFloor == nil && (p.cable(0) ?? 0) > 1, (p.cable(0) ?? 0, p.cable(1) ?? 0))
+    do { var q = p; q.add(.rack); check("col rack un ampli solo", q.ampHost == nil && q.ampFloor == nil && q.cable(0) != nil); q.room.furniture[q.room.furniture.count - 1].gear = [.vinili, .vuoto, .cd, .giradischi]; check("rack senza ampli: torna sul mobile", q.racked == nil && q.ampHost != nil); let k = Item.furniture(q.room.furniture.last!.id), c = q.position(k)!; check("il rack trova posto", !q.collides(k, c.x, c.y)) }
     p.room.furniture.removeAll { $0.kind == .mobileTV }; check("ampli per terra", p.ampHost == nil && p.ampFloor != nil, p.ampFloor.map { "\($0.p) \($0.turns)" } ?? "")
 }
 

@@ -273,6 +273,12 @@ enum Stock {
     }
     /// Luce già dentro il colore, riflessi dal vivo sopra. La stoffa non riflette quasi niente.
     private static func skin(_ k: FurnitureKind, _ i: UIImage?) -> SCNMaterial { let r: Double = switch k { case .divano, .poltrona, .letto, .lettoDoppio, .pouf: 0.97; case .pianta: 0.6; default: 0.4 }; return Gloss.current.skin(0xFFFFFF, r, map: i, baked: true, cloth: r > 0.9 ? 1 : 0) }
+    /// Un apparecchio o una fila di dischi: stanno nel rack.
+    static func piece(_ name: String) -> SCNNode? {
+        guard let q = load(name) else { return nil }
+        let g = SCNGeometry(sources: [SCNGeometrySource(vertices: q.p), SCNGeometrySource(normals: q.n), SCNGeometrySource(textureCoordinates: q.uv)], elements: [SCNGeometryElement(indices: q.fixed + q.dyed, primitiveType: .triangles)])
+        g.materials = [Gloss.current.skin(0xFFFFFF, 0.36, map: image(name, nil, 0), baked: true, shine: 0.03)]; return SCNNode(g)
+    }
     /// `nil` se quel mobile non ha un modello: allora si disegna a pezzi.
     static func node(_ f: Furniture) -> SCNNode? {
         let name = f.kind.rawValue; guard let q = load(name) else { return nil }; let s = f.kind.size

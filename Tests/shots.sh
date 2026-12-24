@@ -17,5 +17,5 @@ run() { d=$1; n=$2; shift 2
     xcrun simctl spawn $d launchctl list | grep -q "$B" || echo "$n $s: app chiusa" >> shots/errori.txt
   done
   find ~/Library/Logs/DiagnosticReports -name 'Sala*.ips' -exec cp {} shots/ \; 2>/dev/null; xcrun simctl shutdown $d; }
-run $P iphone home card x_better x_correggi pick build coperta arrange rack
-run $T ipad home stanza
+run $T ipad stanza rack
+run $P iphone stanza rack x_better card pick home g_ampli

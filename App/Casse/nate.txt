@@ -60,6 +60,7 @@ Klipsch_RP_600M_II nero
 Sonus_faber_Electa_Amator_III legno
 Sonus_faber_Lumina_I legno
 Sonus_faber_Lumina_II legno
+Sonus_faber_Lumina_III legno
 Sonus_faber_Minima_Amator_II legno
 Sonus_faber_Sonetto_I legno
 Sonus_faber_Sonetto_II legno
