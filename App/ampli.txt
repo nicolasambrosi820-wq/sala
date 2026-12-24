@@ -66,7 +66,6 @@ Onkyo;A-9110;i;2;50;0;435;139;330;
 Pioneer;A-10AE;i;2;30;50;435;129;323;
 Pioneer;VSX-935;a;7;80;0;435;173;371;
 McIntosh;MA252;i;2;100;160;305;245;457;
-Luxman;L-505Z;i;2;100;150;440;178;454;
 Emotiva;BasX A2;f;2;160;250;432;102;381;
 Emotiva;BasX A300;f;2;150;300;432;102;381;
 Crown;XLS 1002;f;2;215;350;483;89;196;
@@ -75,3 +74,40 @@ Topping;PA5 II;m;2;65;100;155;55;135;
 Generico;Integrato da 50 W;i;2;50;75;435;110;330;
 Generico;Integrato da 100 W;i;2;100;150;435;140;380;
 Generico;Sintoampli 7 canali;a;7;90;0;435;170;380;
+Luxman;L-505Z;i;2;100;150;440;178;454;v
+McIntosh;MA352;i;2;200;320;445;251;443;v
+McIntosh;MA5300;i;2;100;160;445;152;559;
+McIntosh;MA8950;i;2;200;200;445;194;476;v
+McIntosh;MA9500;i;2;300;300;445;240;559;
+McIntosh;MA12000;i;2;350;350;445;240;502;v
+McIntosh;MC152;f;2;150;150;445;152;508;v
+McIntosh;MC312;f;2;300;300;445;240;559;
+McIntosh;MC462;f;2;450;450;445;240;559;
+McIntosh;MC275;v;2;75;75;419;210;305;v
+Luxman;L-507Z;i;2;110;210;440;178;454;v
+Luxman;L-509Z;i;2;120;220;440;193;463;v
+Luxman;SQ-N150;v;2;10;10;297;188;251;v
+Accuphase;E-280;i;2;90;120;465;151;420;
+Accuphase;E-4000;i;2;180;260;465;181;428;v
+Accuphase;E-5000;i;2;240;320;465;211;502;v
+PrimaLuna;EVO 300;v;2;42;42;386;206;404;v
+PrimaLuna;EVO 300 Hybrid;i;2;100;150;385;205;405;v
+Unison Research;Simply Italy;v;2;12;12;260;190;350;
+Unison Research;Triode 25;v;2;45;45;300;200;450;v
+Unison Research;Sinfonia;v;2;25;25;400;195;385;v
+Leben;CS300F;v;2;15;15;360;140;270;v
+Leben;CS600X;v;2;28;28;450;142;360;v
+Cayin;CS-55A;v;2;40;40;360;180;334;v
+Line Magnetic;LM-845IA;v;2;22;22;451;250;362;
+Audio Research;VSi75;v;2;75;75;420;270;400;
+Audio Research;Reference 160 S;v;2;140;140;483;254;470;
+Rogue Audio;Sphinx V3;i;2;100;200;394;140;432;
+Rogue Audio;Cronus Magnum III;v;2;100;100;457;178;400;
+Pass Labs;INT-25;i;2;25;0;432;152;455;v
+Pass Labs;INT-60;i;2;60;0;483;191;541;v
+Pass Labs;INT-250;i;2;250;0;483;230;540;v
+Gryphon;Diablo 300;i;2;300;600;480;235;460;v
+Mark Levinson;No. 5805;i;2;125;250;438;145;507;
+Krell;K-300i;i;2;150;300;438;105;457;
+Burmester;082;i;2;100;150;482;177;490;v
+Bryston;B135 Cubed;i;2;135;180;432;114;371;v

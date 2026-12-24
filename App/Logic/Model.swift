@@ -588,8 +588,19 @@ enum Catalog {
         let look = p.count > 8 ? p[8].split(separator: " ").map(String.init) : [], vent = look.contains { $0.hasPrefix("b=") }, high = look.contains("su") ? 0.1 : p[0] == "B&W" || vent ? 0.16 : 0.3, plate = look.first { $0.hasPrefix("p=") }.flatMap { Double($0.dropFirst(2).split(separator: ":")[0]) } ?? (p[2] == "f" ? 44 : 50), top = look.contains("cima")
         var list = p[7].split(separator: ",").map(String.init); if top { list.removeAll { $0.hasPrefix("t") } }; var o = lay(list, h - (top ? 55 : 0), w, p[2], high, plate); if top { let k = (h - 55) / h; o = o.map { var c = $0; c.y *= k; return c } }
         // Altezze misurate sulle foto del modello vero.
-        if let at = look.first(where: { $0.hasPrefix("y=") })?.dropFirst(2).split(separator: ",").compactMap({ Double($0) }), at.count == o.count { for i in o.indices { if w > h * 1.25 { o[i].x = at[i] } else { o[i].y = at[i] } }; return o }
-        if p[2] == "u", vent, o.count == 1 { o[0].y = 1 - (o[0].mm * 0.6 + 30) / h }; return o
+        if let at = look.first(where: { $0.hasPrefix("y=") })?.dropFirst(2).split(separator: ",").compactMap({ Double($0) }), at.count == o.count { for i in o.indices { if w > h * 1.25 { o[i].x = at[i] } else { o[i].y = at[i] } }; return w > h * 1.25 ? o : trimmed(o, h, w) }
+        if p[2] == "u", vent, o.count == 1 { o[0].y = 1 - (o[0].mm * 0.6 + 30) / h }; return w > h * 1.25 || top ? o : trimmed(o, h, w)
+    }
+    /// Il piattello del tweeter sta dentro il frontale e non copre mai l'altoparlante accanto: se serve si rimpicciolisce e si centra nello spazio che c'è.
+    static func trimmed(_ o: [Cone], _ h: Double, _ w: Double) -> [Cone] {
+        var o = o; func r(_ c: Cone) -> Double { max(c.plate ?? 0, c.mm * (c.kind == nil || c.kind == .coax ? 1.13 : 1)) / 2 }
+        for i in o.indices { guard var p = o[i].plate, o[i].kind == .dome || o[i].kind == .guide || o[i].kind == .ribbon else { continue }
+            let x = (o[i].x ?? 0.5) * w; p = min(p, 2 * min(x, w - x) * 0.96); var up = h - 4, low = 4.0, y = o[i].y * h
+            for j in o.indices where j != i && abs((o[j].x ?? 0.5) * w - x) < r(o[j]) + p / 2 { let q = o[j].y * h; if q > y { up = min(up, q - r(o[j]) - 1) } else { low = max(low, q + r(o[j]) + 1) } }
+            let room = up - low; if room < o[i].mm * 1.1 { o[i].plate = min(p, o[i].mm * 1.1); continue }
+            p = min(p, room); y = min(up - p / 2, max(low + p / 2, y)); o[i].plate = p; o[i].y = y / h
+        }
+        return o
     }
     static func lay(_ list: [String], _ h: Double, _ w: Double, _ form: String, _ high: Double = 0.3, _ plate: Double = 50) -> [Cone] {
         let c: [(k: Cone.Kind?, mm: Double)] = list.compactMap { s in

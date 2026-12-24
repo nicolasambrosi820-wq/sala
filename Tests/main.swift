@@ -275,4 +275,12 @@ do { // prima la disposizione, poi i bassi
         }
     }
 }
+
+do { // piattelli del tweeter: dentro il frontale, mai sopra un altro altoparlante
+    let m = Catalog.parse(try! String(contentsOfFile: "App/casse.txt", encoding: .utf8)); var bad = 0
+    for q in m where q.w <= q.h * 1.25 { for (i, c) in q.cones.enumerated() { guard let p = c.plate, c.kind != nil else { continue }; let x = (c.x ?? 0.5) * q.w, y = c.y * q.h; var wrong = q.look?.contains("cima") == true ? false : y + p / 2 > q.h + 1 || x + p / 2 > q.w + 1 || x - p / 2 < -1
+        for (j, o) in q.cones.enumerated() where j != i && o.kind == nil { if hypot(x - (o.x ?? 0.5) * q.w, y - o.y * q.h) < p / 2 + o.mm * 0.565 - 3, p > c.mm * 1.12 { wrong = true } }; if wrong { bad += 1; print("  piattello:", q.full, Int(p), c.mm) } } }
+    check("piattelli del tweeter", bad == 0, bad)
+}
+do { let p = Project.start, s = Sim.solve(p)!, k = Score(p, p.curve(s)); var q = p; q.speakers = q.speakers.map { Pt(x: $0.x, y: 3.7) }; let z = Score(q, q.curve(s)); check("punteggio", (1...100).contains(k.total) && z.total < k.total - 10 && p.climbs(p.fixes(s), from: k).contains { $0.gain > 0 }, (k.total, z.total)) }
 print(bad == 0 ? "TUTTO BENE" : "\(bad) ERRORI"); exit(bad == 0 ? 0 : 1)

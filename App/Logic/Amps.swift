@@ -2,8 +2,8 @@ import Foundation
 
 /// Amplificatori veri. Watt per canale con due canali accesi, come li dichiara chi li fa.
 struct AmpModel: Codable, Equatable, Identifiable, Hashable {
-    enum Kind: String, Codable { case integrato = "i", finale = "f", av = "a", piccolo = "m"
-        var name: String { switch self { case .integrato: "Integrato"; case .finale: "Finale"; case .av: "Sintoampli"; case .piccolo: "Compatto" } } }
+    enum Kind: String, Codable { case integrato = "i", valvole = "v", finale = "f", av = "a", piccolo = "m"
+        var name: String { switch self { case .integrato: "Integrato"; case .valvole: "Valvolare"; case .finale: "Finale"; case .av: "Sintoampli"; case .piccolo: "Compatto" } } }
     var brand: String, name: String, kind: Kind, channels: Int, w8: Double, w4: Double, w: Double, h: Double, d: Double, seen: Bool
     var id: String { brand + name }
     var full: String { brand + " " + name }

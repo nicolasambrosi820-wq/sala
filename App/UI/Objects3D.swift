@@ -198,12 +198,12 @@ enum Objects3D {
             let ball = SCNNode(Mesh.lathe([(0.0001, -0.024), (0.015, -0.019), (0.023, -0.004), (0.023, 0.006), (0.014, 0.02), (0.0001, 0.024)], iron, sides: 24), x * (wide / 2 + 0.075), top + 0.02, z); ball.eulerAngles.z = .pi / 2; let arm = SCNNode.rod(0.007, z - 0.02, iron, x * (wide / 2 + 0.03), top + 0.02, z / 2 + 0.01); arm.eulerAngles.x = .pi / 2; g.add(ball, arm)
         }
         // Stoffa vera: in alto è arricciata fitta sul bastone, scendendo le pieghe si aprono e cadono un po' storte.
-        let rows: [(k: Double, amp: Double, curl: Double, open: Double)] = [(0, 1.15, 0, 1.07), (0.12, 1.1, 0, 1.05), (0.45, 1, 0.05, 1.0), (0.78, 0.85, 0.12, 0.95), (0.92, 0.6, 0.3, 0.92), (0.985, 0.36, 0.55, 0.9), (1, 0.3, 0.6, 0.9)]
+        let rows: [(k: Double, amp: Double, curl: Double, open: Double)] = [(0, 1.3, 0.08, 1.16), (0.12, 1.22, 0.05, 1.12), (0.45, 1.05, 0.05, 1.03), (0.78, 0.82, 0.16, 0.95), (0.92, 0.6, 0.3, 0.92), (0.985, 0.36, 0.55, 0.9), (1, 0.3, 0.6, 0.9)]
         for s in [-1.0, 1] {
             let span = o.closed ? wide / 2 : min(0.5, wide * 0.27), folds = o.closed ? max(5, (span / 0.075).rounded()) : 8, amp = 0.026, n = Int(folds) * 18, R = rows.count; var v = Mesh()
             func at(_ t: Double, _ q: (k: Double, amp: Double, curl: Double, open: Double)) -> (x: Double, z: Double, deep: Double) {
-                let a = (t + 0.018 * sin(t * 9 + s)) * folds * 2 * .pi, own = 1 + 0.38 * sin(a * 0.41 + s * 1.7), drift = 0.02 * sin(a * 0.29 + 1.3 * s) * (1 - q.k), wave = sin(a + 0.5 * (1 - q.k) * sin(a * 0.33 + s)), small = q.curl * sin(a * 3.1 + s)
-                let edge = o.closed ? 1.0 : q.open; return (s * (wide / 2 - span * edge * t) + drift, z + amp * q.amp * (wave * own + small), 0.5 - 0.42 * wave - 0.12 * small)
+                let a = (t + 0.018 * sin(t * 9 + s)) * folds * 2 * .pi, own = 1 + 0.5 * sin(a * 0.41 + s * 1.7) + 0.22 * sin(a * 0.17 + 2.1), drift = 0.034 * sin(a * 0.29 + 1.3 * s) * (1 - q.k), wave = sin(a + (0.35 + 0.85 * (1 - q.k)) * sin(a * 0.33 + s)), small = q.curl * sin(a * 3.1 + s)
+                let edge = o.closed ? 1.0 : q.open; return (s * (wide / 2 - span * edge * t) + drift, z + amp * q.amp * (wave * own + small), 0.46 - 0.4 * wave - 0.12 * small - 0.22 * max(0, t - 0.55) / 0.45)
             }
             for i in 0...n { let t = Double(i) / Double(n), e = 0.4 / Double(n); for q in rows {
                 let p = at(t, q), a = at(max(0, t - e), q), b = at(min(1, t + e), q), dx = b.x - a.x, dz = b.z - a.z, l = max(1e-9, hypot(dx, dz)), y = floor + (top - floor) * q.k

@@ -46,7 +46,7 @@ struct Dress {
         case "bianco": return s.skin(0xE9E9E6, 0.4)
         case "crema": return s.skin(0xDEDCA2, 0.45)
         case "chiaro": return s.skin(0xC4C6CA, 0.38, metal: 0.15)
-        case "telanera": return s.skin(0x3A3B3D, 0.95, map: image("tela_s"), zoom: 10, shine: 0.02)
+        case "telanera": return s.skin(0x454648, 0.95, map: image("tela_s"), zoom: 10, shine: 0.02)
         case "tela": return s.skin(light ? 0xD8D8D6 : 0x2E2F31, 0.95, map: image(light ? "tela_c" : "tela_s"), zoom: 10, shine: 0.02)
         case "forata": return s.skin(light ? 0xD8D8D6 : 0x2E2F31, 0.5, map: image(light ? "forata_c" : "forata_s"), zoom: 9)
         default: return Objects3D.paint(f)
@@ -96,6 +96,22 @@ extension Objects3D {
         if q.foot { for n in g.childNodes { n.position.y += Float(base) }; let k = Mesh.round(w * 0.86, 0.008, d * 0.7, r: 0.003, hard), p = Mesh.round(w * 0.24, base + 0.02, d * 0.2, r: 0.002, hard); g.add(k, p) }
         return g
     }
+    /// Valvolare: telaio basso, trasformatori dietro, le valvole in vista davanti con il filamento acceso.
+    private static func tubes(_ m: AmpModel, _ g: SCNNode, _ dark: SCNMaterial, _ knob: SCNMaterial) -> SCNNode {
+        let s = Gloss.current, w = m.w / 1000, h = m.h / 1000, d = m.d / 1000, low = min(0.085, h * 0.4), z = d / 2, steel = s.skin(0xB9B7B2, 0.3, metal: 0.75), iron = s.skin(0x17181A, 0.38), glass = s.skin(0xD9DEE0, 0.05); glass.transparency = 0.34
+        let hot = SCNMaterial(), silver = s.skin(0x8B8D90, 0.25, metal: 0.9); hot.lightingModel = .constant; hot.diffuse.contents = UIColor(hex: 0xF08A3C)
+        func at(_ n: SCNNode, _ x: Double, _ y: Double, _ q: Double) { n.position = SCNVector3(x, y, q); g.addChildNode(n) }
+        at(Mesh.shell(w, low - 0.012, d, 0.006, [], steel, steel), 0, 0.012, 0); for x in [-1.0, 1] { for q in [-1.0, 1] { g.addChildNode(.rod(0.018, 0.013, dark, x * (w / 2 - 0.04), 0.0065, q * (z - 0.04))) } }
+        for x in [-1.0, 1] { at(Mesh.turn([(0.0168, 0), (0.016, 0.002), (0.0152, 0.018), (0.014, 0.02), (0.0001, 0.02)], knob), x * w * 0.32, low * 0.55, z) }
+        // Tre trasformatori in fila, quello dell'alimentazione in mezzo.
+        let tw = w * 0.27, td = d * 0.34, th = h - low; for i in -1...1 { at(Mesh.shell(tw, i == 0 ? th * 0.94 : th * 0.84, td, 0.006, [], iron, iron), Double(i) * w * 0.315, low, -z + td / 2 + 0.02) }
+        func bulb(_ x: Double, _ q: Double, _ r: Double, _ H: Double) {
+            at(SCNNode(Mesh.lathe([(r * 0.92, 0), (r * 0.92, H * 0.16), (0.0001, H * 0.16)], dark, sides: 20)), x, low, q); at(SCNNode(Mesh.lathe([(r * 0.5, 0), (r * 0.5, H * 0.5), (0.0001, H * 0.5)], silver, sides: 14)), x, low + H * 0.2, q); at(.rod(r * 0.17, H * 0.05, hot, 0, 0, 0), x, low + H * 0.73, q)
+            at(SCNNode(Mesh.lathe([(r * 0.8, H * 0.14), (r, H * 0.3), (r, H * 0.74), (r * 0.72, H * 0.92), (r * 0.3, H * 0.99), (0.0001, H)], glass, sides: 20)), x, low, q)
+        }
+        let H = min(0.105, (h - low) * 0.86), r = min(0.022, H * 0.24); for i in 0..<4 { bulb((Double(i) - 1.5) * w * 0.21, d * 0.06, r, H) }; for i in 0..<4 { bulb((Double(i) - 1.5) * w * 0.15, z - 0.05, r * 0.5, H * 0.52) }
+        return g
+    }
     /// Amplificatore nelle sue misure, con i comandi tipici del suo genere. Niente loghi.
     static func amp(_ m: AmpModel) -> SCNNode {
         let g = SCNNode(), s = Gloss.current, w = m.w / 1000, h = m.h / 1000 - 0.012, d = m.d / 1000, dark = s.skin(0x151618, 0.42), knob = s.skin(["Marantz", "Yamaha", "Technics", "Luxman", "Audiolab", "Arcam", "Rotel", "Hegel", "NAD"].contains(m.brand) ? 0xA9A6A0 : 0x2A2C30, 0.24, metal: 0.7), glass = s.skin(0x050607, 0.05), z = d / 2
@@ -104,14 +120,22 @@ extension Objects3D {
         func at(_ n: SCNNode, _ x: Double, _ y: Double, _ q: Double) { n.position = SCNVector3(x, y, q); g.addChildNode(n) }
         func dial(_ x: Double, _ y: Double, _ r: Double, _ deep: Double) { at(Mesh.turn([(r * 1.04, 0), (r, 0.002), (r * 0.97, deep - 0.002), (r * 0.9, deep), (0.0001, deep)], knob), x, y, z + 0.004) }
         if m.kind == .piccolo { at(Mesh.round(w, h, d, k: 5, r: 0.008, dark), 0, 0.008, 0); dial(w * 0.32, 0.008 + h / 2, min(0.02, h * 0.3), 0.012); at(Mesh.shell(w * 0.3, 0.004, 0.003, 0.001, [], glass, glass), -w * 0.16, 0.006 + h / 2, z); return g }
+        if m.kind == .valvole { return tubes(m, g, dark, knob) }
         at(Mesh.shell(w - 0.006, h, d - 0.01, 0.004, [], dark, dark), 0, 0.012, -0.005); at(Mesh.shell(w, h, 0.01, 0.003, [], face, face), 0, 0.012, z)
         for x in [-1.0, 1] { for q in [-1.0, 1] { g.addChildNode(.rod(0.02, 0.013, dark, x * (w / 2 - 0.05), 0.0065, q * (z - 0.05))) } }
         let mid = 0.012 + h / 2, r = min(0.032, h * 0.3)
+        // Quelli di fascia alta hanno due strumenti illuminati davanti.
+        if Set(["McIntosh", "Accuphase", "Luxman", "Pass Labs"]).contains(m.brand) {
+            let lit = SCNMaterial(); lit.lightingModel = .constant; lit.diffuse.contents = UIColor(hex: Surf.night ? 0xF6DDA8 : 0xEFE6CF); let ink = s.skin(0x1A1A1A, 0.6), W = w * 0.2, H = min(0.062, h * 0.42)
+            if m.brand == "McIntosh" { at(Mesh.shell(w - 0.02, h - 0.02, 0.002, 0.002, [], glass, glass), 0, 0.022, z + 0.0055) }
+            for x in [-1.0, 1] { at(Mesh.shell(W, H, 0.002, 0.003, [], lit, lit), x * W * 0.62, mid + h * 0.08, z + 0.0085); let n = Mesh.shell(0.0014, H * 0.7, 0.001, 0.0002, [], ink, ink); n.eulerAngles.z = 0.55; at(n, x * W * 0.62 + W * 0.05, mid + h * 0.1, z + 0.0102) }
+            let k = min(0.024, h * 0.17); for x in [-1.0, 1] { dial(x * w * 0.4, mid, k, 0.022) }; for i in 0..<5 { dial((Double(i) - 2) * w * 0.075, 0.012 + h * 0.13, 0.005, 0.006) }; return g
+        }
         switch m.kind {
         case .av: dial(-w * 0.38, mid, r, 0.022); dial(w * 0.38, mid, r, 0.022); at(Mesh.shell(w * 0.42, h * 0.34, 0.003, 0.002, [], glass, glass), 0, mid + h * 0.02, z + 0.0055); for i in 0..<6 { dial((Double(i) - 2.5) * w * 0.055, 0.012 + h * 0.2, 0.004, 0.003) }
         case .integrato: dial(w * 0.32, mid, r, 0.024); dial(-w * 0.4, mid, r * 0.42, 0.012); for i in 0..<4 { dial(-w * 0.24 + Double(i) * w * 0.09, mid, r * 0.36, 0.011) }
         case .finale: for i in 0..<14 { at(Mesh.shell(0.004, h * 0.62, 0.004, 0.001, [], dark, dark), (Double(i) - 6.5) * w * 0.03, 0.012 + h * 0.19, z + 0.006) }; dial(w * 0.42, mid, 0.008, 0.004)
-        case .piccolo: break
+        case .piccolo, .valvole: break
         }
         return g
     }

@@ -99,7 +99,7 @@ enum Glow {
     static func wall(_ s: Shade, _ L: Double, _ tall: Double, _ holes: [Opening] = []) -> Shade {
         var o = s; let drapes = holes.filter { $0.kind == .finestra && $0.curtain != nil }, sills = holes.filter { $0.kind == .finestra && $0.z > 0.15 }
         for j in 0..<s.h { for i in 0..<s.w {
-            let u = (Double(i) + 0.5) / Double(s.w), x = u * L, y = (Double(j) + 0.5) / Double(s.h) * tall, d = min(u, 1 - u) * L, a = max(0, 1 - d / 1.25), near = max(0, 1 - d / 0.16), b = max(0, 1 - y / 0.45), e = max(0, 1 - y / 0.12); var k = (1 - 0.27 * a * a) * (1 - 0.13 * near * near) * (1 - 0.12 * b * b) * (1 - 0.12 * e * e)
+            let u = (Double(i) + 0.5) / Double(s.w), x = u * L, y = (Double(j) + 0.5) / Double(s.h) * tall, d = min(u, 1 - u) * L, a = max(0, 1 - d / 1.25), near = max(0, 1 - d / 0.16), b = max(0, 1 - y / 0.45), e = max(0, 1 - y / 0.12); var k = (1 - 0.34 * a * a) * (1 - 0.15 * near * near) * (1 - 0.12 * b * b) * (1 - 0.12 * e * e)
             for q in drapes { let wide = q.w + 0.52, span = q.closed ? wide / 2 : min(0.5, wide * 0.27), top = q.z + q.h + 0.16; for e in [-1.0, 1] { let c = q.s + e * (wide / 2 - span / 2), dx = max(0, abs(x - c) - span / 2), dy = max(0, y - top), t = max(0, 1 - hypot(dx, dy) / 0.34); k *= 1 - 0.24 * t * t } }
             for q in sills where y < q.z { let dx = max(0, abs(x - q.s) - q.w / 2), t = max(0, 1 - hypot(dx * 1.4, (q.z - y)) / 0.8); k *= 1 - 0.13 * t }
             o.v[j * s.w + i] *= Float(k)

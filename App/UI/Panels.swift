@@ -15,6 +15,7 @@ struct PanelView: View {
                 case .measure: MeasurePanel()
                 case .fixes: FixesPage()
                 case .trust: TrustPage()
+                case .score: ScorePage(close: close)
                 case .speakers: SpeakersPage()
                 case .sub: SubPage()
                 case .amp: AmpPage()
@@ -37,7 +38,7 @@ struct PanelView: View {
         }
         .id(panel)
     }
-    private var title: String { switch panel { case .room: auto ? "Auto" : "Stanza"; case .system: "Casse e ampli"; case .improve: "Filtri e rimedi"; case .tools: "Cosa vuoi fare?"; case .measure: "Misura"; case .fixes: "Tutti i rimedi"; case .trust: "Quanto fidarti"; case .speakers: "Casse"; case .sub: "Sub"; case .amp: "Amplificatore"; case .format: "Musica o film"; case .pickSpeaker: "Le tue casse"; case .pickSub: "Il tuo sub"; case .pickAmp: "Il tuo ampli"; case .templates: "Progetti pronti"; case .step(let c): switch c { case .proposte: "Proposte"; case .cono: "Altoparlante"; case .cassa: "Cassa"; case .incrocio: "Crossover"; case .tagli: "Tagli e fori"; case .suono: "Come suona" }; case .wall(let i): "Parete \(i + 1)"; case .furniture: "Mobile"; case .listen: "Prima e dopo"; case .sound: "Il suono in 3D"; case .item(let i): if case .sub = i { "Sub" } else { "Cassa" } } }
+    private var title: String { switch panel { case .room: auto ? "Auto" : "Stanza"; case .system: "Casse e ampli"; case .improve: "Filtri e rimedi"; case .tools: "Cosa vuoi fare?"; case .measure: "Misura"; case .fixes: "Tutti i rimedi"; case .trust: "Quanto fidarti"; case .score: "Il tuo impianto"; case .speakers: "Casse"; case .sub: "Sub"; case .amp: "Amplificatore"; case .format: "Musica o film"; case .pickSpeaker: "Le tue casse"; case .pickSub: "Il tuo sub"; case .pickAmp: "Il tuo ampli"; case .templates: "Progetti pronti"; case .step(let c): switch c { case .proposte: "Proposte"; case .cono: "Altoparlante"; case .cassa: "Cassa"; case .incrocio: "Crossover"; case .tagli: "Tagli e fori"; case .suono: "Come suona" }; case .wall(let i): "Parete \(i + 1)"; case .furniture: "Mobile"; case .listen: "Prima e dopo"; case .sound: "Il suono in 3D"; case .item(let i): if case .sub = i { "Sub" } else { "Cassa" } } }
 }
 
 /// Riga con icona, titolo e riassunto: è il mattone di tutti i pannelli.

@@ -18,7 +18,7 @@ struct ProjectFile: Transferable {
     var body: some Scene { WindowGroup { HomeView().environment(store).onOpenURL { store.receive($0) }.tint(Theme.ink).environment(\.locale, Locale(identifier: "it_IT")) } }
 }
 
-enum Panel: Hashable { case room, system, improve, wall(Int), furniture(UUID), item(Item), listen, measure, fixes, templates, step(Craft), trust, sound, pickSpeaker, pickSub, pickAmp, speakers, sub, amp, format, tools }
+enum Panel: Hashable { case room, system, improve, wall(Int), furniture(UUID), item(Item), listen, measure, score, fixes, templates, step(Craft), trust, sound, pickSpeaker, pickSub, pickAmp, speakers, sub, amp, format, tools }
 
 struct HomeView: View {
     @Environment(Store.self) private var store

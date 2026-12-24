@@ -43,7 +43,7 @@ final class RoomView: StageView {
         let b = r.bounds; func high(_ q: Pt) -> Double { r.height(min(b.x1 - 0.001, max(b.x0 + 0.001, q.x)), min(b.y1 - 0.001, max(b.y0 + 0.001, q.y))) }
         wide = r.poly.flatMap { q in [SIMD3(q.x, -0.2, q.y), SIMD3(q.x, high(q), q.y)] }; aimSun(SIMD3((b.x0 + b.x1) / 2, 0, (b.y0 + b.y1) / 2), 6); scene?.rootNode.childNode(withName: "terra", recursively: false)?.isHidden = true
         let skin = Surf.lit(r.floor, r.floorColor, floor: true), f = SCNNode(Mesh.floor(r.poly, y: 0, skin, scale: r.floor.look == .wood ? 0.4167 : 0.62)); soil = skin; f.name = "floor"; world.addChildNode(f)
-        let sh = Objects3D.shade(r.poly, 0.75, Surf.night ? 0.5 : 0.14); sh.position = SCNVector3((b.x0 + b.x1) / 2, -0.24, (b.y0 + b.y1) / 2); sh.name = "lastra"; world.addChildNode(sh)
+        let sh = Objects3D.shade(r.poly, 0.75, Surf.night ? 0.5 : 0.19); sh.position = SCNVector3((b.x0 + b.x1) / 2, -0.24, (b.y0 + b.y1) / 2); sh.name = "lastra"; world.addChildNode(sh)
         let area = r.poly.indices.reduce(0.0) { let a = r.poly[$1], c = r.poly[r.next($1)]; return $0 + a.x * c.y - c.x * a.y }, sg = area > 0 ? 1.0 : -1.0, th = 0.13, up = SCNVector3(0, 1, 0), z = [CGPoint.zero, .zero, .zero, .zero]
         func flat(_ hex: UInt32, _ dark: UInt32) -> SCNMaterial { let m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = UIColor(hex: Surf.night ? dark : hex); m.isDoubleSided = true; return m }
         let trim = flat(0xE4DFD8, 0x4C4943), slab = flat(0xE0DCD6, 0x37342F), lip = flat(0xA98A66, 0x4B4032)

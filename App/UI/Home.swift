@@ -112,6 +112,7 @@ struct RoomCard: View {
     var body: some View {
         let p = store.project, b = p.room.bounds
         VStack(spacing: 0) {
+            ScoreLine().padding(.bottom, 2)
             Line(title: "Casse", value: p.speaker.full, icon: "hifispeaker") { store.panel = .speakers }
             Line(title: "Sub", value: p.subs.isEmpty ? "Nessuno" : p.subModel?.full ?? "Costruito da te", icon: "hifispeaker.fill") { store.panel = .sub }
             Line(title: "Ampli", value: p.amp.model?.full ?? (p.speaker.active ? "Dentro le casse" : "Da scegliere"), icon: "amplifier") { store.panel = .amp }
@@ -141,6 +142,7 @@ struct ToolRows: View {
                 row("Ascolta prima e dopo", "Senti con le cuffie come cambierebbero i bassi", "headphones") { store.go(.better); store.panel = .listen }
                 row("Misura col telefono", "Il microfono controlla se i calcoli sono giusti", "mic") { store.go(.better); store.panel = .measure }
                 row("Vedi il suono in 3D", "Le onde che girano nella tua stanza", "dot.radiowaves.left.and.right") { store.go(.better); store.panel = .sound }
+                row("Punteggio dell'impianto", "Quanto rende e come farlo salire", "gauge.with.needle") { store.panel = .score }
                 row("Tutti i consigli", "Ogni rimedio, dal più utile al meno", "list.bullet") { store.go(.better); store.panel = .fixes }
                 row("Siediti sul divano", "Guardi la stanza con i tuoi occhi", "sofa") { store.panel = nil; store.sit(true) }
                 row(store.top ? "Torna in 3D" : "Guarda dall'alto", "La piantina, comoda per spostare le cose", store.top ? "cube" : "square.dashed") { store.panel = nil; store.top.toggle() }
@@ -197,6 +199,7 @@ struct BetterCard: View {
             let s = { var s = Sound(c.sum); if store.project.speaker.form == "f", store.project.subs.isEmpty { s.enough = 45 }; return s }(), q = store.best, ready = store.fixes != nil
             let bad = q?.id == "assetto" ? store.project.wrong : nil
             Sheetlet(title: bad?.title ?? (store.expert ? s.title : s.plain), say: bad?.say ?? (store.expert ? s.meaning : cause(q, s))) {
+                ScoreLine().padding(.vertical, -6)
                 if bad == nil, store.expert || store.wide || store.ghost != nil { MiniCurve() }
                 if bad == nil, let t = store.swapped { Text(t).font(.system(size: 15)).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) }
                 Theme.line.frame(height: 1)

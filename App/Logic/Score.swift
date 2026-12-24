@@ -1,0 +1,44 @@
+import Foundation
+
+/// Quanto rende il tuo impianto nella tua stanza, da 0 a 100. Non giudica la marca: conta solo quello che si può calcolare.
+struct Score: Equatable {
+    struct Part: Identifiable, Equatable { var id: String, name: String, say: String, points: Int, weight: Double }
+    var parts: [Part]
+    var total: Int { let w = parts.reduce(0) { $0 + $1.weight }; return w > 0 ? Int((parts.reduce(0) { $0 + Double($1.points) * $1.weight } / w).rounded()) : 0 }
+    var name: String { switch total { case ..<45: "Da sistemare"; case ..<65: "Può dare molto di più"; case ..<80: "Suona bene"; case ..<90: "Suona molto bene"; default: "Messo al meglio" } }
+    /// Tra due valori noti si va dritti, fuori ci si ferma.
+    static func ramp(_ v: Double, _ p: [(Double, Double)]) -> Int {
+        guard let a = p.first, let z = p.last else { return 0 }; if v <= a.0 { return Int(a.1) }; if v >= z.0 { return Int(z.1) }
+        for (a, b) in zip(p, p.dropFirst()) where v <= b.0 { return Int((a.1 + (b.1 - a.1) * (v - a.0) / (b.0 - a.0)).rounded()) }; return Int(z.1)
+    }
+    init(_ p: Project, sum: [Double], flat: Double) {
+        let s = Sound(sum); parts = []
+        // Dove stanno le casse e dove stai tu.
+        let bad = p.wrong; var place = 100
+        if let bad { place = switch bad { case .behind: 5; case .side: 20; case .near: 45; case .narrow: 50; case .wide: 55; case .uneven: 50 } }
+        else if p.speakers.count == 2 {
+            let d = p.speakers.map { hypot($0.x - p.ear.x, $0.y - p.ear.y) }, w = hypot(p.speakers[0].x - p.speakers[1].x, p.speakers[0].y - p.speakers[1].y), a = acos(max(-1, min(1, (d[0] * d[0] + d[1] * d[1] - w * w) / max(0.01, 2 * d[0] * d[1])))) * 180 / .pi
+            place = Self.ramp(abs(a - 58), [(6, 100), (14, 88), (30, 62)]) - Int(min(25, abs(d[0] - d[1]) * 70))
+        }
+        parts.append(Part(id: "posto", name: "Posizione", say: bad?.title ?? (place > 87 ? "Tu e le casse siete messi bene." : "Quasi un triangolo: si può affinare."), points: place, weight: 25))
+        parts.append(Part(id: "regolari", name: "Bassi regolari", say: s.plainRough, points: Self.ramp(flat, [(1.8, 100), (3, 86), (4.5, 66), (6.5, 42), (10, 12)]), weight: 30))
+        parts.append(Part(id: "profondi", name: "Bassi profondi", say: "Scendono fino a \(Int(s.low.rounded())) Hz.", points: Self.ramp(s.low, [(24, 100), (34, 86), (45, 68), (60, 44), (90, 12)]), weight: 15))
+        // La potenza conta solo se si sa quale ampli c'è.
+        if p.amp.model != nil {
+            let top = p.level(p.farthest), k = p.amp.channels < p.channelsNeeded ? 15 : Self.ramp(top - p.goal, [(-14, 10), (-6, 50), (-3, 74), (0, 90), (4, 100)]); parts.append(Part(id: "potenza", name: "Potenza", say: p.ampSay, points: k, weight: 15))
+        }
+        let r = p.room.reverb; parts.append(Part(id: "stanza", name: "Stanza", say: r > 0.95 ? "Rimbomba: servono tende, tappeti o pannelli." : r < 0.2 ? "Un po' troppo spenta." : r > 0.65 ? "Un po' viva: qualcosa di morbido aiuta." : "Né vuota né spenta.", points: Self.ramp(r, [(0.12, 60), (0.22, 100), (0.55, 100), (0.8, 78), (1.1, 56), (1.6, 28), (2.4, 8)]), weight: 15))
+    }
+    init(_ p: Project, _ c: Curve) { self.init(p, sum: c.sum, flat: c.flat) }
+    init(_ f: Project.Fix) { self.init(f.project, sum: f.curve, flat: f.flat) }
+}
+extension Sound { var plainRough: String { if let p = peak, p.db > 6 { return "Una nota rimbomba più delle altre." }; if dip != nil { return "Una nota quasi sparisce." }; return rough > 4.5 ? "Qualche nota esce più forte." : "Arrivano tutti allo stesso volume." } }
+extension Project {
+    /// Le mosse che fanno salire il punteggio, prima quelle gratis, poi dalla più utile.
+    func climbs(_ f: [Fix], from now: Score) -> [(fix: Fix, gain: Int)] { f.map { ($0, Score($0).total - now.total) }.filter { $0.1 > 0 }.sorted { $0.0.buy != $1.0.buy ? !$0.0.buy : $0.1 > $1.1 } }
+    /// Quanto cambia con un ampli che basta davvero, e quanti watt servono. Vuoto se quello che hai va già bene.
+    func stronger(_ now: Score) -> (watt: Int, gain: Int)? {
+        guard amp.model != nil, let i = now.parts.firstIndex(where: { $0.id == "potenza" }), amp.channels >= channelsNeeded, level(farthest) < goal else { return nil }
+        var s = now; s.parts[i].points = 90; let w = amp.watt * pow(10, (goal - level(farthest)) / 10), g = s.total - now.total; return g > 0 && w < 400 ? (Int((w / 10).rounded(.up) * 10), g) : nil
+    }
+}
