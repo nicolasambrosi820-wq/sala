@@ -38,7 +38,7 @@ enum Cotta {
     }
     /// La foto cotta, oppure la stessa col mobile in un altro colore: restano ombre e vena, cambia la tinta.
     private static func image(_ name: String, _ f: Finish?) -> UIImage? {
-        let key = name + (f?.rawValue ?? ""); if let i = looks[key] { return i }; guard let u = Bundle.main.url(forResource: name, withExtension: "webp") ?? Bundle.main.url(forResource: name, withExtension: "jpg"), let i = UIImage(contentsOfFile: u.path(percentEncoded: false)) else { return nil }
+        let key = name + (f?.rawValue ?? ""); if let i = looks[key] { return i }; guard let u = Bundle.main.url(forResource: "c_" + name, withExtension: "webp") ?? Bundle.main.url(forResource: name, withExtension: "jpg"), let i = UIImage(contentsOfFile: u.path(percentEncoded: false)) else { return nil }
         guard let f, let c = i.cgImage else { looks[key] = i; return i }
         let w = c.width, h = c.height; var px = [UInt8](repeating: 255, count: w * h * 4); guard let g = CGContext(data: &px, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return i }; g.draw(c, in: CGRect(x: 0, y: 0, width: w, height: h))
         let from: Double = switch born[name] ?? .legno { case .bianco: 205; case .nero: 34; default: 122 }, want: [Double] = switch f { case .nero: [30, 31, 33]; case .bianco: [222, 221, 217]; default: [150, 100, 64] }, power = f == .bianco ? 0.55 : 0.9
