@@ -258,12 +258,15 @@ enum Stock {
         parts[name] = q; return q
     }
     /// Colore di partenza delle parti che si possono ricolorare.
-    private static func base(_ k: FurnitureKind) -> UInt32 { switch k { case .divano, .poltrona: 0x9C968D; case .letto, .lettoDoppio: 0xC6BEB0; case .armadio, .pianta: 0xF4F4F2; default: 0xCBA373 } }
+    private static func base(_ k: FurnitureKind) -> UInt32 { switch k { case .divano, .poltrona: 0x9C968D; case .letto, .lettoDoppio: 0xB4AC9F; case .armadio: 0xE2E1DE; case .pianta: 0xDCD9D4; case .scrivania: 0xB89369; default: 0xAC8052 } }
     private static func image(_ name: String, _ hex: UInt32?, _ from: UInt32) -> UIImage? {
         let key = name + (hex.map { "\($0)" } ?? ""); if let i = looks[key] { return i }; guard let u = Bundle.main.url(forResource: name, withExtension: "jpg"), let i = UIImage(contentsOfFile: u.path(percentEncoded: false)) else { return nil }
         guard let hex, let c = i.cgImage else { looks[key] = i; return i }
         let w = c.width, h = c.height; var px = [UInt8](repeating: 255, count: w * h * 4); guard let g = CGContext(data: &px, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return i }; g.draw(c, in: CGRect(x: 0, y: 0, width: w, height: h))
-        for j in 0..<3 { let sh = UInt32(16 - j * 8), a = Double(hex >> sh & 255) + 2, b = Double(from >> sh & 255) + 2, k = min(1.5, a / b); let t: [UInt8] = (0..<256).map { UInt8(min(255, Double($0) * k)) }; var o = j; while o < px.count { px[o] = t[Int(px[o])]; o += 4 } }
+        // Si tengono vena e ombre, ma la tinta è tutta quella scelta: niente aloni verdi o gialli del legno di prima.
+        let want = (0..<3).map { Double(hex >> UInt32(16 - $0 * 8) & 255) }, base = Double(from >> 16 & 255) * 0.3 + Double(from >> 8 & 255) * 0.59 + Double(from & 255) * 0.11
+        let t: [[UInt8]] = want.map { v in (0..<256).map { l in UInt8(max(0, min(255, v * min(1.35, pow(Double(l) / base, 0.86))))) } }
+        for o in stride(from: 0, to: px.count, by: 4) { let l = (Int(px[o]) * 77 + Int(px[o + 1]) * 151 + Int(px[o + 2]) * 28) >> 8; for j in 0..<3 { px[o + j] = t[j][l] } }
         guard let q = Surf.bitmap(px, w, h) else { return i }; let r = UIImage(cgImage: q); looks[key] = r; return r
     }
     /// Luce già dentro il colore, riflessi dal vivo sopra. La stoffa non riflette quasi niente.

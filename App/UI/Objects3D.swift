@@ -74,7 +74,9 @@ enum Objects3D {
             let low = m.cones.map { $0.y * whole - ($0.kind == .guide || $0.kind == .dome ? ($0.plate ?? $0.mm * 2) / 2000 : $0.mm / 1000 * 0.6) }.min() ?? 0, dark = SCNMaterial(); dark.lightingModel = .constant; dark.isDoubleSided = true; dark.diffuse.contents = UIColor(white: 0.025, alpha: 1); func fits(_ y: Double, _ b: Double) -> Bool { !holes.contains { $0.y - $0.b < y + b } && w <= h * 1.25 }
             if v == "fessura" { let H = max(0.012, min(0.024, low * 0.26)), W = min(cw * 0.62, 0.2), y = max(H / 2 + 0.012, low * 0.42); if fits(y, H / 2) { holes.append(Mesh.Hole(x: 0, y: y, a: W / 2, b: H / 2, square: true)); g.addChildNode(.box(W * 1.05, H * 1.4, 0.002, 0.0005, dark, 0, y, z - 0.03)) } }
             else {
-                let n = v == "tre" ? 3 : v == "due" ? 2 : 1, R0 = min(sub ? 0.062 : 0.04, cw * (n == 1 ? 0.155 : n == 2 ? 0.15 : 0.12), low * 0.36), y0 = max(R0 * 1.3 + 0.008, low * 0.5), R = q.port.map { $0.d * w / 2.15 } ?? R0, y = q.port.map { $0.y * whole } ?? y0
+                let n = v == "tre" ? 3 : v == "due" ? 2 : 1, R0 = min(sub ? 0.062 : 0.04, cw * (n == 1 ? 0.155 : n == 2 ? 0.15 : 0.12), low * 0.36), y0 = max(R0 * 1.3 + 0.008, low * 0.5), R1 = q.port.map { $0.d * w / 2.15 } ?? R0, y1 = q.port.map { $0.y * whole } ?? y0
+                // Il reflex non sparisce mai: se tocca il woofer scende, e se non basta si stringe un po'.
+                let floor = holes.filter { abs($0.x) < $0.a + R1 }.map { $0.y - $0.b }.min() ?? whole, tight = !fits(y1, R1 * 1.3) && n == 1, R = tight ? min(R1, max(0, (floor - 0.012) / 2.62)) : R1, y = tight ? max(R * 1.3 + 0.008, floor - R * 1.3 - 0.002) : y1
                 if R > 0.009, fits(y, R * 1.3) { for x in n == 1 ? [0.0] : n == 2 ? [-cw * 0.24, cw * 0.24] : [-cw * 0.3, 0, cw * 0.3] {
                     let p = Mesh.turn([(R * 0.96, -0.09), (R, -R * 0.5), (R * 1.12, -0.001), (R * 1.27, 0.0014), (R * 1.3, -0.0005)], s.skin(sub && q.ring != nil ? 0x8E9195 : 0x18191B, 0.5)), e = Mesh.turn([(0.0001, -0.085), (R, -0.085)], dark); for k in [p, e] { k.position = SCNVector3(x, y, z); g.addChildNode(k) }; if n == 1 { holes.append(Mesh.Hole(x: x, y: y, a: R * 1.2, b: R * 1.2)) }
                 } }
@@ -138,13 +140,7 @@ enum Objects3D {
             for i in 0..<n { let x = (Double(i) - Double(n - 1) / 2) * W; g.addChildNode(.box(W - 0.008, 0.18, d - back + 0.05, 0.078, pad, x, 0.38, back / 2 + 0.005)); let b = SCNNode.box(W - 0.04, 0.42, 0.21, 0.1, pad, x, 0.64, -d / 2 + back + 0.07); b.eulerAngles.x = -0.17; g.addChildNode(b) }
             let k = SCNNode.box(0.42, 0.38, 0.15, 0.072, Surf.cloth(0x8FA9C4), -w / 2 + arm + 0.24, 0.64, -d / 2 + back + 0.24); k.eulerAngles = SCNVector3(-0.34, 0.22, 0); g.addChildNode(k); legs(0.12, 0.1, 0.11, 0.018)
         case .libreria:
-            for x in [-1.0, 1] { g.addChildNode(.box(0.025, h, d, 0.006, wood, x * (w / 2 - 0.0125), h / 2, 0)) }; g.addChildNode(.box(w - 0.03, h, 0.012, 0.003, wood, 0, h / 2, -d / 2 + 0.006))
-            var r = Surf.RNG(); let cs = [0xD9DDE2, 0x8FA3B8, 0xE8D9C0, 0x5B6B7C, 0xC98F74, 0xF4F4F2, 0xA8B5A0].map { Surf.pbr(UInt32($0), 0.8) }
-            g.addChildNode(.box(w - 0.03, 0.022, d, 0.005, wood, 0, h - 0.011, 0))
-            for (i, bay) in f.bays.enumerated() {
-                let y = bay.y - f.z; g.addChildNode(.box(w - 0.03, 0.022, d, 0.005, wood, 0, y - 0.011, 0)); if busy.contains(i) { continue }
-                var x = -w / 2 + 0.04; let end = w / 2 - 0.05 - r.next() * 0.3; while x < end { let t = 0.018 + r.next() * 0.028, H = min(bay.free - 0.03, 0.2 + r.next() * 0.09); if H < 0.08 { break }; g.addChildNode(.box(t, H, min(0.19, d - 0.05), 0.003, cs[min(6, Int(r.next() * 7))], x + t / 2, y + H / 2, 0.02)); x += t + 0.002 }
-            }
+            shelves(f, busy, g)
         case .mobileTV:
             let t = min(0.14, h * 0.3), n = max(2, Int((w / 0.6).rounded())), W = w / Double(n), iron = Surf.pbr(0x232528, 0.4, metal: 0.5); g.addChildNode(.box(w, h - t, d - 0.02, 0.014, wood, 0, t + (h - t) / 2, -0.01))
             for i in 0..<n { g.addChildNode(.box(W - 0.014, h - t - 0.03, 0.018, 0.007, white, (Double(i) - Double(n - 1) / 2) * W, t + (h - t) / 2, d / 2 - 0.012)) }
@@ -173,6 +169,33 @@ enum Objects3D {
             g.enumerateChildNodes { n, _ in n.castsShadow = false }
         }
         return g
+    }
+    /// Ombra che sfuma: scura da un lato, niente dall'altro.
+    private static let dusk = fade([UIColor.black.withAlphaComponent(0.42), UIColor.black.withAlphaComponent(0.16), UIColor.black.withAlphaComponent(0)], [0, 0.35, 1], opaque: false)
+    /// Libreria o mensola: fianchi e ripiani spessi, lo schienale in ombra sotto ogni ripiano, libri con dorsi veri.
+    private static func shelves(_ f: Furniture, _ busy: Set<Int>, _ g: SCNNode) {
+        let s = Gloss.current, w = f.w, d = f.d, h = f.h, t = min(0.028, h * 0.12), night = Surf.night, own = f.color
+        let skin = own.map { s.skin($0, 0.5) } ?? Dress.wood("B98A5B").map { s.skin(0xFFFFFF, 0.5, map: $0) } ?? s.skin(0xB98A5B, 0.5), back = own.map { s.skin(shade($0, 0.86), 0.6) } ?? Dress.wood("A67A4E").map { s.skin(0xFFFFFF, 0.6, map: $0) } ?? s.skin(0xA67A4E, 0.6)
+        func board(_ a: Double, _ b: Double, _ c: Double, _ m: SCNMaterial, _ x: Double, _ y: Double, _ z: Double) { let n = Mesh.shell(a, b, c, 0.0025, [], m, m); n.position = SCNVector3(x, y, z); g.addChildNode(n) }
+        for x in [-1.0, 1] { board(t, h, d, skin, x * (w / 2 - t / 2), 0, 0) }; board(w - 2 * t, t, d, skin, 0, h - t, 0); board(w - 2 * t, h - 0.01, 0.01, back, 0, 0.004, -d / 2 + 0.008)
+        let dark = SCNMaterial(); dark.lightingModel = .constant; dark.isDoubleSided = true; dark.diffuse.contents = dusk; dark.blendMode = .alpha; dark.writesToDepthBuffer = false; dark.transparency = night ? 0.7 : 1
+        func shadow(_ a: SCNVector3, _ b: SCNVector3, _ c: SCNVector3, _ e: SCNVector3, _ n: SCNVector3) { var m = Mesh(); m.quad(a, b, c, e, n, [CGPoint(x: 0, y: 0), CGPoint(x: 1, y: 0), CGPoint(x: 1, y: 1), CGPoint(x: 0, y: 1)]); let q = SCNNode(m.geometry(dark)); q.renderingOrder = 2; q.castsShadow = false; g.addChildNode(q) }
+        let ink = Dress.image("libri").map { s.skin(0xFFFFFF, 0.8, map: $0, shine: 0.02) } ?? s.skin(0xB9B2A5, 0.8), x0 = -w / 2 + t, x1 = w / 2 - t, zb = -d / 2 + 0.014, zf = d / 2 - 0.004; var r = Surf.RNG(), all = Mesh()
+        for (i, bay) in f.bays.enumerated() {
+            let y = bay.y - f.z, top = min(h - t, y + bay.free), fall = min(top - y, 0.3); if y - t > -0.001 { board(w - 2 * t, t, d - 0.004, skin, 0, max(0, y - t), 0) }
+            shadow(SCNVector3(x0, top, zb), SCNVector3(x1, top, zb), SCNVector3(x1, top - fall, zb), SCNVector3(x0, top - fall, zb), SCNVector3(0, 0, 1)); shadow(SCNVector3(x0, y + 0.0015, zb), SCNVector3(x1, y + 0.0015, zb), SCNVector3(x1, y + 0.0015, zf), SCNVector3(x0, y + 0.0015, zf), SCNVector3(0, 1, 0))
+            for (x, n) in [(x0 + 0.001, 1.0), (x1 - 0.001, -1)] { shadow(SCNVector3(x, y, zb), SCNVector3(x, top, zb), SCNVector3(x, top, zf), SCNVector3(x, y, zf), SCNVector3(n, 0, 0)) }
+            if busy.contains(i) || top - y < 0.12 { continue }
+            var x = x0 + 0.012; let end = x1 - 0.06 - r.next() * min(0.45, (x1 - x0) * 0.35); let tall = top - y - 0.025, deep = min(0.17, d - 0.04)
+            while x < end {
+                let T = 0.014 + r.next() * r.next() * 0.04, H = min(tall, 0.19 + r.next() * 0.1), D = deep * (0.82 + r.next() * 0.18), k = Double(min(15, Int(r.next() * 16))) / 16, u0 = k + 0.002, u1 = k + 0.0605, a = x, b = min(x1 - 0.01, x + T), z1 = min(zf - 0.01, zb + 0.02 + D), z0 = zb + 0.004
+                func v(_ x: Double, _ yy: Double, _ z: Double) -> SCNVector3 { SCNVector3(x, y + yy, z) }; func c(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x, y: y) }
+                all.quad(v(a, 0.002, z1), v(b, 0.002, z1), v(b, H, z1), v(a, H, z1), SCNVector3(0, 0, 1), [c(u0, 0.935), c(u1, 0.935), c(u1, 0.004), c(u0, 0.004)])
+                for (q, n) in [(a, -1.0), (b, 1)] { all.quad(v(q, 0.002, z0), v(q, 0.002, z1), v(q, H, z1), v(q, H, z0), SCNVector3(n, 0, 0), [c(u0 + 0.02, 0.6), c(u0 + 0.024, 0.6), c(u0 + 0.024, 0.45), c(u0 + 0.02, 0.45)]) }
+                all.quad(v(a + 0.0015, H - 0.004, z0), v(b - 0.0015, H - 0.004, z0), v(b - 0.0015, H - 0.004, z1 - 0.002), v(a + 0.0015, H - 0.004, z1 - 0.002), SCNVector3(0, 1, 0), [c(u0, 0.95), c(u0, 0.99), c(u1, 0.99), c(u1, 0.95)]); x = b + 0.0012
+            }
+        }
+        if !all.p.isEmpty { g.addChildNode(SCNNode(all.geometry(ink))) }
     }
     static func glow(_ x: Double, _ y: Double, _ power: Double) -> SCNNode { let l = SCNLight(), n = SCNNode(); l.type = .omni; l.color = UIColor(hex: 0xFFD3A0); l.intensity = power; l.castsShadow = false; l.attenuationStartDistance = 0.4; l.attenuationEndDistance = 8; l.attenuationFalloffExponent = 2; n.light = l; n.position = SCNVector3(x, y, 0); return n }
     static func shade(_ hex: UInt32, _ k: Double) -> UInt32 { func c(_ s: UInt32) -> UInt32 { UInt32(Double((hex >> s) & 255) * k) << s }; return c(16) | c(8) | c(0) }
@@ -286,7 +309,10 @@ enum Objects3D {
         func plane(_ x0: Double, _ x1: Double, _ q0: Double, _ q1: Double, _ q: Double, _ m: SCNMaterial) -> SCNNode { var k = Mesh(); k.quad(v(x0, q0, q), v(x1, q0, q), v(x1, q1, q), v(x0, q1, q), SCNVector3(0, 0, 1), [CGPoint(x: 0, y: 1), CGPoint(x: 1, y: 1), CGPoint(x: 1, y: 0), CGPoint(x: 0, y: 0)]); return SCNNode(k.geometry(m)) }
         // Spalle, architrave e soglia.
         var l = Mesh(), r = Mesh(), up = Mesh(), low = Mesh(); l.quad(v(a, y0, 0), v(a, y0, -th), v(a, y1, -th), v(a, y1, 0), SCNVector3(1, 0, 0), z); r.quad(v(b, y0, 0), v(b, y0, -th), v(b, y1, -th), v(b, y1, 0), SCNVector3(-1, 0, 0), z); up.quad(v(a, y1, 0), v(b, y1, 0), v(b, y1, -th), v(a, y1, -th), SCNVector3(0, -1, 0), z); low.quad(v(a, y0, 0), v(b, y0, 0), v(b, y0, -th), v(a, y0, -th), SCNVector3(0, 1, 0), z)
-        for (m, k) in [(l, flat(0xE9E4DB, 0x4B4741)), (r, flat(0xE1DBD1, 0x45413C)), (up, flat(0xD6CFC4, 0x3C3935)), (low, o.kind == .porta ? flat(0xB89A74, 0x4B4032) : flat(0xFAF8F4, 0x5E5A53))] { g.addChildNode(SCNNode(m.geometry(k))) }
+        for (m, k) in [(l, flat(0xE9E4DB, 0x4B4741)), (r, flat(0xE1DBD1, 0x45413C)), (up, flat(0xD6CFC4, 0x3C3935)), (low, o.kind != .finestra ? flat(0xB89A74, 0x4B4032) : flat(0xFAF8F4, 0x5E5A53))] { g.addChildNode(SCNNode(m.geometry(k))) }
+        if o.kind == .varco { // passaggio senza anta: solo la cornice e la stanza di là, in penombra
+            let hall = SCNMaterial(); hall.lightingModel = .constant; hall.isDoubleSided = true; hall.diffuse.contents = fade([UIColor(hex: Surf.night ? 0x2A2724 : 0xDAD4CA), UIColor(hex: Surf.night ? 0x211F1C : 0xC2B9AC)], [0, 1], opaque: true); g.addChildNode(plane(a, b, y0, y1, -th + 0.004, hall)); var trim = Joinery(); trim.ring(a - 0.07, b + 0.07, y0, y1 + 0.07, 0.07, 0, 0.014, foot: 0); g.addChildNode(trim.node()); return g
+        }
         if o.kind == .porta {
             let hall = SCNMaterial(); hall.lightingModel = .constant; hall.isDoubleSided = true; hall.diffuse.contents = UIColor(hex: Surf.night ? 0x25221F : 0xCFC7BB); g.addChildNode(plane(a, b, y0, y1, -th + 0.004, hall))
             var trim = Joinery(); trim.ring(a - 0.07, b + 0.07, y0, y1 + 0.07, 0.07, 0, 0.014, foot: 0); trim.ring(a, b, y0, y1, 0.02, -th + 0.02, 0.004, foot: 0); g.addChildNode(trim.node())

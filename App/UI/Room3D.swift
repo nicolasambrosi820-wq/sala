@@ -19,7 +19,7 @@ final class RoomView: StageView {
 
     func show(_ p: Project, selected: Item?, top: Bool, night n: Bool, animated: Bool) {
         let relit = night(n), was = room; if was == nil { ahead = p.front; hand = RoomView.hand(p.room, ahead) }
-        let same = !relit && was.map { $0.poly == p.room.poly && $0.ceiling == p.room.ceiling && $0.walls == p.room.walls && $0.floor == p.room.floor && $0.panels == p.room.panels && $0.openings == p.room.openings && $0.clouds == p.room.clouds && $0.top == p.room.top && $0.wallColor == p.room.wallColor && $0.floorColor == p.room.floorColor } ?? false
+        let same = !relit && was.map { $0.poly == p.room.poly && $0.ceiling == p.room.ceiling && $0.walls == p.room.walls && $0.floor == p.room.floor && $0.tints == p.room.tints && $0.panels == p.room.panels && $0.openings == p.room.openings && $0.clouds == p.room.clouds && $0.top == p.room.top && $0.wallColor == p.room.wallColor && $0.floorColor == p.room.floorColor } ?? false
         if !same { let shape = was.map { $0.poly != p.room.poly || $0.ceiling != p.room.ceiling } ?? true; build(p.room); if shape { if framed { reframe(wide, animated: false); frame(animated: animated) } else { hull = wide } } else if closeUp == nil { hull = wide } }
         room = p.room; objects(p); mark(selected, p); if top != self.top { self.top = top; frame(animated: animated) }
         if held == nil { relight(p, fast: false) }; if closeUp != nil { measure(p) }
@@ -50,7 +50,7 @@ final class RoomView: StageView {
         for i in r.poly.indices {
             let p = r.poly[i], q = r.poly[r.next(i)], L = r.length(i); if L < 0.02 { continue }
             let ex = (q.x - p.x) / L, ey = (q.y - p.y) / L, nx = ey * sg, ny = -ex * sg, mat = r.walls.indices.contains(i) ? r.walls[i] : .muro, N = r.ceiling.kind == .flat ? 1 : 24, tall = r.ceiling.high
-            let inN = SCNVector3(-nx, 0, -ny), outN = SCNVector3(nx, 0, ny), skin = Surf.lit(mat, r.wallColor, floor: false), back = Surf.lit(mat, r.wallColor, floor: false), edge = flat(0xF2F0EC, 0x5E5A53); skin.isDoubleSided = true; back.isDoubleSided = true
+            let inN = SCNVector3(-nx, 0, -ny), outN = SCNVector3(nx, 0, ny), skin = Surf.lit(mat, r.paint(i), floor: false), back = Surf.lit(mat, r.paint(i), floor: false), edge = flat(0xF2F0EC, 0x5E5A53); skin.isDoubleSided = true; back.isDoubleSided = true
             // Agli angoli i muri si tagliano a quarantacinque gradi, anche nelle rientranze: così due pezzi non si sovrappongono mai.
             func miter(_ a: Pt, _ b: Pt) -> Double { let l = max(1e-6, hypot(b.x - a.x, b.y - a.y)), mx = (b.y - a.y) / l * sg, my = -(b.x - a.x) / l * sg, d = 1 + mx * nx + my * ny; return d < 0.3 ? 0 : (mx * ex + my * ey) / d }
             let m0 = miter(r.poly[(i + r.poly.count - 1) % r.poly.count], p), m1 = miter(q, r.poly[r.next(r.next(i))])
@@ -155,8 +155,8 @@ final class RoomView: StageView {
     private static func tiles(_ p: Project) -> [Gloss.Tile] {
         let r = p.room, night = Surf.night, high = r.ceiling.high, k = night ? 0.32 : 1.0, c = SIMD3((r.bounds.x0 + r.bounds.x1) / 2, 1.05, (r.bounds.y0 + r.bounds.y1) / 2); func dim(_ h: UInt32, _ v: Double) -> UInt32 { Objects3D.shade(h, min(1, v * k)) }
         var o: [Gloss.Tile] = [Gloss.Tile(p: r.poly.map { SIMD3($0.x, 0, $0.y) }, c: dim(r.floorColor ?? r.floor.hex, 0.85)), Gloss.Tile(p: r.poly.map { SIMD3($0.x, high, $0.y) }, c: dim(0xF1EDE7, 0.95))]
-        for i in r.poly.indices { let a = r.poly[i], b = r.poly[r.next(i)], m = r.walls.indices.contains(i) ? r.walls[i] : .muro; o.append(Gloss.Tile(p: [SIMD3(a.x, 0, a.y), SIMD3(b.x, 0, b.y), SIMD3(b.x, high, b.y), SIMD3(a.x, high, a.y)], c: dim(r.wallColor ?? m.hex, i % 2 == 0 ? 0.92 : 0.8))) }
-        for q in r.openings where r.poly.indices.contains(q.wall) { let a = r.poly[q.wall], b = r.poly[r.next(q.wall)], l = max(0.01, r.length(q.wall)), ux = (b.x - a.x) / l, uy = (b.y - a.y) / l; func at(_ s: Double, _ y: Double) -> SIMD3<Double> { let x: Double = a.x + ux * s, z: Double = a.y + uy * s; return SIMD3(x + (c.x - x) * 0.01, y, z + (c.z - z) * 0.01) }; let z0 = q.kind == .porta ? 0 : q.z; o.append(Gloss.Tile(p: [at(q.s - q.w / 2, z0), at(q.s + q.w / 2, z0), at(q.s + q.w / 2, z0 + q.h), at(q.s - q.w / 2, z0 + q.h)], c: q.kind == .porta ? dim(0xD9D3CA, 0.9) : night ? 0x1B2738 : 0xFFFFFF)) }
+        for i in r.poly.indices { let a = r.poly[i], b = r.poly[r.next(i)], m = r.walls.indices.contains(i) ? r.walls[i] : .muro; o.append(Gloss.Tile(p: [SIMD3(a.x, 0, a.y), SIMD3(b.x, 0, b.y), SIMD3(b.x, high, b.y), SIMD3(a.x, high, a.y)], c: dim(r.paint(i) ?? m.hex, i % 2 == 0 ? 0.92 : 0.8))) }
+        for q in r.openings where r.poly.indices.contains(q.wall) { let a = r.poly[q.wall], b = r.poly[r.next(q.wall)], l = max(0.01, r.length(q.wall)), ux = (b.x - a.x) / l, uy = (b.y - a.y) / l; func at(_ s: Double, _ y: Double) -> SIMD3<Double> { let x: Double = a.x + ux * s, z: Double = a.y + uy * s; return SIMD3(x + (c.x - x) * 0.01, y, z + (c.z - z) * 0.01) }; let z0 = q.kind != .finestra ? 0 : q.z; o.append(Gloss.Tile(p: [at(q.s - q.w / 2, z0), at(q.s + q.w / 2, z0), at(q.s + q.w / 2, z0 + q.h), at(q.s - q.w / 2, z0 + q.h)], c: q.kind != .finestra ? dim(0xD9D3CA, 0.9) : night ? 0x1B2738 : 0xFFFFFF)) }
         var solid: [(Double, [Gloss.Tile])] = []
         func block(_ x: Double, _ z: Double, _ w: Double, _ d: Double, _ y0: Double, _ y1: Double, _ hex: UInt32) {
             let a = x - w / 2, b = x + w / 2, e = z - d / 2, f = z + d / 2; func q(_ v: [SIMD3<Double>], _ s: Double) -> Gloss.Tile { Gloss.Tile(p: v, c: dim(hex, s)) }

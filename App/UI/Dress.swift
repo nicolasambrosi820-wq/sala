@@ -21,6 +21,8 @@ struct Dress {
     private static var kept: [String: UIImage] = [:]
     static func image(_ n: String) -> UIImage? { if let i = kept[n] { return i }; let i = Bundle.main.url(forResource: n, withExtension: "jpg").flatMap { UIImage(contentsOfFile: $0.path(percentEncoded: false)) }; kept[n] = i; return i }
     /// La stessa venatura portata al colore di quel modello.
+    /// Rovere nella tinta che serve.
+    static func wood(_ hex: String) -> UIImage? { dyed("rovere", hex) }
     private static func dyed(_ n: String, _ hex: String) -> UIImage? {
         if let i = kept[n + hex] { return i }; guard let v = UInt32(hex, radix: 16), let src = image(n)?.cgImage else { return image(n) }; let N = 1024; var px = [UInt8](repeating: 255, count: N * N * 4)
         guard let c = CGContext(data: &px, width: N, height: N, bitsPerComponent: 8, bytesPerRow: N * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return image(n) }; c.draw(src, in: CGRect(x: 0, y: 0, width: N, height: N))

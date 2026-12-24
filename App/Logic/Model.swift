@@ -88,14 +88,14 @@ enum Curtain: String, Codable, CaseIterable, Identifiable {
 struct Cloud: Codable, Equatable, Identifiable { var id = UUID(); var x: Double; var y: Double; var turned = false; static let size = (w: 1.2, d: 0.6, h: 0.05, gap: 0.1); var half: (Double, Double) { turned ? (0.3, 0.6) : (0.6, 0.3) } }
 /// Porta o finestra. `s` è il centro lungo la parete.
 struct Opening: Codable, Equatable, Identifiable {
-    enum Kind: String, Codable, CaseIterable, Identifiable { case porta, finestra; var id: String { rawValue }; var name: String { rawValue.capitalized } }
+    enum Kind: String, Codable, CaseIterable, Identifiable { case porta, finestra, varco; var id: String { rawValue }; var name: String { self == .varco ? "Passaggio" : rawValue.capitalized } }
     var id = UUID(); var kind = Kind.porta; var wall = 0; var s = 0.6; var w = 0.8; var h = 2.1; var z = 0.0; var open = false
     var curtain: Curtain?; var drawn: Bool?
     var closed: Bool { get { drawn ?? true } set { drawn = newValue } }
     /// Quanto trattiene a 500 Hz, tenda compresa.
-    var mid: Double { let base = open ? 0.95 : 0.05; guard kind == .finestra, let c = curtain, closed else { return base }; return 1 - (1 - base) * (1 - c.mid) }
-    var name: String { kind.name + (open ? " aperta" : "") }
-    var alpha: Double { open ? 0.99 : kind == .porta ? 0.15 : 0.2 }
+    var mid: Double { let base = open || kind == .varco ? 0.95 : 0.05; guard kind == .finestra, let c = curtain, closed else { return base }; return 1 - (1 - base) * (1 - c.mid) }
+    var name: String { kind.name + (open && kind != .varco ? " aperta" : "") }
+    var alpha: Double { open || kind == .varco ? 0.99 : kind == .porta ? 0.15 : 0.2 }
 }
 
 /// Trattamento acustico appeso ai muri o messo negli angoli.
@@ -126,6 +126,9 @@ struct Room: Codable, Equatable {
     var clouds: [Cloud] = []
     /// Colori scelti da te, al posto di quello del materiale.
     var wallColor: UInt32?
+    /// Una parete di colore diverso dalle altre: numero della parete e colore.
+    var tints: [Int: UInt32]?
+    func paint(_ i: Int) -> UInt32? { tints?[i] ?? wallColor }
     var floorColor: UInt32?
     /// Quanto assorbono i muri veri rispetto al manuale. Lo decide la misura.
     var damp = 1.0

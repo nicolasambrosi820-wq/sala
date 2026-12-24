@@ -317,11 +317,11 @@ struct OpeningsPage: View {
         Page(title: "Porte, finestre e tende") {
             Section {
                 ForEach(r.openings) { o in NavigationLink { OpeningEditor(id: o.id) } label: { LabeledContent(o.name) { Text("Parete \(o.wall + 1)") } } }.onDelete { s in store.edit { $0.room.openings.remove(atOffsets: s) } }
-                Menu("Aggiungi", systemImage: "plus") { Button("Porta", systemImage: "door.left.hand.closed") { add(.porta) }; Button("Finestra", systemImage: "window.vertical.closed") { add(.finestra) } }
+                Menu("Aggiungi", systemImage: "plus") { Button("Porta", systemImage: "door.left.hand.closed") { add(.porta) }; Button("Finestra", systemImage: "window.vertical.closed") { add(.finestra) }; Button("Passaggio senza porta", systemImage: "rectangle.portrait") { add(.varco) } }
             } footer: { Text("Una porta aperta fa uscire i bassi: le punte si abbassano, ma ne perdi un po'.") }
         }
     }
-    private func add(_ k: Opening.Kind) { store.edit { p in let w = k == .porta ? 0.8 : 1.2; func free(_ i: Int) -> Double { p.room.length(i) - p.room.openings.filter { $0.wall == i }.map(\.w).reduce(0, +) }; let i = p.room.poly.indices.max { free($0) < free($1) } ?? 0, l = p.room.length(i); let s = stride(from: w / 2 + 0.1, through: max(w / 2 + 0.1, l - w / 2), by: 0.1).first { v in !p.room.openings.contains { $0.wall == i && abs($0.s - v) < ($0.w + w) / 2 + 0.1 } } ?? l / 2; p.room.openings.append(Opening(kind: k, wall: i, s: s, w: w, h: k == .porta ? 2.1 : 1.2, z: k == .porta ? 0 : 0.9)); p.tidy() } }
+    private func add(_ k: Opening.Kind) { store.edit { p in let w = k == .porta ? 0.8 : 1.2; func free(_ i: Int) -> Double { p.room.length(i) - p.room.openings.filter { $0.wall == i }.map(\.w).reduce(0, +) }; let i = p.room.poly.indices.max { free($0) < free($1) } ?? 0, l = p.room.length(i); let s = stride(from: w / 2 + 0.1, through: max(w / 2 + 0.1, l - w / 2), by: 0.1).first { v in !p.room.openings.contains { $0.wall == i && abs($0.s - v) < ($0.w + w) / 2 + 0.1 } } ?? l / 2; p.room.openings.append(Opening(kind: k, wall: i, s: s, w: w, h: k == .finestra ? 1.2 : 2.1, z: k == .finestra ? 0.9 : 0)); p.tidy() } }
 }
 struct OpeningEditor: View {
     let id: UUID
@@ -332,7 +332,7 @@ struct OpeningEditor: View {
         if let k = r.openings.firstIndex(where: { $0.id == id }) {
             let o = r.openings[k], L = r.length(o.wall)
             Page(title: o.kind.name) {
-                Section { Toggle("Aperta", isOn: bind(\.open, true)); Picker("Parete", selection: bind(\.wall, 0)) { ForEach(r.poly.indices, id: \.self) { Text("\($0 + 1)").tag($0) } }; SliderRow(label: "Lungo la parete", text: "\(num(o.s, 2)) m", value: bind(\.s, 0), range: o.w / 2...max(o.w / 2 + 0.05, L - o.w / 2), step: 0.01) }
+                Section { if o.kind != .varco { Toggle("Aperta", isOn: bind(\.open, true)) }; Picker("Parete", selection: bind(\.wall, 0)) { ForEach(r.poly.indices, id: \.self) { Text("\($0 + 1)").tag($0) } }; SliderRow(label: "Lungo la parete", text: "\(num(o.s, 2)) m", value: bind(\.s, 0), range: o.w / 2...max(o.w / 2 + 0.05, L - o.w / 2), step: 0.01) }
                 Section { SliderRow(label: "Larghezza", text: "\(num(o.w * 100, 0)) cm", value: bind(\.w, 1), range: 0.4...max(0.5, min(5, L - 0.1)), step: 0.01); SliderRow(label: "Altezza", text: "\(num(o.h * 100, 0)) cm", value: bind(\.h, 1), range: 0.3...max(0.4, r.ceiling.high - o.z), step: 0.01); if o.kind == .finestra { SliderRow(label: "Da terra", text: "\(num(o.z * 100, 0)) cm", value: bind(\.z, 0), range: 0...max(0.05, r.ceiling.high - o.h), step: 0.01) } }
                 if o.kind == .finestra {
                     Section { Picker("Tenda", selection: bind(\.curtain, nil)) { Text("Nessuna").tag(Curtain?.none); ForEach(Curtain.allCases) { Text($0.name).tag(Curtain?.some($0)) } }.pickerStyle(.segmented); if o.curtain != nil { Toggle("Chiusa", isOn: bind(\.closed, true)) } } header: { Text("Tenda") } footer: { Text("Da chiusa calma voci e alti che rimbalzano sul vetro. I bassi passano lo stesso.") }

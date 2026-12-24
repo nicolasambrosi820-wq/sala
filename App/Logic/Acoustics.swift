@@ -272,7 +272,7 @@ extension Project {
         return best
     }
     /// Davanti a una porta non si mette niente: deve potersi aprire.
-    private func doorway(_ x: Double, _ y: Double, _ h: Double) -> Bool { room.openings.contains { o in guard o.kind == .porta, room.poly.indices.contains(o.wall) else { return false }; let c = room.onWall(o.wall, o.s); return hypot(c.x - x, c.y - y) < o.w / 2 + 0.35 + h } }
+    private func doorway(_ x: Double, _ y: Double, _ h: Double) -> Bool { room.openings.contains { o in guard o.kind != .finestra, room.poly.indices.contains(o.wall) else { return false }; let c = room.onWall(o.wall, o.s); return hypot(c.x - x, c.y - y) < o.w / 2 + 0.35 + h } }
     private func blocked(_ x: Double, _ y: Double, _ h: Double) -> Bool {
         room.furniture.contains { f in if f.kind == .tappeto || f.kind.airy { return false }; let (a, b) = half(.furniture(f.id)); return abs(x - f.x) < a + h && abs(y - f.y) < b + h } || speakers.contains { hypot($0.x - x, $0.y - y) < h + 0.16 }
     }
