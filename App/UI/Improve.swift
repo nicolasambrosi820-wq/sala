@@ -29,7 +29,8 @@ struct FixesPage: View {
             if let f = store.fixes, let now = store.curve?.flat {
                 Section { ForEach(ranked(f)) { q in FixRow(fix: q, now: now, best: false) } }
                 Details { ForEach(ranked(f)) { q in LabeledContent(q.name, value: "\(num(now)) → \(num(q.flat)) dB") }; Text("Di quanto i bassi si scostano dal piatto tra 25 e 120 Hz. Meno è meglio.").font(.footnote).foregroundStyle(Color.secondary) }
-            } else { Section { Label(store.note ?? "Applicato.", systemImage: "checkmark.circle.fill").foregroundStyle(Theme.ink) } }
+            } else if let n = store.note { Section { Label(n, systemImage: "checkmark.circle.fill").foregroundStyle(Theme.ink) } }
+            else { Section { HStack(spacing: 12) { ProgressView(); Text("Provo ogni rimedio sulla tua stanza.").foregroundStyle(Theme.soft) } } }
         }
     }
 }

@@ -172,7 +172,7 @@ final class RoomView: StageView {
         for (k, o) in near.enumerated() {
             line(o.1, 0xD9531E, 0.006, 0.034)
             if tags.count <= k { let (v, t) = RoomView.sign(); addSubview(v); tags.append((v, t, SIMD3(0, 0, 0))) }
-            tags[k].1.text = "\(Int((o.0 * 100).rounded())) cm"; tags[k].2 = SIMD3(x + (o.1.x - x) * (k == 0 ? 0.95 : 0.6), 0.034, y + (o.1.y - y) * (k == 0 ? 0.95 : 0.6))
+            tags[k].1.text = "\(Int((o.0 * 100).rounded())) cm"; if case .sub = i { tags[k].2 = SIMD3(o.1.x, p.body(i).h + 0.16, o.1.y) } else { tags[k].2 = SIMD3(x + (o.1.x - x) * (k == 0 ? 0.95 : 0.6), 0.034, y + (o.1.y - y) * (k == 0 ? 0.95 : 0.6)) }
         }
         while tags.count > near.count { tags.removeLast().0.removeFromSuperview() }; world.addChildNode(rule); label()
     }

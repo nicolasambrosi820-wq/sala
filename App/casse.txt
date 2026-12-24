@@ -43,7 +43,7 @@ KEF;R5;f;1025;175;344;52;130,x125,130;f=lucido c=lucido;
 KEF;R7;f;1062;200;384;48;165,165,x125,165,165;f=lucido c=lucido;
 KEF;R11;f;1249;200;384;46;165,165,x125,165,165;f=lucido c=lucido;
 KEF;LS50;s;302;200;278;79;x130;c=satin s=smusso;
-KEF;LS50 Meta;s;302;200;278;79;x130;c=satin s=smusso;
+KEF;LS50 Meta;s;302;200;281;79;x130;c=satin s=smusso;v
 KEF;LS50 Wireless II;s;305;200;311;45;x130;c=satin s=smusso;
 KEF;LSX II;s;240;155;180;54;x115;c=satin s=smusso;
 KEF;Reference 1 Meta;s;440;205;430;45;x125,165;f=lucido c=lucido;
@@ -104,7 +104,7 @@ JBL;L100 Classic;s;637;390;372;40;t25,130,300;f=satin c=noce;
 JBL;L82 Classic;s;475;283;315;44;t25,200;f=satin c=noce;
 JBL;L52 Classic;s;330;197;216;47;t20,130;f=satin c=noce;
 JBL;LSR310S;u;446;381;390;27;250;f=plastica c=vinile s=smusso;
-Focal;Aria 906;s;390;225;250;55;i25,165;f=pelle c=noce;
+Focal;Aria 906;s;390;225;280;55;i25,165;f=pelle c=noce;v
 Focal;Aria 926;f;1035;294;371;45;i25,165,165,165;f=pelle c=noce;v
 Focal;Aria 936;f;1150;294;371;39;i25,165,165,165,165;f=pelle c=noce;
 Focal;Aria 948;f;1150;323;420;37;i25,165,210,210;f=pelle c=noce;
@@ -176,7 +176,7 @@ Monitor Audio;Monitor 50;s;240;150;200;57;t25,135;f=satin c=satin;
 Monitor Audio;Monitor 100;s;320;195;261;44;t25,165;f=satin c=satin;
 Q Acoustics;3010i;s;253;150;252;68;t22,100;c=noce s=smusso;
 Q Acoustics;3020i;s;278;170;282;64;t22,125;c=noce s=smusso;
-Q Acoustics;3030i;s;325;200;329;46;t22,165;c=noce s=smusso;
+Q Acoustics;3030i;s;325;200;329;46;t22,165;c=noce s=smusso;v
 Q Acoustics;3050i;f;1020;310;310;44;125,t22,125;c=noce s=smusso;
 Q Acoustics;5010;s;245;150;261;58;t25,115;c=noce s=smusso;
 Q Acoustics;5020;s;284;180;296;53;t25,125;c=noce s=smusso;
@@ -220,7 +220,7 @@ SVS;Prime Satellite;s;222;124;155;69;t25,115;f=satin c=lucido;
 SVS;Prime Tower;f;914;203;323;30;t25,115,165,165;f=satin c=lucido;
 SVS;Ultra Bookshelf;s;381;216;274;45;t25,165;f=lucido c=lucido s=curvo;
 SVS;SB-1000;u;343;330;361;24;300;c=vinile;
-SVS;SB-1000 Pro;u;343;330;353;20;300;c=vinile;
+SVS;SB-1000 Pro;u;343;330;353;20;300;c=vinile;v
 SVS;SB-2000 Pro;u;371;361;396;19;300;f=satin c=lucido;
 SVS;SB-3000;u;396;386;452;18;330;f=satin c=lucido;
 SVS;SB-4000;u;452;442;510;19;345;f=satin c=lucido;

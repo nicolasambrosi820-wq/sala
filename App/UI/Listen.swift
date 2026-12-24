@@ -72,7 +72,7 @@ struct ListenPage: View {
             Section {
                 VStack(spacing: 16) {
                     Text(player.title).font(.headline).lineLimit(1)
-                    Button { player.toggle() } label: { Group { if player.busy { ProgressView().tint(.white) } else { Image(systemName: player.playing ? "pause.fill" : "play.fill").font(.system(size: 30)) } }.frame(width: 64, height: 64) }.buttonStyle(.glassProminent).buttonBorderShape(.circle).disabled(player.busy || player.ready == 0).accessibilityLabel(Text(player.playing ? "Pausa" : "Ascolta"))
+                    Button { player.toggle() } label: { Group { if player.busy { ProgressView().tint(.white) } else { Image(systemName: player.playing ? "pause.fill" : "play.fill").font(.system(size: 30)) } }.foregroundStyle(Theme.onInk).frame(width: 76, height: 76).background(Circle().fill(Theme.ink)).contentShape(.circle) }.buttonStyle(.plain).disabled(player.busy || player.ready == 0).accessibilityLabel(Text(player.playing ? "Pausa" : "Ascolta"))
                     Picker("Versione", selection: $player.pick) { ForEach(0..<max(1, player.ready), id: \.self) { Text(names[min($0, 2)]).tag($0) } }.pickerStyle(.segmented)
                 }
                 .frame(maxWidth: .infinity).padding(.vertical, 10)

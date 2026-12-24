@@ -29,9 +29,9 @@ struct PhotoRoomView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Button(stage == .pick ? "Annulla" : "Indietro") { back() }.buttonStyle(.glass)
+                Button("Indietro", systemImage: "chevron.left") { back() }.labelStyle(.iconOnly).font(.system(size: 20, weight: .medium)).foregroundStyle(Theme.ink).frame(width: 44, height: 44).opacity(stage == .pick ? 0 : 1).disabled(stage == .pick).buttonStyle(.plain)
                 Spacer(); Text("Stanza da una foto").font(.headline); Spacer()
-                Button("Chiudi", systemImage: "xmark") { dismiss() }.labelStyle(.iconOnly).buttonStyle(.glass).buttonBorderShape(.circle)
+                Button("Chiudi", systemImage: "xmark") { dismiss() }.labelStyle(.iconOnly).font(.system(size: 20, weight: .medium)).foregroundStyle(Theme.ink).frame(width: 44, height: 44).buttonStyle(.plain)
             }
             .padding(.horizontal, 16).padding(.vertical, 8)
             if let img = image, stage != .pick { photo(img) } else { start }
@@ -92,7 +92,7 @@ struct PhotoRoomView: View {
             switch stage {
             case .pick:
                 if let p = problem { Text(p).foregroundStyle(Color.orange) }
-                PhotosPicker(selection: $item, matching: .images) { HStack(spacing: 9) { if busy { ProgressView().tint(.white) } else { Image(systemName: "photo") }; Text("Scegli la foto") }.font(.headline).frame(maxWidth: .infinity, minHeight: 34) }.buttonStyle(.glassProminent).disabled(busy)
+                PhotosPicker(selection: $item, matching: .images) { HStack(spacing: 9) { if busy { ProgressView().tint(Theme.onInk) } else { Image(systemName: "photo") }; Text("Scegli la foto") }.font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.onInk).frame(maxWidth: .infinity, minHeight: 54).background(RoundedRectangle(cornerRadius: 14).fill(Theme.ink)).contentShape(.rect) }.buttonStyle(.plain).disabled(busy)
             case .corners:
                 Text("Trascina i punti sui 4 angoli della parete di fondo").font(.headline)
                 Text(problem ?? "Due in alto dove tocca il soffitto, due in basso dove tocca il pavimento. Se un mobile copre l'angolo, metti il punto dove sarebbe.").font(.subheadline).foregroundStyle(problem == nil ? Color.secondary : Color.orange)
@@ -108,12 +108,12 @@ struct PhotoRoomView: View {
                 Text(kind == nil ? "Che mobile vedi?" : first == nil ? "\(kind!.name): tocca l'angolo davanti in basso a sinistra" : "Ora quello a destra").font(.headline)
                 ScrollView(.horizontal) { HStack(spacing: 8) { ForEach(order) { k in Button { kind = kind == k ? nil : k; first = nil } label: { Label(k.name, systemImage: k.icon).font(.subheadline.weight(.medium)).padding(.horizontal, 13).frame(height: 38).foregroundStyle(kind == k ? Color.white : Color.primary).background(Capsule().fill(kind == k ? Theme.ember : Theme.cell)) }.buttonStyle(.plain) } } }.scrollIndicators(.hidden)
                 if let p = problem { Text(p).font(.subheadline).foregroundStyle(Color.orange) } else if !found.isEmpty, things.isEmpty { Text("Per primi quelli che mi sembra di riconoscere nella foto.").font(.subheadline).foregroundStyle(Color.secondary) }
-                HStack(spacing: 12) { if !things.isEmpty { Button("Togli l'ultimo", systemImage: "arrow.uturn.backward") { things.removeLast() }.buttonStyle(.glass) }; go("Crea la stanza", "checkmark") { finish() } }
+                HStack(spacing: 12) { if !things.isEmpty { Button("Togli l'ultimo", systemImage: "arrow.uturn.backward") { things.removeLast() }.buttonStyle(.plain) }; go("Crea la stanza", "checkmark") { finish() } }
             }
         }
-        .padding(18).frame(maxWidth: 560).glassEffect(.regular, in: .rect(cornerRadius: 28)).padding(12)
+        .padding(.horizontal, 24).padding(.vertical, 16).frame(maxWidth: 560)
     }
-    private func go(_ t: String, _ i: String, _ f: @escaping () -> Void) -> some View { Button(action: f) { HStack(spacing: 9) { Text(t); Image(systemName: i) }.font(.headline).frame(maxWidth: .infinity, minHeight: 34) }.buttonStyle(.glassProminent) }
+    private func go(_ t: String, _ i: String, _ f: @escaping () -> Void) -> some View { Button(action: f) { HStack(spacing: 9) { Text(t); Image(systemName: i) }.font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.onInk).frame(maxWidth: .infinity, minHeight: 54).background(RoundedRectangle(cornerRadius: 14).fill(Theme.ink)).contentShape(.rect) }.buttonStyle(.plain) }
     private func field(_ t: String, _ v: Binding<Double>, _ then: @escaping () -> Void) -> some View { NumberRow(label: t, unit: "m", value: Binding(get: { v.wrappedValue }, set: { v.wrappedValue = min(15, max(1.5, $0)); then() }), range: 1.5...15, quick: t.hasPrefix("Altezza") ? [2.4, 2.7, 3, 3.3] : []) }
     private var order: [FurnitureKind] { found + FurnitureKind.allCases.filter { !found.contains($0) } }
 

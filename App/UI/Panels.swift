@@ -68,8 +68,8 @@ struct MainButton: View {
     var busy = false
     let action: () -> Void
     var body: some View {
-        Button(action: action) { HStack(spacing: 9) { if busy { ProgressView().tint(.white) } else { Image(systemName: icon) }; Text(title) }.font(.headline).frame(maxWidth: .infinity, minHeight: 34) }
-            .foregroundStyle(Theme.onInk).buttonStyle(.borderedProminent).buttonBorderShape(.roundedRectangle(radius: 14)).tint(Theme.ink).disabled(busy).listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)).listRowBackground(Color.clear)
+        Button(action: action) { HStack(spacing: 9) { if busy { ProgressView().tint(Theme.onInk) } else { Image(systemName: icon) }; Text(title) }.font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.onInk).frame(maxWidth: .infinity, minHeight: 54).background(RoundedRectangle(cornerRadius: 14).fill(Theme.ink)).contentShape(.rect) }
+            .buttonStyle(.plain).disabled(busy).opacity(busy ? 0.6 : 1).listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)).listRowBackground(Color.clear).listRowSeparator(.hidden)
     }
 }
 
