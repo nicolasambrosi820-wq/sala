@@ -581,7 +581,7 @@ extension Project {
         var tv = f(.tv, 1.85, 0.03, 0, 1.45, 0.06, 0.83); tv.z = 0.88
         r.furniture = [f(.tappeto, 1.85, 2.05, 0, 2.7, 1.95, 0.02), f(.mobileTV, 1.85, 0.28, 0, 1.8, 0.46, 0.5), tv, f(.divano, 1.85, 3.3, 2, 2.4, 1.0, 0.82)]
         r.openings = [Opening(kind: .finestra, wall: 1, s: 2.0, w: 1.6, h: 1.4, z: 0.8, open: false, curtain: .leggera, drawn: false)]
-        p.room = r; p.speakers = [Pt(x: 0.7, y: 0.5), Pt(x: 3.0, y: 0.5)]; p.speakerZ = 0.66; p.subs = [Sub(x: 3.6, y: 0.72, turns: 0)]; p.subFinish = .nero; p.speaker = Catalog.first; p.speakerFinish = .legno; p.ear = Pt(x: 1.85, y: 3.15); p.earZ = 1.02; p.tidy(); return p
+        p.room = r; p.speakers = [Pt(x: 0.7, y: 0.5), Pt(x: 3.0, y: 0.5)]; p.speakerZ = 0.66; p.subs = [Sub(x: 3.6, y: 0.72, turns: 0)]; p.subFinish = .nero; p.speaker = Catalog.first; p.speakerFinish = .bianco; p.ear = Pt(x: 1.85, y: 3.15); p.earZ = 1.02; p.tidy(); return p
     }
 }
 extension Project {

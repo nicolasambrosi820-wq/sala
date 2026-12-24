@@ -18,4 +18,4 @@ run() { d=$1; n=$2; shift 2
   done
   find ~/Library/Logs/DiagnosticReports -name 'Sala*.ips' -exec cp {} shots/ \; 2>/dev/null; xcrun simctl shutdown $d; }
 run $T ipad stanza rack
-run $P iphone stanza rack x_better card pick home g_ampli
+run $P iphone rack home card listen measure
