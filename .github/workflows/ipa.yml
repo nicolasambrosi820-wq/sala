@@ -50,7 +50,7 @@ jobs:
       - name: Salva l'ipa
         if: always() && steps.turno.outputs.mio == 'si'
         run: |
-          mkdir -p out; cd out; git init -q -b ipa; git add -A
+          mkdir -p out; cd out; if [ -f Sala.ipa ]; then split -b 45m Sala.ipa Sala.ipa.; rm Sala.ipa; fi; git init -q -b ipa; git add -A
           git -c user.name=Sala -c user.email=sala@users.noreply.github.com commit -qm "Build ${{ github.run_number }}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ipa
       - name: Schermate
