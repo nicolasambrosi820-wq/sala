@@ -144,7 +144,7 @@ static func panels(_ b: Box) -> [(String, Double, Double)] { Build.pieces(b).map
 
     /// Come cala una cassa in basso: 12 dB per ottava se è chiusa, 24 se ha il tubo reflex. Al limite dichiarato è a -3 dB.
     static func rolloff(_ m: SpeakerModel, _ f: Double, _ k: Double = 1) -> Cx {
-        let w = 2 * Double.pi * f, c = 2 * Double.pi * m.f3 * k; func two(_ q: Double) -> Cx { Cx(-w * w) / poly([c * c, c / q, 1], w) }
+        let w = 2 * Double.pi * f, c = 2 * Double.pi * m.knee * k; func two(_ q: Double) -> Cx { Cx(-w * w) / poly([c * c, c / q, 1], w) }
         return m.order == 4 ? two(0.5412) * two(1.3066) : two(0.7071)
     }
     static func filter(_ s: Slope, high: Bool, _ fc: Double, _ f: Double) -> Cx {

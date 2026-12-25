@@ -35,7 +35,7 @@ final class BoxView: StageView {
         for m in moving where m.3 == k { m.0.position = place(m, 0); m.0.opacity = 1 }
         SCNTransaction.commit()
     }
-    func frame(animated: Bool) { if lab != nil { limits = 1...900; go(az: 0.98, el: 0.40, dist: fit(2.25 * unit), target: SIMD3(0, (tip.y - 0.45 * unit), (front + 0.8 * unit)), animated: animated); return }; limits = 1...40; go(az: airy ? 1.05 : 0.6, el: airy ? 0.26 : 0.36, dist: fit(R * (open > 0.5 ? 1.32 : 1)), target: SIMD3(0, 0, 0), animated: animated) }
+    func frame(animated: Bool) { if lab != nil { limits = 1...900; go(az: 0.80, el: 0.34, dist: fit(1.62 * unit), target: SIMD3(0, (tip.y - 0.22 * unit), (front + 0.72 * unit)), animated: animated); return }; limits = 1...40; go(az: airy ? 1.05 : 0.6, el: airy ? 0.26 : 0.36, dist: fit(R * (open > 0.5 ? 1.32 : 1)), target: SIMD3(0, 0, 0), animated: animated) }
     override func layoutSubviews() { super.layoutSubviews(); if bounds.height > 60, bounds.size != size, !sig.isEmpty { size = bounds.size; let first = !framed; framed = true; frame(animated: !first) } }
     // MARK: camera anecoica
     private var lab: Lab?, unit = 5.0, front = 1.0, tip = SIMD3<Double>(0, 0, 0), foot = -1.0, hall: SCNNode?, sides: [(SCNNode, SIMD3<Double>, SIMD3<Double>)] = [], arm = SCNNode(), mast = SCNNode(), hallSig = ""
@@ -43,33 +43,38 @@ final class BoxView: StageView {
     func test(_ l: Lab?) {
         let was = lab; lab = l; let g = l == nil ? "" : sig; if g != hallSig { hallSig = g; hall?.removeFromParentNode(); hall = nil; sides = []; if l != nil { raise() } else { world.eulerAngles.y = 0; aimSun(SIMD3(0, 0, 0), R * 1.5) } }
         if let l, l != was || was == nil {
-            SCNTransaction.begin(); SCNTransaction.disableActions = true; world.eulerAngles.y = Float(-l.side * .pi / 180); arm.eulerAngles.x = Float(-l.up * .pi / 180)
+            SCNTransaction.begin(); SCNTransaction.disableActions = true; world.eulerAngles.y = Float(l.side * .pi / 180); arm.eulerAngles.x = Float(-l.up * .pi / 180)
             let y: Double = tip.y + 2 * unit * sin(l.up * .pi / 180), z: Double = front + 2.08 * unit * cos(l.up * .pi / 180), low: Double = foot - 1.0 * unit; mast.position = SCNVector3(0, (y + low) / 2, z); mast.scale = SCNVector3(1, Float(max(0.01, y - low)), 1); SCNTransaction.commit()
         }
         if (was == nil) != (l == nil), framed { frame(animated: true) }; moved(); setNeedsDisplay()
     }
+    /// Lana dei cunei: scura in fondo, dove la luce non arriva, chiara sulla punta. Così si legge la forma.
+    private static let foam: SCNMaterial = {
+        let i = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 64)).image { r in for y in 0..<64 { let t = pow(1 - Double(y) / 63, 1.3); UIColor(red: 0.13 + 0.50 * t, green: 0.12 + 0.48 * t, blue: 0.11 + 0.44 * t, alpha: 1).setFill(); r.fill(CGRect(x: 0, y: y, width: 4, height: 1)) } }
+        let m = Surf.pbr(0xFFFFFF, 0.96); m.diffuse.contents = i; m.diffuse.wrapS = .clamp; m.diffuse.wrapT = .clamp; return m
+    }()
     /// Pareti e pavimento coperti di cunei, rete su cui si cammina, piatto girevole e microfono a due metri.
     private func raise() {
-        let u = unit, g = SCNNode(), wool = Surf.pbr(0x6A665F, 0.96), shell = Surf.pbr(0xDAD5CB, 0.9), steel = Surf.pbr(0xB9BCC1, 0.35, metal: 0.7), dark = Surf.pbr(0x222326, 0.5); hall = g; scene?.rootNode.addChildNode(g)
-        let c = 0.42 * u, x = 1.47 * u, z0 = front - 1.5 * u, nz = 10, z1 = z0 + Double(nz) * c, y0 = foot - 1.0 * u, ny = Int(((tip.y + 0.95 * u - y0) / c).rounded(.up)), y1 = y0 + Double(ny) * c
+        let u = unit, g = SCNNode(), wool = Self.foam, shell = Surf.pbr(0xDAD5CB, 0.9), steel = Surf.pbr(0xB9BCC1, 0.35, metal: 0.7), dark = Surf.pbr(0x222326, 0.5), deep = Surf.pbr(0x2A2825, 0.96); hall = g; scene?.rootNode.addChildNode(g)
+        let c = 0.46 * u, x = 1.38 * u, z0 = front - 1.4 * u, nz = 9, z1 = z0 + Double(nz) * c, y0 = foot - 1.0 * u, ny = Int(((tip.y + 0.95 * u - y0) / c).rounded(.up)), y1 = y0 + Double(ny) * c
         func field(_ o: SIMD3<Double>, _ a: SIMD3<Double>, _ b: SIMD3<Double>, _ n: SIMD3<Double>, _ i: Int, _ j: Int) -> SCNNode {
-            var m = Mesh(); let base = 0.10 * u, peak = 0.52 * u, none = [CGPoint.zero, .zero, .zero, .zero]; func v(_ q: SIMD3<Double>) -> SCNVector3 { SCNVector3(q.x, q.y, q.z) }
+            var m = Mesh(); let base = 0.10 * u, peak = 0.52 * u, slope = [CGPoint(x: 0, y: 0.98), CGPoint(x: 1, y: 0.98), CGPoint(x: 1, y: 0.02), CGPoint(x: 0, y: 0.02)]; func v(_ q: SIMD3<Double>) -> SCNVector3 { SCNVector3(q.x, q.y, q.z) }
             for r in 0..<i { for s in 0..<j {
                 let turn = (r + s) % 2 == 0, e = turn ? a : b, f = turn ? b : a, k: SIMD3<Double> = o + a * (Double(r) * c) + b * (Double(s) * c)
                 for w in 0..<2 {
                     let p0: SIMD3<Double> = k + e * (Double(w) * c / 2) + n * base, p1: SIMD3<Double> = p0 + e * (c / 2), q0: SIMD3<Double> = p0 + f * c, q1: SIMD3<Double> = p1 + f * c, t0: SIMD3<Double> = p0 + e * (c / 4) + n * (peak - base), t1: SIMD3<Double> = t0 + f * c, side: Double = (peak - base) / (c / 4), len: Double = (1 + side * side).squareRoot()
-                    m.quad(v(p0), v(q0), v(t1), v(t0), v((n - e * side) / len), none); m.quad(v(p1), v(q1), v(t1), v(t0), v((n + e * side) / len), none)
-                    m.quad(v(p0), v(p1), v(t0), v(t0), v(f * -1), none); m.quad(v(q0), v(q1), v(t1), v(t1), v(f), none)
+                    m.quad(v(p0), v(q0), v(t1), v(t0), v((n - e * side) / len), slope); m.quad(v(p1), v(q1), v(t1), v(t0), v((n + e * side) / len), slope)
+                    m.quad(v(p0), v(p1), v(t0), v(t0), v(f * -1), slope); m.quad(v(q0), v(q1), v(t1), v(t1), v(f), slope)
                 }
             } }
             return SCNNode(m.geometry(wool))
         }
-        let X = SIMD3<Double>(1, 0, 0), Y = SIMD3<Double>(0, 1, 0), Z = SIMD3<Double>(0, 0, 1), th = 0.08 * u, W = 2 * x, L = z1 - z0, H = y1 - y0, nx = 7
-        g.addChildNode(field(SIMD3(-x, y0, z0), X, Z, Y, nx, nz)); g.addChildNode(.box(W, th, L, 0.001, shell, 0, y0 - th / 2, (z0 + z1) / 2)); g.addChildNode(.box(W - 0.02, 0.11 * u, L - 0.02, 0.001, wool, 0, y0 + 0.055 * u, (z0 + z1) / 2))
+        let X = SIMD3<Double>(1, 0, 0), Y = SIMD3<Double>(0, 1, 0), Z = SIMD3<Double>(0, 0, 1), th = 0.08 * u, W = 2 * x, L = z1 - z0, H = y1 - y0, nx = 6
+        g.addChildNode(field(SIMD3(-x, y0, z0), X, Z, Y, nx, nz)); g.addChildNode(.box(W, th, L, 0.001, shell, 0, y0 - th / 2, (z0 + z1) / 2)); g.addChildNode(.box(W - 0.02, 0.11 * u, L - 0.02, 0.001, deep, 0, y0 + 0.055 * u, (z0 + z1) / 2))
         let plan: [(SIMD3<Double>, SIMD3<Double>, SIMD3<Double>, Int)] = [(SIMD3(-x, y0, z0), Z, X, nz), (SIMD3(x, y0, z0), Z, X * -1, nz), (SIMD3(-x, y0, z0), X, Z, nx), (SIMD3(-x, y0, z1), X, Z * -1, nx)]
         for (o, a, n, i) in plan {
             let w = field(o, a, Y, n, i, ny), span = Double(i) * c, mid: SIMD3<Double> = o + a * (span / 2) + Y * (H / 2); w.castsShadow = false
-            for (t, d, m) in [(th, -th / 2, shell), (0.11 * u, 0.055 * u, wool)] { let q: SIMD3<Double> = mid + n * d, b: SCNNode = .box(a.x > 0.5 ? span : t, H, a.x > 0.5 ? t : span, 0.001, m, q.x, q.y, q.z); b.castsShadow = false; w.addChildNode(b) }
+            for (t, d, m) in [(th, -th / 2, shell), (0.11 * u, 0.055 * u, deep)] { let q: SIMD3<Double> = mid + n * d, b: SCNNode = .box(a.x > 0.5 ? span : t, H, a.x > 0.5 ? t : span, 0.001, m, q.x, q.y, q.z); b.castsShadow = false; w.addChildNode(b) }
             g.addChildNode(w); sides.append((w, mid, n))
         }
         let net = SCNNode(), ny0 = y0 + 0.56 * u, r = 0.0045 * u; var q = -x + 0.55 * u; while q < x - 0.5 * u { let n = SCNNode.rod(r, L - 1.1 * u, steel, q, ny0, (z0 + z1) / 2); n.eulerAngles.x = .pi / 2; net.addChildNode(n); q += 0.2 * u }

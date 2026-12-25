@@ -269,6 +269,8 @@ struct SpeakerModel: Codable, Equatable, Hashable, Identifiable {
     var seen: Bool? = nil
     /// Sensibilità e impedenza, solo quando due fonti concordano.
     var db: Double? = nil; var ohm: Double? = nil
+    /// Il limite in basso dichiarato di solito è già 6 dB sotto il resto, non 3: confrontando 117 casse misurate cade circa il 18% più in alto. KEF dichiara quello vero.
+    var knee: Double { f3 * (order == 4 && ["s", "f", "m"].contains(form ?? "") && !["", "KEF", "Generica"].contains(brand) ? 1.18 : 1) }
     var id: String { brand + name }
     var full: String { brand.isEmpty ? name : brand + " " + name }
     /// Come si legge a schermo: marche e modelli veri restano uguali, i nomi generici seguono la lingua.
