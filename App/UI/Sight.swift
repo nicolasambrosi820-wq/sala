@@ -138,8 +138,8 @@ struct SoundPage: View {
     // Bassi
     @ViewBuilder private var note: some View {
         @Bindable var st = store
-        if let t = store.sight?.tones { let n = NoteMap(t, store.tone), v = n.at(store.project.ear) ?? 0, s = NoteMap.state(v), go = store.project.fixSeat(n)
-            Section { verdict(s == .good ? "checkmark.circle.fill" : "exclamationmark.circle.fill", s == .good ? .green : s == .boom ? .red : .blue, L("Dove sei, i ") + num(store.tone, 0) + " Hz " + (s == .good ? L("si sentono bene") : s == .boom ? "rimbombano" : "spariscono"), go?.say ?? (s == .good ? L("Non serve spostarsi per questa nota.") : L("Nei dintorni non migliora: serve un sub o spostare le casse."))) }
+        if let t = store.sight?.tones { let n = NoteMap(t, store.tone, from: store.project.ear), v = n.at(store.project.ear) ?? 0, s = NoteMap.state(v), go = store.project.fixSeat(n)
+            Section { verdict(s == .good ? "checkmark.circle.fill" : "exclamationmark.circle.fill", s == .good ? .green : s == .boom ? .red : .blue, L("Dove sei, i ") + num(store.tone, 0) + " Hz " + (s == .good ? L("si sentono bene") : s == .boom ? L("rimbombano") : L("spariscono")), go?.say ?? (s == .good ? L("Non serve spostarsi per questa nota.") : L("Nei dintorni non migliora: serve un sub o spostare le casse."))) }
         }
         Section { SliderRow(label: L("Nota"), text: "\(num(store.tone, 0)) Hz", value: $st.tone, range: 20...200, step: 1); worst; legend } footer: { Text(SightMode.nota.info) }
     }

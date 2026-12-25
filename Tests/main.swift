@@ -80,6 +80,13 @@ do { // stanza scritta da un'IA: testo intorno, numeri come testo, pezzi sbaglia
     } else { check("ricetta letta", false) }
     check("ricetta rotta", Recipe.read("ciao") == nil && Recipe.read("{}") == nil && Recipe.read("{\"width\": 500, \"depth\": 2}") == nil && Recipe.read("} {") == nil && Recipe.names.count == FurnitureKind.allCases.count)
 }
+do { // la mappa delle note e il voto devono dire la stessa cosa
+    do { var p = Project.start; p.eqOn = true; p.eq = [Band(f: 47, g: -8, q: 5), Band(f: 98, g: -6, q: 6)]; p.tidy()
+        let s = Sim.solve(p)!, c = p.curve(s), w = Wave.tones(p)!, hz = Sim.freqs.filter { $0 >= 30 && $0 <= 120 }, v = hz.map { NoteMap(w, $0, from: p.ear).at(p.ear)! }, old = hz.map { NoteMap(w, $0).at(p.ear)! }
+        let k = hz.map { h in Sim.freqs.firstIndex(of: h)! }, near = k.map { j -> Double in let e = (j - 1...j + 1).map { pow(10, (c.sum[$0] - c.mean) / 10) }; return 10 * log10(e.reduce(0, +) / 3) }, off = zip(v, near).map { abs($0 - $1) }.reduce(0, +) / Double(v.count)
+        print("  stanza di partenza: voto", Score(p, c).total, "note", zip(hz, v).map { "\(Int($0)):\(Int($1.rounded()))" }, "prima", old.map { Int($0.rounded()) }, "scarto", off); check("mappa e curva d'accordo", off < 2.5, off)
+    }
+}
 do { // labirinto: energia, nota giusta, cono più fermo sulla nota, pezzi che tornano
     let w = Woofer(); var b = Box(); b.kind = .labirinto; b = Build.auto(b, w); let m = b.maze, S = m.area / 1e4, a = (S / Double.pi).squareRoot(), ka = 2 * Double.pi * 50 / 343 * a, rr = 1.18 * 343 / S * (ka * ka / 2 / (1 + ka * ka / 2)), q = Enclosure.duct(b, 50, loss: 0)
     check("labirinto conserva energia", abs(q.z.re - rr * q.flow.abs * q.flow.abs) / q.z.re < 1e-6, q)

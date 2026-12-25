@@ -86,7 +86,7 @@ struct Favorite: Codable, Identifiable {
     func gap(_ i: Item) -> Double { max(0, middle(i) - project.body(i).d / 2) }
     func middle(_ i: Item) -> Double { guard let q = project.position(i) else { return 0 }; let r = project.room; return r.poly.indices.map { Sim.segment(q.x, q.y, r.poly[$0], r.poly[r.next($0)]) }.min() ?? 0 }
     /// La mappa delle note non dipende da dove sei seduto.
-    private var keyNoEar: String { let p = project; return "\(p.room)\(p.earZ)\(p.speakers)\(p.speaker)\(p.subs)\(p.subLook)\(p.filter)\(p.rests)\(p.low)\(p.speakerZ)\(p.box)" }
+    private var keyNoEar: String { let p = project; return "\(p.room)\(p.earZ)\(p.speakers)\(p.speaker)\(p.subs)\(p.subLook)\(p.filter)\(p.rests)\(p.low)\(p.speakerZ)\(p.box)\(p.eqOn)\(p.eq)" }
     func see(_ on: Bool) {
         sightJob += 1; let job = sightJob, m = sightMode, p = project; guard on, p.car == nil else { sight = nil; sightBusy = false; return }
         let keep = m == .nota && sightKey == keyNoEar && sight?.mode == .nota ? sight?.tones : nil; if m == .nota { sightKey = keyNoEar }

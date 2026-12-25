@@ -429,7 +429,7 @@ extension Project {
         for a in [-1.2, -0.9, -0.6, -0.45, -0.3, -0.15, 0, 0.15, 0.3] { for e in [-1.05, -0.75, -0.45, -0.3, -0.15, 0, 0.15, 0.3] where (a != 0 || e != 0) && w + 2 * e > 1.1 {
             var t = self; let p = [Pt(x: speakers[0].x + fx * a - ux * e, y: speakers[0].y + fy * a - uy * e), Pt(x: speakers[1].x + fx * a + ux * e, y: speakers[1].y + fy * a + uy * e)]; t.speakers = p
             guard p.indices.allSatisfy({ let h = t.half(.speaker($0)); return t.fits(p[$0].x, p[$0].y, h.0, h.1) && !t.collides(.speaker($0), p[$0].x, p[$0].y) && hypot(p[$0].x - ear.x, p[$0].y - ear.y) > least }), out(p) <= far0, t.wrong == nil else { continue }
-            if !t.subs.isEmpty { t.filter = t.aligned(s) }; let far = max(0, abs(a) - 0.6) + max(0, abs(e) - 0.3), c = max(0, out(p) - max(0.85, out(speakers))) * 12 + 1.0 * abs(a) + (e < 0 ? 2.5 : 1.5) * abs(e) + 3 * far - Score(t, t.curve(s)).exact; if c < bf { bf = c; best = t }
+            if !t.subs.isEmpty { t.filter = t.aligned(s) }; let far: Double = max(0, abs(a) - 0.6) + max(0, abs(e) - 0.3), deep: Double = max(0, out(p) - max(0.85, out(speakers))) * 12, step: Double = abs(a) + (e < 0 ? 2.5 : 1.5) * abs(e); let c: Double = deep + step + 3 * far - Score(t, t.curve(s)).exact; if c < bf { bf = c; best = t }
         } }
         return best
     }

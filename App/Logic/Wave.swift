@@ -39,6 +39,8 @@ enum Wave {
         for q in sources(p, g) where !add(Int(q), main) { return nil }
         let low = Sim.freqs.indices.map { i -> Cx in let f = Sim.freqs[i]; var r = sr[i]; if cut { r = r * Audio.filter(x.slope, high: false, x.fc, f) }; if p.subModel == nil { r = r * Reach.gain(p.woofer, p.box, f) }; let k: Double = pow(10, x.gain / 20) * (x.invert ? -1 : 1), a: Double = -2 * Double.pi * f * x.delay / 1000; return r * Cx(k * cos(a), k * sin(a)) }
         for n in p.subs.indices where !add(g.near(p.subs[n].x, p.subs[n].y, p.base(.sub(n)) + p.subLook.h / 2000), low) { return nil }
+        // Anche l'equalizzatore, se è acceso: la mappa mostra quello che senti davvero.
+        if p.eqOn, !p.eq.isEmpty { let k = Sim.freqs.map { f in Float(p.eq.reduce(1.0) { $0 * Audio.bell($1, f) }) }; for c in rec.indices { for f in 0..<Sim.nf { re[c * Sim.nf + f] *= k[f]; im[c * Sim.nf + f] *= k[f] } } }
         return Tones(slice: s, re: re, im: im)
     }
     /// Quanto resta una nota bassa prima di sparire, in secondi per 60 dB.
@@ -106,6 +108,11 @@ struct NoteMap {
     var slice: Slice; var db: [Double]; var base = 0.0
     /// Stessi decibel della curva: zero è il livello medio dove ascolti.
     func level(_ mean: Double) -> NoteMap { var m = self; m.db = db.map { $0 + base - mean }; return m }
+    /// La stessa scala della curva e del voto: zero è il volume medio dei bassi dove ascolti, non la media di tutta la stanza, che è gonfiata dai punti vicino alle casse e ai muri.
+    init(_ w: Tones, _ hz: Double, from ear: Pt) {
+        self.init(w, hz); let i = Int((ear.x - slice.x0) / slice.sx), j = Int((ear.y - slice.y0) / slice.sy); guard i >= 0, j >= 0, i < slice.nx, j < slice.ny else { return }; let c = Int(slice.map[j * slice.nx + i]); guard c >= 0 else { return }
+        let d = (0..<Sim.nf).map { f -> Double in let a = Double(w.re[c * Sim.nf + f]), b = Double(w.im[c * Sim.nf + f]); return 10 * log10(max(1e-20, a * a + b * b)) }; self = level(Audio.mean(Sim.freqs, d))
+    }
     init(_ w: Tones, _ hz: Double) {
         slice = w.slice; let k = Sim.freqs.indices.min { abs(log(Sim.freqs[$0] / hz)) < abs(log(Sim.freqs[$1] / hz)) } ?? 0, near = max(0, k - 1)...min(Sim.nf - 1, k + 1)
         // Tre frequenze vicine insieme: una nota vera non è mai un numero solo.
@@ -114,7 +121,7 @@ struct NoteMap {
     func at(_ p: Pt) -> Double? {
         let i = Int((p.x - slice.x0) / slice.sx), j = Int((p.y - slice.y0) / slice.sy); guard i >= 0, j >= 0, i < slice.nx, j < slice.ny else { return nil }; let c = slice.map[j * slice.nx + i]; return c >= 0 ? db[Int(c)] : nil
     }
-    enum State { case boom, good, gone; var name: String { switch self { case .boom: "rimbomba"; case .good: L("si sente bene"); case .gone: "sparisce" } } }
+    enum State { case boom, good, gone; var name: String { switch self { case .boom: L("rimbomba"); case .good: L("si sente bene"); case .gone: L("sparisce") } } }
     static func state(_ v: Double) -> State { v > 4 ? .boom : v < -5 ? .gone : .good }
 }
 extension Project {

@@ -609,6 +609,7 @@ extension Project {
             if let free { hung.append(free) }
         }
         room.panels = hung
+        if speaker.form == "f", speakerZ > 0, support(.speaker(0)) == nil { speakerZ = 0 } // una torre sta per terra
         ear = placed(.ear, ear); earZ = min(earZ, max(0.4, room.height(ear.x, ear.y) - 0.1))
     }
 }

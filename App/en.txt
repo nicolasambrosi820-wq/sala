@@ -1437,3 +1437,7 @@ Azzerare Sala?	Reset Sala?
 Azzera tutto	Reset everything
 Cancella tutte le stanze, le auto, le misure e i preferiti e riparte dall'inizio. Non si può recuperare: se una stanza ti serve, prima condividila.	Deletes every room, car, measurement and favourite and starts over. This can't be undone: if you need a room, share it first.
 Azzera l'app	Reset the app
+rimbombano	boom
+spariscono	disappear
+sparisce	disappears
+rimbomba	booms
