@@ -32,9 +32,9 @@ enum Enclosure {
     }
     /// Condotto a sezione costante chiuso dietro il cono e aperto in fondo. La fibra sulle pareti toglie energia, di più alle note alte: qui è la parte immaginaria del numero d'onda.
     static func duct(_ b: Box, _ f: Double, loss: Double = 0.1) -> (z: Cx, flow: Cx) {
-        let m = b.maze, s = m.area / 1e4, k = 2 * Double.pi * f / c, a = (s / .pi).squareRoot(), z0 = rho * c / s, ka = k * a, rr = ka * ka / 2 / (1 + ka * ka / 2), xx = 0.85 * ka / (1 + 0.6 * ka * ka)
-        let x = k * m.long, y = x * loss * max(1, f / m.note).squareRoot(), co = Cx(cos(x) * cosh(y), sin(x) * sinh(y)), si = Cx(sin(x) * cosh(y), -cos(x) * sinh(y)), p = Cx(z0 * rr, z0 * xx), j = Cx(0, 1)
-        let pin = p * co + j * si * z0, qin = j * si * p * (1 / z0) + co; return (pin / qin, Cx(1) / qin)
+        let m = b.maze, s: Double = m.area / 1e4, k: Double = 2 * Double.pi * f / c, a: Double = (s / Double.pi).squareRoot(), z0: Double = rho * c / s, ka: Double = k * a, k2: Double = ka * ka, rr: Double = k2 / 2 / (1 + k2 / 2), xx: Double = 0.85 * ka / (1 + 0.6 * k2)
+        let x: Double = k * m.long, y: Double = x * loss * max(1, f / m.note).squareRoot(), co = Cx(cos(x) * cosh(y), sin(x) * sinh(y)), si = Cx(sin(x) * cosh(y), -cos(x) * sinh(y)), p = Cx(z0 * rr, z0 * xx), j = Cx(0, 1)
+        let js: Cx = j * si, one: Cx = p * co, two: Cx = js * z0, pin: Cx = one + two, three: Cx = js * p, qin: Cx = three * (1 / z0) + co; return (pin / qin, Cx(1) / qin)
     }
     /// Tromba esponenziale a fette coniche, caricata dalla bocca su pavimento.
     static func horn(_ b: Box, _ f: Double) -> (z: Cx, flow: Cx) {
@@ -126,7 +126,7 @@ enum Build {
         for n in 2...6 {
             var q = b; q.folds = n; q.back = b.back == .piastra ? .vaschetta : b.back; q.w = up(max(wide(q, w), (w.sd * 1.2).squareRoot() * 1.15 + 2 * q.t)); let iw = q.w - 2 * q.t, k = Double(n)
             let a = max(speakerDeep(q, w), w.sd * 1.2 / iw); q.d = up(k * a + (k + 1) * q.t)
-            let need = 343 / (4 * note) - 0.85 * (q.maze.area / 1e4 / .pi).squareRoot(), h = ((need * 100 - (k - 1) * q.t) / k + 2 * q.t) * 2; q.h = h.rounded() / 2
+            let r: Double = (q.maze.area / 1e4 / Double.pi).squareRoot(), need: Double = 343 / (4 * note) - 0.85 * r, run: Double = (need * 100 - (k - 1) * q.t) / k; q.h = ((run + 2 * q.t) * 2).rounded() / 2
             let least = up(max(front(q, w, main: main).least, 2 * q.maze.deep + 2 * q.t + 4)); if q.h < least { if best != nil { continue }; q.h = least }
             let s = max(q.h * (main ? 0.6 : 1), max(q.w, q.d)); if s < size { size = s; best = q }
         }
@@ -462,7 +462,8 @@ extension Project {
     /// Cosa cambia, a parole: la frase intera e quella corta.
     func moves(to q: Project) -> [(String, String)] {
         var o: [(String, String)] = []; func cm(_ v: Double) -> Int { Int((abs(v) * 20).rounded()) * 5 }; func far(_ v: Double) -> String { let c = cm(v); return c < 100 ? "\(c) cm" : String(format: "%.1f m", Double(c) / 100).replacingOccurrences(of: ".", with: Lingua.italian ? "," : ".") }
-        let v = front, a = (0...1).map { (q.speakers[$0].x - speakers[$0].x) * v.x + (q.speakers[$0].y - speakers[$0].y) * v.y }.reduce(0, +) / 2, w = hypot(q.speakers[0].x - q.speakers[1].x, q.speakers[0].y - q.speakers[1].y) - hypot(speakers[0].x - speakers[1].x, speakers[0].y - speakers[1].y)
+        let v = front; func along(_ k: Int) -> Double { let dx: Double = q.speakers[k].x - speakers[k].x, dy: Double = q.speakers[k].y - speakers[k].y; return dx * v.x + dy * v.y }; func gap(_ p: Project) -> Double { let dx: Double = p.speakers[0].x - p.speakers[1].x, dy: Double = p.speakers[0].y - p.speakers[1].y; return hypot(dx, dy) }
+        let a: Double = (along(0) + along(1)) / 2, w: Double = gap(q) - gap(self)
         var t: [String] = []; if cm(a) > 0 { t.append(L("\(far(a)) verso \(a < 0 ? L("di te") : L("il muro"))")) }; if cm(w / 2) > 0 { t.append(L("più \(w > 0 ? L("larghe") : L("vicine tra loro")) di \(far(w / 2)) per parte")) }
         if !t.isEmpty { o.append((L("Porta le casse ") + t.joined(separator: L(" e ")), "casse " + t.joined(separator: L(" e ")))) }
         let z = q.speakerZ - speakerZ; if abs(z) > 0.04, speaker.form != "f" { o.append((L("\(z > 0 ? L("Alza") : L("Abbassa")) le casse di \(far(z))"), L("casse \(z > 0 ? L("più alte") : L("più basse")) di \(far(z))"))) }

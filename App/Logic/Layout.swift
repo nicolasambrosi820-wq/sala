@@ -123,13 +123,13 @@ extension Project {
     /// Quanto manca al muro da un punto, andando dritti in una direzione.
     func ray(_ p: Pt, _ u: (x: Double, y: Double)) -> Double {
         var best = 99.0; for i in room.poly.indices { let a = room.poly[i], b = room.poly[room.next(i)], ex = b.x - a.x, ey = b.y - a.y, k = u.x * ey - u.y * ex; guard abs(k) > 1e-9 else { continue }
-            let t = ((a.x - p.x) * ey - (a.y - p.y) * ex) / k, v = ((a.x - p.x) * u.y - (a.y - p.y) * u.x) / k; if t > 1e-6, v >= -1e-6, v <= 1 + 1e-6 { best = min(best, t) } }
+            let ax: Double = a.x - p.x, ay: Double = a.y - p.y; let t: Double = (ax * ey - ay * ex) / k, v: Double = (ax * u.y - ay * u.x) / k; if t > 1e-6, v >= -1e-6, v <= 1 + 1e-6 { best = min(best, t) } }
         return best
     }
     /// Spazio libero dietro e al lato più vicino, dal mobile della cassa al muro.
     var airAround: (back: Double, side: Double) {
         let v = look, b = body(.speaker(0)); var back = 99.0, side = 99.0
-        for s in speakers { back = min(back, ray(s, v) - b.d / 2); side = min(side, min(ray(s, (-v.y, v.x)), ray(s, (v.y, -v.x))) - b.w / 2) }
+        for s in speakers { let r: Double = ray(s, v), q: Double = ray(s, (-v.y, v.x)), z: Double = ray(s, (v.y, -v.x)); back = min(back, r - b.d / 2); side = min(side, min(q, z) - b.w / 2) }
         return (max(0, back), max(0, side))
     }
     /// Quanta aria serve: mezzo metro per una torre, meno per le casse piccole, pochissima per i monitor attivi. In una stanza piccola si chiede quello che si può.
@@ -142,13 +142,13 @@ extension Project {
         let n = airNeed, a = airAround; guard n.back > 0 else { return 0 }; func miss(_ have: Double, _ want: Double) -> Double { max(0, 1 - (have + 0.02) / want) }; return min(1, miss(a.back, n.back) * 0.7 + miss(a.side, n.side) * 0.3)
     }
     /// La nota che il muro dietro cancella: il suono che torna indietro ha fatto mezza onda in più.
-    var backNull: Double { let v = look, d = speakers.map { ray($0, v) + body(.speaker(0)).d / 2 }.reduce(0, +) / Double(max(1, speakers.count)); return 343 / (4 * max(0.05, d)) }
+    var backNull: Double { let v = look, half: Double = body(.speaker(0)).d / 2; var d = 0.0; for s in speakers { d += ray(s, v) + half }; d /= Double(max(1, speakers.count)); return 343 / (4 * max(0.05, d)) }
     /// Spazio tra la testa e il muro alle spalle.
     var behindHead: Double { let v = look; return ray(ear, (-v.x, -v.y)) }
     /// Le risonanze tra due pareti opposte, dalla più bassa: nome, nota e quanto sei vicino al punto in cui raddoppia (1) o sparisce (0).
     var modes: [(name: String, hz: Double, here: Double)] {
         let b = room.bounds, w = b.x1 - b.x0, l = b.y1 - b.y0, h = room.ceiling.high; var o: [(name: String, hz: Double, here: Double)] = []
-        for n in 1...3 { let k = Double(n); o.append((L("larghezza"), 343 * k / (2 * w), abs(cos(k * .pi * (ear.x - b.x0) / w)))); o.append((L("profondità"), 343 * k / (2 * l), abs(cos(k * .pi * (ear.y - b.y0) / l)))) }
+        for n in 1...3 { let k = Double(n); let fx: Double = 343 * k / (2 * w), fy: Double = 343 * k / (2 * l), px: Double = cos(k * Double.pi * (ear.x - b.x0) / w), py: Double = cos(k * Double.pi * (ear.y - b.y0) / l); o.append((L("larghezza"), fx, abs(px))); o.append((L("profondità"), fy, abs(py))) }
         if room.ceiling.kind == .flat { o.append((L("altezza"), 343 / (2 * h), abs(cos(.pi * earZ / h)))) }
         return o.filter { $0.hz < 130 }.sorted { $0.hz < $1.hz }
     }

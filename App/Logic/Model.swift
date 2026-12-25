@@ -277,7 +277,7 @@ struct Box: Codable, Equatable {
     var channels: Int { max(2, min(6, folds ?? 3)) }
     /// Il condotto piegato: profondità di un canale (cm), sezione (cm²), lunghezza al centro (m) e nota che rinforza.
     var maze: (deep: Double, area: Double, long: Double, note: Double) {
-        let n = Double(channels), a = max(1, (d - 2 * t - (n - 1) * t) / n), s = max(1, w - 2 * t) * a, l = max(0.1, (n * (h - 2 * t) + (n - 1) * t) / 100); return (a, s, l, 343 / (4 * (l + 0.85 * (s / 1e4 / .pi).squareRoot())))
+        let n = Double(channels), a: Double = max(1, (d - (n + 1) * t) / n), s: Double = max(1, w - 2 * t) * a, run: Double = n * (h - 2 * t) + (n - 1) * t, l: Double = max(0.1, run / 100), r: Double = (s / 1e4 / Double.pi).squareRoot(), note: Double = 343 / (4 * (l + 0.85 * r)); return (a, s, l, note)
     }
     /// La nota di accordo, qualunque sia il tipo.
     var tune: Double { kind == .labirinto ? maze.note : fb }
