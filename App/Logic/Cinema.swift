@@ -4,8 +4,8 @@ import Foundation
 enum FilmScene: String, CaseIterable, Identifiable {
     case elicottero, esplosione
     var id: String { rawValue }
-    var name: String { self == .elicottero ? "Elicottero" : "Esplosione" }
-    var info: String { self == .elicottero ? "Ti gira intorno due volte" : "Parte davanti, il sub fa il resto" }
+    var name: String { self == .elicottero ? L("Elicottero") : L("Esplosione") }
+    var info: String { self == .elicottero ? L("Ti gira intorno due volte") : L("Parte davanti, il sub fa il resto") }
     var icon: String { self == .elicottero ? "fanblades.fill" : "burst.fill" }
     var seconds: Double { self == .elicottero ? 16 : 5 }
     /// Direzione voluta dal film: gradi in piano, 0 davanti, positivi a destra, e alzata.
@@ -25,7 +25,7 @@ struct Rig {
         ear = SIMD3(p.ear.x, p.ear.y, p.earZ); front = p.front
         for k in p.speakers.indices { let s = p.speakers[k]; let z: Double = p.base(.speaker(k)) + p.speaker.h / 1000 * 0.75; voices.append(Rig.voice(p, "f\(k)", .speaker(k), "", SIMD3(s.x, s.y, z), nil)) }
         // Sinistra e destra per come le senti, non per come sono numerate.
-        voices.sort { $0.deg < $1.deg }; for k in voices.indices { voices[k].name = k == 0 ? "Sinistra" : "Destra" }
+        voices.sort { $0.deg < $1.deg }; for k in voices.indices { voices[k].name = k == 0 ? L("Sinistra") : L("Destra") }
         for e in p.extras { voices.append(Rig.voice(p, e.id, .extra(e.id), e.ch.name, SIMD3(e.x, e.y, e.z), e.ch)) }
         subs = p.subs.indices.map { .sub($0) }
     }
@@ -53,9 +53,9 @@ struct Rig {
     }
     /// Cosa manca per sentire la scena com'è nel film.
     func missing(_ s: FilmScene) -> String? {
-        if s == .esplosione { return subs.isEmpty ? "Non hai un sub: il colpo sotto i 40 Hz resta fuori." : nil }
+        if s == .esplosione { return subs.isEmpty ? L("Non hai un sub: il colpo sotto i 40 Hz resta fuori.") : nil }
         let back = voices.contains { abs($0.deg) > 85 }, top = voices.contains { $0.channel?.top == true }
-        return !back ? "Senza casse di lato o dietro resta davanti a te." : !top ? "Senza casse in alto ti gira intorno all'altezza delle orecchie." : nil
+        return !back ? L("Senza casse di lato o dietro resta davanti a te.") : !top ? L("Senza casse in alto ti gira intorno all'altezza delle orecchie.") : nil
     }
 }
 

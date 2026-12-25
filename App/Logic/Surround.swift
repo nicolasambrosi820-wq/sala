@@ -7,7 +7,7 @@ enum Format: String, Codable, CaseIterable, Identifiable {
     var parts: [Int] { rawValue.split(separator: ".").compactMap { Int($0) } }
     var subs: Int { parts[1] }
     var tops: Int { parts.count > 2 ? parts[2] : 0 }
-    var info: String { switch self { case .stereo: "Musica, due casse"; case .s21: "Musica con un sub"; case .s31: "Film con voce centrale"; case .s51: "Il classico per i film"; case .s71: "Film con casse anche dietro"; case .s512: "Atmos con due casse in alto"; case .s514: "Atmos con quattro in alto"; case .s714: "Atmos completo"; case .s724: "Atmos completo, due sub" } }
+    var info: String { switch self { case .stereo: L("Musica, due casse"); case .s21: L("Musica con un sub"); case .s31: L("Film con voce centrale"); case .s51: L("Il classico per i film"); case .s71: L("Film con casse anche dietro"); case .s512: L("Atmos con due casse in alto"); case .s514: L("Atmos con quattro in alto"); case .s714: L("Atmos completo"); case .s724: L("Atmos completo, due sub") } }
     var atmos: Bool { tops > 0 }
     /// Casse oltre a sinistra e destra.
     var channels: [Channel] {
@@ -17,13 +17,13 @@ enum Format: String, Codable, CaseIterable, Identifiable {
 }
 enum Channel: String, Codable, CaseIterable {
     case c, sl, sr, bl, br, tml, tmr, tfl, tfr, trl, trr
-    var name: String { switch self { case .c: "Centrale"; case .sl: "Laterale sinistra"; case .sr: "Laterale destra"; case .bl: "Dietro a sinistra"; case .br: "Dietro a destra"; case .tml: "Alto a sinistra"; case .tmr: "Alto a destra"; case .tfl: "Alto davanti a sinistra"; case .tfr: "Alto davanti a destra"; case .trl: "Alto dietro a sinistra"; case .trr: "Alto dietro a destra" } }
+    var name: String { switch self { case .c: L("Centrale"); case .sl: L("Laterale sinistra"); case .sr: L("Laterale destra"); case .bl: L("Dietro a sinistra"); case .br: L("Dietro a destra"); case .tml: L("Alto a sinistra"); case .tmr: L("Alto a destra"); case .tfl: L("Alto davanti a sinistra"); case .tfr: L("Alto davanti a destra"); case .trl: L("Alto dietro a sinistra"); case .trr: L("Alto dietro a destra") } }
     var top: Bool { rawValue.hasPrefix("t") }
     var left: Bool { rawValue.hasSuffix("l") }
 }
 struct Extra: Codable, Equatable, Identifiable { var ch: Channel; var x: Double; var y: Double; var z: Double; var id: String { ch.rawValue } }
 struct Surround: Codable, Equatable {
-    enum Mount: String, Codable, CaseIterable, Identifiable { case piedistallo, parete; var id: String { rawValue }; var name: String { rawValue.capitalized } }
+    enum Mount: String, Codable, CaseIterable, Identifiable { case piedistallo, parete; var id: String { rawValue }; var name: String { Ld(rawValue.capitalized) } }
     /// Dirette puntano a te, bipolari sparano di lato e riempiono di più.
     var bipole = false; var mount = Mount.piedistallo; var raise = 0.25; var model: SpeakerModel?; var centre: SpeakerModel?
 }

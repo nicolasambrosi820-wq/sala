@@ -1,4 +1,4 @@
-https://raw.githubusercontent.com/nicolasambrosi820-wq/sala/51f97b4e2d52f85bb48cef9d12cb1fabc4b9b4eb/
+https://raw.githubusercontent.com/nicolasambrosi820-wq/sala/f7664e4ae1c7f9e25abf1c665d5b13bb3e09b7ac/
 Accuphase_E_280 272491 193334
 Adam_Audio_A7V 259727 210270
 Adam_Audio_T7V 243344 67678
@@ -39,15 +39,15 @@ Dali_Oberon_7 422282 185732
 Dali_Oberon_9 566202 202284
 Dali_Opticon_1_MK2 235281 120256
 Dali_Opticon_2_MK2 236640 75224
-Dali_Opticon_6_MK2 380242 199090
+Dali_Opticon_6_MK2 380242 152234
 Dali_Rubicon_2 228758 84406
 Dali_Spektor_1 231348 103876
 Dali_Spektor_2 230866 174480
-Dali_Spektor_6 385350 222602
+Dali_Spektor_6 385350 175130
 Dali_Zensor_1 225204 194938
 Dali_Zensor_3 232938 130008
-Dali_Zensor_5 441019 192868
-Dali_Zensor_7 435917 219534
+Dali_Zensor_5 441019 159826
+Dali_Zensor_7 435917 181074
 Denon_PMA_1700NE 263571 420634
 Denon_PMA_600NE 175590 82696
 Denon_PMA_900HNE 220402 365586
@@ -153,7 +153,7 @@ Marantz_PM7000N 200588 375460
 McIntosh_MA8950 240105 69874
 Monitor_Audio_Bronze_2 241831 186374
 Monitor_Audio_Bronze_200_6G 389950 206506
-Monitor_Audio_Bronze_500_6G 392536 223018
+Monitor_Audio_Bronze_500_6G 392536 168182
 Monitor_Audio_Bronze_50_6G 272743 277476
 Monitor_Audio_Gold_100_5G 237533 86494
 Monitor_Audio_Monitor_100 286979 204162
@@ -169,8 +169,8 @@ NAD_M10 85423 161768
 Naim_Nait_5si 131967 95976
 Naim_Uniti_Atom 140997 95666
 Polk_ES15 293700 289540
-Polk_ES20 317633 254640
-Polk_ES55 434826 272918
+Polk_ES20 317633 145578
+Polk_ES55 434826 174568
 Polk_ES60 588572 176566
 Polk_R100 239365 102964
 Polk_R200 261163 96414

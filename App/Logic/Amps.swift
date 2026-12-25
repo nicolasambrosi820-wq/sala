@@ -3,10 +3,11 @@ import Foundation
 /// Amplificatori veri. Watt per canale con due canali accesi, come li dichiara chi li fa.
 struct AmpModel: Codable, Equatable, Identifiable, Hashable {
     enum Kind: String, Codable { case integrato = "i", valvole = "v", finale = "f", av = "a", piccolo = "m"
-        var name: String { switch self { case .integrato: "Integrato"; case .valvole: "Valvolare"; case .finale: "Finale"; case .av: "Sintoampli"; case .piccolo: "Compatto" } } }
+        var name: String { switch self { case .integrato: L("Integrato"); case .valvole: L("Valvolare"); case .finale: L("Finale"); case .av: L("Sintoampli"); case .piccolo: L("Compatto") } } }
     var brand: String, name: String, kind: Kind, channels: Int, w8: Double, w4: Double, w: Double, h: Double, d: Double, seen: Bool
     var id: String { brand + name }
     var full: String { brand + " " + name }
+    var label: String { Ld(brand) + " " + Ld(name) }
     /// Watt sul carico delle tue casse. Se a 4 ohm non sono dichiarati si contano quelli a 8: mai promettere di più.
     func watt(_ ohm: Double) -> Double { let low = w4 > 0 ? w4 : w8; return ohm <= 4 ? low : ohm >= 8 ? w8 : (w8 + low) / 2 }
 }
@@ -33,11 +34,11 @@ extension Project {
     var ampOK: Bool { speaker.active && amp.model == nil || amp.channels >= channelsNeeded && level(farthest) >= goal - 3 }
     /// Il verdetto in una frase.
     var ampSay: String {
-        if speaker.active, amp.model == nil { return "Le tue casse ce l'hanno già dentro: basta la corrente." }
+        if speaker.active, amp.model == nil { return L("Le tue casse ce l'hanno già dentro: basta la corrente.") }
         let need = channelsNeeded, top = level(farthest)
-        if amp.channels < need { return "Servono \(need) canali, ne ha \(amp.channels)." }
-        if top < goal - 3 { let w = amp.watt * pow(10, (goal - top) / 10); return "Da te arriva a \(Int(top.rounded())) dB. Per \(Int(goal)) servono circa \(Int((w / 5).rounded(.up) * 5)) W." }
-        return top < goal ? "Da te arriva a \(Int(top.rounded())) dB: va bene, ai volumi da festa è al limite." : "Da te arriva a \(Int(top.rounded())) dB: abbastanza anche per i picchi."
+        if amp.channels < need { return L("Servono \(need) canali, ne ha \(amp.channels).") }
+        if top < goal - 3 { let w = amp.watt * pow(10, (goal - top) / 10); return L("Da te arriva a \(Int(top.rounded())) dB. Per \(Int(goal)) servono circa \(Int((w / 5).rounded(.up) * 5)) W.") }
+        return top < goal ? L("Da te arriva a \(Int(top.rounded())) dB: va bene, ai volumi da festa è al limite.") : L("Da te arriva a \(Int(top.rounded())) dB: abbastanza anche per i picchi.")
     }
     /// Il rack ha già il suo amplificatore dentro: se non dici altro, il tuo sta lì e non se ne disegna un secondo.
     var racked: Furniture? { amp.place == nil ? room.furniture.first { ampLevel($0) != nil } : nil }
@@ -72,8 +73,8 @@ extension Project {
     var ampPlaces: [AmpSpot] {
         guard amp.model != nil else { return [] }; var o: [AmpSpot] = []
         for f in room.furniture where f.kind.flat {
-            if let u = ampSlot(on: f) { o.append(AmpSpot(on: f.id, level: -1, name: "Sopra: \(f.kind.name.lowercased())", u: u, y: f.z + f.h)) }
-            for (n, b) in f.bays.enumerated() { if let u = ampSlot(on: f, level: n) { o.append(AmpSpot(on: f.id, level: n, name: "\(f.kind.name), ripiano \(n + 1)", u: u, y: b.y)) } }
+            if let u = ampSlot(on: f) { o.append(AmpSpot(on: f.id, level: -1, name: L("Sopra: \(f.kind.name.lowercased())"), u: u, y: f.z + f.h)) }
+            for (n, b) in f.bays.enumerated() { if let u = ampSlot(on: f, level: n) { o.append(AmpSpot(on: f.id, level: n, name: L("\(f.kind.name), ripiano \(n + 1)"), u: u, y: b.y)) } }
         }
         return o
     }

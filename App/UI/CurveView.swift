@@ -16,16 +16,16 @@ struct CurveView: View {
             if full, store.referenceCurve != nil || store.measured != nil { legend }
         }
         .animation(.snappy(duration: 0.25), value: store.curve?.flat)
-        .accessibilityElement(children: .ignore).accessibilityLabel(Text("Curva dei bassi")).accessibilityValue(Text(title))
+        .accessibilityElement(children: .ignore).accessibilityLabel(Text(L("Curva dei bassi"))).accessibilityValue(Text(title))
     }
     private var title: String {
-        guard let c = store.curve else { return "Calcolo i bassi…" }
+        guard let c = store.curve else { return L("Calcolo i bassi…") }
         if let k = cursor { let d = soft(c.sum)[k] - c.mean; return "\(num(Sim.freqs[k])) Hz: \(d >= 0 ? "+" : "")\(num(d)) dB" }
         return Sound(c.sum).title
     }
     /// Media su 1/8 d'ottava: toglie i denti di sega che non si sentono.
     private func soft(_ d: [Double], _ n: Int = 3) -> [Double] { var o = d; for _ in 0..<n { let q = o; for i in 1..<(q.count - 1) { o[i] = (q[i - 1] + 2 * q[i] + q[i + 1]) / 4 } }; return o }
-    private var legend: some View { HStack(spacing: 14) { if store.measured != nil { Label("Misura", systemImage: "circle.fill").foregroundStyle(Theme.ink); Label(store.project.eqOn ? "Calcolo, già corretto" : "Calcolo", systemImage: "circle.fill").foregroundStyle(Theme.ember) }; if let r = store.referenceCurve { Label("A, \(num(r.flat)) dB", systemImage: "circle.fill").foregroundStyle(.gray) } }.font(.footnote).labelStyle(Dot()) }
+    private var legend: some View { HStack(spacing: 14) { if store.measured != nil { Label(L("Misura"), systemImage: "circle.fill").foregroundStyle(Theme.ink); Label(store.project.eqOn ? L("Calcolo, già corretto") : L("Calcolo"), systemImage: "circle.fill").foregroundStyle(Theme.ember) }; if let r = store.referenceCurve { Label("A, \(num(r.flat)) dB", systemImage: "circle.fill").foregroundStyle(.gray) } }.font(.footnote).labelStyle(Dot()) }
     private struct Dot: LabelStyle { func makeBody(configuration c: Configuration) -> some View { HStack(spacing: 5) { c.icon.font(.system(size: 7)); c.title } } }
     private func tone(_ v: Double) -> Color { v < 3 ? .green : v < 4.5 ? .secondary : Theme.ink }
     private var chart: some View {
@@ -58,7 +58,7 @@ struct CurveView: View {
         if let k = cursor { let p = CGPoint(x: X(Sim.freqs[k]), y: Y(shown[k] - c.mean)); var v = Path(); v.move(to: CGPoint(x: p.x, y: 0)); v.addLine(to: CGPoint(x: p.x, y: H)); x.stroke(v, with: .color(.primary.opacity(0.35))); x.fill(Path(ellipseIn: CGRect(x: p.x - 6, y: p.y - 6, width: 12, height: 12)), with: .color(.white)); x.fill(Path(ellipseIn: CGRect(x: p.x - 4, y: p.y - 4, width: 8, height: 8)), with: .color(Theme.ember)) }
     }
 }
-func num(_ v: Double, _ d: Int = 1) -> String { v.formatted(.number.precision(.fractionLength(0...d)).locale(Locale(identifier: "it_IT"))) }
+func num(_ v: Double, _ d: Int = 1) -> String { v.formatted(.number.precision(.fractionLength(0...d)).locale(Lingua.locale)) }
 
 struct FilterCurve: View {
     var passive: Passive
@@ -72,6 +72,6 @@ struct FilterCurve: View {
             for (f, t) in [(100.0, "100"), (1000, "1k"), (10000, "10k")] { x.draw(Text(t).font(.caption).foregroundStyle(.secondary), at: CGPoint(x: X(f), y: s.height), anchor: f == 100 ? .bottomLeading : .bottom) }
             for (h, c) in [(false, Theme.ember), (true, Theme.ink)] { let ps = Audio.parts(passive, high: h); var p = Path(); for i in 0...140 { let f = 100 * pow(200, Double(i) / 140), q = CGPoint(x: X(f), y: Y(dB(Audio.ladder(ps, passive.ohm, f)))); if i == 0 { p.move(to: q) } else { p.addLine(to: q) } }; y.stroke(p, with: .color(c), style: StrokeStyle(lineWidth: 2.6, lineCap: .round, lineJoin: .round)) }
         }
-        .accessibilityLabel(Text("Curva del crossover: blu woofer, arancio tweeter"))
+        .accessibilityLabel(Text(L("Curva del crossover: blu woofer, arancio tweeter")))
     }
 }

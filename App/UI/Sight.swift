@@ -5,13 +5,13 @@ import SwiftUI
 enum SightMode: String, CaseIterable, Identifiable {
     case colpo, nota, alti, rimbalzi
     var id: String { rawValue }
-    var name: String { switch self { case .colpo: "Onda"; case .nota: "Bassi"; case .alti: "Voci e alti"; case .rimbalzi: "Rimbalzi" } }
+    var name: String { switch self { case .colpo: L("Onda"); case .nota: L("Bassi"); case .alti: L("Voci e alti"); case .rimbalzi: L("Rimbalzi") } }
     var info: String {
         switch self {
-        case .colpo: "Un colpo parte dalle casse, ti raggiunge e poi torna indietro dai muri. Tutto quello che vedi dopo il primo passaggio è la stanza che suona insieme alla musica. Per sapere cosa fare guarda Bassi e Rimbalzi."
-        case .nota: "Quanto è forte quella nota in ogni punto, all'altezza delle orecchie. Dove è rosso rimbomba, dove è blu sparisce."
-        case .alti: "Più sali, più il suono si stringe davanti alla cassa. Forma tipica per queste misure, non quella esatta del tuo modello."
-        case .rimbalzi: "Il blu arriva diretto a te. Gli altri toccano qualcosa prima: più sono rossi, più sporcano voci e strumenti. In verde quelli che hai già calmato."
+        case .colpo: L("Un colpo parte dalle casse, ti raggiunge e poi torna indietro dai muri. Tutto quello che vedi dopo il primo passaggio è la stanza che suona insieme alla musica. Per sapere cosa fare guarda Bassi e Rimbalzi.")
+        case .nota: L("Quanto è forte quella nota in ogni punto, all'altezza delle orecchie. Dove è rosso rimbomba, dove è blu sparisce.")
+        case .alti: L("Più sali, più il suono si stringe davanti alla cassa. Forma tipica per queste misure, non quella esatta del tuo modello.")
+        case .rimbalzi: L("Il blu arriva diretto a te. Gli altri toccano qualcosa prima: più sono rossi, più sporcano voci e strumenti. In verde quelli che hai già calmato.")
         }
     }
 }
@@ -122,9 +122,9 @@ struct SoundPage: View {
     @Environment(Store.self) private var store
     var body: some View {
         @Bindable var st = store; let m = store.sightMode
-        Page(title: "Vedi il suono") {
-            Section { Picker("Vista", selection: $st.sightMode) { ForEach(SightMode.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented).listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)).listRowBackground(Color.clear) }
-            if store.sightBusy { Section { HStack(spacing: 10) { ProgressView(); Text("Calcolo il suono") } } }
+        Page(title: L("Vedi il suono")) {
+            Section { Picker(L("Vista"), selection: $st.sightMode) { ForEach(SightMode.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented).listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)).listRowBackground(Color.clear) }
+            if store.sightBusy { Section { HStack(spacing: 10) { ProgressView(); Text(L("Calcolo il suono")) } } }
             switch m {
             case .colpo: Section { Text(m.info) }
             case .nota: note
@@ -139,45 +139,45 @@ struct SoundPage: View {
     @ViewBuilder private var note: some View {
         @Bindable var st = store
         if let t = store.sight?.tones { let n = NoteMap(t, store.tone), v = n.at(store.project.ear) ?? 0, s = NoteMap.state(v), go = store.project.fixSeat(n)
-            Section { verdict(s == .good ? "checkmark.circle.fill" : "exclamationmark.circle.fill", s == .good ? .green : s == .boom ? .red : .blue, "Dove sei, i " + num(store.tone, 0) + " Hz " + (s == .good ? "si sentono bene" : s == .boom ? "rimbombano" : "spariscono"), go?.say ?? (s == .good ? "Non serve spostarsi per questa nota." : "Nei dintorni non migliora: serve un sub o spostare le casse.")) }
+            Section { verdict(s == .good ? "checkmark.circle.fill" : "exclamationmark.circle.fill", s == .good ? .green : s == .boom ? .red : .blue, L("Dove sei, i ") + num(store.tone, 0) + " Hz " + (s == .good ? L("si sentono bene") : s == .boom ? "rimbombano" : "spariscono"), go?.say ?? (s == .good ? L("Non serve spostarsi per questa nota.") : L("Nei dintorni non migliora: serve un sub o spostare le casse."))) }
         }
-        Section { SliderRow(label: "Nota", text: "\(num(store.tone, 0)) Hz", value: $st.tone, range: 20...200, step: 1); worst; legend } footer: { Text(SightMode.nota.info) }
+        Section { SliderRow(label: L("Nota"), text: "\(num(store.tone, 0)) Hz", value: $st.tone, range: 20...200, step: 1); worst; legend } footer: { Text(SightMode.nota.info) }
     }
-    private var legend: some View { HStack(spacing: 16) { dot(.blue, "Sparisce"); dot(.green, "Giusto"); dot(.red, "Rimbomba") }.font(.subheadline) }
+    private var legend: some View { HStack(spacing: 16) { dot(.blue, L("Sparisce")); dot(.green, L("Giusto")); dot(.red, L("Rimbomba")) }.font(.subheadline) }
     private func dot(_ c: Color, _ t: String) -> some View { HStack(spacing: 6) { Circle().fill(c).frame(width: 10, height: 10); Text(t) } }
     @ViewBuilder private var worst: some View {
-        if let c = store.curve { let s = Sound(c.sum); if s.peak != nil || s.dip != nil { HStack(spacing: 10) { if let q = s.peak { Button("Rimbombo, \(num(q.f, 0)) Hz") { store.tone = q.f.rounded() } }; if let q = s.dip { Button("Buco, \(num(q.f, 0)) Hz") { store.tone = q.f.rounded() } } }.buttonStyle(.bordered).font(.subheadline) } }
+        if let c = store.curve { let s = Sound(c.sum); if s.peak != nil || s.dip != nil { HStack(spacing: 10) { if let q = s.peak { Button(L("Rimbombo, \(num(q.f, 0)) Hz")) { store.tone = q.f.rounded() } }; if let q = s.dip { Button(L("Buco, \(num(q.f, 0)) Hz")) { store.tone = q.f.rounded() } } }.buttonStyle(.bordered).font(.subheadline) } }
     }
     // Voci e alti
     @ViewBuilder private var beam: some View {
         let a = Sight3D.aim(store.project, store.high), lost: Double = -20 * log10(max(0.01, a.level)), good = lost < 3
-        let tip: String = good ? "Le casse puntano bene per questa frequenza." : "Le casse guardano \(num(a.degrees, 0))° di lato rispetto a te. Girale verso di te di circa \(num(max(5, a.degrees * 0.7 / 5).rounded() * 5, 0))°."
-        Section { verdict(good ? "checkmark.circle.fill" : "exclamationmark.circle.fill", good ? .green : .orange, good ? "Ti arriva quasi tutto" : "Ne perdi \(num(lost, 0)) dB", tip) }
+        let tip: String = good ? L("Le casse puntano bene per questa frequenza.") : L("Le casse guardano \(num(a.degrees, 0))° di lato rispetto a te. Girale verso di te di circa \(num(max(5, a.degrees * 0.7 / 5).rounded() * 5, 0))°.")
+        Section { verdict(good ? "checkmark.circle.fill" : "exclamationmark.circle.fill", good ? .green : .orange, good ? L("Ti arriva quasi tutto") : L("Ne perdi \(num(lost, 0)) dB"), tip) }
         Section { slider } footer: { Text(SightMode.alti.info) }
     }
     private var slider: some View {
-        let f = store.high, name: String = f < 500 ? "Voce maschile" : f < 1200 ? "Voce, chitarra" : f < 3500 ? "Presenza, violini" : f < 8000 ? "Piatti, S della voce" : "Aria, brillantezza"
+        let f = store.high, name: String = f < 500 ? L("Voce maschile") : f < 1200 ? L("Voce, chitarra") : f < 3500 ? L("Presenza, violini") : f < 8000 ? L("Piatti, S della voce") : L("Aria, brillantezza")
         return VStack(alignment: .leading, spacing: 8) {
             HStack { Text(name); Spacer(); Text("\(num(f, 0)) Hz").monospacedDigit().fontWeight(.medium).foregroundStyle(Theme.ink) }
-            Slider(value: Binding(get: { log2(store.high / 200) }, set: { v in let q = 200 * pow(2, (v * 6).rounded() / 6), r = q < 1000 ? (q / 10).rounded() * 10 : (q / 100).rounded() * 100; if r != store.high { store.high = r } }), in: 0...6.3) { Text("Frequenza") }
+            Slider(value: Binding(get: { log2(store.high / 200) }, set: { v in let q = 200 * pow(2, (v * 6).rounded() / 6), r = q < 1000 ? (q / 10).rounded() * 10 : (q / 100).rounded() * 100; if r != store.high { store.high = r } }), in: 0...6.3) { Text(L("Frequenza")) }
         }.padding(.vertical, 2)
     }
     // Rimbalzi: uno per posto, il più forte
     @ViewBuilder private var echoes: some View {
         let all = store.sight?.echoes ?? [], p = store.project, list = all.reduce(into: [Echo]()) { o, e in if !o.contains(where: { p.placeName($0) == p.placeName(e) }) { o.append(e) } }, bad = list.filter { !$0.fine }
-        Section { verdict(bad.isEmpty ? "checkmark.circle.fill" : "exclamationmark.circle.fill", bad.isEmpty ? .green : .orange, bad.isEmpty ? "Nessun rimbalzo disturba" : bad.count == 1 ? "Un rimbalzo da sistemare" : "\(bad.count) rimbalzi da sistemare", bad.first.map { "Comincia da qui: " + p.placeName($0).lowercased() + "." } ?? "Voci e strumenti restano puliti.") } footer: { Text(SightMode.rimbalzi.info) }
+        Section { verdict(bad.isEmpty ? "checkmark.circle.fill" : "exclamationmark.circle.fill", bad.isEmpty ? .green : .orange, bad.isEmpty ? L("Nessun rimbalzo disturba") : bad.count == 1 ? L("Un rimbalzo da sistemare") : L("\(bad.count) rimbalzi da sistemare"), bad.first.map { L("Comincia da qui: ") + p.placeName($0).lowercased() + "." } ?? L("Voci e strumenti restano puliti.")) } footer: { Text(SightMode.rimbalzi.info) }
         ForEach(list.prefix(5)) { e in Section { echo(e) } }
     }
     @ViewBuilder private func echo(_ e: Echo) -> some View {
         let p = store.project, c = p.cure(e), ok = e.fine, tone: Color = ok ? .green : e.db > -8 ? .red : .orange
         VStack(alignment: .leading, spacing: 4) {
-            HStack { Text(p.placeName(e)).fontWeight(.semibold); Spacer(); Text(ok ? "A posto" : e.db > -8 ? "Forte" : "Si sente").font(.subheadline.weight(.semibold)).foregroundStyle(tone) }
+            HStack { Text(p.placeName(e)).fontWeight(.semibold); Spacer(); Text(ok ? L("A posto") : e.db > -8 ? L("Forte") : L("Si sente")).font(.subheadline.weight(.semibold)).foregroundStyle(tone) }
             if !ok { Text(c.say) }
-            Text(num(e.db, 0) + " dB, " + num(e.ms) + " ms dopo il suono diretto").font(.footnote).foregroundStyle(Color.secondary)
+            Text(num(e.db, 0) + " dB, " + num(e.ms) + L(" ms dopo il suono diretto")).font(.footnote).foregroundStyle(Color.secondary)
         }.padding(.vertical, 2)
-        if e.calm, e.place == "Pavimento" { Text("Il tappeto fa già il suo lavoro.").font(.subheadline).foregroundStyle(Color.secondary) }
-        if !ok, p.pane(e) != nil { Button("Metti una tenda pesante", systemImage: "curtains.closed") { withAnimation { store.edit { $0.drape(e) } } } }
-        if !ok, c.pad { Button("Metti un pannello qui", systemImage: "plus.square.fill") { withAnimation { store.edit { $0.pad(e) } } } }
+        if e.calm, e.place == L("Pavimento") { Text(L("Il tappeto fa già il suo lavoro.")).font(.subheadline).foregroundStyle(Color.secondary) }
+        if !ok, p.pane(e) != nil { Button(L("Metti una tenda pesante"), systemImage: "curtains.closed") { withAnimation { store.edit { $0.drape(e) } } } }
+        if !ok, c.pad { Button(L("Metti un pannello qui"), systemImage: "plus.square.fill") { withAnimation { store.edit { $0.pad(e) } } } }
     }
     private func verdict(_ icon: String, _ c: Color, _ t: String, _ d: String) -> some View {
         HStack(alignment: .top, spacing: 13) { Image(systemName: icon).font(.title3).foregroundStyle(c); VStack(alignment: .leading, spacing: 3) { Text(t).font(.headline); Text(d).foregroundStyle(Color.secondary).fixedSize(horizontal: false, vertical: true) } }.padding(.vertical, 4)
@@ -190,10 +190,10 @@ struct ExamPage: View {
     @State private var open = false
     var body: some View {
         let list = Exam.items(store.project, store.solution, decay), bad = list.filter { !$0.ok }, good = list.filter(\.ok)
-        Page(title: "Controlla l'ascolto") {
-            Section { HStack { Text(bad.isEmpty ? "Tutto a posto" : bad.count == 1 ? "Una cosa da sistemare" : "\(bad.count) cose da sistemare").font(.headline); Spacer(); if busy { ProgressView() } } }
+        Page(title: L("Controlla l'ascolto")) {
+            Section { HStack { Text(bad.isEmpty ? L("Tutto a posto") : bad.count == 1 ? L("Una cosa da sistemare") : L("\(bad.count) cose da sistemare")).font(.headline); Spacer(); if busy { ProgressView() } } }
             if !bad.isEmpty { Section { ForEach(bad) { row($0) } } }
-            if !good.isEmpty { Section { DisclosureGroup("A posto: \(good.count)", isExpanded: $open) { ForEach(good) { row($0) } } } }
+            if !good.isEmpty { Section { DisclosureGroup(L("A posto: \(good.count)"), isExpanded: $open) { ForEach(good) { row($0) } } } }
         }
         .onAppear { let p = store.project; busy = true; DispatchQueue.global(qos: .userInitiated).async { let d = Wave.decay(p); DispatchQueue.main.async { decay = d; busy = false } } }
     }

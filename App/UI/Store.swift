@@ -102,8 +102,8 @@ struct Favorite: Codable, Identifiable {
             let r = Learn.fit(p, t) { v in DispatchQueue.main.async { if self.learning != nil { self.learning = v } } }
             DispatchQueue.main.async {
                 self.learning = nil; guard self.current == id, let r else { return }
-                if r.after < r.before - 0.4 { self.edit { $0.room.damp = r.damp; $0.low = r.low; $0.eqOn = false }; self.learned = "Fatto. Da adesso i consigli valgono per la tua stanza, non per una da manuale. Errore da \(num(r.before)) a \(num(r.after)) dB." }
-                else { self.learned = "Non riesco ad avvicinarmi alla misura. Controlla le misure della stanza, le casse scelte e il punto in cui hai messo il microfono." }
+                if r.after < r.before - 0.4 { self.edit { $0.room.damp = r.damp; $0.low = r.low; $0.eqOn = false }; self.learned = L("Fatto. Da adesso i consigli valgono per la tua stanza, non per una da manuale. Errore da \(num(r.before)) a \(num(r.after)) dB.") }
+                else { self.learned = L("Non riesco ad avvicinarmi alla misura. Controlla le misure della stanza, le casse scelte e il punto in cui hai messo il microfono.") }
             }
         }
     }
@@ -124,18 +124,18 @@ struct Favorite: Codable, Identifiable {
     private static func file(_ id: String) -> URL { folder.appending(path: id + ".json") }
     private(set) var entries: [Entry] = []
     private(set) var current = ""
-    var name: String { entries.first { $0.id == current }?.name ?? "Progetto" }
+    var name: String { entries.first { $0.id == current }?.name ?? L("Progetto") }
     private let demo = CommandLine.arguments.contains("-demo")
 
     init() {
         stop.pointee = 0; let fm = FileManager.default; try? fm.createDirectory(at: Self.folder, withIntermediateDirectories: true)
         // Il progetto unico delle versioni vecchie diventa il primo dell'elenco.
         let old = URL.documentsDirectory.appending(path: "progetto.json"); if !demo, fm.fileExists(atPath: old.path(percentEncoded: false)) { try? fm.moveItem(at: old, to: Self.file("primo")) }
-        if demo { entries = [Entry(id: "demo", name: "La mia stanza")]; current = "demo" } else {
+        if demo { entries = [Entry(id: "demo", name: L("La mia stanza"))]; current = "demo" } else {
             let files = (try? fm.contentsOfDirectory(at: Self.folder, includingPropertiesForKeys: nil)) ?? []
-            entries = files.filter { $0.pathExtension == "json" }.compactMap { u in (try? Data(contentsOf: u)).flatMap(Self.read).map { Entry(id: u.deletingPathExtension().lastPathComponent, name: $0.name ?? "La mia stanza", car: $0.project.car != nil) } }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+            entries = files.filter { $0.pathExtension == "json" }.compactMap { u in (try? Data(contentsOf: u)).flatMap(Self.read).map { Entry(id: u.deletingPathExtension().lastPathComponent, name: $0.name ?? L("La mia stanza"), car: $0.project.car != nil) } }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
             let last = UserDefaults.standard.string(forKey: "progetto") ?? ""; current = entries.contains { $0.id == last } ? last : entries.first?.id ?? ""
-            if current.isEmpty { current = UUID().uuidString; entries = [Entry(id: current, name: "La mia stanza")]; project = .fresh } else { load() }
+            if current.isEmpty { current = UUID().uuidString; entries = [Entry(id: current, name: L("La mia stanza"))]; project = .fresh } else { load() }
         }
         project.tidy(); solve()
     }
@@ -148,12 +148,17 @@ struct Favorite: Codable, Identifiable {
         load(); project.tidy(); solve()
     }
     func openProject(_ id: String) { if id != current { show(id) } }
-    private func add(_ s: Saved) { let id = UUID().uuidString; guard let d = try? JSONEncoder().encode(s) else { return }; try? d.write(to: Self.file(id), options: .atomic); entries.append(Entry(id: id, name: s.name ?? "Progetto", car: s.project.car != nil)); show(id) }
+    private func add(_ s: Saved) { let id = UUID().uuidString; guard let d = try? JSONEncoder().encode(s) else { return }; try? d.write(to: Self.file(id), options: .atomic); entries.append(Entry(id: id, name: s.name ?? L("Progetto"), car: s.project.car != nil)); show(id) }
     private func free(_ n: String) -> String { var k = 2, r = n; while entries.contains(where: { $0.name == r }) { r = "\(n) \(k)"; k += 1 }; return r }
-    func newProject() { add(Saved(name: free("Nuova stanza"), project: .fresh)) }
-    func newCar() { var p = Project(); p.car = Car(); p.box = Build.sized(p.box, litres: 30); p.box.back = .vaschetta; p.box.watt = 300; panel = nil; add(Saved(name: free("La mia auto"), project: p)) }
-    func duplicate() { flush(); add(Saved(name: free(name + " copia"), project: project, reference: reference, takes: takes)) }
+    func newProject() { add(Saved(name: free(L("Nuova stanza")), project: .fresh)) }
+    func newCar() { var p = Project(); p.car = Car(); p.box = Build.sized(p.box, litres: 30); p.box.back = .vaschetta; p.box.watt = 300; panel = nil; add(Saved(name: free(L("La mia auto")), project: p)) }
+    func duplicate() { flush(); add(Saved(name: free(name + L(" copia")), project: project, reference: reference, takes: takes)) }
     func rename(_ n: String) { let t = n.trimmingCharacters(in: .whitespacesAndNewlines); guard !t.isEmpty, let k = entries.firstIndex(where: { $0.id == current }) else { return }; entries[k].name = t; save() }
+    /// Riparte da zero: via progetti, preferiti e scelte. I modelli 3D già scaricati restano, non sono dati tuoi.
+    func wipe() {
+        saveTask?.cancel(); saveTask = nil; for e in entries { try? FileManager.default.removeItem(at: Self.file(e.id)) }; saved = []; for k in ["preferiti", "progetto", "esperto", "benvenuto"] { UserDefaults.standard.removeObject(forKey: k) }; expert = false
+        let id = UUID().uuidString; entries = [Entry(id: id, name: L("La mia stanza"))]; show(id); project = .fresh; save()
+    }
     func deleteCurrent() { guard entries.count > 1 else { return }; saveTask?.cancel(); saveTask = nil; let id = current; entries.removeAll { $0.id == id }; current = ""; show(entries[0].id); try? FileManager.default.removeItem(at: Self.file(id)) }
     /// File da mandare a un amico.
     func export() -> URL? {
@@ -163,8 +168,8 @@ struct Favorite: Codable, Identifiable {
     var problem: String?
     func receive(_ u: URL) {
         let ok = u.startAccessingSecurityScopedResource(); defer { if ok { u.stopAccessingSecurityScopedResource() } }
-        guard let d = try? Data(contentsOf: u), d.count < 60_000_000, let s = Self.read(d), Room.valid(s.project.room.poly) else { problem = "Questo file non è un progetto di Sala."; return }
-        var q = s; if let m = s.pieces { Cotta.keep(m); q.pieces = nil }; q.name = free(s.name ?? "Progetto ricevuto"); panel = nil; add(q)
+        guard let d = try? Data(contentsOf: u), d.count < 60_000_000, let s = Self.read(d), Room.valid(s.project.room.poly) else { problem = L("Questo file non è un progetto di Sala."); return }
+        var q = s; if let m = s.pieces { Cotta.keep(m); q.pieces = nil }; q.name = free(s.name ?? L("Progetto ricevuto")); panel = nil; add(q)
     }
     /// I progetti salvati da versioni vecchie non hanno i campi nuovi: si riempiono con quelli di partenza.
     private static func read(_ d: Data) -> Saved? {
@@ -181,6 +186,8 @@ struct Favorite: Codable, Identifiable {
     var panel: Panel?
     var shop = Shop.sub
     var board = false
+    /// In Costruisci: il fianco sparisce e si vede l'aria muoversi.
+    var air = false
     var part: String?
     var open = false
     /// Passo del montaggio mostrato in 3D.
@@ -275,15 +282,15 @@ struct Favorite: Codable, Identifiable {
         guard let s = solution, !placing else { return }; placing = true; spot = nil; let p = project, old = curve?.flat ?? 0
         DispatchQueue.global(qos: .userInitiated).async { let f = p.bestSpeakers(s); DispatchQueue.main.async {
             self.placing = false; guard self.project == p, let f else { return }
-            if f.project.speakers == p.speakers { self.spot = p.support(.speaker(0)) != nil ? "Su questo mobile sono già nel posto migliore." : "Sono già nel posto migliore di questa stanza."; return }
-            withAnimation { self.selected = nil; self.use(f); self.spot = nil }; self.note = "Scarto da \(num(old)) a \(num(f.flat)) dB."
+            if f.project.speakers == p.speakers { self.spot = p.support(.speaker(0)) != nil ? L("Su questo mobile sono già nel posto migliore.") : L("Sono già nel posto migliore di questa stanza."); return }
+            withAnimation { self.selected = nil; self.use(f); self.spot = nil }; self.note = L("Scarto da \(num(old)) a \(num(f.flat)) dB.")
         } }
     }
     /// Cosa è cambiato e perché, in due frasi.
     var swapped: String? {
-        guard let a = ghost, let b = curve, !busy else { return nil }; let cut = Int(project.filter.fc.rounded()); if !expert { return (abs(b.flat - a.flat) < 0.5 ? "Cambia poco: " : b.flat < a.flat ? "Meglio di prima: " : "Peggio di prima: ") + (project.subs.isEmpty ? "nei bassi decide soprattutto la stanza." : "sotto i \(cut) Hz suona il sub, sopra decide la stanza.") }
-        let d = b.flat - a.flat, first = abs(d) < 0.3 ? "Con questi modelli lo scarto resta \(num(b.flat)) dB." : "Con questi modelli lo scarto passa da \(num(a.flat)) a \(num(b.flat)) dB."
-        return first + (project.subs.isEmpty ? " In questa zona cambia quanto scendono; il resto lo decide la stanza." : " Sotto i \(cut) Hz suona il sub, sopra decide soprattutto la stanza.") + " Il timbro di voci e alti qui non si vede."
+        guard let a = ghost, let b = curve, !busy else { return nil }; let cut = Int(project.filter.fc.rounded()); if !expert { return (abs(b.flat - a.flat) < 0.5 ? L("Cambia poco: ") : b.flat < a.flat ? L("Meglio di prima: ") : L("Peggio di prima: ")) + (project.subs.isEmpty ? L("nei bassi decide soprattutto la stanza.") : L("sotto i \(cut) Hz suona il sub, sopra decide la stanza.")) }
+        let d = b.flat - a.flat, first = abs(d) < 0.3 ? L("Con questi modelli lo scarto resta \(num(b.flat)) dB.") : L("Con questi modelli lo scarto passa da \(num(a.flat)) a \(num(b.flat)) dB.")
+        return first + (project.subs.isEmpty ? L(" In questa zona cambia quanto scendono; il resto lo decide la stanza.") : L(" Sotto i \(cut) Hz suona il sub, sopra decide soprattutto la stanza.")) + L(" Il timbro di voci e alti qui non si vede.")
     }
     func undo() { guard var p = undoStack.popLast() else { return }; p.done = project.done; lastEdit = (0, .distantPast); project = p; if let s = selected, p.position(s) == nil { selected = nil }; changed() }
     /// Durante il trascinamento: aggiorna la curva senza riempire "annulla".
@@ -324,7 +331,7 @@ struct Favorite: Codable, Identifiable {
     /// Posto, livello, ritardo e fase in un tocco solo.
     func optimize() {
         guard let s = solution, let old = curve?.flat else { return }; let n = movingSub, none = project.subs.isEmpty, had = project.subs, p = project.optimized(s, moving: n), was = project; edit { $0 = p; $0.plan = p.steps(from: was) }; let new = p.curve(s).flat
-        note = none ? "Aggiunto un sub nel posto migliore: scarto da \(num(old)) a \(num(new)) dB." : old - new < 0.1 ? "È già nel posto migliore." : (p.subs == had ? "Il posto andava bene, ho sistemato livello e ritardo" : "Spostato e allineato") + ": scarto da \(num(old)) a \(num(new)) dB."
+        note = none ? L("Aggiunto un sub nel posto migliore: scarto da \(num(old)) a \(num(new)) dB.") : old - new < 0.1 ? L("È già nel posto migliore.") : (p.subs == had ? L("Il posto andava bene, ho sistemato livello e ritardo") : L("Spostato e allineato")) + L(": scarto da \(num(old)) a \(num(new)) dB.")
     }
     /// Cambia formato e, se arrivano sub nuovi, li mette subito al posto giusto.
     func use(_ f: Format) {
@@ -332,7 +339,7 @@ struct Favorite: Codable, Identifiable {
         edit { p in p.apply(f); p.tidy(); if let s, p.subs.count > had { for k in had..<p.subs.count { p = p.optimized(s, moving: k) } } }
     }
     /// Usa un rimedio e dice cosa è cambiato.
-    func use(_ f: Project.Fix) { let old = curve?.flat ?? f.flat, was = project; defer { trail = Store.trail(was, f.project) }; edit { $0 = f.project; $0.plan = f.project.steps(from: was) }; note = "\(f.name): fatto. Scarto da \(num(old)) a \(num(f.flat)) dB." }
+    func use(_ f: Project.Fix) { let old = curve?.flat ?? f.flat, was = project; defer { trail = Store.trail(was, f.project) }; edit { $0 = f.project; $0.plan = f.project.steps(from: was) }; note = L("\(f.name): fatto. Scarto da \(num(old)) a \(num(f.flat)) dB.") }
     func align() { guard let s = solution else { return }; let f = project.aligned(s); edit { $0.filter = f } }
     func correct() -> Bool {
         guard let s = solution else { return false }; var p = project; p.eqOn = false
@@ -356,7 +363,7 @@ struct Favorite: Codable, Identifiable {
 
     func start(play: Bool) {
         guard !running else { return }; phase = .running(0)
-        AVAudioApplication.requestRecordPermission { ok in DispatchQueue.main.async { if ok { self.record(play) } else { self.phase = .failed("Il microfono non è permesso. Lo attivi in Impostazioni > Sala.") } } }
+        AVAudioApplication.requestRecordPermission { ok in DispatchQueue.main.async { if ok { self.record(play) } else { self.phase = .failed(L("Il microfono non è permesso. Lo attivi in Impostazioni > Sala.")) } } }
     }
     /// Se esci a metà il microfono si spegne subito.
     func cancel() { if running { finish(.idle) } }
@@ -375,13 +382,13 @@ struct Favorite: Codable, Identifiable {
                 let b = AVAudioPCMBuffer(pcmFormat: pf, frameCapacity: AVAudioFrameCount(x.count))!; b.frameLength = AVAudioFrameCount(x.count); x.withUnsafeBufferPointer { b.floatChannelData![0].update(from: $0.baseAddress!, count: x.count) }
                 try e.start(); n.scheduleBuffer(b, at: AVAudioTime(sampleTime: AVAudioFramePosition(fs * 0.8), atRate: fs)); n.play()
             } else { try e.start() }
-        } catch { finish(.failed("Non riesco ad aprire l'audio. Chiudi le altre app che lo usano e riprova.")) }
+        } catch { finish(.failed(L("Non riesco ad aprire l'audio. Chiudi le altre app che lo usano e riprova."))) }
     }
     private func analyse(_ r: [Float], _ x: [Float], _ fs: Double) {
         DispatchQueue.global(qos: .userInitiated).async {
             let w = Int(fs * 0.4); var mx: Float = 0, mn = Float.infinity, pk: Float = 0, i = w
             while i + w < r.count { var q: Float = 0; for k in i..<(i + w) { q += r[k] * r[k]; pk = max(pk, abs(r[k])) }; q = (q / Float(w)).squareRoot(); mx = max(mx, q); mn = min(mn, q); i += w }
-            let bad = mx < mn * 4 || mx < 1e-5 ? "Segnale troppo debole. Alza un po' il volume e riprova." : pk > 0.98 ? "Troppo forte: il microfono distorce. Abbassa il volume e riprova." : nil
+            let bad = mx < mn * 4 || mx < 1e-5 ? L("Segnale troppo debole. Alza un po' il volume e riprova.") : pk > 0.98 ? L("Troppo forte: il microfono distorce. Abbassa il volume e riprova.") : nil
             let c = bad == nil ? Audio.analyse(r, x, fs) : []
             DispatchQueue.main.async { if let bad { self.phase = .failed(bad) } else { Store.shared.remember(c); self.phase = .done } }
         }

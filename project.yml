@@ -2,11 +2,11 @@ name: Sala
 options:
   bundleIdPrefix: app.sala
   deploymentTarget: { iOS: "26.0" }
-  developmentLanguage: it
+  developmentLanguage: en
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "14.6"
+    MARKETING_VERSION: "14.7"
     CURRENT_PROJECT_VERSION: "1"
     OTHER_SWIFT_FLAGS: "$(inherited) -Xfrontend -solver-expression-time-threshold=600"
 targets:
@@ -27,22 +27,22 @@ targets:
         CFBundleDisplayName: Sala
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        CFBundleDevelopmentRegion: it
-        CFBundleLocalizations: [it]
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, it]
         LSRequiresIPhoneOS: true
         UILaunchScreen: {}
         CADisableMinimumFrameDurationOnPhone: true
         ITSAppUsesNonExemptEncryption: false
-        NSMicrophoneUsageDescription: Serve solo quando avvii una misura, per sentire come suona la stanza.
-        NSMotionUsageDescription: Serve solo nella vista dal divano, per guardarti intorno muovendo il telefono.
+        NSMicrophoneUsageDescription: Used only when you start a measurement, to hear how your room sounds.
+        NSMotionUsageDescription: Used only in the sofa view, so you can look around by moving your phone.
         LSSupportsOpeningDocumentsInPlace: true
         UTExportedTypeDeclarations:
           - UTTypeIdentifier: com.nicolasambrosi.sala.progetto
-            UTTypeDescription: Progetto di Sala
+            UTTypeDescription: Sala project
             UTTypeConformsTo: [public.data, public.content]
             UTTypeTagSpecification: { public.filename-extension: [sala] }
         CFBundleDocumentTypes:
-          - CFBundleTypeName: Progetto di Sala
+          - CFBundleTypeName: Sala project
             LSHandlerRank: Owner
             LSItemContentTypes: [com.nicolasambrosi.sala.progetto]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]

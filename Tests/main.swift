@@ -59,6 +59,36 @@ do {
     check("volume a richiesta", abs(Build.sized(Box(), litres: 60).litres - 60) < 2, Build.sized(Box(), litres: 60).litres)
 }
 for k in BoxKind.allCases { var b = Box(); b.kind = k; b = Build.auto(b, Woofer()); print("  auto", k.name, b.w, b.h, b.d, "l", Int(b.litres), "fb", b.fb, "tubo", Int(Audio.portLength(b)), "f3", Int(Audio.f3(Woofer(), b))); check("auto \(k.name)", b.litres > 5 && b.w < 120 && b.h < 180) }
+do { // aria intorno alle casse: attaccate al muro il voto scende, e la mossa le porta avanti
+    var p = Project.start; p.resize(5, 5.2, 2.7); p.speaker = Catalog.speakers.first { $0.form == "f" && $0.h > 1000 } ?? p.speaker; p.speakerZ = 0; p.subs = []; let d = p.body(.speaker(0)).d / 2
+    p.speakers = [Pt(x: 1.4, y: 0.65 + d), Pt(x: 3.6, y: 0.65 + d)]; p.ear = Pt(x: 2.5, y: 3.4); p.tidy(); let far = p.cramped; p.speakers = [Pt(x: 1.4, y: 0.04 + d), Pt(x: 3.6, y: 0.04 + d)]; p.tidy(); let a = p.airAround; check("aria intorno", far < 0.05 && p.cramped > 0.5 && a.back < 0.15, (far, p.cramped, a))
+    let s = Sim.solve(p)!, now = Score(p, p.curve(s)), f = p.choose(p.fixes(s), now: now); check("non le lascia attaccate al muro", f.map { $0.project.airAround.back > 0.3 } ?? false, (now.total, f?.act ?? "nessuna", f?.project.airAround.back ?? -1))
+    print("  esame", Exam.items(p, s, []).map { "\($0.title): \($0.value) \($0.ok)" }, p.modes.map { Int($0.hz) })
+}
+do { // stanza scritta da un'IA: testo intorno, numeri come testo, pezzi sbagliati
+    let t = """
+    Sure! ```json
+    {"width": 4.2, "depth": "5,0 m", "height": 2.7, "floor": "wood", "wallColor": "#E8E2D6", "openings": [{"type":"window","wall":"right","center":2.0,"width":1.4,"height":1.3,"sill":0.9,"curtain":"heavy"},{"type":"door","wall":"back","center":0.7,"width":0.8,"height":2.1},{"type":"door","wall":"nowhere","center":1}],
+    "furniture": [{"type":"sofa","x":2.1,"y":3.9,"width":2.2,"depth":0.95,"height":0.8,"faces":"front"},{"type":"tv unit","x":2.1,"y":0.25,"width":1.8,"depth":0.4,"height":0.5,"faces":"back"},{"type":"tv","x":2.1,"y":0.04,"width":1.4,"height":0.8,"elevation":0.8,"faces":"back"},{"type":"dragon","x":1,"y":1},{"type":"wardrobe","x":3.9,"y":4.2,"width":1.2,"depth":0.6,"height":2.2,"faces":"left"}],
+    "speakers":[{"x":3.3,"y":0.45},{"x":0.9,"y":0.45}],"seat":{"x":2.1,"y":3.8}}
+    ``` Hope it helps
+    """
+    if let q = Recipe.read(t) {
+        check("ricetta letta", q.size.w == 4.2 && q.size.d == 5 && q.room.furniture.count == 4 && q.room.openings.count == 2 && q.speakers.first?.x == 0.9 && q.room.furniture[0].turns == 2 && q.room.furniture[3].turns == 1, (q.size, q.room.furniture.count, q.room.openings.count))
+        let z = q.scaled(4.62 / 4.2).size; check("una misura vera aggiusta le altre", abs(z.w - 4.62) < 0.001 && abs(z.d - 5.5) < 0.001, z)
+        var p = Project.fresh; p.adopt(q); check("stanza adottata", Room.valid(p.room.poly) && p.look.y < -0.9 && p.wrong == nil && p.speakers.allSatisfy { p.room.contains($0.x, $0.y) }, (p.look, p.wrong as Any, p.speakers, p.ear)); check("ricetta calcolabile", Sim.solve(p) != nil)
+    } else { check("ricetta letta", false) }
+    check("ricetta rotta", Recipe.read("ciao") == nil && Recipe.read("{}") == nil && Recipe.read("{\"width\": 500, \"depth\": 2}") == nil && Recipe.read("} {") == nil && Recipe.names.count == FurnitureKind.allCases.count)
+}
+do { // labirinto: energia, nota giusta, cono più fermo sulla nota, pezzi che tornano
+    let w = Woofer(); var b = Box(); b.kind = .labirinto; b = Build.auto(b, w); let m = b.maze, S = m.area / 1e4, a = (S / Double.pi).squareRoot(), ka = 2 * Double.pi * 50 / 343 * a, rr = 1.18 * 343 / S * (ka * ka / 2 / (1 + ka * ka / 2)), q = Enclosure.duct(b, 50, loss: 0)
+    check("labirinto conserva energia", abs(q.z.re - rr * q.flow.abs * q.flow.abs) / q.z.re < 1e-6, q)
+    let top = stride(from: 10.0, through: 70, by: 0.25).max { Enclosure.duct(b, $0).flow.abs < Enclosure.duct(b, $1).flow.abs }!; check("labirinto suona alla sua nota", abs(top - m.note) < m.note * 0.06, (top, m.note))
+    let e = Enclosure.duct(b, 1, loss: 0); check("a frequenza bassissima il condotto non aggiunge niente", abs(e.flow.abs - 1) < 0.01)
+    let quiet = stride(from: m.note * 0.6, through: m.note * 1.8, by: 0.25).min { Audio.excursion(w, b, $0) < Audio.excursion(w, b, $1) }!; check("cono più fermo vicino alla nota", abs(quiet - m.note) < m.note * 0.35, (quiet, m.note))
+    var v = b; v.kind = .chiusa; print("  labirinto", b.w, b.h, b.d, "canali", b.channels, "lungo", m.long, "nota", m.note, [20.0, 25, 30, 40, 60, 80, 100, 150, 200].map { (dB(Audio.response(w, b, $0).abs) * 10).rounded() / 10 }, "chiusa", [20.0, 30, 60].map { (dB(Audio.response(w, v, $0).abs) * 10).rounded() / 10 })
+    let ps = Build.pieces(b); check("setti", ps.contains { $0.n == b.channels - 1 && abs($0.h - (b.h - 2 * b.t - m.deep)) < 0.01 }); check("nove piedi, 31 Hz", abs(343 / (4 * 2.743) - 31.3) < 0.1)
+}
 // Trattamento
 do {
     var p = P; p.addTraps(); let n = p.room.panels.count; p.addReflections(); check("trappole e pannelli", n > 0 && p.room.panels.count > n, (n, p.room.panels.count)); check("meno rimbombo", p.room.reverb < P.room.reverb, (P.room.reverb, p.room.reverb))
@@ -109,7 +139,7 @@ do { var p = P; p.room.furniture = []; p.room.poly = RoomShape.rettangolo.points
 // Senza sub: casse intere e rimedi sensati
 do {
     var p = P; p.subs = []; p.filter.on = true; let a = p.curve(s); var q = p; q.filter.on = false; check("senza sub niente taglio", zip(a.sum, q.curve(s).sum).allSatisfy { abs($0 - $1) < 1e-9 }); let k = Sim.freqs.firstIndex { $0 > 60 }!; print("  a 60 Hz sotto la media di", a.mean - a.sum[k], "scarto", a.flat)
-    let f = p.fixes(s); print("  ", f.map { "\($0.name) \($0.flat) \($0.project.subs.count)" }); check("rimedi senza sub", f[0].name == "Aggiungi un sub" && f[0].project.subs.count == 1 && Set(f.map(\.name)).count == f.count && (f.first { $0.id == "due" }.map { $0.flat < f[0].flat && $0.project.subs.count == 2 } ?? true))
+    let f = p.fixes(s); print("  ", f.map { "\($0.name) \($0.flat) \($0.project.subs.count)" }); let add = f.first { $0.id == "posto" }!; check("rimedi senza sub", add.name == "Aggiungi un sub" && add.project.subs.count == 1 && Set(f.map(\.name)).count == f.count && (f.first { $0.id == "due" }.map { $0.flat < add.flat && $0.project.subs.count == 2 } ?? true))
 }
 // Fori, condotti, DSP
 do {
@@ -149,7 +179,7 @@ do {
     var f = p; f.room.furniture = [Furniture(kind: .tavolo, x: 1.0, y: 1.4)]; let g = Wave.echoes(f); print("  ", g.map { (f.placeName($0), Int($0.db)) }); check("il tavolo riflette", g.contains { $0.thing == .tavolo && $0.top })
     f.room.furniture = [Furniture(kind: .lettoDoppio, x: 1.0, y: 1.6)]; let bed = Wave.echoes(f); check("il letto copre il pavimento e assorbe", !bed.contains { $0.place == "Pavimento" && $0.speaker == 0 } && bed.filter { $0.thing == .lettoDoppio }.allSatisfy { $0.db < -4 }, bed.map { (f.placeName($0), Int($0.db)) })
     var sh = p; let before = Wave.echoes(sh).filter { $0.wall == 1 && $0.speaker == 1 }.count, h = Wave.echoes(sh).first { $0.wall == 1 && $0.speaker == 1 }; if let h { sh.room.furniture = [Furniture(kind: .armadio, x: h.hit.x - 0.8, y: h.hit.y)]; check("l'armadio fa ombra", before == 1 && !Wave.echoes(sh).contains { $0.wall == 1 && $0.speaker == 1 }) } else { check("l'armadio fa ombra", false) }
-    var q = p; q.addTraps(); let a = Wave.decay(p)[0].s, b = Wave.decay(q)[0].s; check("trappole accorciano le note", b < a * 0.7, (a, b)); check("esame completo", Exam.items(p, Sim.solve(p), Wave.decay(p)).count == 8)
+    var q = p; q.addTraps(); let a = Wave.decay(p)[0].s, b = Wave.decay(q)[0].s; check("trappole accorciano le note", b < a * 0.7, (a, b)); check("esame completo", Exam.items(p, Sim.solve(p), Wave.decay(p)).count >= 10)
 }
 // Morbidi della 11: tappeto, tende e pannelli a soffitto calmano davvero, e l'avviso sparisce.
 do {
@@ -300,4 +330,9 @@ do { // pannelli e sub: niente dentro i mobili
 do { // un mobile girato verso il muro si volta, e l'ampli con lui
     for (x, y, giu, su) in [(2.0, 0.28, 2, 0), (2.0, 2.72, 0, 2), (0.28, 1.5, 1, 3), (3.72, 1.5, 3, 1)] { var p = Project.start; p.room.poly = [Pt(x: 0, y: 0), Pt(x: 4, y: 0), Pt(x: 4, y: 3), Pt(x: 0, y: 3)]; p.subs = []; p.speakers = [Pt(x: 1, y: 1.4), Pt(x: 3, y: 1.4)]; p.room.furniture = [Furniture(kind: .mobileTV, x: x, y: y, turns: giu)]; p.faceRoom(0); check("mobile verso la stanza \(giu)", p.room.furniture[0].turns == su, p.room.furniture[0].turns); p.faceRoom(0); check("resta cosi", p.room.furniture[0].turns == su) }
 }
+do { // tweeter all'altezza delle orecchie
+    var p = Project.start; p.speakerZ = 0; p.tidy(); let z = Sim.solve(p)!, f = p.fixes(z).first { $0.id == "altezza" }, low = Score(p, p.curve(z))
+    check("casse per terra", p.lift < -0.3 && f != nil && f!.buy && abs(f!.project.lift) < 0.06 && Score(f!).parts.first { $0.id == "scena" }!.points > low.parts.first { $0.id == "scena" }!.points, "\(low.total) \(f.map { Score($0).total } ?? 0) \(low.parts.map { [$0.id, String($0.points)] }) \(f.map { Score($0).parts.map { String($0.points) } } ?? []) \(p.lift) \(f?.act ?? "niente")")
+    p.speakerZ = 1.4; p.tidy(); let h = p.level; check("casse troppo alte", p.lift > 0.3 && h != nil && abs(h!.lift) < 0.06 && h!.steps(from: p).contains { $0.id == "altezza" }, "\(p.lift)")
+    p = h ?? p; check("a posto non dice niente", p.level == nil, p.steep) }
 print(bad == 0 ? "TUTTO BENE" : "\(bad) ERRORI"); exit(bad == 0 ? 0 : 1)

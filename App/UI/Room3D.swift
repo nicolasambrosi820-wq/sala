@@ -137,8 +137,8 @@ final class RoomView: StageView {
     }
     private func relight(_ p: Project, fast: Bool) {
         lamps(p)
-        let box = Glow.blocks(p), r = p.room, key = Lit(box: box, poly: r.poly, ceiling: r.ceiling, holes: r.openings, mode: fast ? 1 : 0); guard key != lightKey else { return }; if lightBusy { waiting = (p, fast); return }
-        let go = fast ? carried(p) : [], rest = fast ? Glow.blocks(p) { !go.contains($0) } : box, move = fast ? Glow.blocks(p) { go.contains($0) } : [], stay = Lit(box: rest, poly: r.poly, ceiling: r.ceiling, holes: r.openings, mode: Surf.night ? 3 : 2), ready = still?.key == stay ? still : nil
+        let box = Glow.blocks(p) { !self.unseen($0) }, r = p.room, key = Lit(box: box, poly: r.poly, ceiling: r.ceiling, holes: r.openings, mode: fast ? 1 : 0); guard key != lightKey else { return }; if lightBusy { waiting = (p, fast); return }
+        let go = fast ? carried(p) : [], rest = fast ? Glow.blocks(p) { !go.contains($0) && !self.unseen($0) } : box, move = fast ? Glow.blocks(p) { go.contains($0) } : [], stay = Lit(box: rest, poly: r.poly, ceiling: r.ceiling, holes: r.openings, mode: Surf.night ? 3 : 2), ready = still?.key == stay ? still : nil
         lightKey = key; lightBusy = true; let b = r.bounds, w = b.x1 - b.x0, l = b.y1 - b.y0, tall = r.ceiling.high, f = ahead, turn = hand, toward = (x: -f.x * 0.55 + f.y * hand, y: -f.y * 0.55 - f.x * hand), lamp = Glow.lamp(r, toward), shell = Glow.walls(r, toward), stamp = walls.count, sides = walls.map { ($0.a, $0.b, $0.n) }, sun = Surf.night ? nil : Glow.sun(r), fill = Surf.night ? nil : Glow.fill(r, (f.x, f.y)), holes = walls.indices.map { i in r.openings.filter { $0.wall == i } }
         // Le pareti tolgono aria agli angoli, ma non fermano la lampada: davanti sono aperte.
         DispatchQueue.global(qos: .userInteractive).async {
@@ -302,8 +302,8 @@ final class RoomView: StageView {
         if let a = h.from {
             let d = hypot(h.to.x - a.x, h.to.y - a.y), ux = (h.to.x - a.x) / max(0.01, d), uy = (h.to.y - a.y) / max(0.01, d), y = 0.034; var s = min(d * 0.3, h.you == nil ? h.half : 0.14)
             while s < d - 0.03 { let e = min(d, s + 0.075); g.addChildNode(SCNNode(Mesh.tube([SIMD3(a.x + ux * s, y, a.y + uy * s), SIMD3(a.x + ux * e, y, a.y + uy * e)], 0.011, ember, sides: 8))); s = e + 0.05 }
-            let far = d < 1 ? "\(Int((d * 100).rounded())) cm" : String(format: "%.2f m", d).replacingOccurrences(of: ".", with: ",")
-            if let z = h.you { pin(a, ink, z, false); pin(h.to, ember, z, true); say("Tu", SIMD3(a.x, z + 0.1, a.y), true); say("Siediti qui, \(far)", SIMD3(h.to.x, z + 0.34, h.to.y)) }
+            let far = d < 1 ? "\(Int((d * 100).rounded())) cm" : String(format: "%.2f m", d).replacingOccurrences(of: ".", with: Lingua.italian ? "," : ".")
+            if let z = h.you { pin(a, ink, z, false); pin(h.to, ember, z, true); say("Tu", SIMD3(a.x, z + 0.1, a.y), true); say(L("Siediti qui, \(far)"), SIMD3(h.to.x, z + 0.34, h.to.y)) }
             else { g.addChildNode(SCNNode(Mesh.tube([SIMD3(h.to.x - uy * 0.1, y, h.to.y + ux * 0.1), SIMD3(h.to.x + uy * 0.1, y, h.to.y - ux * 0.1)], 0.011, ember, sides: 8))); say(far, SIMD3(a.x + (h.to.x - a.x) * 0.72, y, a.y + (h.to.y - a.y) * 0.72)); if !h.more.isEmpty { let ring = SCNTorus(ringRadius: h.half + 0.05, pipeRadius: 0.0075); ring.materials = [ember]; g.addChildNode(SCNNode(ring, h.to.x, y, h.to.y)) } }
         } else { let ring = SCNTorus(ringRadius: h.half, pipeRadius: 0.0075); ring.materials = [ember]; let n = SCNNode(geometry: ring); n.position = SCNVector3(h.to.x, 0.034, h.to.y); g.addChildNode(n) }
         g.enumerateChildNodes { n, _ in n.castsShadow = false; if n.renderingOrder == 0 { n.renderingOrder = 60 } }; world.addChildNode(g); hintNode = g; label(); setNeedsDisplay()
@@ -320,7 +320,7 @@ final class RoomView: StageView {
         for x in [-r, r] { for k in [-r, r] { for y in [z, z + b.h] { let q = projectPoint(SCNVector3(Double(n.x) + x, y, Double(n.z) + k)); guard q.x.isFinite, q.y.isFinite else { continue }; o = o.union(CGRect(x: CGFloat(q.x), y: CGFloat(q.y), width: 1, height: 1)) } } }; return o.insetBy(dx: 8, dy: 0)
     }
     /// Prima che la vista abbia una misura i conti danno numeri impossibili: lì non si scrive niente, se no l'app si chiude.
-    private func label() { for h in hintSigns { let q = projectPoint(SCNVector3(h.2.x, h.2.y, h.2.z)), s = h.1.intrinsicContentSize; guard q.x.isFinite, q.y.isFinite else { h.0.isHidden = true; continue }; h.0.frame = CGRect(x: CGFloat(q.x) - s.width / 2, y: CGFloat(q.y) + 5, width: s.width, height: s.height); h.1.frame = h.0.bounds; h.0.isHidden = seated || closeUp != nil || bounds.height < 210 }; for t in tags { let q = projectPoint(SCNVector3(t.2.x, t.2.y, t.2.z)); guard q.x.isFinite, q.y.isFinite else { t.0.isHidden = true; continue }; let s = t.1.intrinsicContentSize, w = s.width + 22; t.0.frame = CGRect(x: min(max(4, CGFloat(q.x) - w / 2), max(4, bounds.width - w - 4)), y: CGFloat(q.y) - 40, width: w, height: 30); t.1.frame = t.0.bounds; t.0.isHidden = seated || cover().contains(CGPoint(x: t.0.frame.midX, y: t.0.frame.midY)) } }
+    private func label() { for h in hintSigns { let q = projectPoint(SCNVector3(h.2.x, h.2.y, h.2.z)), s = h.1.intrinsicContentSize; guard q.x.isFinite, q.y.isFinite else { h.0.isHidden = true; continue }; h.0.frame = CGRect(x: CGFloat(q.x) - s.width / 2, y: CGFloat(q.y) + 5, width: s.width, height: s.height); h.1.frame = h.0.bounds; h.0.isHidden = seated || closeUp != nil || bounds.height < 210 }; for t in tags { let q = projectPoint(SCNVector3(t.2.x, t.2.y, t.2.z)); guard q.x.isFinite, q.y.isFinite else { t.0.isHidden = true; continue }; let s = t.1.intrinsicContentSize, w = s.width + 22; t.0.frame = CGRect(x: min(max(4, CGFloat(q.x) - w / 2), max(4, bounds.width - w - 4)), y: CGFloat(q.y) - 40, width: w, height: 30); t.1.frame = t.0.bounds; t.0.isHidden = seated || t.0.frame.minY < 108 || cover().contains(CGPoint(x: t.0.frame.midX, y: t.0.frame.midY)) } }
 
     /// Le pareti tra te e la stanza spariscono con dolcezza.
     override func moved() {
@@ -335,6 +335,8 @@ final class RoomView: StageView {
         if !tags.isEmpty || !hintSigns.isEmpty { label() }
     }
     /// Come in una casa delle bambole: quando un muro sparisce, spariscono anche i mobili alti e i quadri che ci stavano appoggiati, se no coprono tutto.
+    private var veiled: Set<UUID> = [], veilJob: DispatchWorkItem?
+    private func unseen(_ i: Item) -> Bool { if case .furniture(let id) = i { return veiled.contains(id) }; return false }
     private func doll(_ seen: [Double]) {
         guard let r = room, inside < 0.4, seen.count == walls.count else { return }; gone = [:]
         for f in r.furniture where f.h > 1.05 || f.kind.hung || f.made != nil && f.quiet != true && (current?().top(f) ?? 0) > 1.05 {
@@ -342,6 +344,8 @@ final class RoomView: StageView {
             for (k, w) in walls.enumerated() where seen[k] < 0.999 { let d = Sim.segment(f.x, f.y, w.a, w.b), half = abs(w.n.z) > abs(w.n.x) ? deep : wide; if d < half + 0.22 { o = min(o, seen[k]) } }
             if held?.0 == .furniture(f.id) || movable == .furniture(f.id) { o = 1 }; if o < 1 { gone[f.id] = o }
         }
+        // Quello che non si vede non lascia ombra: la luce si rifà quando la vista si ferma.
+        let out = Set(gone.filter { $0.value < 0.05 }.keys); if out != veiled { veiled = out; veilJob?.cancel(); let j = DispatchWorkItem { [weak self] in guard let self, self.held == nil, let p = self.current?() else { return }; self.relight(p, fast: false) }; veilJob = j; DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: j) }
     }
     /// Mentre trascini un mobile cambia solo dove stanno lui e le cose appoggiate sopra: il resto non si ricontrolla.
     private func follow(_ p: Project, _ h: Item) { SCNTransaction.begin(); SCNTransaction.disableActions = true; for i in carried(p) where i != h { if let q = p.position(i), let n = nodes[i]?.node { n.position = SCNVector3(q.x, Double(n.position.y), q.y) } }; SCNTransaction.commit() }

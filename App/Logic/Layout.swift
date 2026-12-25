@@ -52,7 +52,7 @@ extension Project {
         for a in stride(from: 0.7, through: 6.0, by: 0.1) where deep - a < 1.25 { for h in stride(from: 0.5, through: 2.0, by: 0.1) {
             let d = hypot(a, h); if d < (tight ? 0.9 : least) { continue }; var t = t0; let p = [-1.0, 1].map { k in Pt(x: ear.x + v.x * a + ux * h * k * order, y: ear.y + v.y * a + uy * h * k * order) }; t.speakers = p
             guard p.indices.allSatisfy({ let q = t.half(.speaker($0)); return t.fits(p[$0].x, p[$0].y, q.0, q.1) && !t.collides(.speaker($0), p[$0].x, p[$0].y) }), t.cover == nil else { continue }
-            let angle = 2 * atan2(h, a) * 180 / .pi; o.append((t, max(0, abs(angle - 58) - 8) * 0.09 + max(0, deep - a - 0.7) * 2 + (tight ? max(0, least - d) * 3 : 0)))
+            let angle = 2 * atan2(h, a) * 180 / .pi; o.append((t, t.cramped * 4 + max(0, abs(angle - 58) - 8) * 0.09 + max(0, deep - a - 0.7) * 2 + (tight ? max(0, least - d) * 3 : 0)))
         } }
         return o
     }
@@ -91,13 +91,65 @@ extension Project {
         return pick(self, s, true).map { ($0, s, true) }
     }
 }
+extension Project {
+    /// A che altezza della cassa stanno gli alti, in metri dalla sua base: il punto a metà se i tweeter sono più di uno.
+    var brightAt: Double {
+        let h = speaker.h / 1000, t = speaker.cones.filter { $0.kind != nil && $0.kind != .coax && $0.kind != .panel }, c = t.isEmpty ? speaker.cones.filter { $0.kind == .coax || $0.kind == .panel } : t
+        return c.isEmpty ? h * 0.82 : c.map(\.y).reduce(0, +) / Double(c.count) * h
+    }
+    /// Di quanto i tweeter stanno sopra le orecchie (sotto, se negativo), in metri.
+    var lift: Double { speakers.isEmpty ? 0 : base(.speaker(0)) + brightAt - earZ }
+    /// Lo stesso visto da dove sei seduto, in gradi: da vicino pochi centimetri contano, da lontano no.
+    var steep: Double { guard let d = speakers.map({ hypot($0.x - ear.x, $0.y - ear.y) }).min(), car == nil else { return 0 }; return atan(abs(lift) / max(0.4, d)) * 180 / .pi }
+    /// Le stesse casse con gli alti all'altezza delle orecchie. Vuoto se stanno già bene o se non si possono alzare.
+    var level: Project? {
+        guard steep > 9, speaker.form != "f", support(.speaker(0)) == nil, support(.speaker(1)) == nil else { return nil }
+        var t = self; t.speakerZ = max(0, min(1.4, ((earZ - brightAt) * 20).rounded() / 20)); guard abs(t.speakerZ - speakerZ) > 0.09 else { return nil }; t.tidy(); return t.steep < steep - 4 ? t : nil
+    }
+}
 extension Project.Wrong {
-    var title: String { switch self { case .covered: "Una cassa è coperta"; case .behind: "Le casse sono dietro di te"; case .side: "Le casse non sono davanti a te"; case .near: "Sei troppo vicino alle casse"; case .narrow: "Le casse sono troppo strette"; case .wide: "Le casse sono troppo larghe"; case .uneven: "Una cassa è più vicina dell'altra" } }
+    var title: String { switch self { case .covered: L("Una cassa è coperta"); case .behind: L("Le casse sono dietro di te"); case .side: L("Le casse non sono davanti a te"); case .near: L("Sei troppo vicino alle casse"); case .narrow: L("Le casse sono troppo strette"); case .wide: L("Le casse sono troppo larghe"); case .uneven: L("Una cassa è più vicina dell'altra") } }
     var say: String { switch self {
-        case .covered: "C'è un mobile in mezzo: si sente chiusa, come con una mano davanti."
-        case .behind, .side: "Prima mettiamole al posto giusto, ai bassi pensiamo dopo."
-        case .near: "Da così vicino woofer e tweeter si sentono separati, non come un suono unico."
-        case .narrow: "Destra e sinistra si confondono e la musica sembra venire da un punto solo."
-        case .wide: "Al centro resta un buco: le voci non stanno più in mezzo."
-        case .uneven: "Le voci tirano da una parte invece di stare in mezzo." } }
+        case .covered: L("C'è un mobile in mezzo: si sente chiusa, come con una mano davanti.")
+        case .behind, .side: L("Prima mettiamole al posto giusto, ai bassi pensiamo dopo.")
+        case .near: L("Da così vicino woofer e tweeter si sentono separati, non come un suono unico.")
+        case .narrow: L("Destra e sinistra si confondono e la musica sembra venire da un punto solo.")
+        case .wide: L("Al centro resta un buco: le voci non stanno più in mezzo.")
+        case .uneven: L("Le voci tirano da una parte invece di stare in mezzo.") } }
+}
+
+// MARK: aria intorno alle casse
+extension Project {
+    /// Quanto manca al muro da un punto, andando dritti in una direzione.
+    func ray(_ p: Pt, _ u: (x: Double, y: Double)) -> Double {
+        var best = 99.0; for i in room.poly.indices { let a = room.poly[i], b = room.poly[room.next(i)], ex = b.x - a.x, ey = b.y - a.y, k = u.x * ey - u.y * ex; guard abs(k) > 1e-9 else { continue }
+            let t = ((a.x - p.x) * ey - (a.y - p.y) * ex) / k, v = ((a.x - p.x) * u.y - (a.y - p.y) * u.x) / k; if t > 1e-6, v >= -1e-6, v <= 1 + 1e-6 { best = min(best, t) } }
+        return best
+    }
+    /// Spazio libero dietro e al lato più vicino, dal mobile della cassa al muro.
+    var airAround: (back: Double, side: Double) {
+        let v = look, b = body(.speaker(0)); var back = 99.0, side = 99.0
+        for s in speakers { back = min(back, ray(s, v) - b.d / 2); side = min(side, min(ray(s, (-v.y, v.x)), ray(s, (v.y, -v.x))) - b.w / 2) }
+        return (max(0, back), max(0, side))
+    }
+    /// Quanta aria serve: mezzo metro per una torre, meno per le casse piccole, pochissima per i monitor attivi. In una stanza piccola si chiede quello che si può.
+    var airNeed: (back: Double, side: Double) {
+        guard speakers.count == 2, car == nil, support(.speaker(0)) == nil else { return (0, 0) }; let v = look, deep = ray(ear, v) + ray(ear, (-v.x, -v.y)), wide = ray(ear, (-v.y, v.x)) + ray(ear, (v.y, -v.x))
+        let w: Double = speaker.active && speaker.form != "f" ? 0.15 : speaker.form == "f" ? 0.5 : speaker.h > 320 ? 0.35 : 0.25; return (min(w, deep * 0.12), min(speaker.form == "f" ? 0.5 : 0.35, wide * 0.1))
+    }
+    /// Da 0, c'è tutta l'aria che serve, a 1, appoggiate al muro. Dietro conta di più.
+    var cramped: Double {
+        let n = airNeed, a = airAround; guard n.back > 0 else { return 0 }; func miss(_ have: Double, _ want: Double) -> Double { max(0, 1 - (have + 0.02) / want) }; return min(1, miss(a.back, n.back) * 0.7 + miss(a.side, n.side) * 0.3)
+    }
+    /// La nota che il muro dietro cancella: il suono che torna indietro ha fatto mezza onda in più.
+    var backNull: Double { let v = look, d = speakers.map { ray($0, v) + body(.speaker(0)).d / 2 }.reduce(0, +) / Double(max(1, speakers.count)); return 343 / (4 * max(0.05, d)) }
+    /// Spazio tra la testa e il muro alle spalle.
+    var behindHead: Double { let v = look; return ray(ear, (-v.x, -v.y)) }
+    /// Le risonanze tra due pareti opposte, dalla più bassa: nome, nota e quanto sei vicino al punto in cui raddoppia (1) o sparisce (0).
+    var modes: [(name: String, hz: Double, here: Double)] {
+        let b = room.bounds, w = b.x1 - b.x0, l = b.y1 - b.y0, h = room.ceiling.high; var o: [(name: String, hz: Double, here: Double)] = []
+        for n in 1...3 { let k = Double(n); o.append((L("larghezza"), 343 * k / (2 * w), abs(cos(k * .pi * (ear.x - b.x0) / w)))); o.append((L("profondità"), 343 * k / (2 * l), abs(cos(k * .pi * (ear.y - b.y0) / l)))) }
+        if room.ceiling.kind == .flat { o.append((L("altezza"), 343 / (2 * h), abs(cos(.pi * earZ / h)))) }
+        return o.filter { $0.hz < 130 }.sorted { $0.hz < $1.hz }
+    }
 }

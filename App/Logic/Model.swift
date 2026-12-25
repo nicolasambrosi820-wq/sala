@@ -5,7 +5,7 @@ struct Pt: Codable, Equatable, Hashable { var x: Double; var y: Double }
 enum CeilingKind: String, Codable, CaseIterable, Identifiable {
     case flat, slope, gable
     var id: String { rawValue }
-    var name: String { switch self { case .flat: "Piano"; case .slope: "Mansarda"; case .gable: "Due falde" } }
+    var name: String { switch self { case .flat: L("Piano"); case .slope: L("Mansarda"); case .gable: L("Due falde") } }
 }
 struct Ceiling: Codable, Equatable { var kind = CeilingKind.flat; var high = 3.0; var low = 1.6; var alongX = true
     /// Travi a vista: quante sono e di che colore. Corrono lungo la pendenza, o per il lato corto se il soffitto è piano.
@@ -18,8 +18,8 @@ enum Mat: String, Codable, CaseIterable, Identifiable {
     var id: String { rawValue }
     var name: String {
         switch self {
-        case .muro: "Muro intonacato"; case .mattone: "Mattone o cemento"; case .gesso: "Cartongesso"; case .vetro: "Finestra o vetro"; case .legno: "Pannelli di legno"; case .parquet: "Parquet"
-        case .piastrelle: "Piastrelle"; case .moquette: "Moquette o tappeto"; case .tenda: "Tenda pesante"; case .trappola: "Pannelli per bassi"; case .aperto: "Aperto"
+        case .muro: L("Muro intonacato"); case .mattone: L("Mattone o cemento"); case .gesso: L("Cartongesso"); case .vetro: L("Finestra o vetro"); case .legno: L("Pannelli di legno"); case .parquet: L("Parquet")
+        case .piastrelle: L("Piastrelle"); case .moquette: L("Moquette o tappeto"); case .tenda: L("Tenda pesante"); case .trappola: L("Pannelli per bassi"); case .aperto: L("Aperto")
         }
     }
     /// Assorbimento tipico a 125 Hz, valori da manuale.
@@ -39,7 +39,7 @@ enum Mat: String, Codable, CaseIterable, Identifiable {
 enum FurnitureKind: String, Codable, CaseIterable, Identifiable {
     case letto, lettoDoppio, divano, poltrona, libreria, armadio, mobileTV, rack, comodino, scrivania, tavolo, tv, pianta, tappeto, quadro, lampada, sedia, pouf, stufa, termosifone, specchio, mensola, camino, piantana, applique, scala
     var id: String { rawValue }
-    var name: String { switch self { case .letto: "Letto"; case .lettoDoppio: "Letto doppio"; case .scrivania: "Scrivania"; case .armadio: "Armadio"; case .divano: "Divano"; case .libreria: "Libreria"; case .mobileTV: "Mobile TV"; case .tappeto: "Tappeto"; case .quadro: "Quadro"; case .lampada: "Lampada a soffitto"; case .poltrona: "Poltrona"; case .comodino: "Comodino"; case .tavolo: "Tavolo"; case .tv: "TV"; case .pianta: "Pianta"; case .sedia: "Sedia"; case .pouf: "Pouf"; case .stufa: "Stufa"; case .rack: "Rack hi-fi"; case .termosifone: "Termosifone"; case .specchio: "Specchio"; case .mensola: "Mensola"; case .camino: "Camino"; case .piantana: "Lampada da terra"; case .applique: "Applique"; case .scala: "Scala" } }
+    var name: String { switch self { case .letto: L("Letto"); case .lettoDoppio: L("Letto doppio"); case .scrivania: L("Scrivania"); case .armadio: L("Armadio"); case .divano: L("Divano"); case .libreria: L("Libreria"); case .mobileTV: L("Mobile TV"); case .tappeto: L("Tappeto"); case .quadro: L("Quadro"); case .lampada: L("Lampada a soffitto"); case .poltrona: L("Poltrona"); case .comodino: L("Comodino"); case .tavolo: L("Tavolo"); case .tv: "TV"; case .pianta: L("Pianta"); case .sedia: L("Sedia"); case .pouf: L("Pouf"); case .stufa: L("Stufa"); case .rack: L("Rack hi-fi"); case .termosifone: L("Termosifone"); case .specchio: L("Specchio"); case .mensola: L("Mensola"); case .camino: L("Camino"); case .piantana: L("Lampada da terra"); case .applique: L("Applique"); case .scala: L("Scala") } }
     var icon: String { switch self { case .letto, .lettoDoppio: "bed.double"; case .scrivania, .tavolo: "table.furniture"; case .armadio, .comodino, .mobileTV: "cabinet"; case .divano: "sofa"; case .poltrona: "chair.lounge"; case .libreria: "books.vertical"; case .tv: "tv"; case .pianta: "leaf"; case .tappeto: "rectangle"; case .quadro: "photo.artframe"; case .lampada: "lamp.ceiling"; case .sedia: "chair"; case .pouf: "square.fill"; case .stufa: "flame"; case .rack: "hifispeaker.and.appletv"; case .termosifone: "heater.vertical"; case .specchio: "oval.portrait"; case .mensola: "minus.rectangle"; case .camino: "fireplace"; case .piantana: "lamp.floor"; case .applique: "light.recessed"; case .scala: "stairs" } }
     /// Larghezza, profondità, altezza di partenza in metri.
     var size: (w: Double, d: Double, h: Double) { switch self { case .letto: (1, 2, 0.5); case .lettoDoppio: (1.7, 2.05, 0.5); case .scrivania: (1.3, 0.65, 0.74); case .armadio: (1.2, 0.6, 2.1); case .divano: (1.9, 0.9, 0.75); case .libreria: (0.9, 0.32, 1.9); case .mobileTV: (1.5, 0.42, 0.45); case .tappeto: (2, 1.4, 0.02); case .poltrona: (0.8, 0.85, 0.8); case .comodino: (0.45, 0.4, 0.5); case .tavolo: (1.4, 0.8, 0.75); case .tv: (1.23, 0.06, 0.71); case .pianta: (0.45, 0.45, 1.3); case .quadro: (0.9, 0.035, 0.65); case .lampada: (0.42, 0.42, 0.7); case .sedia: (0.46, 0.52, 0.88); case .pouf: (0.8, 0.6, 0.42); case .stufa: (0.5, 0.5, 2.7); case .rack: (0.6, 0.44, 0.838); case .termosifone: (0.8, 0.1, 0.6); case .specchio: (0.7, 0.03, 1.2); case .mensola: (0.9, 0.24, 0.04); case .camino: (1.2, 0.45, 1.15); case .piantana: (0.4, 0.4, 1.6); case .applique: (0.14, 0.13, 0.26); case .scala: (2.6, 0.85, 2.6) } }
@@ -59,13 +59,13 @@ enum FurnitureKind: String, Codable, CaseIterable, Identifiable {
 enum Gear: String, Codable, CaseIterable, Identifiable {
     case vuoto, giradischi, cd, ampli, vinili
     var id: String { rawValue }
-    var name: String { switch self { case .vuoto: "Niente"; case .giradischi: "Giradischi"; case .cd: "Lettore CD"; case .ampli: "Amplificatore"; case .vinili: "Vinili" } }
+    var name: String { switch self { case .vuoto: L("Niente"); case .giradischi: L("Giradischi"); case .cd: L("Lettore CD"); case .ampli: L("Amplificatore"); case .vinili: L("Vinili") } }
     /// Quota dei quattro ripiani dal basso e spazio libero sopra, col rack alto 84 cm.
     static let floors: [(y: Double, free: Double)] = [(0.068, 0.344), (0.438, 0.174), (0.638, 0.174), (0.838, 9)]
     static let start: [Gear] = [.vinili, .ampli, .cd, .giradischi]
     /// Il giradischi vuole aria sopra, i vinili ci stanno in piedi solo in basso.
     static func choices(_ level: Int) -> [Gear] { level == 0 ? [.vinili, .ampli, .cd, .vuoto] : level == 3 ? [.giradischi, .cd, .ampli, .vuoto] : [.ampli, .cd, .vuoto] }
-    static let places = ["In basso", "Secondo ripiano", "Terzo ripiano", "Sopra"]
+    static let places = [L("In basso"), L("Secondo ripiano"), L("Terzo ripiano"), L("Sopra")]
 }
 /// Mobile con le sue misure. `z` è la distanza da terra, `low` l'altezza del vano in basso della libreria.
 struct Furniture: Codable, Equatable, Identifiable {
@@ -102,7 +102,7 @@ struct Rest: Codable, Equatable { var on: UUID; var level: Int }
 enum Curtain: String, Codable, CaseIterable, Identifiable {
     case leggera, pesante
     var id: String { rawValue }
-    var name: String { self == .leggera ? "Leggera" : "Pesante" }
+    var name: String { self == .leggera ? L("Leggera") : L("Pesante") }
     /// Assorbimento a 500 Hz da chiusa, valori da manuale.
     var mid: Double { self == .leggera ? 0.2 : 0.55 }
 }
@@ -110,13 +110,13 @@ enum Curtain: String, Codable, CaseIterable, Identifiable {
 struct Cloud: Codable, Equatable, Identifiable { var id = UUID(); var x: Double; var y: Double; var turned = false; static let size = (w: 1.2, d: 0.6, h: 0.05, gap: 0.1); var half: (Double, Double) { turned ? (0.3, 0.6) : (0.6, 0.3) } }
 /// Porta o finestra. `s` è il centro lungo la parete.
 struct Opening: Codable, Equatable, Identifiable {
-    enum Kind: String, Codable, CaseIterable, Identifiable { case porta, finestra, varco; var id: String { rawValue }; var name: String { self == .varco ? "Passaggio" : rawValue.capitalized } }
+    enum Kind: String, Codable, CaseIterable, Identifiable { case porta, finestra, varco; var id: String { rawValue }; var name: String { self == .varco ? L("Passaggio") : Ld(rawValue.capitalized) } }
     var id = UUID(); var kind = Kind.porta; var wall = 0; var s = 0.6; var w = 0.8; var h = 2.1; var z = 0.0; var open = false
     var curtain: Curtain?; var drawn: Bool?; var cloth: UInt32?
     var closed: Bool { get { drawn ?? true } set { drawn = newValue } }
     /// Quanto trattiene a 500 Hz, tenda compresa.
     var mid: Double { let base = open || kind == .varco ? 0.95 : 0.05; guard kind == .finestra, let c = curtain, closed else { return base }; return 1 - (1 - base) * (1 - c.mid) }
-    var name: String { kind.name + (open && kind != .varco ? " aperta" : "") }
+    var name: String { kind.name + (open && kind != .varco ? L(" aperta") : "") }
     var alpha: Double { open || kind == .varco ? 0.99 : kind == .porta ? 0.15 : min(0.35, 0.2 + (closed ? curtain.map { $0 == .pesante ? 0.1 : 0.03 } ?? 0 : 0)) }
 }
 
@@ -124,8 +124,8 @@ struct Opening: Codable, Equatable, Identifiable {
 enum PanelKind: String, Codable, CaseIterable, Identifiable {
     case sottile, spesso, trappola, accordato
     var id: String { rawValue }
-    var name: String { switch self { case .sottile: "Pannello 5 cm"; case .spesso: "Pannello 10 cm"; case .trappola: "Trappola d'angolo"; case .accordato: "Pannello accordato" } }
-    var info: String { switch self { case .sottile: "Toglie il rimbombo di voce e acuti"; case .spesso: "Voce, acuti e un po' di medio-bassi"; case .trappola: "Lana da 35 cm nell'angolo, per i bassi"; case .accordato: "Cassa con membrana, tagliata su una risonanza" } }
+    var name: String { switch self { case .sottile: L("Pannello 5 cm"); case .spesso: L("Pannello 10 cm"); case .trappola: L("Trappola d'angolo"); case .accordato: L("Pannello accordato") } }
+    var info: String { switch self { case .sottile: L("Toglie il rimbombo di voce e acuti"); case .spesso: L("Voce, acuti e un po' di medio-bassi"); case .trappola: L("Lana da 35 cm nell'angolo, per i bassi"); case .accordato: L("Cassa con membrana, tagliata su una risonanza") } }
     /// Valori tipici: sotto gli 80 Hz e a 500 Hz.
     var low: Double { switch self { case .sottile: 0.04; case .spesso: 0.12; case .trappola: 0.4; case .accordato: 0.5 } }
     var mid: Double { switch self { case .sottile: 0.85; case .spesso: 1; case .trappola: 0.95; case .accordato: 0.15 } }
@@ -192,7 +192,7 @@ struct Room: Codable, Equatable {
 enum RoomShape: String, CaseIterable, Identifiable {
     case rettangolo, elle, ti, trapezio, taglio
     var id: String { rawValue }
-    var name: String { switch self { case .rettangolo: "Rettangolo"; case .elle: "A L"; case .ti: "A T"; case .trapezio: "Trapezio"; case .taglio: "Angolo tagliato" } }
+    var name: String { switch self { case .rettangolo: L("Rettangolo"); case .elle: L("A L"); case .ti: L("A T"); case .trapezio: L("Trapezio"); case .taglio: L("Angolo tagliato") } }
     func points(_ a: Double, _ b: Double) -> [Pt] {
         let r: [(Double, Double)]
         switch self {
@@ -226,25 +226,27 @@ struct SpeakerModel: Codable, Equatable, Hashable, Identifiable {
     var db: Double? = nil; var ohm: Double? = nil
     var id: String { brand + name }
     var full: String { brand.isEmpty ? name : brand + " " + name }
+    /// Come si legge a schermo: marche e modelli veri restano uguali, i nomi generici seguono la lingua.
+    var label: String { brand.isEmpty ? Ld(name) : Ld(brand) + " " + Ld(name) }
 }
-enum Finish: String, Codable, CaseIterable, Identifiable { case nero, bianco, legno; var id: String { rawValue }; var name: String { rawValue.capitalized } }
+enum Finish: String, Codable, CaseIterable, Identifiable { case nero, bianco, legno; var id: String { rawValue }; var name: String { Ld(rawValue.capitalized) } }
 
 struct Woofer: Codable, Equatable { var name = "Eminence LAB 12"; var fs = 22.0; var qts = 0.38; var qes = 0.39; var vas = 125.2; var re = 4.29; var sd = 506.7; var xmax = 13.0; var pe = 400.0
     /// Più coni uguali visti come uno solo. Due o tre in parallelo, quattro a coppie: così il carico resta quello di uno.
     func times(_ n: Int) -> Woofer { guard n > 1 else { return self }; var w = self; let k = Double(n); w.sd *= k; w.vas *= k; w.pe *= k; w.re = n == 4 ? re : re / k; return w }
 }
 enum BoxKind: String, Codable, CaseIterable, Identifiable {
-    case chiusa, reflex, passabanda, tromba
+    case chiusa, reflex, passabanda, labirinto, tromba
     var id: String { rawValue }
-    var name: String { rawValue.capitalized }
-    var info: String { switch self { case .chiusa: "Semplice e precisa. Scende piano, sbagliare è difficile."; case .reflex: "Un tubo la fa suonare più forte in basso. Sotto l'accordo serve un filtro."; case .passabanda: "L'altoparlante è nascosto, suona solo il tubo. Forte in una banda stretta."; case .tromba: "La più forte di tutte, ma enorme se deve scendere." } }
+    var name: String { Ld(rawValue.capitalized) }
+    var info: String { switch self { case .chiusa: L("Semplice e precisa. Scende piano, sbagliare è difficile."); case .reflex: L("Un tubo la fa suonare più forte in basso. Sotto l'accordo serve un filtro."); case .passabanda: L("L'altoparlante è nascosto, suona solo il tubo. Forte in una banda stretta."); case .labirinto: L("Un condotto lungo piegato dentro la cassa rinforza le note più basse. Grande, ma scende senza soffiare."); case .tromba: L("La più forte di tutte, ma enorme se deve scendere.") } }
 }
 /// Cosa c'è sul retro.
 enum Back: String, Codable, CaseIterable, Identifiable {
     case vaschetta, piastra, passante
     var id: String { rawValue }
-    var name: String { switch self { case .vaschetta: "Vaschetta coi morsetti"; case .piastra: "Ampli a piastra"; case .passante: "Cavo passante" } }
-    var info: String { switch self { case .vaschetta: "Due morsetti e un cavo dall'ampli esterno. Semplice e a tenuta."; case .piastra: "Ampli dentro la cassa, spesso già col DSP. Chiudilo in uno scomparto suo: l'aria del cono lo farebbe vibrare."; case .passante: "Un pressacavo e basta. Per l'auto o per prove." } }
+    var name: String { switch self { case .vaschetta: L("Vaschetta coi morsetti"); case .piastra: L("Ampli a piastra"); case .passante: L("Cavo passante") } }
+    var info: String { switch self { case .vaschetta: L("Due morsetti e un cavo dall'ampli esterno. Semplice e a tenuta."); case .piastra: L("Ampli dentro la cassa, spesso già col DSP. Chiudilo in uno scomparto suo: l'aria del cono lo farebbe vibrare."); case .passante: L("Un pressacavo e basta. Per l'auto o per prove.") } }
     /// Foro in cm e litri che porta via.
     var cut: (w: Double, h: Double) { switch self { case .vaschetta: (7.5, 7.5); case .piastra: (23, 23); case .passante: (1.2, 1.2) } }
     var litres: Double { switch self { case .vaschetta: 0.2; case .piastra: 4; case .passante: 0 } }
@@ -254,7 +256,7 @@ enum Back: String, Codable, CaseIterable, Identifiable {
 enum Joint: String, Codable, CaseIterable, Identifiable {
     case liscia, fresata
     var id: String { rawValue }
-    var name: String { self == .liscia ? "Appoggiati" : "In fresata" }
+    var name: String { self == .liscia ? L("Appoggiati") : L("In fresata") }
 }
 struct Box: Codable, Equatable {
     var kind = BoxKind.chiusa
@@ -270,12 +272,23 @@ struct Box: Codable, Equatable {
     var reach = 0.0
     /// Quanti woofer uguali sul frontale. Passabanda e tromba ne hanno sempre uno.
     var woofers: Int?
-    var count: Int { kind == .passabanda || kind == .tromba ? 1 : max(1, min(4, woofers ?? 1)) }
+    /// Labirinto: quante volte il condotto passa su e giù dietro l'altoparlante.
+    var folds: Int?
+    var channels: Int { max(2, min(6, folds ?? 3)) }
+    /// Il condotto piegato: profondità di un canale (cm), sezione (cm²), lunghezza al centro (m) e nota che rinforza.
+    var maze: (deep: Double, area: Double, long: Double, note: Double) {
+        let n = Double(channels), a = max(1, (d - 2 * t - (n - 1) * t) / n), s = max(1, w - 2 * t) * a, l = max(0.1, (n * (h - 2 * t) + (n - 1) * t) / 100); return (a, s, l, 343 / (4 * (l + 0.85 * (s / 1e4 / .pi).squareRoot())))
+    }
+    /// La nota di accordo, qualunque sia il tipo.
+    var tune: Double { kind == .labirinto ? maze.note : fb }
+    var ribs: Int { kind == .labirinto ? 0 : braces }
+    var single: Bool { kind == .passabanda || kind == .tromba || kind == .labirinto }
+    var count: Int { single ? 1 : max(1, min(4, woofers ?? 1)) }
     var reflex: Bool { kind == .reflex }; var w = 40.0; var h = 45.0; var d = 40.0; var t = 2.2; var loss = 5.0; var fb = 22.0; var port = 10.0; var watt = 200.0
     /// Volume vero: tolti altoparlante, rinforzi, retro e condotto a feritoia.
-    var litres: Double { max(1, max(0, (w - 2 * t) * (h - 2 * t) * (d - 2 * t) / 1000) - loss - back.litres) }
+    var litres: Double { if kind == .labirinto { return max(1, maze.area * maze.long / 10) }; return max(1, max(0, (w - 2 * t) * (h - 2 * t) * (d - 2 * t) / 1000) - loss - back.litres) }
     /// Area totale dei condotti in cm².
-    var mouthArea: Double { slotted ? max(1, w - 2 * t) * slot : Double(ports) * .pi * port * port / 4 }
+    var mouthArea: Double { kind == .labirinto ? maze.area : slotted ? max(1, w - 2 * t) * slot : Double(ports) * .pi * port * port / 4 }
 }
 enum Slope: String, Codable, CaseIterable, Identifiable { case bw1, lr2, bw3, lr4; var id: String { rawValue }; var name: String { switch self { case .bw1: "6 dB"; case .lr2: "12 dB"; case .bw3: "18 dB"; case .lr4: "24 dB" } } }
 struct SubFilter: Codable, Equatable { var on = true; var slope = Slope.lr4; var fc = 80.0; var gain = 0.0; var delay = 0.0; var invert = false }
@@ -285,10 +298,10 @@ struct Band: Codable, Equatable, Hashable { var f: Double; var g: Double; var q:
 enum Wood: String, Codable, CaseIterable, Identifiable {
     case mdf, betulla, truciolare, osb, rovere
     var id: String { rawValue }
-    var name: String { switch self { case .mdf: "MDF"; case .betulla: "Multistrato di betulla"; case .truciolare: "Truciolare"; case .osb: "OSB"; case .rovere: "Rovere massello" } }
+    var name: String { switch self { case .mdf: "MDF"; case .betulla: L("Multistrato di betulla"); case .truciolare: L("Truciolare"); case .osb: "OSB"; case .rovere: L("Rovere massello") } }
     /// Kg per metro cubo.
     var density: Double { switch self { case .mdf: 750; case .betulla: 680; case .truciolare: 650; case .osb: 620; case .rovere: 710 } }
-    var info: String { switch self { case .mdf: "Il più usato: sordo, preciso, economico. Teme l'acqua."; case .betulla: "Leggero e rigidissimo, regge le viti. Costa di più."; case .truciolare: "Economico, bordi fragili."; case .osb: "Robusto ma ruvido, per prove e cantina."; case .rovere: "Bello, ma si muove con l'umidità: meglio impiallacciare." } }
+    var info: String { switch self { case .mdf: L("Il più usato: sordo, preciso, economico. Teme l'acqua."); case .betulla: L("Leggero e rigidissimo, regge le viti. Costa di più."); case .truciolare: L("Economico, bordi fragili."); case .osb: L("Robusto ma ruvido, per prove e cantina."); case .rovere: L("Bello, ma si muove con l'umidità: meglio impiallacciare.") } }
 }
 struct Sub: Codable, Equatable { var x: Double; var y: Double; var turns = 0 }
 struct Project: Codable, Equatable {
@@ -311,8 +324,8 @@ struct Project: Codable, Equatable {
     var eq: [Band] = []
     /// Cassa principale costruita da te.
     var mainBox = Box(w: 21, h: 36, d: 28, t: 1.9, loss: 1.2, fb: 48, port: 5, watt: 50)
-    var mainWoofer = Woofer(name: "Woofer da 6,5 pollici", fs: 45, qts: 0.38, qes: 0.42, vas: 25, re: 5.8, sd: 135, xmax: 5, pe: 60)
-    var tweeter = "Tweeter da 1 pollice"
+    var mainWoofer = Woofer(name: L("Woofer da 6,5 pollici"), fs: 45, qts: 0.38, qes: 0.42, vas: 25, re: 5.8, sd: 135, xmax: 5, pe: 60)
+    var tweeter = L("Tweeter da 1 pollice")
     var lowCut = 18.0
     /// Limite basso delle casse rispetto a quello dichiarato. Lo decide la misura.
     var low = 1.0
@@ -345,12 +358,12 @@ struct Project: Codable, Equatable {
     var plan: [Step] = []
 
     /// Le casse costruite, come modello da mettere nella stanza.
-    var mainLook: SpeakerModel { let k = Project.grow(mainBox); return SpeakerModel(brand: "", name: "Le tue casse", h: mainBox.h * 10 * k, w: mainBox.w * 10 * k, d: mainBox.d * 10 * k, f3: max(15, Audio.f3(mainWoofer, mainBox).rounded()), order: mainBox.kind == .chiusa ? 2 : 4, cones: { let f = Build.front(mainBox, mainWoofer, main: true); return [Cone(mm: 25, y: f.tweeter / mainBox.h)] + Build.cones(mainBox, mainWoofer, main: true).reversed().map { Cone(mm: (mainWoofer.sd / .pi).squareRoot() * 22, y: $0 / mainBox.h) } }(), form: mainBox.h > 70 ? "f" : "s") }
+    var mainLook: SpeakerModel { let k = Project.grow(mainBox); return SpeakerModel(brand: "", name: L("Le tue casse"), h: mainBox.h * 10 * k, w: mainBox.w * 10 * k, d: mainBox.d * 10 * k, f3: max(15, Audio.f3(mainWoofer, mainBox).rounded()), order: mainBox.kind == .chiusa ? 2 : 4, cones: { let f = Build.front(mainBox, mainWoofer, main: true); return [Cone(mm: 25, y: f.tweeter / mainBox.h)] + Build.cones(mainBox, mainWoofer, main: true).reversed().map { Cone(mm: (mainWoofer.sd / .pi).squareRoot() * 22, y: $0 / mainBox.h) } }(), form: mainBox.h > 70 ? "f" : "s") }
     /// La tromba ripiegata ingrandisce la cassa: il suo volume si aggiunge a quello della camera.
     static func grow(_ b: Box) -> Double { b.kind == .tromba ? cbrt((b.w * b.h * b.d / 1000 + Build.hornLitres(b) * 1.25) / (b.w * b.h * b.d / 1000)) : 1 }
     /// Il sub da disegnare: modello scelto o cassa progettata.
     var subLook: SpeakerModel {
-        subModel ?? SpeakerModel(brand: "", name: "La tua cassa", h: box.h * 10 * Project.grow(box), w: box.w * 10 * Project.grow(box), d: box.d * 10 * Project.grow(box), f3: 0, cones: box.kind == .passabanda ? [] : Build.cones(box, woofer, main: false).map { Cone(mm: (woofer.sd / .pi).squareRoot() * 2 * 10 * 1.1, y: $0 / box.h) })
+        subModel ?? SpeakerModel(brand: "", name: L("La tua cassa"), h: box.h * 10 * Project.grow(box), w: box.w * 10 * Project.grow(box), d: box.d * 10 * Project.grow(box), f3: 0, cones: box.kind == .passabanda ? [] : Build.cones(box, woofer, main: false).map { Cone(mm: (woofer.sd / .pi).squareRoot() * 2 * 10 * 1.1, y: $0 / box.h) })
     }
 }
 
@@ -358,8 +371,8 @@ struct Project: Codable, Equatable {
 enum Aim: String, Codable, CaseIterable, Identifiable {
     case dritte, verso, angolo
     var id: String { rawValue }
-    var name: String { switch self { case .dritte: "Dritte"; case .verso: "Verso di te"; case .angolo: "Angolo" } }
-    var info: String { switch self { case .dritte: "Scena più larga, voci meno a fuoco."; case .verso: "Voci più a fuoco, il punto giusto è uno solo."; case .angolo: "Una via di mezzo: di solito 10 o 20 gradi." } }
+    var name: String { switch self { case .dritte: L("Dritte"); case .verso: L("Verso di te"); case .angolo: L("Angolo") } }
+    var info: String { switch self { case .dritte: L("Scena più larga, voci meno a fuoco."); case .verso: L("Voci più a fuoco, il punto giusto è uno solo."); case .angolo: L("Una via di mezzo: di solito 10 o 20 gradi.") } }
 }
 enum Item: Hashable { case speaker(Int), sub(Int), extra(String), furniture(UUID), ear }
 
@@ -449,9 +462,9 @@ extension Project {
     /// Tutti i posti possibili su un mobile. Dentro serve aria: 2 cm ai lati e 3 sopra.
     func seats(_ i: Item, on f: Furniture) -> [Seat] {
         guard restKey(i) != nil, f.kind.flat else { return [] }; let c = body(i), wide = c.w + 0.04 <= f.w - 0.05, deep = c.d <= f.d + 0.12; var o: [Seat] = []
-        for (n, b) in f.bays.enumerated() { o.append(Seat(rest: Rest(on: f.id, level: n), name: n == 0 ? "Nel vano in basso" : "Ripiano \(n + 1)", fits: wide && deep && c.h + 0.03 <= b.free)) }
-        if f.kind.hollow { o.append(Seat(rest: Rest(on: f.id, level: -2), name: "Sotto", fits: c.h + 0.03 <= f.z + f.h - 0.05 && c.w + 0.1 <= f.w)) }
-        o.append(Seat(rest: Rest(on: f.id, level: -1), name: "Sopra", fits: c.w <= f.w + 0.02 && c.d <= f.d + 0.12 && f.z + f.h + c.h < room.height(f.x, f.y) - 0.02)); return o
+        for (n, b) in f.bays.enumerated() { o.append(Seat(rest: Rest(on: f.id, level: n), name: n == 0 ? L("Nel vano in basso") : L("Ripiano \(n + 1)"), fits: wide && deep && c.h + 0.03 <= b.free)) }
+        if f.kind.hollow { o.append(Seat(rest: Rest(on: f.id, level: -2), name: L("Sotto"), fits: c.h + 0.03 <= f.z + f.h - 0.05 && c.w + 0.1 <= f.w)) }
+        o.append(Seat(rest: Rest(on: f.id, level: -1), name: L("Sopra"), fits: c.w <= f.w + 0.02 && c.d <= f.d + 0.12 && f.z + f.h + c.h < room.height(f.x, f.y) - 0.02)); return o
     }
     /// Sub in basso, casse all'altezza delle orecchie.
     func bestSeat(_ i: Item, on f: Furniture) -> Rest? {

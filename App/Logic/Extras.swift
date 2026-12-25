@@ -47,13 +47,13 @@ extension Audio {
 struct Template: Identifiable {
     var id: String; var name: String; var info: String; var sub: Bool; var kind: BoxKind; var driver: String; var litres: Double; var fb = 0.0; var port = 0.0; var ports = 1; var tweeter = ""; var fc = 2500.0; var slope = Slope.lr4
     static let all = [
-        Template(id: "musica", name: "Il preciso", info: "Chiuso da 12 pollici. Bassi asciutti, il più facile da costruire.", sub: true, kind: .chiusa, driver: "dayton__rss315hf_4__4ohm", litres: 60),
-        Template(id: "compatto", name: "Il compatto", info: "Reflex da 10 pollici per stanze piccole. Scende tanto per quanto è grande.", sub: true, kind: .reflex, driver: "sbacoustics__sw26dac76_8__8ohm", litres: 55, fb: 25, port: 10),
-        Template(id: "cinema", name: "Il cinema", info: "Reflex da 15 pollici. Per film e stanze grandi, serve spazio.", sub: true, kind: .reflex, driver: "dayton__rss390hf_4__4ohm", litres: 170, fb: 20, port: 15),
-        Template(id: "festa", name: "La festa", info: "Reflex da 15 pollici ad alta efficienza. Fortissimo, scende meno.", sub: true, kind: .reflex, driver: "eighteensound__15nlw4500__8ohm", litres: 95, fb: 42, port: 15, ports: 2),
-        Template(id: "scrivania", name: "Da scrivania", info: "Chiuse da 5 pollici, piccole e pulite. Meglio con un sub.", sub: false, kind: .chiusa, driver: "sbacoustics__sb13pfcr25_8__8ohm", litres: 8, tweeter: "SB Acoustics SB26STC-C000-4", fc: 2600),
-        Template(id: "scaffale", name: "Da scaffale", info: "Reflex da 6 pollici, il classico tuttofare.", sub: false, kind: .reflex, driver: "sbacoustics__sb17nrxc35_8__8ohm", litres: 18, fb: 40, port: 6.5, tweeter: "SB Acoustics SB26STAC-C000-4", fc: 2200),
-        Template(id: "torre", name: "La torre", info: "Reflex alta da pavimento. Suona piena anche senza sub.", sub: false, kind: .reflex, driver: "dayton__rs180_8__8ohm", litres: 32, fb: 42, port: 7.5, tweeter: "Dayton Audio ND25FW-4", fc: 2000),
+        Template(id: "musica", name: L("Il preciso"), info: L("Chiuso da 12 pollici. Bassi asciutti, il più facile da costruire."), sub: true, kind: .chiusa, driver: "dayton__rss315hf_4__4ohm", litres: 60),
+        Template(id: "compatto", name: L("Il compatto"), info: L("Reflex da 10 pollici per stanze piccole. Scende tanto per quanto è grande."), sub: true, kind: .reflex, driver: "sbacoustics__sw26dac76_8__8ohm", litres: 55, fb: 25, port: 10),
+        Template(id: "cinema", name: L("Il cinema"), info: L("Reflex da 15 pollici. Per film e stanze grandi, serve spazio."), sub: true, kind: .reflex, driver: "dayton__rss390hf_4__4ohm", litres: 170, fb: 20, port: 15),
+        Template(id: "festa", name: L("La festa"), info: L("Reflex da 15 pollici ad alta efficienza. Fortissimo, scende meno."), sub: true, kind: .reflex, driver: "eighteensound__15nlw4500__8ohm", litres: 95, fb: 42, port: 15, ports: 2),
+        Template(id: "scrivania", name: L("Da scrivania"), info: L("Chiuse da 5 pollici, piccole e pulite. Meglio con un sub."), sub: false, kind: .chiusa, driver: "sbacoustics__sb13pfcr25_8__8ohm", litres: 8, tweeter: "SB Acoustics SB26STC-C000-4", fc: 2600),
+        Template(id: "scaffale", name: L("Da scaffale"), info: L("Reflex da 6 pollici, il classico tuttofare."), sub: false, kind: .reflex, driver: "sbacoustics__sb17nrxc35_8__8ohm", litres: 18, fb: 40, port: 6.5, tweeter: "SB Acoustics SB26STAC-C000-4", fc: 2200),
+        Template(id: "torre", name: L("La torre"), info: L("Reflex alta da pavimento. Suona piena anche senza sub."), sub: false, kind: .reflex, driver: "dayton__rs180_8__8ohm", litres: 32, fb: 42, port: 7.5, tweeter: "Dayton Audio ND25FW-4", fc: 2000),
     ]
     /// Riempie solo la parte di Officina che riguarda: la stanza non si tocca.
     func apply(_ p: inout Project, _ drivers: [Driver]) -> Bool {
@@ -74,14 +74,14 @@ extension Build {
     static func steps(_ b: Box, main: Bool) -> [BuildStep] {
         let port = b.kind == .reflex || b.kind == .passabanda
         return [
-            BuildStep(title: "Taglia e controlla", text: "Taglia i pezzi della distinta e provali a secco, senza colla. Le due facce uguali devono combaciare."),
-            BuildStep(title: "Fondo e fianchi", text: (b.joint == .fresata && b.braces > 0 ? "Prima fai sui fianchi le fresate da 6 mm per i rinforzi. " : "") + "Colla sui bordi, poi viti ogni 15 cm con un preforo. Controlla che gli angoli siano a 90 gradi prima che tiri."),
-            BuildStep(title: b.kind == .passabanda ? "Sopra e divisorio" : "Sopra e rinforzi", text: b.kind == .passabanda ? "Chiudi sopra e incolla il divisorio con l'altoparlante già provato nel suo foro. Sigilla tutto il giro." : "Incolla i rinforzi dentro, poi il pannello sopra. Un filo di colla in ogni giunto: la cassa non deve perdere aria."),
-            BuildStep(title: "Retro", text: "Prima fai il foro per \(b.back == .piastra ? "l'ampli a piastra" : b.back == .vaschetta ? "la vaschetta" : "il cavo"), poi incolla e avvita il retro."),
-            BuildStep(title: port ? "Fronte e tubo" : "Fronte", text: "Fai i fori prima di incollare il fronte." + (port ? " Taglia il tubo a \(Int(max(0, Audio.portLength(b)).rounded())) cm: tienilo un po' più lungo e accorcialo dopo la prova." : "") + " Lascia asciugare 24 ore."),
-            BuildStep(title: "Fibra e cavi", text: "\(b.kind == .chiusa ? "Riempi a metà con la fibra, senza schiacciarla." : "Fibra solo sulle pareti, lontano dal tubo.") Monta \(b.back == .piastra ? "l'ampli e chiudilo dietro con una scatola a tenuta" : "il retro con la guarnizione"). Porta i cavi\(main ? " al crossover e poi agli altoparlanti" : " all'altoparlante"): rosso sul più."),
-            BuildStep(title: main ? "Altoparlanti" : "Altoparlante", text: "Metti la guarnizione, collega i cavi e avvita a croce, poco per volta. Non appoggiare mai l'avvitatore sul cono."),
-            BuildStep(title: "Prima accensione", text: "Volume basso e un brano che conosci. Passa la mano sui giunti: se senti aria, sigilla. Poi alza piano, nelle prime ore senza esagerare."),
+            BuildStep(title: L("Taglia e controlla"), text: L("Taglia i pezzi della distinta e provali a secco, senza colla. Le due facce uguali devono combaciare.")),
+            BuildStep(title: L("Fondo e fianchi"), text: (b.joint == .fresata && b.ribs > 0 ? L("Prima fai sui fianchi le fresate da 6 mm per i rinforzi. ") : "") + L("Colla sui bordi, poi viti ogni 15 cm con un preforo. Controlla che gli angoli siano a 90 gradi prima che tiri.")),
+            b.kind == .labirinto ? BuildStep(title: L("Setti e sopra"), text: L("Incolla i \(b.channels - 1) setti: il primo tocca il pannello sopra e lascia aperto sotto, il secondo al contrario, e così via. Lascia sempre \(Int(b.maze.deep.rounded())) cm di passaggio. Poi chiudi sopra.")) : BuildStep(title: b.kind == .passabanda ? L("Sopra e divisorio") : L("Sopra e rinforzi"), text: b.kind == .passabanda ? L("Chiudi sopra e incolla il divisorio con l'altoparlante già provato nel suo foro. Sigilla tutto il giro.") : L("Incolla i rinforzi dentro, poi il pannello sopra. Un filo di colla in ogni giunto: la cassa non deve perdere aria.")),
+            BuildStep(title: L("Retro"), text: L("Prima fai il foro per \(b.back == .piastra ? L("l'ampli a piastra") : b.back == .vaschetta ? L("la vaschetta") : L("il cavo")), poi incolla e avvita il retro.")),
+            BuildStep(title: port ? L("Fronte e tubo") : L("Fronte"), text: L("Fai i fori prima di incollare il fronte.") + (port ? L(" Taglia il tubo a \(Int(max(0, Audio.portLength(b)).rounded())) cm: tienilo un po' più lungo e accorcialo dopo la prova.") : "") + L(" Lascia asciugare 24 ore.")),
+            BuildStep(title: L("Fibra e cavi"), text: L("\(b.kind == .chiusa ? L("Riempi a metà con la fibra, senza schiacciarla.") : b.kind == .labirinto ? L("Fibra sulle pareti della prima metà del condotto, senza chiudere il passaggio.") : L("Fibra solo sulle pareti, lontano dal tubo.")) Monta \(b.back == .piastra ? L("l'ampli e chiudilo dietro con una scatola a tenuta") : L("il retro con la guarnizione")). Porta i cavi\(main ? L(" al crossover e poi agli altoparlanti") : L(" all'altoparlante")): rosso sul più.")),
+            BuildStep(title: main ? L("Altoparlanti") : L("Altoparlante"), text: L("Metti la guarnizione, collega i cavi e avvita a croce, poco per volta. Non appoggiare mai l'avvitatore sul cono.")),
+            BuildStep(title: L("Prima accensione"), text: L("Volume basso e un brano che conosci. Passa la mano sui giunti: se senti aria, sigilla. Poi alza piano, nelle prime ore senza esagerare.")),
         ]
     }
 }

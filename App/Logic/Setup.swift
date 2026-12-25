@@ -20,18 +20,18 @@ extension Project {
 struct Trust {
     struct Item: Identifiable { var id: String; var name: String; var say: String; var ok: Bool }
     var items: [Item], measured: Bool
-    var name: String { measured ? "Misurato" : items.filter(\.ok).count >= 3 ? "Stima buona" : "Stima" }
+    var name: String { measured ? L("Misurato") : items.filter(\.ok).count >= 3 ? L("Stima buona") : L("Stima") }
     init(_ p: Project, measured m: Bool) {
         measured = m; let own = p.speaker.brand.isEmpty
         items = [
-            Item(id: "stanza", name: "Misure della stanza", say: p.done.contains("stanza") ? "Le hai messe tu." : "Sono ancora quelle di partenza.", ok: p.done.contains("stanza")),
-            Item(id: "casse", name: "Le tue casse", say: own ? "Misure scritte da te." : p.speaker.seen == true ? "Dati ricontrollati sulla scheda." : p.done.contains("casse") ? "Dati indicativi: confrontali con la scheda." : "Non hai ancora detto quali sono.", ok: p.done.contains("casse") && (own || p.speaker.seen == true)),
-            Item(id: "posto", name: "Dove stanno", say: p.done.contains("posto") ? "Le hai messe al loro posto." : "Sono dove le ho messe io.", ok: p.done.contains("posto")),
-            Item(id: "misura", name: "Misura col telefono", say: m ? "Fatta in questo punto." : "Da fare: è quella che conta di più.", ok: m),
+            Item(id: "stanza", name: L("Misure della stanza"), say: p.done.contains("stanza") ? L("Le hai messe tu.") : L("Sono ancora quelle di partenza."), ok: p.done.contains("stanza")),
+            Item(id: "casse", name: L("Le tue casse"), say: own ? L("Misure scritte da te.") : p.speaker.seen == true ? L("Dati ricontrollati sulla scheda.") : p.done.contains("casse") ? L("Dati indicativi: confrontali con la scheda.") : L("Non hai ancora detto quali sono."), ok: p.done.contains("casse") && (own || p.speaker.seen == true)),
+            Item(id: "posto", name: L("Dove stanno"), say: p.done.contains("posto") ? L("Le hai messe al loro posto.") : L("Sono dove le ho messe io."), ok: p.done.contains("posto")),
+            Item(id: "misura", name: L("Misura col telefono"), say: m ? L("Fatta in questo punto.") : L("Da fare: è quella che conta di più."), ok: m),
         ]
     }
 }
 extension Sound {
     /// Il problema detto senza hertz.
-    var plain: String { if low > enough { return low > 50 ? "Mancano i bassi" : "Mancano i bassi profondi" }; if let p = peak, p.db > 6 { return "I bassi rimbombano" }; if dip != nil { return "C'è un buco nei bassi" }; if rough > 4.5 { return "Bassi un po' irregolari" }; return "I bassi vanno bene" }
+    var plain: String { if low > enough { return low > 50 ? L("Mancano i bassi") : L("Mancano i bassi profondi") }; if let p = peak, p.db > 6 { return L("I bassi rimbombano") }; if dip != nil { return L("C'è un buco nei bassi") }; if rough > 4.5 { return L("Bassi un po' irregolari") }; return L("I bassi vanno bene") }
 }

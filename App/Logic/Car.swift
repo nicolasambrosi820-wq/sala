@@ -4,7 +4,7 @@ import Foundation
 enum CarKind: String, Codable, CaseIterable, Identifiable {
     case utilitaria, compatta, berlina, familiare, suv, furgone
     var id: String { rawValue }
-    var name: String { switch self { case .suv: "SUV"; default: rawValue.capitalized } }
+    var name: String { switch self { case .suv: "SUV"; default: Ld(rawValue.capitalized) } }
     /// Lunghezza, larghezza, altezza, passo.
     var size: (l: Double, w: Double, h: Double, base: Double) { switch self { case .utilitaria: (3.6, 1.65, 1.5, 2.35); case .compatta: (4.25, 1.8, 1.46, 2.62); case .berlina: (4.7, 1.84, 1.45, 2.8); case .familiare: (4.65, 1.82, 1.49, 2.72); case .suv: (4.45, 1.85, 1.65, 2.65); case .furgone: (4.8, 1.9, 1.95, 3.0) } }
     /// Dal parabrezza al fondo dell'aria chiusa dentro.

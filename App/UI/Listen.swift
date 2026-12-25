@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 
 /// Fa suonare lo stesso brano in più versioni allineate: si passa da una all'altra senza interruzioni.
 @Observable final class Listener {
-    var title = "Giro di prova"
+    var title = L("Giro di prova")
     private(set) var ready = 0
     private(set) var busy = false
     private(set) var playing = false
@@ -33,7 +33,7 @@ import UniformTypeIdentifiers
             guard want > 0, let b = AVAudioPCMBuffer(pcmFormat: f.processingFormat, frameCapacity: want) else { throw CocoaError(.fileReadCorruptFile) }; try f.read(into: b, frameCount: want)
             guard let d = b.floatChannelData, b.frameLength > 0 else { throw CocoaError(.fileReadCorruptFile) }; let n = Int(b.frameLength), l = Array(UnsafeBufferPointer(start: d[0], count: n)), r = f.processingFormat.channelCount > 1 ? Array(UnsafeBufferPointer(start: d[1], count: n)) : l
             source = (l, r, fs); title = u.deletingPathExtension().lastPathComponent; failed = nil; prepare(curves)
-        } catch { failed = "Non riesco a leggere questo brano. I file protetti di Apple Music non si possono usare: prova un mp3, m4a o wav tuo." }
+        } catch { failed = L("Non riesco a leggere questo brano. I file protetti di Apple Music non si possono usare: prova un mp3, m4a o wav tuo.") }
     }
     /// La prima versione è il brano com'è, le altre passano dalla curva della stanza.
     func prepare(_ curves: [[Double]]) {
@@ -56,7 +56,7 @@ import UniformTypeIdentifiers
             nodes = buffers.map { b in let n = AVAudioPlayerNode(); e.attach(n); e.connect(n, to: e.mainMixerNode, format: b.format); return n }
             try e.start(); for (n, b) in zip(nodes, buffers) { n.scheduleBuffer(b, at: nil, options: .loops) }; mix()
             let t = AVAudioTime(hostTime: mach_absolute_time() + AVAudioTime.hostTime(forSeconds: 0.1)); nodes.forEach { $0.play(at: t) }; playing = true
-        } catch { stop(); failed = "Non riesco ad aprire l'audio. Chiudi le altre app che lo usano e riprova." }
+        } catch { stop(); failed = L("Non riesco ad aprire l'audio. Chiudi le altre app che lo usano e riprova.") }
     }
     func stop() { nodes.forEach { $0.stop() }; engine?.stop(); nodes = []; engine = nil; if playing { playing = false; try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation) } }
     private func mix() { for (i, n) in nodes.enumerated() { n.volume = i == pick ? 1 : 0 } }
@@ -67,17 +67,17 @@ struct ListenPage: View {
     @State private var player = Listener()
     @State private var choosing = false
     var body: some View {
-        let names = ["Originale", "Adesso", "Dopo"]
-        Page(title: "Prima e dopo") {
+        let names = [L("Originale"), L("Adesso"), L("Dopo")]
+        Page(title: L("Prima e dopo")) {
             Section {
                 VStack(spacing: 16) {
                     Text(player.title).font(.headline).lineLimit(1)
-                    Button { player.toggle() } label: { Group { if player.busy { ProgressView().tint(.white) } else { Image(systemName: player.playing ? "pause.fill" : "play.fill").font(.system(size: 30)) } }.foregroundStyle(Theme.onInk).frame(width: 76, height: 76).background(Circle().fill(Theme.ink)).contentShape(.circle) }.buttonStyle(.plain).disabled(player.busy || player.ready == 0).accessibilityLabel(Text(player.playing ? "Pausa" : "Ascolta"))
-                    Picker("Versione", selection: $player.pick) { ForEach(0..<max(1, player.ready), id: \.self) { Text(names[min($0, 2)]).tag($0) } }.pickerStyle(.segmented)
+                    Button { player.toggle() } label: { Group { if player.busy { ProgressView().tint(.white) } else { Image(systemName: player.playing ? "pause.fill" : "play.fill").font(.system(size: 30)) } }.foregroundStyle(Theme.onInk).frame(width: 76, height: 76).background(Circle().fill(Theme.ink)).contentShape(.circle) }.buttonStyle(.plain).disabled(player.busy || player.ready == 0).accessibilityLabel(Text(player.playing ? L("Pausa") : L("Ascolta")))
+                    Picker(L("Versione"), selection: $player.pick) { ForEach(0..<max(1, player.ready), id: \.self) { Text(names[min($0, 2)]).tag($0) } }.pickerStyle(.segmented)
                 }
                 .frame(maxWidth: .infinity).padding(.vertical, 10)
             } footer: { Text(what) }
-            Section { Button("Scegli un tuo brano", systemImage: "music.note") { choosing = true }; if let f = player.failed { Text(f).foregroundStyle(.orange) } } footer: { Text("Usa le cuffie: il telefono non fa i bassi.") }
+            Section { Button(L("Scegli un tuo brano"), systemImage: "music.note") { choosing = true }; if let f = player.failed { Text(f).foregroundStyle(.orange) } } footer: { Text(L("Usa le cuffie: il telefono non fa i bassi.")) }
         }
         .fileImporter(isPresented: $choosing, allowedContentTypes: [.audio]) { r in if case .success(let u) = r { player.load(u, curves) } }
         .onAppear { player.prepare(curves); if store.fixes == nil { store.compare() } }
@@ -86,5 +86,5 @@ struct ListenPage: View {
     }
     private var best: Project.Fix? { store.fixes?.min { $0.flat < $1.flat } }
     private var curves: [[Double]] { ([store.curve.map { c in c.sum.map { $0 - c.mean } }, best?.curve] as [[Double]?]).compactMap { $0 } }
-    private var what: String { switch player.pick { case 0: "Il brano com'è, senza stanza."; case 1: "Come lo sentono le tue orecchie nella stanza di adesso."; default: "Con il rimedio migliore: \(best?.name.lowercased() ?? "")." } }
+    private var what: String { switch player.pick { case 0: L("Il brano com'è, senza stanza."); case 1: L("Come lo sentono le tue orecchie nella stanza di adesso."); default: L("Con il rimedio migliore: \(best?.name.lowercased() ?? "").") } }
 }

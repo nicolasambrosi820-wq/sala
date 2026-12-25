@@ -4,13 +4,13 @@ import Foundation
 enum Style: String, Codable, CaseIterable, Identifiable {
     case sub, torre, scaffale, monitor
     var id: String { rawValue }
-    var name: String { switch self { case .sub: "Sub"; case .torre: "Torre"; case .scaffale: "Scaffale"; case .monitor: "Monitor" } }
-    var yours: String { switch self { case .sub: "Il tuo sub"; case .torre: "Le tue torri"; case .scaffale: "Le tue casse"; case .monitor: "I tuoi monitor" } }
-    var info: String { switch self { case .sub: "Solo i bassi, si aggiunge alle casse."; case .torre: "Da terra, anche con più woofer. Suona piena da sola."; case .scaffale: "Su un mobile o uno stativo."; case .monitor: "Vicino a te, sulla scrivania." } }
+    var name: String { switch self { case .sub: L("Sub"); case .torre: L("Torre"); case .scaffale: L("Scaffale"); case .monitor: L("Monitor") } }
+    var yours: String { switch self { case .sub: L("Il tuo sub"); case .torre: L("Le tue torri"); case .scaffale: L("Le tue casse"); case .monitor: L("I tuoi monitor") } }
+    var info: String { switch self { case .sub: L("Solo i bassi, si aggiunge alle casse."); case .torre: L("Da terra, anche con più woofer. Suona piena da sola."); case .scaffale: L("Su un mobile o uno stativo."); case .monitor: L("Vicino a te, sulla scrivania.") } }
 }
 /// Una proposta completa: woofer, quanti, tweeter, cassa e taglio.
 struct Design: Identifiable { var pick: Pick; var tweeter: Driver?; var fc: Double; var style: Style; var id: String { pick.id + "\(pick.box.count)" }
-    var words: String { let n = pick.box.count, i = String(format: "%g", pick.driver.inches).replacingOccurrences(of: ".", with: ","); return n == 1 ? "Un woofer da \(i) pollici" : "\(n) woofer da \(i) pollici" } }
+    var words: String { let n = pick.box.count, i = String(format: "%g", pick.driver.inches).replacingOccurrences(of: ".", with: Lingua.italian ? "," : "."); return n == 1 ? L("Un woofer da \(i) pollici") : L("\(n) woofer da \(i) pollici") } }
 
 enum Designer {
     /// Litri, discesa e diametri di partenza. La stanza li sposta: più è grande, più aria va mossa.

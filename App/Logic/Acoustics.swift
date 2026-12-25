@@ -119,20 +119,22 @@ enum Audio {
         return [ws * ws * wb * wb, ws * wb * wb / d.qts + ws * ws * wb / ql, ws * ws * (1 + a) + wb * wb + ws * wb / (d.qts * ql), ws / d.qts + wb / ql, 1]
     }
     static func response(_ one: Woofer, _ b: Box, _ f: Double) -> Cx {
-        let d = b.kind == .passabanda || b.kind == .tromba ? one : one.times(b.count)
-        if b.kind == .passabanda || b.kind == .tromba { return Enclosure.shape(d, b, f) }
+        let d = b.single ? one : one.times(b.count)
+        if b.single { return Enclosure.shape(d, b, f) }
         let w = 2 * Double.pi * f, ws = 2 * Double.pi * d.fs
         if b.reflex { return Cx(w * w * w * w) / poly(reflexDen(d, b), w) }
         let k = (1 + d.vas / b.litres).squareRoot(), wc = ws * k; return Cx(-w * w) / poly([wc * wc, wc / (d.qts * k), 1], w)
     }
     static func excursion(_ one: Woofer, _ b: Box, _ f: Double) -> Double {
         let d = one.times(b.count)
-        if b.kind == .passabanda || b.kind == .tromba { return Enclosure.at(one, b, f, volts: (b.watt * d.re).squareRoot()).mm }
+        if b.single { return Enclosure.at(one, b, f, volts: (b.watt * d.re).squareRoot()).mm }
         let w = 2 * Double.pi * f, ws = 2 * Double.pi * d.fs, sd = d.sd / 1e4, cms = d.vas / 1000 / (1.18 * 343 * 343 * sd * sd), mms = 1 / (ws * ws * cms), bl = (ws * mms * d.re / d.qes).squareRoot(), F = bl * (2 * b.watt * d.re).squareRoot() / d.re
         if b.reflex { let wb = 2 * Double.pi * b.fb; return 1000 * F / mms * (poly([wb * wb, wb / 7, 1], w) / poly(reflexDen(d, b), w)).abs }
         let k = (1 + d.vas / b.litres).squareRoot(), wc = ws * k; return 1000 * F / mms / poly([wc * wc, wc / (d.qts * k), 1], w).abs
     }
     static func f3(_ d: Woofer, _ b: Box) -> Double {
+        // Labirinto: la risposta ha piccole onde sopra la nota, conta la prima volta che supera -3.
+        if b.kind == .labirinto { var f = 10.0; while f < 300 { if dB(response(d, b, f).abs) > -3 { return f }; f += 0.25 }; return 300 }
         // Passabanda e tromba: 3 dB sotto il massimo, dal lato basso.
         if b.kind == .passabanda || b.kind == .tromba { let v = (0...160).map { i -> (Double, Double) in let f = 12 * pow(20, Double(i) / 160); return (f, dB(response(d, b, f).abs)) }, m = v.map(\.1).max() ?? 0; return v.first { $0.1 > m - 3 }?.0 ?? 0 }
         var f = 300.0; while f > 5 { if dB(response(d, b, f).abs) < -3 { return f }; f -= 0.25 }; return 5 }
@@ -150,7 +152,7 @@ static func panels(_ b: Box) -> [(String, Double, Double)] { Build.pieces(b).map
         func two(_ q: Double) -> Cx { (high ? Cx(-w * w) : Cx(1)) / Cx(1 - w * w, w / q) }
         switch s { case .bw1: return one; case .lr2: return two(0.5); case .bw3: return one * two(1); case .lr4: let b = two(0.5.squareRoot()); return b * b }
     }
-    struct Part: Identifiable, Hashable { var tag: String; var coil: Bool; var value: Double; var series: Bool; var id: String { tag } ; var text: String { value.formatted(.number.precision(.fractionLength(0...(value < 10 ? 2 : 1))).locale(Locale(identifier: "it_IT"))) + (coil ? " mH" : " µF") } }
+    struct Part: Identifiable, Hashable { var tag: String; var coil: Bool; var value: Double; var series: Bool; var id: String { tag } ; var text: String { value.formatted(.number.precision(.fractionLength(0...(value < 10 ? 2 : 1))).locale(Lingua.locale)) + (coil ? " mH" : " µF") } }
     /// Componenti dal lato ampli. Numerazione unica tra woofer e tweeter.
     static func parts(_ p: Passive, high: Bool) -> [Part] {
         let k: [Double]

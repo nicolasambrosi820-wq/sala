@@ -25,19 +25,21 @@ struct PhotoRoomView: View {
     @State private var things: [Furniture] = []
     @State private var problem: String?
     @State private var busy = false
+    @State private var smart = false
 
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Button("Indietro", systemImage: "chevron.left") { back() }.labelStyle(.iconOnly).font(.system(size: 20, weight: .medium)).foregroundStyle(Theme.ink).frame(width: 44, height: 44).opacity(stage == .pick ? 0 : 1).disabled(stage == .pick).buttonStyle(.plain)
-                Spacer(); Text("Stanza da una foto").font(.headline); Spacer()
-                Button("Chiudi", systemImage: "xmark") { dismiss() }.labelStyle(.iconOnly).font(.system(size: 20, weight: .medium)).foregroundStyle(Theme.ink).frame(width: 44, height: 44).buttonStyle(.plain)
+                Button(L("Indietro"), systemImage: "chevron.left") { back() }.labelStyle(.iconOnly).font(.system(size: 20, weight: .medium)).foregroundStyle(Theme.ink).frame(width: 44, height: 44).opacity(stage == .pick ? 0 : 1).disabled(stage == .pick).buttonStyle(.plain)
+                Spacer(); Text(L("Stanza da una foto")).font(.headline); Spacer()
+                Button(L("Chiudi"), systemImage: "xmark") { dismiss() }.labelStyle(.iconOnly).font(.system(size: 20, weight: .medium)).foregroundStyle(Theme.ink).frame(width: 44, height: 44).buttonStyle(.plain)
             }
             .padding(.horizontal, 16).padding(.vertical, 8)
             if let img = image, stage != .pick { photo(img) } else { start }
             card
         }
         .background(Theme.back)
+        .fullScreenCover(isPresented: $smart) { AIRoomView { smart = false; dismiss() }.environment(store) }
         .onChange(of: item) { _, n in if let n { load(n) } }
         .animation(.smooth(duration: 0.3), value: stage).sensoryFeedback(.selection, trigger: drag).sensoryFeedback(.impact(weight: .light), trigger: things.count)
     }
@@ -46,7 +48,7 @@ struct PhotoRoomView: View {
             Spacer(minLength: 0)
             Image(systemName: "camera.viewfinder").font(.system(size: 64, weight: .medium)).foregroundStyle(Theme.ink)
             VStack(alignment: .leading, spacing: 12) {
-                Label("Mettiti contro la parete opposta, al centro", systemImage: "1.circle.fill"); Label("Inquadra tutta la parete di fronte, con pavimento e soffitto", systemImage: "2.circle.fill"); Label("Usa l'obiettivo normale o il grandangolo, senza ritagliare la foto", systemImage: "3.circle.fill")
+                Label(L("Mettiti contro la parete opposta, al centro"), systemImage: "1.circle.fill"); Label(L("Inquadra tutta la parete di fronte, con pavimento e soffitto"), systemImage: "2.circle.fill"); Label(L("Usa l'obiettivo normale o il grandangolo, senza ritagliare la foto"), systemImage: "3.circle.fill")
             }
             .frame(maxWidth: 420)
             Spacer(minLength: 0)
@@ -62,7 +64,7 @@ struct PhotoRoomView: View {
                 if stage == .corners, corners.count == 4 {
                     Path { p in p.addLines(corners.map(at)); p.closeSubpath() }.fill(Theme.ember.opacity(0.14)); Path { p in p.addLines(corners.map(at)); p.closeSubpath() }.stroke(Theme.ember, lineWidth: 2.5)
                     ForEach(0..<4, id: \.self) { i in
-                        Circle().fill(Color.white).stroke(Theme.ember, lineWidth: 3).frame(width: 22, height: 22).frame(width: 54, height: 54).contentShape(.circle).position(at(corners[i])).accessibilityLabel(Text("Angolo \(i + 1)"))
+                        Circle().fill(Color.white).stroke(Theme.ember, lineWidth: 3).frame(width: 22, height: 22).frame(width: 54, height: 54).contentShape(.circle).position(at(corners[i])).accessibilityLabel(Text(L("Angolo \(i + 1)")))
                             .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .named("foto")).onChanged { v in drag = i; let px = (Double(v.location.x) - ox) / k, py = (Double(v.location.y) - oy) / k; corners[i] = Pt(x: min(W, max(0, px)), y: min(H, max(0, py))) }.onEnded { _ in drag = nil })
                     }
                     if let d = drag { loupe(img, corners[d]).position(x: ox + corners[d].x * k < gw / 2 ? gw - 76 : 76, y: 76) }
@@ -92,23 +94,24 @@ struct PhotoRoomView: View {
             switch stage {
             case .pick:
                 if let p = problem { Text(p).foregroundStyle(Color.orange) }
-                PhotosPicker(selection: $item, matching: .images) { HStack(spacing: 9) { if busy { ProgressView().tint(Theme.onInk) } else { Image(systemName: "photo") }; Text("Scegli la foto") }.font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.onInk).frame(maxWidth: .infinity, minHeight: 54).background(RoundedRectangle(cornerRadius: 14).fill(Theme.ink)).contentShape(.rect) }.buttonStyle(.plain).disabled(busy)
+                PhotosPicker(selection: $item, matching: .images) { HStack(spacing: 9) { if busy { ProgressView().tint(Theme.onInk) } else { Image(systemName: "photo") }; Text(L("Scegli la foto")) }.font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.onInk).frame(maxWidth: .infinity, minHeight: 54).background(RoundedRectangle(cornerRadius: 14).fill(Theme.ink)).contentShape(.rect) }.buttonStyle(.plain).disabled(busy)
+                Button { smart = true } label: { HStack(spacing: 8) { Image(systemName: "sparkles"); Text(L("Fallo fare a un'IA, con più foto")); Text("beta").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.ember) }.font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.ink).frame(maxWidth: .infinity, minHeight: 54).background(RoundedRectangle(cornerRadius: 14).fill(Theme.quiet)).contentShape(.rect) }.buttonStyle(.plain)
             case .corners:
-                Text("Trascina i punti sui 4 angoli della parete di fondo").font(.headline)
-                Text(problem ?? "Due in alto dove tocca il soffitto, due in basso dove tocca il pavimento. Se un mobile copre l'angolo, metti il punto dove sarebbe.").font(.subheadline).foregroundStyle(problem == nil ? Color.secondary : Color.orange)
-                go("Avanti", "arrow.right") { measure() }
+                Text(L("Trascina i punti sui 4 angoli della parete di fondo")).font(.headline)
+                Text(problem ?? L("Due in alto dove tocca il soffitto, due in basso dove tocca il pavimento. Se un mobile copre l'angolo, metti il punto dove sarebbe.")).font(.subheadline).foregroundStyle(problem == nil ? Color.secondary : Color.orange)
+                go(L("Avanti"), "arrow.right") { measure() }
             case .sizes:
-                Text("Controlla le misure").font(.headline)
-                field("Altezza del soffitto", $height) { solve(); }
-                field("Larghezza della parete", $width) {}
-                field("Profondità", $depth) {}
-                Text("Scrivi l'altezza vera: le altre si ricalcolano da quella. La profondità è la distanza da cui hai scattato, più lo spazio dietro di te.").font(.subheadline).foregroundStyle(Color.secondary)
-                go("Aggiungi i mobili", "sofa") { stage = .things }
+                Text(L("Controlla le misure")).font(.headline)
+                field(L("Altezza del soffitto"), $height) { solve(); }
+                field(L("Larghezza della parete"), $width) {}
+                field(L("Profondità"), $depth) {}
+                Text(L("Scrivi l'altezza vera: le altre si ricalcolano da quella. La profondità è la distanza da cui hai scattato, più lo spazio dietro di te.")).font(.subheadline).foregroundStyle(Color.secondary)
+                go(L("Aggiungi i mobili"), "sofa") { stage = .things }
             case .things:
-                Text(kind == nil ? "Che mobile vedi?" : first == nil ? "\(kind!.name): tocca l'angolo davanti in basso a sinistra" : "Ora quello a destra").font(.headline)
+                Text(kind == nil ? L("Che mobile vedi?") : first == nil ? L("\(kind!.name): tocca l'angolo davanti in basso a sinistra") : L("Ora quello a destra")).font(.headline)
                 ScrollView(.horizontal) { HStack(spacing: 8) { ForEach(order) { k in Button { kind = kind == k ? nil : k; first = nil } label: { Label(k.name, systemImage: k.icon).font(.subheadline.weight(.medium)).padding(.horizontal, 13).frame(height: 38).foregroundStyle(kind == k ? Color.white : Color.primary).background(Capsule().fill(kind == k ? Theme.ember : Theme.cell)) }.buttonStyle(.plain) } } }.scrollIndicators(.hidden)
-                if let p = problem { Text(p).font(.subheadline).foregroundStyle(Color.orange) } else if !found.isEmpty, things.isEmpty { Text("Per primi quelli che mi sembra di riconoscere nella foto.").font(.subheadline).foregroundStyle(Color.secondary) }
-                HStack(spacing: 12) { if !things.isEmpty { Button("Togli l'ultimo", systemImage: "arrow.uturn.backward") { things.removeLast() }.buttonStyle(.plain) }; go("Crea la stanza", "checkmark") { finish() } }
+                if let p = problem { Text(p).font(.subheadline).foregroundStyle(Color.orange) } else if !found.isEmpty, things.isEmpty { Text(L("Per primi quelli che mi sembra di riconoscere nella foto.")).font(.subheadline).foregroundStyle(Color.secondary) }
+                HStack(spacing: 12) { if !things.isEmpty { Button(L("Togli l'ultimo"), systemImage: "arrow.uturn.backward") { things.removeLast() }.buttonStyle(.plain) }; go(L("Crea la stanza"), "checkmark") { finish() } }
             }
         }
         .padding(.horizontal, 24).padding(.vertical, 16).frame(maxWidth: 560)
@@ -122,7 +125,7 @@ struct PhotoRoomView: View {
         busy = true; problem = nil
         Task { @MainActor in
             let d = try? await n.loadTransferable(type: Data.self); busy = false; item = nil
-            guard let d, let raw = UIImage(data: d) else { problem = "Non riesco ad aprire questa foto. Provane un'altra."; return }
+            guard let d, let raw = UIImage(data: d) else { problem = L("Non riesco ad aprire questa foto. Provane un'altra."); return }
             // Dritta e non più grande del necessario.
             let long = max(raw.size.width, raw.size.height), k = min(1, 2400 / long), s = CGSize(width: (raw.size.width * k).rounded(), height: (raw.size.height * k).rounded()), f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = true
             let img = UIGraphicsImageRenderer(size: s, format: f).image { _ in raw.draw(in: CGRect(origin: .zero, size: s)) }
@@ -150,7 +153,7 @@ struct PhotoRoomView: View {
         solved = r; width = (r.width * 100).rounded() / 100; depth = ((r.camera.y + 0.3) * 20).rounded() / 20
     }
     private func measure() {
-        solve(); guard solved != nil, let img = image else { problem = "Con questi punti la prospettiva non torna. Controlla che formino la parete e riprova."; return }; problem = nil
+        solve(); guard solved != nil, let img = image else { problem = L("Con questi punti la prospettiva non torna. Controlla che formino la parete e riprova."); return }; problem = nil
         let c = corners, mid = Pt(x: (c[2].x + c[3].x) / 2, y: (c[2].y + c[3].y) / 2), H = Double(img.size.height)
         wallColor = Self.color(img, c.map { Pt(x: $0.x * 0.7 + (c[0].x + c[1].x) / 2 * 0.3, y: $0.y * 0.45 + c[0].y * 0.55) })
         floorColor = Self.color(img, [Pt(x: c[3].x, y: mid.y + (H - mid.y) * 0.25), Pt(x: c[2].x, y: mid.y + (H - mid.y) * 0.25), Pt(x: c[2].x, y: H * 0.97), Pt(x: c[3].x, y: H * 0.97)]); stage = .sizes
@@ -167,13 +170,13 @@ struct PhotoRoomView: View {
         let r: UInt32 = s(m.r) << 16, g2: UInt32 = s(m.g) << 8; return r | g2 | s(m.b)
     }
     private func tap(_ p: Pt) {
-        guard let k = kind, let r = solved else { problem = "Scegli prima il mobile qui sotto."; return }; problem = nil
+        guard let k = kind, let r = solved else { problem = L("Scegli prima il mobile qui sotto."); return }; problem = nil
         if k == .tv { // la TV sta sul muro: due tocchi sui suoi angoli in basso
-            guard let a = first else { first = p; return }; first = nil; guard let u = r.wall(a), let v = r.wall(p), abs(u.x - v.x) > 0.2 else { problem = "Tocca i due angoli in basso della TV sulla parete di fondo."; return }
+            guard let a = first else { first = p; return }; first = nil; guard let u = r.wall(a), let v = r.wall(p), abs(u.x - v.x) > 0.2 else { problem = L("Tocca i due angoli in basso della TV sulla parete di fondo."); return }
             var f = Furniture(kind: .tv, x: (u.x + v.x) / 2, y: 0.04); f.w = min(3, abs(u.x - v.x)); f.h = f.w * 0.577; f.z = max(0.1, (u.y + v.y) / 2); things.append(f); kind = nil; return
         }
-        guard r.floor(p) != nil else { problem = "Tocca dove il mobile appoggia sul pavimento."; return }
-        guard let a = first, let u = r.floor(a) else { first = p; return }; first = nil; guard let v = r.floor(p), hypot(u.x - v.x, u.y - v.y) > 0.15 else { problem = "I due punti sono troppo vicini."; return }
+        guard r.floor(p) != nil else { problem = L("Tocca dove il mobile appoggia sul pavimento."); return }
+        guard let a = first, let u = r.floor(a) else { first = p; return }; first = nil; guard let v = r.floor(p), hypot(u.x - v.x, u.y - v.y) > 0.15 else { problem = L("I due punti sono troppo vicini."); return }
         things.append(r.furniture(k, u, v)); kind = nil
     }
     private func finish() {

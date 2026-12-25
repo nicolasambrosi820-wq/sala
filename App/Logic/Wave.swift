@@ -81,7 +81,7 @@ enum Wave {
                 // La sorgente specchiata sta a -d: il punto sul muro è a distanza zero dalla parete.
                 guard v > 0.02, v < l - 0.02 else { continue }; let base = r.walls.indices.contains(i) ? r.walls[i] : .muro; if base == .aperto { continue }
                 let pull = SIMD3(hit.x + nx * 0.03 * (d > 0 ? 1 : -1), hit.y + ny * 0.03 * (d > 0 ? 1 : -1), hit.z); guard clear(s, pull), clear(pull, ear) else { continue }
-                var alpha = base.mid; for q in pads where q.wall == i && v >= q.s0 && v <= q.s1 && hit.z >= q.z0 && hit.z <= q.z1 { alpha = max(alpha, q.a) }; push("Parete \(i + 1)", hit, alpha, i, v, calm: alpha >= 0.5)
+                var alpha = base.mid; for q in pads where q.wall == i && v >= q.s0 && v <= q.s1 && hit.z >= q.z0 && hit.z <= q.z1 { alpha = max(alpha, q.a) }; push(L("Parete \(i + 1)"), hit, alpha, i, v, calm: alpha >= 0.5)
             }
             for b in live {
                 for i in 0..<3 { for up in i == 2 ? [true] : [true, false] {
@@ -92,8 +92,8 @@ enum Wave {
                 } }
             }
             let t0 = s.z / (s.z + ear.z), f = SIMD3(s.x + (ear.x - s.x) * t0, s.y + (ear.y - s.y) * t0, 0), rug = r.furniture.contains { q in q.kind == .tappeto && { let (a, b) = p.half(.furniture(q.id)); return abs(q.x - f.x) < a && abs(q.y - f.y) < b }() }
-            if clear(s, f + SIMD3(0, 0, 0.004)), clear(f + SIMD3(0, 0, 0.004), ear) { push("Pavimento", f, rug ? max(0.5, r.floor.mid) : r.floor.mid, calm: rug || r.floor == .moquette) }
-            if r.ceiling.kind == .flat { let H = r.ceiling.high, t1 = (H - s.z) / (2 * H - s.z - ear.z), c = SIMD3(s.x + (ear.x - s.x) * t1, s.y + (ear.y - s.y) * t1, H), under = c - SIMD3(0, 0, 0.004); if clear(s, under), clear(under, ear) { let pad = r.clouds.contains { let (a, b) = $0.half; return abs($0.x - c.x) <= a && abs($0.y - c.y) <= b }; push("Soffitto", c, pad ? 0.9 : r.top.mid, calm: pad || r.top.mid >= 0.5) } }
+            if clear(s, f + SIMD3(0, 0, 0.004)), clear(f + SIMD3(0, 0, 0.004), ear) { push(L("Pavimento"), f, rug ? max(0.5, r.floor.mid) : r.floor.mid, calm: rug || r.floor == .moquette) }
+            if r.ceiling.kind == .flat { let H = r.ceiling.high, t1 = (H - s.z) / (2 * H - s.z - ear.z), c = SIMD3(s.x + (ear.x - s.x) * t1, s.y + (ear.y - s.y) * t1, H), under = c - SIMD3(0, 0, 0.004); if clear(s, under), clear(under, ear) { let pad = r.clouds.contains { let (a, b) = $0.half; return abs($0.x - c.x) <= a && abs($0.y - c.y) <= b }; push(L("Soffitto"), c, pad ? 0.9 : r.top.mid, calm: pad || r.top.mid >= 0.5) } }
         }
         return o.sorted { $0.db > $1.db }
     }
@@ -114,7 +114,7 @@ struct NoteMap {
     func at(_ p: Pt) -> Double? {
         let i = Int((p.x - slice.x0) / slice.sx), j = Int((p.y - slice.y0) / slice.sy); guard i >= 0, j >= 0, i < slice.nx, j < slice.ny else { return nil }; let c = slice.map[j * slice.nx + i]; return c >= 0 ? db[Int(c)] : nil
     }
-    enum State { case boom, good, gone; var name: String { switch self { case .boom: "rimbomba"; case .good: "si sente bene"; case .gone: "sparisce" } } }
+    enum State { case boom, good, gone; var name: String { switch self { case .boom: "rimbomba"; case .good: L("si sente bene"); case .gone: "sparisce" } } }
     static func state(_ v: Double) -> State { v > 4 ? .boom : v < -5 ? .gone : .good }
 }
 extension Project {
@@ -126,58 +126,69 @@ extension Project {
             for k in 0..<16 { let a = Double(k) * .pi / 8, q = Pt(x: ear.x + r * cos(a), y: ear.y + r * sin(a)); guard room.contains(q.x, q.y), fits(q.x, q.y, 0.2, 0.2), let v = m.at(q), abs(v) < 2.5 else { continue }; let along = abs((q.x - ear.x) * f.x + (q.y - ear.y) * f.y) / r; let cost = abs(v) - along * 1.5; if cost < best?.0 ?? .infinity { best = (cost, q, v) } }
             if let b = best {
                 let go = (b.1.x - ear.x) * f.x + (b.1.y - ear.y) * f.y, side = -(b.1.x - ear.x) * f.y + (b.1.y - ear.y) * f.x, cm = Int((r * 10).rounded()) * 10
-                return ("Torna normale \(cm) cm " + (abs(go) >= abs(side) ? (go > 0 ? "più avanti" : "più indietro") : side > 0 ? "più a destra" : "più a sinistra") + ".", b.1)
+                return (L("Torna normale \(cm) cm ") + (abs(go) >= abs(side) ? (go > 0 ? L("più avanti") : L("più indietro")) : side > 0 ? L("più a destra") : L("più a sinistra")) + ".", b.1)
             }
         }
         return nil
     }
     /// Nome di casa di un rimbalzo, non il numero della parete.
     func placeName(_ e: Echo) -> String {
-        if let k = e.thing { return e.top ? "Piano: " + k.name.lowercased() : k.name + ", di lato" }
+        if let k = e.thing { return e.top ? L("Piano: ") + k.name.lowercased() : k.name + L(", di lato") }
         guard let w = e.wall else { return e.place }
-        let thing: String = room.openings.first { $0.wall == w && abs($0.s - e.along) < $0.w / 2 }.map { $0.kind == .finestra ? "Vetrata" : "Porta" } ?? (room.walls.indices.contains(w) && room.walls[w] == .vetro ? "Vetrata" : "Muro")
-        let a = angle(Pt(x: e.hit.x, y: e.hit.y)); return thing + (abs(a) < 25 ? " dietro le casse" : abs(a) > 140 ? " alle tue spalle" : a < 0 ? " a sinistra" : " a destra")
+        let thing: String = room.openings.first { $0.wall == w && abs($0.s - e.along) < $0.w / 2 }.map { $0.kind == .finestra ? L("Vetrata") : L("Porta") } ?? (room.walls.indices.contains(w) && room.walls[w] == .vetro ? L("Vetrata") : L("Muro"))
+        let a = angle(Pt(x: e.hit.x, y: e.hit.y)); return thing + (abs(a) < 25 ? L(" dietro le casse") : abs(a) > 140 ? L(" alle tue spalle") : a < 0 ? L(" a sinistra") : L(" a destra"))
     }
     /// Cosa mettere lì per calmarlo.
     func cure(_ e: Echo) -> (say: String, pad: Bool) {
         if let k = e.thing {
             let on = support(.speaker(e.speaker))?.kind == k
-            if e.top { return (on ? "Porta le casse a filo del bordo davanti, o alzale su piedini inclinati verso di te." : "Copri il piano con un panno spesso quando ascolti.", false) }; return ("Spostalo di mezzo metro o appoggiaci qualcosa di morbido.", false)
+            if e.top { return (on ? L("Porta le casse a filo del bordo davanti, o alzale su piedini inclinati verso di te.") : L("Copri il piano con un panno spesso quando ascolti."), false) }; return (L("Spostalo di mezzo metro o appoggiaci qualcosa di morbido."), false)
         }
-        guard let w = e.wall else { return e.place == "Pavimento" ? ("Un tappeto spesso davanti alle casse.", false) : ("Un pannello a soffitto in quel punto.", room.ceiling.kind == .flat) }
-        if placeName(e).hasPrefix("Vetrata") { return (pane(e).map { room.openings[$0].curtain == .pesante ? "Chiudi la tenda quando ascolti." : "Una tenda pesante da chiudere quando ascolti." } ?? "Una tenda pesante da chiudere quando ascolti.", false) }; if placeName(e).hasPrefix("Porta") { return ("Chiudi la porta o lasciala del tutto aperta.", false) }
-        let half = PanelKind.spesso.size.w / 2; return e.along > half && e.along < room.length(w) - half ? ("Un pannello o una libreria in quel punto.", true) : ("Una libreria o una tenda in quell'angolo.", false)
+        guard let w = e.wall else { return e.place == L("Pavimento") ? (L("Un tappeto spesso davanti alle casse."), false) : (L("Un pannello a soffitto in quel punto."), room.ceiling.kind == .flat) }
+        if placeName(e).hasPrefix(L("Vetrata")) { return (pane(e).map { room.openings[$0].curtain == .pesante ? L("Chiudi la tenda quando ascolti.") : L("Una tenda pesante da chiudere quando ascolti.") } ?? L("Una tenda pesante da chiudere quando ascolti."), false) }; if placeName(e).hasPrefix(L("Porta")) { return (L("Chiudi la porta o lasciala del tutto aperta."), false) }
+        let half = PanelKind.spesso.size.w / 2; return e.along > half && e.along < room.length(w) - half ? (L("Un pannello o una libreria in quel punto."), true) : (L("Una libreria o una tenda in quell'angolo."), false)
     }
     /// La finestra su cui tocca questo rimbalzo.
     func pane(_ e: Echo) -> Int? { guard let w = e.wall else { return nil }; return room.openings.firstIndex { $0.wall == w && $0.kind == .finestra && abs($0.s - e.along) < $0.w / 2 } }
     /// Tenda pesante e chiusa su quella finestra.
     mutating func drape(_ e: Echo) { if let k = pane(e) { room.openings[k].curtain = .pesante; room.openings[k].closed = true } }
-    mutating func pad(_ e: Echo) { guard let w = e.wall else { if e.place == "Soffitto" { cloud(e.hit.x, e.hit.y) }; return }; room.panels.append(AcousticPanel(kind: .spesso, wall: w, s: e.along, z: max(0.62, e.hit.z))); tidy() }
+    mutating func pad(_ e: Echo) { guard let w = e.wall else { if e.place == L("Soffitto") { cloud(e.hit.x, e.hit.y) }; return }; room.panels.append(AcousticPanel(kind: .spesso, wall: w, s: e.along, z: max(0.62, e.hit.z))); tidy() }
 }
 
 /// Le cose che un appassionato controlla con le orecchie, qui coi numeri.
 struct Exam {
     struct Item: Identifiable { var id: String; var icon: String; var title: String; var value: String; var ok: Bool; var tip: String }
     static func items(_ p: Project, _ s: Solution?, _ decay: [(hz: Double, s: Double)]) -> [Item] {
-        var o: [Item] = []; guard p.speakers.count > 1 else { return o }; func n0(_ v: Double) -> String { String(Int(v.rounded())) }; func n1(_ v: Double) -> String { String(format: "%.1f", v).replacingOccurrences(of: ".", with: ",") }
+        var o: [Item] = []; guard p.speakers.count > 1 else { return o }; func n0(_ v: Double) -> String { String(Int(v.rounded())) }; func n1(_ v: Double) -> String { String(format: "%.1f", v).replacingOccurrences(of: ".", with: Lingua.italian ? "," : ".") }
         // Scena
         let open = abs(p.angle(p.speakers[0])) + abs(p.angle(p.speakers[1])), off = p.offCenter * 100
-        o.append(Item(id: "scena", icon: "person.wave.2.fill", title: "Scena sonora", value: n0(open) + "°", ok: open >= 48 && open <= 66, tip: open < 48 ? "Casse troppo vicine tra loro o tu troppo lontano: la musica resta stretta in mezzo. Allargale o vieni avanti." : open > 66 ? "Casse troppo larghe: al centro può restare un vuoto. Avvicinale o vai indietro." : "Angolo giusto: scena larga e voce al centro."))
-        o.append(Item(id: "centro", icon: "scope", title: "Voce al centro", value: n0(off) + " cm", ok: off < 8, tip: off < 8 ? "Sei alla stessa distanza dalle due casse." : "Una cassa è più vicina di " + n0(off) + " cm: la voce si sposta da quella parte. Spostati di lato o ritarda quella cassa di " + n1(off / 34.3) + " ms."))
-        let tw = p.base(.speaker(0)) + p.speaker.h / 1000 * 0.82, dz = (tw - p.earZ) * 100, far = max(0.5, hypot(p.speakers[0].x - p.ear.x, p.speakers[0].y - p.ear.y)), tilt = abs(atan(dz / 100 / far)) * 180 / .pi
-        o.append(Item(id: "tweeter", icon: "arrow.up.and.down", title: "Altezza dei tweeter", value: (dz > 0 ? "+" : "") + n0(dz) + " cm", ok: tilt < 8, tip: tilt < 8 ? "Puntano alle orecchie." : "Sono " + (dz > 0 ? "sopra" : "sotto") + " le orecchie: gli alti si perdono. " + (dz > 0 ? "Abbassale o inclinale in giù." : "Alzale o inclinale in su.")))
+        o.append(Item(id: "scena", icon: "person.wave.2.fill", title: L("Scena sonora"), value: n0(open) + "°", ok: open >= 48 && open <= 66, tip: open < 48 ? L("Casse troppo vicine tra loro o tu troppo lontano: la musica resta stretta in mezzo. Allargale o vieni avanti.") : open > 66 ? L("Casse troppo larghe: al centro può restare un vuoto. Avvicinale o vai indietro.") : L("Angolo giusto: scena larga e voce al centro.")))
+        o.append(Item(id: "centro", icon: "scope", title: L("Voce al centro"), value: n0(off) + " cm", ok: off < 8, tip: off < 8 ? L("Sei alla stessa distanza dalle due casse.") : L("Una cassa è più vicina di ") + n0(off) + L(" cm: la voce si sposta da quella parte. Spostati di lato o ritarda quella cassa di ") + n1(off / 34.3) + " ms."))
+        let dz = p.lift * 100, tilt = p.steep
+        o.append(Item(id: "tweeter", icon: "arrow.up.and.down", title: L("Altezza dei tweeter"), value: (dz > 0 ? "+" : "") + n0(dz) + " cm", ok: tilt < 8, tip: tilt < 8 ? L("Puntano alle orecchie.") : L("Sono ") + (dz > 0 ? L("sopra") : L("sotto")) + L(" le orecchie: gli alti si perdono. ") + (dz > 0 ? L("Abbassale o inclinale in giù.") : L("Alzale o inclinale in su."))))
+        // Aria intorno, muro dietro la testa, note che la stanza ripete
+        let air = p.airAround, need = p.airNeed; func cm(_ v: Double) -> String { n0(v * 100) + " cm" }
+        if need.back > 0 {
+            o.append(Item(id: "dietro", icon: "arrow.up.to.line", title: L("Spazio dietro le casse"), value: cm(air.back), ok: air.back > need.back - 0.06, tip: (air.back > need.back - 0.06 ? L("C'è aria a sufficienza: la scena ha profondità.") : L("Troppo vicine al muro: portale ad almeno \(cm(need.back)), la scena si apre.")) + " " + L("A questa distanza il muro indebolisce le note intorno a \(n0(p.backNull)) Hz.")))
+            o.append(Item(id: "lati", icon: "arrow.left.to.line", title: L("Spazio ai lati"), value: cm(air.side), ok: air.side > need.side - 0.06, tip: air.side > need.side - 0.06 ? L("Il muro di lato è abbastanza lontano.") : L("Il muro di lato è vicino e rafforza i bassi di quella cassa. Meglio almeno \(cm(need.side)).")))
+        }
+        let head = p.behindHead; o.append(Item(id: "testa", icon: "person.and.background.dotted", title: L("Muro dietro di te"), value: cm(head), ok: head > 0.5, tip: head > 0.5 ? L("Sei abbastanza lontano dal muro alle spalle.") : L("Con la testa vicino al muro i bassi si gonfiano e l'eco arriva subito. Vieni avanti di almeno \(cm(0.6 - head)) o metti un pannello dietro di te.")))
+        if p.room.poly.count == 4 {
+            let m = p.modes, near = m.first { $0.here > 0.93 && $0.hz < 90 }, lost = m.first { $0.here < 0.12 && $0.hz < 90 }, list = m.prefix(4).map { n0($0.hz) }.joined(separator: ", ")
+            o.append(Item(id: "risonanze", icon: "ruler", title: L("Risonanze della stanza"), value: m.first.map { n0($0.hz) + " Hz" } ?? "", ok: near == nil && lost == nil, tip: L("Dalle misure della stanza le note più rinforzate sono a \(list) Hz.") + " " + (near.map { L("Dove siedi quella a \(n0($0.hz)) Hz arriva al massimo.") } ?? lost.map { L("Dove siedi quella a \(n0($0.hz)) Hz quasi sparisce.") } ?? L("Dove siedi nessuna è al massimo e nessuna sparisce."))))
+        }
         // Rimbalzi
-        let e = Wave.echoes(p).filter { $0.ms < 20 && $0.ms > 0.3 }, bad = e.first { !$0.fine && $0.place != "Pavimento" }
-        o.append(Item(id: "rimbalzi", icon: "arrow.triangle.branch", title: "Primi rimbalzi", value: bad.map { n0($0.db) + " dB" } ?? "Deboli", ok: bad == nil, tip: bad.map { p.placeName($0) + ": arriva dopo " + n1($0.ms) + " ms. Sopra i -10 dB sporca voci e strumenti. " + p.cure($0).say } ?? "Arrivano già attenuati."))
+        let e = Wave.echoes(p).filter { $0.ms < 20 && $0.ms > 0.3 }, bad = e.first { !$0.fine && $0.place != L("Pavimento") }
+        o.append(Item(id: "rimbalzi", icon: "arrow.triangle.branch", title: L("Primi rimbalzi"), value: bad.map { n0($0.db) + " dB" } ?? L("Deboli"), ok: bad == nil, tip: bad.map { p.placeName($0) + L(": arriva dopo ") + n1($0.ms) + L(" ms. Sopra i -10 dB sporca voci e strumenti. ") + p.cure($0).say } ?? L("Arrivano già attenuati.")))
         // Simmetria
         if let s {
             let cells = p.speakers.indices.prefix(2).map { s.cell(min(1 + $0, s.layers.count - 1), p.speakers[$0]) }, d = Learn.soft((0..<Sim.nf).map { dB(s.value(cells[0], $0).abs) - dB(s.value(cells[1], $0).abs) }, 8), k = Sim.freqs.indices.filter { Sim.freqs[$0] > 80 }, m = k.map { abs(d[$0]) }.reduce(0, +) / Double(max(1, k.count))
-            o.append(Item(id: "simmetria", icon: "arrow.left.and.right", title: "Simmetria", value: n1(m) + " dB", ok: m < 3.5, tip: m < 3.5 ? "Sinistra e destra suonano simili tra 80 e 200 Hz." : "Sinistra e destra suonano diverse tra 80 e 200 Hz: di solito una è più vicina a un muro o a un angolo. Cerca la stessa distanza dai lati."))
+            o.append(Item(id: "simmetria", icon: "arrow.left.and.right", title: L("Simmetria"), value: n1(m) + " dB", ok: m < 3.5, tip: m < 3.5 ? L("Sinistra e destra suonano simili tra 80 e 200 Hz.") : L("Sinistra e destra suonano diverse tra 80 e 200 Hz: di solito una è più vicina a un muro o a un angolo. Cerca la stessa distanza dai lati.")))
         }
         // Note che restano
-        if let w = decay.max(by: { $0.s < $1.s }) { o.append(Item(id: "note", icon: "timer", title: "Quanto resta il basso", value: n1(w.s) + " s", ok: w.s < 0.8, tip: w.s < 0.8 ? "Le note basse si fermano in fretta." : "Intorno a " + n0(w.hz) + " Hz le note restano a lungo e coprono le successive. Servono trappole negli angoli.")) }
-        let rt = p.room.reverb; o.append(Item(id: "rimbombo", icon: "waveform.path", title: "Eco su voci e alti", value: n1(rt) + " s", ok: rt >= 0.25 && rt <= 0.6, tip: rt > 0.6 ? "Stanza viva: tende pesanti, tappeto, libreria e pannelli la calmano. Punta a 0,3-0,5." : rt < 0.25 ? "Stanza molto spenta: togli un po' di materiale morbido." : "Giusto per la musica."))
-        let top = p.level(p.farthest), goal = p.format.parts[0] > 2 ? 100.0 : 95; o.append(Item(id: "volume", icon: "speaker.wave.3.fill", title: "Volume pulito", value: n0(top) + " dB", ok: top >= goal, tip: top >= goal ? "I picchi passano senza che l'ampli tagli, secondo watt e sensibilità scritti in Amplificatore." : "Sui picchi l'ampli può tagliare: servono casse più efficienti, più watt o stare più vicino. Controlla i dati in Amplificatore."))
+        if let w = decay.max(by: { $0.s < $1.s }) { o.append(Item(id: "note", icon: "timer", title: L("Quanto resta il basso"), value: n1(w.s) + " s", ok: w.s < 0.8, tip: w.s < 0.8 ? L("Le note basse si fermano in fretta.") : L("Intorno a ") + n0(w.hz) + L(" Hz le note restano a lungo e coprono le successive. Servono trappole negli angoli."))) }
+        let rt = p.room.reverb; o.append(Item(id: "rimbombo", icon: "waveform.path", title: L("Eco su voci e alti"), value: n1(rt) + " s", ok: rt >= 0.25 && rt <= 0.6, tip: rt > 0.6 ? L("Stanza viva: tende pesanti, tappeto, libreria e pannelli la calmano. Punta a 0,3-0,5.") : rt < 0.25 ? L("Stanza molto spenta: togli un po' di materiale morbido.") : L("Giusto per la musica.")))
+        let top = p.level(p.farthest), goal = p.format.parts[0] > 2 ? 100.0 : 95; o.append(Item(id: "volume", icon: "speaker.wave.3.fill", title: L("Volume pulito"), value: n0(top) + " dB", ok: top >= goal, tip: top >= goal ? L("I picchi passano senza che l'ampli tagli, secondo watt e sensibilità scritti in Amplificatore.") : L("Sui picchi l'ampli può tagliare: servono casse più efficienti, più watt o stare più vicino. Controlla i dati in Amplificatore.")))
         return o
     }
 }

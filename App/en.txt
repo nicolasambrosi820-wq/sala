@@ -1,0 +1,1439 @@
+Mancano i bassi sotto {}	No bass below {}
+Rimbombano i {}	Boomy at {}
+Spariscono i {}	Nothing at {}
+Bassi un po' irregolari	Slightly uneven bass
+Bassi regolari	Even bass
+La cassa della batteria e il basso perdono corpo.	Kick drum and bass guitar lose their body.
+Nei film e nella musica elettronica manca la parte che si sente nella pancia.	In films and electronic music you miss the part you feel in your stomach.
+Alcune note di basso suonano molto più forti delle altre.	Some bass notes play much louder than the others.
+Intorno a {} alcune note quasi non si sentono da dove ascolti.	Around {} some notes almost disappear where you listen.
+Qualche nota esce un po' più forte delle altre.	A few notes come out slightly louder than the others.
+Le note basse arrivano tutte più o meno allo stesso volume.	Bass notes all arrive at about the same volume.
+Scendi fino a {} invece di {}.	You reach {} instead of {}.
+Il rimbombo a {} cala di {} dB.	The boom at {} drops by {} dB.
+Il buco a {} si riempie di {} dB.	The gap at {} fills in by {} dB.
+Sui bassi cambia poco.	Little change in the bass.
+Il rimbombo cala di circa la metà	The boom drops by about half
+Il rimbombo cala in modo netto	The boom drops clearly
+Il rimbombo cala un po'	The boom drops a little
+Arrivano anche i bassi profondi	You get the deep bass too
+Il buco nei bassi si riempie quasi tutto	The bass gap fills in almost completely
+Il buco nei bassi si riempie in parte	The bass gap partly fills in
+I bassi diventano più regolari	The bass gets more even
+a sinistra	on the left
+a destra	on the right
+davanti {}	in front {}
+dietro {}	behind {}
+di fianco {}	to the side {}
+davanti a te	in front of you
+dietro di te	behind you
+nell'angolo {}	in the corner {}
+contro il muro, {}	against the wall, {}
+Integrato	Integrated
+Valvolare	Tube
+Finale	Power amp
+Sintoampli	AV receiver
+Compatto	Compact
+Le tue casse ce l'hanno già dentro: basta la corrente.	Your speakers have it built in: they just need power.
+Servono {} canali, ne ha {}.	You need {} channels, it has {}.
+Da te arriva a {} dB. Per {} servono circa {} W.	It reaches {} dB where you sit. For {} you need about {} W.
+Da te arriva a {} dB: va bene, ai volumi da festa è al limite.	It reaches {} dB where you sit: fine, but party volume is the limit.
+Da te arriva a {} dB: abbastanza anche per i picchi.	It reaches {} dB where you sit: enough for peaks too.
+Sopra: {}	On: {}
+{}, ripiano {}	{}, shelf {}
+Fronte	Front
+Retro	Back
+Fianchi	Sides
+Sopra e sotto	Top and bottom
+Divisorio con altoparlante	Divider with driver
+Condotto a feritoia	Slot port
+Rinforzi a cornice	Braces, frame type
+Rinforzi	Braces
+Viti 4 × {} mm	Screws 4 × {} mm
+Colla vinilica	Wood glue
+Fibra fonoassorbente	Acoustic stuffing
+{} litri	{} litres
+Guarnizione altoparlante	Driver gasket
+Dadi a griffa e viti per i coni	T-nuts and screws for the drivers
+Cavo da 2,5 mm²	2.5 mm² cable
+Piedini in gomma	Rubber feet
+Tubo reflex svasato da {} cm	Flared port tube, {} cm
+Gomito a 90 gradi	90 degree elbow
+Troppo stretta: servono almeno {} cm.	Too narrow: it needs at least {} cm.
+Troppo bassa: per farci stare tutto servono {} cm.	Too short: to fit everything it needs {} cm.
+Poco profonda per questo altoparlante: servono {} cm.	Too shallow for this driver: it needs {} cm.
+Condotto troppo stretto per questo accordo: allargalo.	Port too narrow for this tuning: make it wider.
+Il condotto, {} cm, non ci sta neanche col gomito.	The {} cm port doesn't fit, even with an elbow.
+La bocca deve essere più grande della gola.	The mouth must be larger than the throat.
+Svasatura	Flare
+Woofer {}	Woofer {}
+Altoparlante	Driver
+Tweeter, guarda la scheda	Tweeter, check the datasheet
+Feritoia	Slot
+Tubo	Tube
+Divisorio	Divider
+Fianchi, lato interno	Sides, inner face
+Fresata per il rinforzo	Groove for the brace
+Rinforzo	Brace
+Finestra per l'aria	Air window
+Protezione a {} Hz	Protection at {} Hz
+Discesa a {} Hz	Roll-off at {} Hz
+Taglio	Crossover
+Taglio 1	Crossover 1
+Taglio 2	Crossover 2
+Soffitto	Ceiling
+Metti le casse al loro posto	Put the speakers in the right place
+Metti tutto al posto giusto	Put everything in the right place
+Gratis.	Free.
+Aggiungi un sub	Add a sub
+Già nel posto migliore e allineato alle casse.	Already in the best spot and aligned with the speakers.
+Sposta e allinea il sub	Move and align the sub
+Gratis. Cambia posto, livello e ritardo.	Free. Changes position, level and delay.
+Metti le casse su due stand	Put the speakers on stands
+Alza le casse	Raise the speakers
+Abbassa le casse	Lower the speakers
+Il tweeter va all'altezza delle orecchie.	The tweeter belongs at ear height.
+Sposta le casse	Move the speakers
+Cambia posto	Change seat
+Correggi con un DSP	Correct with a DSP
+Taglia i picchi. I buchi restano.	Cuts the peaks. The gaps stay.
+Aggiungi due sub	Add two subs
+Aggiungi un altro sub	Add another sub
+In due si compensano e riempiono anche i buchi.	Two of them balance each other and fill the gaps too.
+Trappole negli angoli	Corner bass traps
+{} trappole di lana da 35 cm.	{} wool traps, 35 cm thick.
+Pannelli sui rimbalzi	Panels at the reflections
+{} pannelli da 10 cm: per il rimbombo, non per i bassi.	{} panels, 10 cm thick: for echo, not for bass.
+Tutto insieme	Everything together
+Un sub, trappole, pannelli e DSP.	A sub, traps, panels and DSP.
+Posto, trappole, pannelli e DSP.	Position, traps, panels and DSP.
+Meno eco sulle voci e sugli alti. Sui bassi cambia poco.	Less echo on voices and treble. Bass changes little.
+Sposta la cassa dove la vedi da seduto.	Move the speaker where you can see it from your seat.
+Metti le casse davanti a te.	Put the speakers in front of you.
+Metti le casse dove ti mostro.	Put the speakers where I show you.
+A {} m da te e {} m tra loro.	{} m from you and {} m apart.
+ Sul mobile non possono suonare bene: mettile su due stand.	 They can't sound right on that furniture: put them on two stands.
+ Appoggiale sulla scrivania, ai due lati.	 Put them on the desk, one on each side.
+ Restano sul mobile.	 They stay on the furniture.
+ La stanza è piccola per queste casse: è il meglio che si può.	 The room is small for these speakers: this is the best it can do.
+porta le casse {} cm verso di te	bring the speakers {} cm towards you
+porta le casse {} cm verso il muro	push the speakers {} cm towards the wall
+{} le casse di {} cm per parte	{} the speakers by {} cm each
+allarga	spread
+avvicina	narrow
+{} di {} cm per parte	{} by {} cm each
+allargale	spread them
+avvicinale	bring them closer
+ e 	 and 
+Metti tutto dove ti mostro.	Put everything where I show you.
+. Poi basta: non serve altro.	. Then you're done: nothing else to move.
+Fatto questo, non c'è altro da spostare.	Do this and there's nothing else to move.
+Metti le casse su due stand da {} cm.	Put the speakers on two {} cm stands.
+{} le casse di {} cm.	{} the speakers by {} cm.
+Alza	Raise
+Abbassa	Lower
+Il tweeter arriva all'altezza delle orecchie: gli alti tornano chiari.	The tweeter reaches ear height: treble gets clear again.
+Siediti {} cm più {}.	Sit {} cm further {}.
+avanti	forward
+indietro	back
+Metti il sub	Put the sub
+contro il muro, 	against the wall, 
+nell'angolo 	in the corner 
+{} sub: 	{} subs: 
+Due	Two
+tutti {}	all {}
+Abbassa i rimbombi con un equalizzatore.	Tame the boom with an equaliser.
+{} verso {}	{} towards {}
+di te	you
+il muro	the wall
+più {} di {} per parte	{} by {} each
+larghe	further apart
+vicine tra loro	closer together
+Porta le casse 	Move the speakers 
+{} le casse di {}	{} the speakers by {}
+casse {} di {}	speakers {} by {}
+più alte	higher
+più basse	lower
+Siediti {} più {}	Sit {} further {}
+tu {} più {}	you {} further {}
+Metti il sub {}	Put the sub {}
+sub {}	sub {}
+Elicottero	Helicopter
+Esplosione	Explosion
+Ti gira intorno due volte	It circles you twice
+Parte davanti, il sub fa il resto	Starts up front, the sub does the rest
+Sinistra	Left
+Destra	Right
+Non hai un sub: il colpo sotto i 40 Hz resta fuori.	You have no sub: the hit below 40 Hz is missing.
+Senza casse di lato o dietro resta davanti a te.	Without side or rear speakers it stays in front of you.
+Senza casse in alto ti gira intorno all'altezza delle orecchie.	Without height speakers it circles you at ear level.
+Sub	Sub
+Torre	Tower
+Scaffale	Bookshelf
+Monitor	Monitor
+Il tuo sub	Your sub
+Le tue torri	Your towers
+Le tue casse	Your speakers
+I tuoi monitor	Your monitors
+Solo i bassi, si aggiunge alle casse.	Bass only, added to your speakers.
+Da terra, anche con più woofer. Suona piena da sola.	Floor standing, even with several woofers. Full sound on its own.
+Su un mobile o uno stativo.	On furniture or a stand.
+Vicino a te, sulla scrivania.	Close to you, on the desk.
+Un woofer da {} pollici	One {} inch woofer
+{} woofer da {} pollici	{} woofers, {} inch
+Il preciso	The precise one
+Chiuso da 12 pollici. Bassi asciutti, il più facile da costruire.	Sealed 12 inch. Tight bass, the easiest to build.
+Il compatto	The compact one
+Reflex da 10 pollici per stanze piccole. Scende tanto per quanto è grande.	10 inch ported for small rooms. Goes deep for its size.
+Il cinema	The cinema
+Reflex da 15 pollici. Per film e stanze grandi, serve spazio.	15 inch ported. For films and big rooms, needs space.
+La festa	The party
+Reflex da 15 pollici ad alta efficienza. Fortissimo, scende meno.	High efficiency 15 inch ported. Very loud, not as deep.
+Da scrivania	Desktop
+Chiuse da 5 pollici, piccole e pulite. Meglio con un sub.	Sealed 5 inch, small and clean. Better with a sub.
+Da scaffale	Bookshelf
+Reflex da 6 pollici, il classico tuttofare.	6 inch ported, the classic all-rounder.
+La torre	The tower
+Reflex alta da pavimento. Suona piena anche senza sub.	Tall ported floorstander. Full sound even without a sub.
+Taglia e controlla	Cut and check
+Taglia i pezzi della distinta e provali a secco, senza colla. Le due facce uguali devono combaciare.	Cut the pieces from the list and dry-fit them without glue. The two matching faces must line up.
+Fondo e fianchi	Bottom and sides
+Prima fai sui fianchi le fresate da 6 mm per i rinforzi. 	First rout the 6 mm grooves for the braces in the sides. 
+Colla sui bordi, poi viti ogni 15 cm con un preforo. Controlla che gli angoli siano a 90 gradi prima che tiri.	Glue the edges, then a screw every 15 cm with a pilot hole. Check the corners are at 90 degrees before it sets.
+Sopra e divisorio	Top and divider
+Sopra e rinforzi	Top and braces
+Chiudi sopra e incolla il divisorio con l'altoparlante già provato nel suo foro. Sigilla tutto il giro.	Close the top and glue in the divider, with the driver already test-fitted in its hole. Seal all the way round.
+Incolla i rinforzi dentro, poi il pannello sopra. Un filo di colla in ogni giunto: la cassa non deve perdere aria.	Glue the braces inside, then the top panel. A bead of glue in every joint: the box must not leak air.
+Prima fai il foro per {}, poi incolla e avvita il retro.	Cut the hole for {} first, then glue and screw the back.
+l'ampli a piastra	the plate amp
+la vaschetta	the terminal cup
+il cavo	the cable
+Fronte e tubo	Front and port
+Fai i fori prima di incollare il fronte.	Cut the holes before gluing the front.
+ Taglia il tubo a {} cm: tienilo un po' più lungo e accorcialo dopo la prova.	 Cut the port to {} cm: leave it a bit longer and trim it after testing.
+ Lascia asciugare 24 ore.	 Let it dry for 24 hours.
+Fibra e cavi	Stuffing and wires
+{} Monta {}. Porta i cavi{}: rosso sul più.	{} Fit {}. Run the wires{}: red to plus.
+Riempi a metà con la fibra, senza schiacciarla.	Fill it halfway with stuffing, without packing it.
+Fibra solo sulle pareti, lontano dal tubo.	Stuffing on the walls only, away from the port.
+l'ampli e chiudilo dietro con una scatola a tenuta	the amp and close it off behind with an airtight box
+il retro con la guarnizione	the back with its gasket
+ al crossover e poi agli altoparlanti	 to the crossover and then to the drivers
+ all'altoparlante	 to the driver
+Altoparlanti	Drivers
+Metti la guarnizione, collega i cavi e avvita a croce, poco per volta. Non appoggiare mai l'avvitatore sul cono.	Fit the gasket, connect the wires and tighten in a cross pattern, a little at a time. Never rest the screwdriver on the cone.
+Prima accensione	First power-up
+Volume basso e un brano che conosci. Passa la mano sui giunti: se senti aria, sigilla. Poi alza piano, nelle prime ore senza esagerare.	Low volume and a track you know. Run your hand along the joints: if you feel air, seal them. Then turn it up slowly and go easy for the first hours.
+Sub {}	Sub {}
+Metti le misure della stanza	Enter the room size
+Bastano larghezza, profondità e altezza	Width, depth and height are enough
+Scegli le tue casse	Choose your speakers
+Dal catalogo, o scrivi tu le misure	From the catalogue, or enter the size yourself
+Metti il punto blu dove ti siedi	Put the blue dot where you sit
+Matita in alto, tocchi e trascini	Pencil at the top, then tap and drag
+Guarda cosa migliorare	See what to improve
+Sala prova tutto e ti dice cosa rende di più	Sala tries everything and tells you what helps most
+Misura la stanza vera	Measure the real room
+Col microfono, così i consigli sono i tuoi	With the microphone, so the advice is yours
+Una cassa è coperta	A speaker is blocked
+Le casse sono dietro di te	The speakers are behind you
+Le casse non sono davanti a te	The speakers aren't in front of you
+Sei troppo vicino alle casse	You're too close to the speakers
+Le casse sono troppo strette	The speakers are too close together
+Le casse sono troppo larghe	The speakers are too far apart
+Una cassa è più vicina dell'altra	One speaker is closer than the other
+C'è un mobile in mezzo: si sente chiusa, come con una mano davanti.	There's furniture in the way: it sounds muffled, like a hand over it.
+Prima mettiamole al posto giusto, ai bassi pensiamo dopo.	Let's put them in the right place first, bass comes later.
+Da così vicino woofer e tweeter si sentono separati, non come un suono unico.	From this close, woofer and tweeter sound separate instead of as one.
+Destra e sinistra si confondono e la musica sembra venire da un punto solo.	Left and right blur together and music seems to come from a single point.
+Al centro resta un buco: le voci non stanno più in mezzo.	There's a hole in the middle: voices no longer sit in the centre.
+Le voci tirano da una parte invece di stare in mezzo.	Voices pull to one side instead of staying in the middle.
+Piano	Flat
+Mansarda	Attic
+Due falde	Gable
+Muro intonacato	Plastered wall
+Mattone o cemento	Brick or concrete
+Cartongesso	Drywall
+Finestra o vetro	Window or glass
+Pannelli di legno	Wood panels
+Parquet	Wood floor
+Piastrelle	Tiles
+Moquette o tappeto	Carpet or rug
+Tenda pesante	Heavy curtain
+Pannelli per bassi	Bass panels
+Aperto	Open
+Letto	Bed
+Letto doppio	Double bed
+Scrivania	Desk
+Armadio	Wardrobe
+Divano	Sofa
+Libreria	Bookcase
+Mobile TV	TV unit
+Tappeto	Rug
+Quadro	Picture
+Lampada a soffitto	Ceiling lamp
+Poltrona	Armchair
+Comodino	Bedside table
+Tavolo	Table
+Pianta	Plant
+Sedia	Chair
+Pouf	Pouffe
+Stufa	Stove
+Rack hi-fi	Hi-fi rack
+Termosifone	Radiator
+Specchio	Mirror
+Mensola	Shelf
+Camino	Fireplace
+Lampada da terra	Floor lamp
+Applique	Wall lamp
+Scala	Stairs
+Niente	Nothing
+Giradischi	Turntable
+Lettore CD	CD player
+Amplificatore	Amplifier
+Vinili	Vinyl
+In basso	Bottom shelf
+Secondo ripiano	Second shelf
+Terzo ripiano	Third shelf
+Sopra	On top
+Leggera	Light
+Pesante	Heavy
+Passaggio	Opening
+ aperta	 open
+Pannello 5 cm	5 cm panel
+Pannello 10 cm	10 cm panel
+Trappola d'angolo	Corner trap
+Pannello accordato	Tuned panel
+Toglie il rimbombo di voce e acuti	Removes echo from voices and treble
+Voce, acuti e un po' di medio-bassi	Voices, treble and some low mids
+Lana da 35 cm nell'angolo, per i bassi	35 cm of wool in the corner, for bass
+Cassa con membrana, tagliata su una risonanza	Box with a membrane, tuned to one resonance
+Rettangolo	Rectangle
+A L	L shape
+A T	T shape
+Trapezio	Trapezoid
+Angolo tagliato	Cut corner
+Semplice e precisa. Scende piano, sbagliare è difficile.	Simple and precise. Rolls off gently, hard to get wrong.
+Un tubo la fa suonare più forte in basso. Sotto l'accordo serve un filtro.	A port makes it louder in the bass. Below tuning it needs a filter.
+L'altoparlante è nascosto, suona solo il tubo. Forte in una banda stretta.	The driver is hidden, only the port plays. Loud in a narrow band.
+La più forte di tutte, ma enorme se deve scendere.	The loudest of all, but huge if it has to go deep.
+Vaschetta coi morsetti	Terminal cup
+Ampli a piastra	Plate amp
+Cavo passante	Cable gland
+Due morsetti e un cavo dall'ampli esterno. Semplice e a tenuta.	Two terminals and a cable from an external amp. Simple and airtight.
+Ampli dentro la cassa, spesso già col DSP. Chiudilo in uno scomparto suo: l'aria del cono lo farebbe vibrare.	Amp inside the box, often with DSP. Give it its own chamber: air from the cone would make it vibrate.
+Un pressacavo e basta. Per l'auto o per prove.	Just a cable gland. For cars or testing.
+Appoggiati	Surface mounted
+In fresata	Flush mounted
+Multistrato di betulla	Birch plywood
+Truciolare	Chipboard
+Rovere massello	Solid oak
+Il più usato: sordo, preciso, economico. Teme l'acqua.	The most common: dead, precise, cheap. Hates water.
+Leggero e rigidissimo, regge le viti. Costa di più.	Light and very stiff, holds screws well. Costs more.
+Economico, bordi fragili.	Cheap, fragile edges.
+Robusto ma ruvido, per prove e cantina.	Strong but rough, for tests and basements.
+Bello, ma si muove con l'umidità: meglio impiallacciare.	Beautiful, but it moves with humidity: veneer is better.
+Woofer da 6,5 pollici	6.5 inch woofer
+Tweeter da 1 pollice	1 inch tweeter
+La tua cassa	Your speaker
+Dritte	Straight
+Verso di te	Towards you
+Angolo	Angle
+Scena più larga, voci meno a fuoco.	Wider stage, voices less focused.
+Voci più a fuoco, il punto giusto è uno solo.	Voices more focused, but only one sweet spot.
+Una via di mezzo: di solito 10 o 20 gradi.	Something in between: usually 10 or 20 degrees.
+Nel vano in basso	In the bottom slot
+Ripiano {}	Shelf {}
+Sotto	Under
+Da scaffale piccola	Small bookshelf
+Da scaffale grande	Large bookshelf
+Da pavimento	Floorstander
+Sub da 10 pollici	10 inch sub
+Da sistemare	Needs work
+Può dare molto di più	Can do much better
+Suona bene	Sounds good
+Suona molto bene	Sounds very good
+Messo al meglio	As good as it gets
+Posizione	Position
+Tu e le casse siete messi bene.	You and the speakers are well placed.
+Quasi un triangolo: si può affinare.	Almost a triangle: it can be refined.
+Voci e scena	Voices and stage
+I tweeter sono {} cm {} le orecchie: gli alti arrivano spenti.	The tweeters are {} cm {} your ears: treble arrives dull.
+sopra	above
+sotto	below
+Tra te e una cassa c'è un mobile: voci e dettagli non arrivano.	There's furniture between you and a speaker: voices and detail don't get through.
+I primi rimbalzi arrivano subito e coprono le voci.	The first reflections arrive right away and cover the voices.
+Più aria intorno alle casse darebbe più profondità.	More space around the speakers would give more depth.
+Le casse respirano: voci pulite e scena profonda.	The speakers can breathe: clean voices and a deep stage.
+Bassi profondi	Deep bass
+Scendono fino a {} Hz.	They reach down to {} Hz.
+Casse	Speakers
+I woofer sono piccoli per questa distanza: ad alto volume faticano.	The woofers are small for this distance: they struggle at high volume.
+Bene a volume normale, sui picchi forti sono al limite.	Fine at normal volume, at the limit on loud peaks.
+Reggono i picchi senza sforzo e hanno un altoparlante apposta per le voci.	They handle peaks with ease and have a driver just for voices.
+Reggono i picchi senza sforzo.	They handle peaks with ease.
+Potenza	Power
+Stanza	Room
+Rimbomba: servono tende, tappeti o pannelli.	It echoes: it needs curtains, rugs or panels.
+Un po' troppo spenta.	A little too dead.
+Un po' viva: qualcosa di morbido aiuta.	A little lively: something soft helps.
+Né vuota né spenta.	Neither empty nor dead.
+Una nota rimbomba più delle altre.	One note booms more than the others.
+Una nota quasi sparisce.	One note almost disappears.
+Qualche nota esce più forte.	Some notes come out louder.
+Arrivano tutti allo stesso volume.	They all arrive at the same volume.
+Misurato	Measured
+Stima buona	Good estimate
+Stima	Estimate
+Misure della stanza	Room size
+Le hai messe tu.	You entered it.
+Sono ancora quelle di partenza.	Still the starting values.
+Misure scritte da te.	Entered by you.
+Dati ricontrollati sulla scheda.	Checked against the datasheet.
+Dati indicativi: confrontali con la scheda.	Approximate: compare with the datasheet.
+Non hai ancora detto quali sono.	You haven't said which ones yet.
+Dove stanno	Where they are
+Le hai messe al loro posto.	You put them in place.
+Sono dove le ho messe io.	They're where I put them.
+Misura col telefono	Measure with your phone
+Fatta in questo punto.	Done at this spot.
+Da fare: è quella che conta di più.	To do: this is what counts most.
+Mancano i bassi	The bass is missing
+Mancano i bassi profondi	The deep bass is missing
+I bassi rimbombano	The bass is boomy
+C'è un buco nei bassi	There's a gap in the bass
+I bassi vanno bene	The bass is good
+dal muro davanti	from the front wall
+dal muro dietro	from the back wall
+dal muro di sinistra	from the left wall
+dal muro di destra	from the right wall
+attaccato: 0 cm {}	touching: 0 cm {}
+{} cm {}	{} cm {}
+Sposta la cassa sinistra	Move the left speaker
+Sposta la cassa destra	Move the right speaker
+Metti le casse sugli stand	Put the speakers on the stands
+La base a {} cm da terra: il tweeter guarda le orecchie	Base {} cm off the floor: the tweeter faces your ears
+Metti 	Place 
+Sposta 	Move 
+il sub {}	sub {}
+il sub	the sub
+Siediti qui	Sit here
+Testa a 	Head at 
+dal 	from 
+Monta {} × {}	Mount {} × {}
+Negli angoli, da terra in su	In the corners, from the floor up
+Sul {}	On {}
+Appendi {} {} al soffitto	Hang {} {} from the ceiling
+A metà strada tra te e le casse	Halfway between you and the speakers
+taglio {} Hz	crossover {} Hz
+volume {} di {} dB	volume {} by {} dB
+più alto	up
+più basso	down
+ritardo {} ms	delay {} ms
+fase a 180°	phase 180°
+fase a 0°	phase 0°
+Regola il sub	Set up the sub
+Carica la correzione nel DSP	Load the correction into the DSP
+{}, li trovi in Correggi col DSP	{}, find them in Correct with DSP
+Un filtro	One filter
+{} filtri	{} filters
+Musica, due casse	Music, two speakers
+Musica con un sub	Music with a sub
+Film con voce centrale	Films with a centre voice
+Il classico per i film	The classic for films
+Film con casse anche dietro	Films with rear speakers too
+Atmos con due casse in alto	Atmos with two height speakers
+Atmos con quattro in alto	Atmos with four height speakers
+Atmos completo	Full Atmos
+Atmos completo, due sub	Full Atmos, two subs
+Centrale	Centre
+Laterale sinistra	Left side
+Laterale destra	Right side
+Dietro a sinistra	Rear left
+Dietro a destra	Rear right
+Alto a sinistra	Top left
+Alto a destra	Top right
+Alto davanti a sinistra	Top front left
+Alto davanti a destra	Top front right
+Alto dietro a sinistra	Top rear left
+Alto dietro a destra	Top rear right
+Parete {}	Wall {}
+Pavimento	Floor
+si sente bene	sounds good
+Torna normale {} cm 	Back to normal {} cm 
+più avanti	further forward
+più indietro	further back
+più a destra	further right
+più a sinistra	further left
+Piano: 	Surface: 
+, di lato	, to the side
+Vetrata	Glass
+Porta	Door
+Muro	Wall
+ dietro le casse	 behind the speakers
+ alle tue spalle	 behind you
+ a sinistra	 on the left
+ a destra	 on the right
+Porta le casse a filo del bordo davanti, o alzale su piedini inclinati verso di te.	Bring the speakers flush with the front edge, or raise them on feet angled towards you.
+Copri il piano con un panno spesso quando ascolti.	Cover the surface with a thick cloth when you listen.
+Spostalo di mezzo metro o appoggiaci qualcosa di morbido.	Move it half a metre or put something soft on it.
+Un tappeto spesso davanti alle casse.	A thick rug in front of the speakers.
+Un pannello a soffitto in quel punto.	A ceiling panel at that spot.
+Chiudi la tenda quando ascolti.	Close the curtain when you listen.
+Una tenda pesante da chiudere quando ascolti.	A heavy curtain to close when you listen.
+Chiudi la porta o lasciala del tutto aperta.	Close the door or leave it fully open.
+Un pannello o una libreria in quel punto.	A panel or a bookcase at that spot.
+Una libreria o una tenda in quell'angolo.	A bookcase or a curtain in that corner.
+Scena sonora	Soundstage
+Casse troppo vicine tra loro o tu troppo lontano: la musica resta stretta in mezzo. Allargale o vieni avanti.	Speakers too close together or you're too far away: the music stays squeezed in the middle. Spread them or move closer.
+Casse troppo larghe: al centro può restare un vuoto. Avvicinale o vai indietro.	Speakers too far apart: there may be a hole in the middle. Bring them closer or move back.
+Angolo giusto: scena larga e voce al centro.	Right angle: wide stage and centred voice.
+Voce al centro	Centred voice
+Sei alla stessa distanza dalle due casse.	You're at the same distance from both speakers.
+Una cassa è più vicina di 	One speaker is closer by 
+ cm: la voce si sposta da quella parte. Spostati di lato o ritarda quella cassa di 	 cm: the voice shifts to that side. Move sideways or delay that speaker by 
+Altezza dei tweeter	Tweeter height
+Puntano alle orecchie.	They point at your ears.
+Sono 	They're 
+ le orecchie: gli alti si perdono. 	 your ears: you lose treble. 
+Abbassale o inclinale in giù.	Lower them or tilt them down.
+Alzale o inclinale in su.	Raise them or tilt them up.
+Primi rimbalzi	First reflections
+Deboli	Weak
+: arriva dopo 	: arrives after 
+ ms. Sopra i -10 dB sporca voci e strumenti. 	 ms. Above -10 dB it smears voices and instruments. 
+Arrivano già attenuati.	They arrive already softened.
+Simmetria	Symmetry
+Sinistra e destra suonano simili tra 80 e 200 Hz.	Left and right sound alike between 80 and 200 Hz.
+Sinistra e destra suonano diverse tra 80 e 200 Hz: di solito una è più vicina a un muro o a un angolo. Cerca la stessa distanza dai lati.	Left and right sound different between 80 and 200 Hz: usually one is closer to a wall or a corner. Aim for the same distance from the sides.
+Quanto resta il basso	How long bass lingers
+Le note basse si fermano in fretta.	Bass notes stop quickly.
+Intorno a 	Around 
+ Hz le note restano a lungo e coprono le successive. Servono trappole negli angoli.	 Hz notes linger and cover the next ones. You need corner traps.
+Eco su voci e alti	Echo on voices and treble
+Stanza viva: tende pesanti, tappeto, libreria e pannelli la calmano. Punta a 0,3-0,5.	Lively room: heavy curtains, a rug, a bookcase and panels calm it down. Aim for 0.3-0.5.
+Stanza molto spenta: togli un po' di materiale morbido.	Very dead room: remove some soft material.
+Giusto per la musica.	Right for music.
+Volume pulito	Clean volume
+I picchi passano senza che l'ampli tagli, secondo watt e sensibilità scritti in Amplificatore.	Peaks go through without the amp clipping, based on the watts and sensitivity set in Amplifier.
+Sui picchi l'ampli può tagliare: servono casse più efficienti, più watt o stare più vicino. Controlla i dati in Amplificatore.	The amp may clip on peaks: you need more efficient speakers, more watts or to sit closer. Check the figures in Amplifier.
+Bassi da {} Hz	Bass from {} Hz
+Senza sub, da {} Hz	Without sub, from {} Hz
+abitacolo +{} dB a 30 Hz	cabin +{} dB at 30 Hz
+Arancione il totale, arancio il sub, grigio le porte	Total in dark orange, sub in orange, doors in grey
+Non c'è? Scegli il tipo	Not listed? Choose the type
+Porte insonorizzate	Sound-deadened doors
+Chiudere i buchi della lamiera e mettere l'antivibrante: è la spesa che rende di più, gli altoparlanti davanti ritrovano i bassi.	Sealing the holes in the metal and adding damping mats gives the most for your money: the front speakers get their bass back.
+Scegli la tua auto	Choose your car
+{} modelli, con gli altoparlanti di serie	{} models, with factory speakers
+ cm, nelle porte	 cm, in the doors
+nei fianchi	in the side panels
+nelle porte	in the doors
+Non indicati	Not listed
+ Come suonano non lo pubblica nessuno: il 16,5 cm parte da un altoparlante di serie misurato davvero, gli altri sono valori tipici per la taglia.	 Nobody publishes how they sound: the 16.5 cm is based on a real measured factory driver, the others are typical values for the size.
+Davanti	Front
+Dietro	Rear
+circa 	about 
+ litri	 litres
+Abitacolo	Cabin
+Bagagliaio	Boot
+Spinta a 30 Hz	Boost at 30 Hz
+Interno stimato dalle misure esterne. Il calcolo tratta l'abitacolo come una piccola stanza, con ogni altoparlante al suo posto e te al volante.	Interior estimated from the outside size. The cabin is treated as a small room, with every speaker in its place and you at the wheel.
+ Misure esterne: vehicle-makes-models, licenza ODbL.	 Outside size: vehicle-makes-models, ODbL licence.
+Marca o modello	Brand or model
+Auto	Car
+Non c'è ancora: scegli il tipo di auto	Not there yet: choose the type of car
+ dietro	 rear
+ cm davanti	 cm front
+Porte	Doors
+Di serie, {} cm	Factory, {} cm
+Nessuno	None
+{} da {} litri, {}	{} of {} litres, {}
+Livello del sub	Sub level
+Casse dietro	Rear speakers
+Tweeter davanti	Front tweeters
+Watt per cassa	Watts per speaker
+Corrente al massimo	Maximum current
+Cavo di alimentazione	Power cable
+Fusibile vicino alla batteria	Fuse near the battery
+Oltre 120 A un'auto normale non regge: servono alternatore e batteria più grandi. Chiedi a un installatore.	Above 120 A a normal car can't cope: you need a bigger alternator and battery. Ask an installer.
+Impianto elettrico	Electrical system
+Per 5 metri di cavo in rame e ampli in classe D. Il fusibile va entro 20 cm dalla batteria: protegge dall'incendio, non saltarlo.	For 5 metres of copper cable and class D amps. The fuse goes within 20 cm of the battery: it prevents fires, don't skip it.
+Montate	Installed
+Torna a quelle di serie	Back to factory ones
+Usa il woofer delCostruisci	Use the woofer from Build
+Consigliami le migliori	Suggest the best ones
+Cerca tra quelli da 4 ohm che entrano: fino a {} pollici e {} mm di profondità.	Looks for 4 ohm drivers that fit: up to {} inches and {} mm deep.
+Nessuno entra con queste misure.	None fit with this size.
+{} pollici, {} mm, {} dB	{} inch, {} mm, {} dB
+Sono altoparlanti da casa e professionali adatti anche in auto: controlla che reggano l'umidità della porta. 	These are home and pro drivers that also suit cars: check they can handle the humidity in the door. 
+Sub in auto	Car sub
+Monta un sub	Fit a sub
+Occupa	Takes up
+{} litri, il {}% del bagagliaio	{} litres, {}% of the boot
+Apri in Costruisci	Open in Build
+Litri che gli dai	Litres you give it
+Consigliami il migliore	Suggest the best one
+In auto basta una cassa piccola: sotto i {} Hz ci pensa l'abitacolo.	In a car a small box is enough: below {} Hz the cabin does the work.
+Vedi l'onda	See the wave
+La calcolo	Calculating
+Dalle porte alle tue orecchie	From the doors to your ears
+Insonorizza le porte	Sound-deaden the doors
+Poche decine di euro	A small spend
+Anche piccolo, l'abitacolo lo aiuta	Even a small one gets help from the cabin
+Spegni le casse dietro	Turn off the rear speakers
+La scena torna davanti a te	The stage moves back in front of you
+Cambia le casse davanti	Change the front speakers
+Quelle di serie sono il limite	The factory ones are the limit
+Ora: {}	Now: {}
+Quanto fa col DSP	What it does with DSP
+Dentro l'abitacolo	Inside the cabin
+Cosa rende di più	What helps most
+Calcolo mai confrontato con un'auto vera: prendilo come guida, qualche dB può cambiare.	Never compared with a real car: take it as a guide, it can be a few dB off.
++{} dB\na {} Hz	+{} dB\nat {} Hz
+Spostami	Move me
+Nota	Note
+Voce	Voice
+suona bene	sounds good
+Ascolto la stanza.	Listening to the room.
+Qui non devi toccare niente.	Nothing to change here.
+Sei in un punto forte. 	You're at a loud spot. 
+Prova a staccare casse e sub dai muri.	Try moving speakers and sub away from the walls.
+Dove sei si cancella. 	It cancels out where you are. 
+Prova il sub in un altro angolo.	Try the sub in another corner.
+Dal muro dietro	From back wall
+Tweeter {} cm {} le orecchie	Tweeter {} cm {} your ears
+Sistema	Fix it
+Dove sta	Placement
+Mettici sotto dei piedini di gomma, così {} {} non vibra.	Put rubber feet under it so the {2} doesn't vibrate.
+Provo tutta la stanza	Trying the whole room
+Trova il posto migliore	Find the best spot
+Cambia modello	Change model
+Altro	More
+Cassa	Speaker
+Più vicina	Closer
+Più lontana	Further
+Adatta la libreria e mettila dentro	Adapt the bookcase and put it inside
+Dove appoggiarla	Where to put it
+A terra	On the floor
+Su uno stand	On a stand
+Alla parete	On the wall
+Come sono girate	How they're aimed
+Quanto	How much
+Curva dei bassi	Bass curve
+Calcolo i bassi…	Calculating the bass…
+Misura	Measure
+Calcolo, già corretto	Calculated, already corrected
+Calcolo	Calculated
+Curva del crossover: blu woofer, arancio tweeter	Crossover curve: woofer in blue, tweeter in orange
+In cuffia	On headphones
+Sull'impianto	On your system
+Non riesco ad aprire l'audio. Chiudi le altre app che lo usano e riprova.	I can't open the audio. Close other apps using it and try again.
+Test film	Film test
+Scene fatte apposta per Sala. Le casse che suonano si accendono.	Scenes made for Sala. The speakers light up as they play.
+Ascolto	Listening
+Vista dal divano	View from the sofa
+Con cuffie qualsiasi senti le tue casse dove stanno nella stanza. Mostra solo quello che il tuo impianto fa davvero.	With any headphones you hear your speakers where they are in the room. It only plays what your system can really do.
+Escono {} canali.	{} channels out.
+Collega il telefono all'ampli. Col cavo stereo o AirPlay escono 2 canali: per laterali e dietro serve l'uscita HDMI verso il sintoampli.	Connect your phone to the amp. A stereo cable or AirPlay carries 2 channels: for side and rear speakers you need HDMI into the receiver.
+Torna indietro	Go back
+Quanto è grande la stanza?	How big is the room?
+Misura da muro a muro.	Measure wall to wall.
+Larghezza	Width
+Profondità	Depth
+Altezza	Height
+Da una foto	From a photo
+Avanti	Next
+Che casse hai?	Which speakers do you have?
+Misure ricontrollate sulla scheda.	Size checked against the datasheet.
+Misure indicative, le puoi correggere.	Approximate size, you can correct it.
+Se non le trovi, scegline una simile.	If they're not listed, pick a similar pair.
+Cambia	Change
+Sono queste	These are mine
+Cerca le mie	Find mine
+Hai un subwoofer?	Do you have a subwoofer?
+La cassa che fa solo i bassi. Se non sai cos'è, rispondi no.	The speaker that only plays bass. If you're not sure, answer no.
+Sì, lo cerco	Yes, find it
+Che amplificatore hai?	Which amplifier do you have?
+Serve a dirti se basta per le tue casse.	It tells you whether it's enough for your speakers.
+Salta	Skip
+Lo cerco	Find it
+Metti tutto al suo posto	Put everything in its place
+Trascina casse e mobili dove sono davvero. Tocca un muro per aggiungere porte e finestre.	Drag speakers and furniture to where they really are. Tap a wall to add doors and windows.
+È così	That's it
+Indietro	Back
+Il passo che conta di più	The step that counts most
+Sala calcola le onde nella tua stanza tra 20 e 200 Hz, dove è la stanza a decidere come suonano i bassi. Muri, porte e mobili veri possono spostare rimbombi e buchi: per questo una misura vale più di qualsiasi calcolo.	Sala calculates the sound waves in your room between 20 and 200 Hz, where the room decides how the bass sounds. Real walls, doors and furniture can shift booms and gaps: that's why a measurement beats any calculation.
+Voci e alti dipendono soprattutto dalle casse: lì l'app dà indicazioni, non numeri.	Voices and treble depend mostly on the speakers: there the app gives guidance, not numbers.
+Cosa può sbagliare	What could be off
+Costruito da te	Built by you
+Ampli	Amp
+Dentro le casse	Inside the speakers
+Da scegliere	Not chosen
+Surround	Surround
+No, solo stereo	No, just stereo
+Sposta casse e mobili	Move speakers and furniture
+La tua auto	Your car
+Scegli il modello, poi casse e sub.	Choose the model, then speakers and sub.
+Modello	Model
+Casse e ampli	Speakers and amp
+Casse, altezza, sub e divano si influenzano a vicenda: spostarne uno alla volta vuol dire rifare tutto ogni volta. Qui li ho provati insieme nella tua stanza e questa è la combinazione che suona meglio.	Speakers, height, sub and sofa all affect each other: moving one at a time means starting over every time. Here I tried them together in your room, and this is the combination that sounds best.
+Tu e le due casse dovete formare un triangolo. Solo così la voce di chi canta sta in mezzo, come se fosse lì davanti.	You and the two speakers should form a triangle. Only then does the singer's voice sit in the middle, as if they were right there.
+Nell'angolo i muri spingono sempre le stesse note: suonano più forti, durano di più e coprono le altre. Spostando il sub quelle note si calmano.	In a corner the walls always push the same notes: they play louder, last longer and cover the others. Moving the sub calms them down.
+In ogni stanza ci sono punti dove una nota si raddoppia e altri dove sparisce. Spostarti di poco basta per uscirne, senza comprare niente.	Every room has spots where a note doubles and others where it disappears. Moving a little is enough to get out, without buying anything.
+Il suono rimbalza sul muro dietro le casse e torna in ritardo: alcune note si cancellano. La distanza dal muro decide quali.	Sound bounces off the wall behind the speakers and comes back late: some notes cancel out. The distance from the wall decides which.
+Gli alti escono dal tweeter come un fascio stretto. Se punta alle ginocchia o sopra la testa, piatti e voci arrivano spenti. All'altezza delle orecchie tornano chiari.	Treble leaves the tweeter as a narrow beam. If it points at your knees or over your head, cymbals and voices arrive dull. At ear height they become clear again.
+Assorbono le note basse che restano a girare negli angoli, così finiscono quando finisce la musica.	They absorb the low notes that keep circling in the corners, so they stop when the music stops.
+Due sub in punti diversi si correggono a vicenda: dove uno crea un buco, l'altro lo riempie.	Two subs in different spots correct each other: where one leaves a gap, the other fills it.
+Un filtro abbassa solo le note troppo forti. Non riempie i buchi, ma toglie il rimbombo.	A filter lowers only the notes that are too loud. It doesn't fill gaps, but it removes the boom.
+Curva, consigli e filtri.	Curve, advice and filters.
+Apri i consigli	Open the advice
+Cerco la mossa migliore	Looking for the best move
+Hai scartato le mosse che contano di più	You skipped the moves that count most
+Non c'è niente da spostare	There's nothing to move
+Perché?	Why?
+Da comprare. 	To buy. 
+Non posso	I can't
+Mostrami	Show me
+Un attimo	One moment
+Rivedi le mosse	Review the moves
+Prova altri posti per le casse	Try other spots for the speakers
+Ascolto la stanza	Listening to the room
+Calcolo come suonano i bassi dove ti siedi.	Calculating how the bass sounds where you sit.
+Il sub è troppo vicino all'angolo.	The sub is too close to the corner.
+Il sub non è nel punto giusto.	The sub isn't in the right spot.
+Sei seduto in un punto sfortunato della stanza.	You're sitting at an unlucky spot in the room.
+Gli alti puntano sotto le tue orecchie.	The treble points below your ears.
+Gli alti passano sopra la tua testa.	The treble goes over your head.
+Le casse non sono alla distanza giusta dal muro.	The speakers aren't at the right distance from the wall.
+Annulla	Cancel
+Fatto	Done
+Mossa fatta	Move done
+Cerco la prossima, oppure misuri e vedi se nella stanza vera è andata così.	I'll find the next one, or you can measure and see if the real room agrees.
+Prossima	Next one
+Ascolta	Listen
+Onde in 3D	3D waves
+Correggi	Correct
+Passo {} di {}	Step {} of {}
+Cosa costruisci?	What are you building?
+Tipo	Type
+Grandezza	Size
+Piccola	Small
+Media	Medium
+Grande	Large
+Provo il catalogo sulla tua stanza	Trying the catalogue in your room
+{} altoparlanti, un attimo.	{} drivers, one moment.
+Scende a {} Hz, {} × {} × {} cm	Reaches {} Hz, {} × {} × {} cm
+, tweeter {}	, tweeter {}
+Altre proposte	Other ideas
+Progettala	Design it
+Va già bene così. Tocca una riga se vuoi cambiarla.	It's fine as it is. Tap a row to change it.
+Quanti woofer	How many woofers
+{}, {} litri	{}, {} litres
+Crossover	Crossover
+Come suona	How it sounds
+Taglia il legno	Cut the wood
+{} da {} mm. Nella pagina trovi misure, fori e come metterli sul foglio.	{}, {} mm. The page has sizes, holes and how to lay them out on the sheet.
+Vedi i tagli	See the cuts
+È nella stanza	It's in the room
+Finito	Finished
+È già nei calcoli: guarda in Suono cosa cambia.	Already in the calculation: see what changes in Sound.
+Mettilo nella stanza: Sala ti dice come suona da te e dove va.	Put it in the room: Sala tells you how it sounds at your place and where it goes.
+Senti in Suono	Hear it in Sound
+Mettilo nella stanza	Put it in the room
+Ricomincia	Start again
+Equalizzatore	Equaliser
+Attivo	On
+Abbassa i rimbombi	Tame the boom
+Pannelli acustici	Acoustic panels
+{} in stanza	{} in the room
+Scambia con quella salvata	Swap with the saved one
+Togli il confronto	Remove the comparison
+Salva la disposizione di adesso	Save the current layout
+Confronta due disposizioni	Compare two layouts
+Salvala, sposta qualcosa e guarda le due curve insieme.	Save it, move something and see the two curves together.
+Grigia quella salvata, blu quella di adesso.	Saved one in grey, current one in blue.
+La stanza è viva: l'eco copre le voci. Servono materiali morbidi.	The room is lively: echo covers the voices. It needs soft materials.
+La stanza è già molto spenta.	The room is already very dead.
+L'eco è giusta per ascoltare musica.	The echo is right for listening to music.
+Durata dell'eco	Echo time
+{} s, bene tra 0,3 e 0,5	{} s, good between 0.3 and 0.5
+Mettili nei punti migliori	Put them in the best spots
+Angolo {}	Corner {}
+Pannello a soffitto	Ceiling panel
+Gira	Turn
+Aggiungi	Add
+Pannelli a soffitto	Ceiling panels
+Togli tutti	Remove all
+Assorbimenti tipici, non di una marca precisa.	Typical absorption, not a specific brand.
+Parete	Wall
+Lungo la parete	Along the wall
+Altezza del centro	Centre height
+Togli	Remove
+Calcola la correzione	Calculate the correction
+Ricalcola	Recalculate
+Non ci sono rimbombi da abbassare.	There's no boom to lower.
+Correzione attiva	Correction on
+Abbassa un rimbombo.	Lowers one boom.
+Abbassa {} rimbombi.	Lowers {} booms.
+Il DSP abbassa quello che c'è di troppo. I bassi che mancano non li crea.	The DSP lowers what's too loud. It can't create missing bass.
+Dalla tua misura, per il punto in cui sei.	From your measurement, for where you are.
+Dal calcolo, per il punto in cui sei. Con una misura è più precisa.	From the calculation, for where you are. A measurement makes it more precise.
+Equalizzatore, formato REW	Equaliser, REW format
+Il tuo miniDSP lavora a	Your miniDSP runs at
+Manda al tuo impianto	Send to your system
+Protezione del sub	Sub protection
+Filtro {}	Filter {}
+Livello e ritardo	Level and delay
+Fase	Phase
+Le correzioni vanno su tutti i canali. CamillaDSP è a 48 kHz. Con la frequenza sbagliata i filtri del miniDSP finiscono fuori posto.	Corrections apply to all channels. CamillaDSP is at 48 kHz. At the wrong rate the miniDSP filters land in the wrong place.
+Giro di prova	Test track
+Non riesco a leggere questo brano. I file protetti di Apple Music non si possono usare: prova un mp3, m4a o wav tuo.	I can't read this track. Protected Apple Music files can't be used: try your own mp3, m4a or wav.
+Originale	Original
+Adesso	Now
+Dopo	After
+Prima e dopo	Before and after
+Pausa	Pause
+Versione	Version
+Scegli un tuo brano	Choose your own track
+Usa le cuffie: il telefono non fa i bassi.	Use headphones: the phone can't play bass.
+Il brano com'è, senza stanza.	The track as it is, without a room.
+Come lo sentono le tue orecchie nella stanza di adesso.	How your ears hear it in the room right now.
+Con il rimedio migliore: {}.	With the best fix: {}.
+Chiudi	Close
+Consigli	Advice
+Quanto fidarti	How far to trust it
+Il voto	The score
+Il tuo ampli	Your amp
+Progetti pronti	Ready-made projects
+Proposte	Ideas
+Tagli e fori	Cuts and holes
+Mobile	Furniture
+Dettagli	Details
+Fine	Done
+Scrivi il numero	Type the number
+Forma e misure	Shape and size
+{} × {} m, alta {}	{} × {} m, {} high
+Materiali e colori	Materials and colours
+Porte, finestre e tende	Doors, windows and curtains
+Nessuna	None
+Mobili	Furniture
+{} nella stanza	{} in the room
+{} montati	{} installed
+Rifalla da una foto	Redo it from a photo
+Misure, colori e mobili	Size, colours and furniture
+Parti da una forma	Start from a shape
+Gli angoli si trascinano nella pianta. + ne aggiunge uno, tieni premuto per toglierlo.	Drag the corners on the plan. + adds one, press and hold to remove it.
+Forma	Shape
+Punto più alto	Highest point
+Punto più basso	Lowest point
+Pendenza sull'altro lato	Slope on the other side
+Travi a vista: {}	Exposed beams: {}
+Travi a vista: nessuna	Exposed beams: none
+Colore delle travi	Beam colour
+Colori	Colours
+Pareti	Walls
+Colore	Colour
+Parete {}, {} m	Wall {}, {} m
+Una parete diversa	A different wall
+Da Mobili puoi anche toccare una parete nella stanza.	From Furniture you can also tap a wall in the room.
+Solo armadio, libreria e mobile TV cambiano i bassi.	Only wardrobe, bookcase and TV unit change the bass.
+I tuoi preferiti	Your favourites
+profondità	depth
+Cosa ci metti	What goes in it
+Dove scegli Amplificatore c'è il tuo {}.	Where you choose Amplifier you'll find your {}.
+Scegli il tuo ampli in Stanza e lo vedi qui sul suo ripiano.	Choose your amp in Room and you'll see it here on its shelf.
+Quanto scende	How far it hangs
+{} pollici	{} inch
+Da terra	From the floor
+Ripiani: {}	Shelves: {}
+Vano grande in basso	Large slot at the bottom
+Altezza del vano	Slot height
+Per il sub lascia 3 cm d'aria sopra e 2 ai lati: non deve toccare il mobile.	For the sub leave 3 cm of air above and 2 at the sides: it must not touch the furniture.
+Rotondo	Round
+Tondo	Round
+Ruota	Rotate
+Duplica	Duplicate
+Salva nei preferiti	Add to favourites
+Elimina	Delete
+Mobile eliminato	Furniture deleted
+Finestra	Window
+Passaggio senza porta	Opening without a door
+Una porta aperta fa uscire i bassi: le punte si abbassano, ma ne perdi un po'.	An open door lets bass out: peaks drop, but you lose some of it.
+Aperta	Open
+Tenda	Curtain
+Chiusa	Sealed
+Da chiusa calma voci e alti che rimbalzano sul vetro. I bassi passano lo stesso.	When closed it calms voices and treble bouncing off the glass. Bass still gets through.
+Aggiungi un angolo sulla parete {}	Add a corner on wall {}
+Togli angolo	Remove corner
+Musica	Music
+Film	Films
+. Le casse vanno da sole al loro posto.	. The speakers move into place by themselves.
+Centrale fantasma	Phantom centre
+Generiche	Generic
+, bipolari	, bipole
+Hai un {}: le voci le fanno sinistra e destra. 	You have {}: left and right carry the voices. 
+Sei al centro, funziona bene.	You're in the centre, it works well.
+Sei spostato di {} cm verso una cassa: le voci tireranno da quella parte.	You're {} cm off towards one speaker: voices will pull to that side.
+Attivala se non hai la centrale.	Turn it on if you don't have a centre speaker.
+Guida film	Film guide
+Schermo e valori del sintoampli	Screen and receiver settings
+Prova un film	Try a film
+Un elicottero ti gira intorno	A helicopter circles you
+Ideale tra {} e {}°	Ideal between {} and {}°
+Angoli da dove ascolti	Angles from where you listen
+Secondo le guide Dolby. In arancione quelli da ritoccare.	Based on Dolby's guides. The ones to adjust are in orange.
+Rimetti agli angoli giusti	Move to the right angles
+Uguali alle casse davanti	Same as the front speakers
+Torna alle generiche	Back to generic ones
+Stessa marca e serie delle casse davanti: gli effetti che girano intorno non cambiano timbro.	Same brand and series as the front speakers: effects moving around you keep the same tone.
+Montaggio	Mounting
+Sopra le orecchie	Above your ears
+Con Atmos tienile all'altezza delle orecchie: in alto ci pensano le casse a soffitto.	With Atmos keep them at ear height: the ceiling speakers take care of the top.
+Un po' sopra le orecchie: chi hai accanto non le copre.	A little above your ears: the person next to you won't block them.
+Dirette	Direct
+Bipolari	Bipole
+Suonano verso due lati: avvolgono di più e vanno bene se le hai molto vicine. Stanno di fianco, tra 90 e 110 gradi. Con Atmos sono sconsigliate.	They play to both sides: more enveloping, and good if they're very close. They go to the side, between 90 and 110 degrees. Not recommended with Atmos.
+Puntano verso di te: effetti precisi. Vanno appena dietro, tra 110 e 120 gradi nel 5.1.	They point at you: precise effects. They go just behind, between 110 and 120 degrees in 5.1.
+La tua TV	Your TV
+{} pollici a {} m	{} inch at {} m
+Quanto riempie	How much it fills
+Aggiungi la TV	Add the TV
+Da {} m ci starebbe	From {} m you could fit
+{}-{} pollici	{}-{} inch
+Schermo	Screen
+Come al cinema: lo schermo dovrebbe riempire tra 30 e 40 gradi di quello che vedi.	Like at the cinema: the screen should fill 30 to 40 degrees of your view.
+Tutte le casse	All speakers
+Piccola, {} Hz	Small, {} Hz
+Filtro LFE	LFE filter
+Condividi i valori	Share the values
+Da scrivere nel sintoampli	To enter in your receiver
+Distanze misurate dall'app. I dB valgono con casse uguali: se sono diverse, controlla col fonometro.	Distances measured by the app. The dB values assume identical speakers: if they differ, check with a sound meter.
+Centrale su Nessuna	Centre set to None
+Se lasci la centrale attiva nel sintoampli senza averla collegata, perdi le voci.	If you leave the centre on in the receiver without one connected, you lose the voices.
+Siediti al centro	Sit in the centre
+Senza centrale le voci sembrano venire dallo schermo solo da lì. Se guardate in tanti, vale la pena aggiungerla.	Without a centre speaker, voices seem to come from the screen only from there. If several of you watch, it's worth adding one.
+Porta tutto a 75 dB	Set everything to 75 dB
+Col rumore di prova del sintoampli e un fonometro dove ti siedi, regola ogni cassa finché segnano uguale.	With the receiver's test noise and a sound meter where you sit, adjust each speaker until they read the same.
+Casse su Piccola	Speakers set to Small
+Anche quelle grandi: sotto {} Hz lavora il sub e le voci restano pulite.	Even large ones: below {} Hz the sub does the work and voices stay clean.
+Voci basse?	Quiet voices?
+Alza la centrale{} di 2 o 3 dB, prima di alzare tutto il volume.	Raise the{} centre by 2 or 3 dB before turning everything up.
+ fantasma, cioè sinistra e destra,	 phantom (left and right)
+Di notte	At night
+Accendi il controllo della dinamica (DRC o Night): botti più bassi, voci uguali.	Turn on dynamic range control (DRC or Night): quieter bangs, same voices.
+\nCasse: Piccola, taglio {} Hz\nLFE: 120 Hz	\nSpeakers: Small, crossover {} Hz\nLFE: 120 Hz
+\nCentrale: Nessuna	\nCentre: None
+Non ti serve	You don't need one
+Che ampli hai?	Which amp do you have?
+Ti basta	It's enough
+Non ti basta	It's not enough
+Scegli il tuo	Choose yours
+{} modelli	{} models
+{} canali da {} W	{} channels, {} W
+Scegli tu	You choose
+Per terra	On the floor
+Su nessun mobile c'è posto: togli qualcosa o mettine uno più grande.	No furniture has room: remove something or add a larger piece.
+Da solo lo metto sul mobile della TV, vicino alle casse.	By default I put it on the TV unit, near the speakers.
+Cavo a sinistra	Left cable
+Cavo a destra	Right cable
+Seguendo i muri, col margine già dentro. Prendili lunghi uguali: {} m per parte.	Following the walls, with some slack included. Buy equal lengths: {} m each side.
+Le tue casse sono da	Your speakers are rated
+Sensibilità delle casse	Speaker sensitivity
+Li trovi dietro le casse o sulla scheda. Con 4 Ω controlla che l'ampli li accetti.	You'll find these on the back of the speakers or on the datasheet. With 4 Ω check that the amp accepts them.
+Canali: {}	Channels: {}
+Watt per canale	Watts per channel
+Conto fatto sulla cassa più lontana, a {} m. I sub attivi hanno il loro ampli.	Worked out for the furthest speaker, at {} m. Active subs have their own amp.
+Solo quelli che ti bastano	Only the ones that are enough
+Non c'è. Scrivi i watt a mano nella pagina dell'ampli.	Not listed. Enter the watts yourself on the amp page.
+Watt e misure indicativi. Il segno indica quelli ricontrollati sulla scheda. Le immagini sono disegni.	Watts and sizes are approximate. The mark shows the ones checked against the datasheet. Images are drawings.
+Amplificatori	Amplifiers
+È questo	This is mine
+Dati controllati	Checked figures
+Modelli	Models
+Finitura	Finish
+Appoggiate su	Standing on
+Altezza da terra	Height off the floor
+Altezza delle tue orecchie	Your ear height
+Siediti alla distanza giusta	Sit at the right distance
+Tra le casse	Between the speakers
+Tu e la sinistra	You to the left one
+Tu e la destra	You to the right one
+Scendono fino a	They reach down to
+Non c'è il tuo modello? Scrivi le misure	Your model isn't here? Enter the size
+Nei preferiti	In favourites
+Cancella	Clear
+Tutte	All
+Non c'è. Scegline una simile, poi correggi le misure nella sua pagina.	Not listed. Choose a similar one, then correct the size on its page.
+Il segno indica le misure ricontrollate sulla scheda. Le immagini sono disegni, non foto del prodotto.	The mark shows sizes checked against the datasheet. Images are drawings, not product photos.
+Misure controllate	Size checked
+Non riesco a scaricare i modelli 3D. Controlla la connessione.	I can't download the 3D models. Check your connection.
+I modelli 3D meno comuni si scaricano quando li scegli e poi restano sul telefono.	Less common 3D models download when you choose them, then stay on your phone.
+Ne mancano {}. Ferma	{} left. Stop
+Scarica tutti ({} MB)	Download all ({} MB)
+Misure	Size
+Scende fino a	Reaches down to
+È il numero più basso della risposta in frequenza scritta sulla scheda della cassa.	It's the lowest number in the frequency response on the speaker's datasheet.
+Dimensioni libere	Any size
+Su misura	Custom
+Aggiungi un sub al posto giusto	Add a sub in the right place
+Sceglie posto, livello e ritardo per dove ascolti.	Picks position, level and delay for where you listen.
+Quanti: {}	How many: {}
+Mostra dove suona meglio	Show where it sounds best
+Verde dove il sub suona meglio per te.	Green is where the sub sounds best for you.
+Già pronto	Ready-made
+Lo costruisco	I'll build it
+Il mio sub da 	My sub, 
+Dividi i bassi tra sub e casse	Split bass between sub and speakers
+Pendenza	Slope
+Livello	Level
+Ritardo	Delay
+Fase invertita	Inverted phase
+Allinea senza spostarlo	Align without moving it
+Nome	Name
+Parametri	Parameters
+Sono i parametri di Thiele e Small, li trovi sulla scheda dell'altoparlante.	These are the Thiele/Small parameters, you'll find them on the driver's datasheet.
+Confronto calcolo e realtà	Comparing calculation and reality
+Impara di nuovo	Learn again
+Impara dalla mia stanza	Learn from my room
+Rendi veri i consigli	Make the advice real
+Il calcolo usa muri e casse da manuale, i tuoi sono diversi. Qui Sala li corregge finché la curva calcolata somiglia a quella misurata. Il suono in casa non cambia, cambiano i consigli.	The calculation uses textbook walls and speakers, yours are different. Here Sala corrects them until the calculated curve looks like the measured one. The sound at home doesn't change, the advice does.
+Cosa mi conviene fare	What should I do
+più del previsto	more than expected
+come previsto	as expected
+ Hz, dichiarati 	 Hz, rated 
+I tuoi muri assorbono	Your walls absorb
+Le casse scendono a	The speakers reach down to
+Torna ai valori da manuale	Back to textbook values
+Hai misurato un punto. Il prossimo fallo dove ti siedi davvero: sposta te nella stanza, metti lì il microfono e rifai.	You measured one spot. Do the next one where you really sit: move yourself in the room, put the microphone there and repeat.
+Hai misurato {} punti della stanza.	You measured {} spots in the room.
+Misura la stanza	Measure the room
+Ascolto la stanza, resta in silenzio	Listening to the room, stay quiet
+Avvia la misura	Start measuring
+Misura di nuovo	Measure again
+Collega questo dispositivo all'impianto e tienilo dove tieni la testa. Volume medio, tutti zitti per 10 secondi.	Connect this device to your system and hold it where your head goes. Medium volume, everyone quiet for 10 seconds.
+Controllo completo	Full check
+Scena, voce e rimbalzi, senza microfono	Stage, voice and reflections, no microphone
+Non arriva il cavo?	Cable doesn't reach?
+Manda il suono al PC o a un altro telefono collegato all'impianto. Poi tocca Ascolta e fallo partire subito.	Send the sound to a PC or another phone connected to your system. Then tap Listen and start it right away.
+1. Manda il suono	1. Send the sound
+2. Ascolta per 20 secondi	2. Listen for 20 seconds
+Cancella questa misura	Delete this measurement
+Blu il woofer, arancio il tweeter.	Woofer in blue, tweeter in orange.
+Con 12 dB collega il tweeter con + e − scambiati.	With 12 dB, connect the tweeter with + and − swapped.
+Valori per altoparlanti ideali: prima di comprare i pezzi, controlla l'impedenza vera sulle loro schede.	Values for ideal drivers: before buying parts, check the real impedance on their datasheets.
+Bobina	Coil
+Condensatore	Capacitor
+Stanza da una foto	Room from a photo
+Mettiti contro la parete opposta, al centro	Stand against the opposite wall, in the centre
+Inquadra tutta la parete di fronte, con pavimento e soffitto	Frame the whole wall in front of you, with floor and ceiling
+Usa l'obiettivo normale o il grandangolo, senza ritagliare la foto	Use the normal or wide lens, without cropping the photo
+Scegli la foto	Choose the photo
+Trascina i punti sui 4 angoli della parete di fondo	Drag the points to the 4 corners of the far wall
+Due in alto dove tocca il soffitto, due in basso dove tocca il pavimento. Se un mobile copre l'angolo, metti il punto dove sarebbe.	Two at the top where it meets the ceiling, two at the bottom where it meets the floor. If furniture hides a corner, put the point where it would be.
+Controlla le misure	Check the size
+Altezza del soffitto	Ceiling height
+Larghezza della parete	Wall width
+Scrivi l'altezza vera: le altre si ricalcolano da quella. La profondità è la distanza da cui hai scattato, più lo spazio dietro di te.	Enter the real height: the rest is recalculated from it. Depth is the distance you shot from, plus the space behind you.
+Aggiungi i mobili	Add the furniture
+Che mobile vedi?	Which furniture do you see?
+{}: tocca l'angolo davanti in basso a sinistra	{}: tap the front corner at the bottom left
+Ora quello a destra	Now the one on the right
+Per primi quelli che mi sembra di riconoscere nella foto.	The first ones are what I think I recognise in the photo.
+Togli l'ultimo	Remove the last one
+Crea la stanza	Create the room
+Non riesco ad aprire questa foto. Provane un'altra.	I can't open this photo. Try another one.
+Con questi punti la prospettiva non torna. Controlla che formino la parete e riprova.	The perspective doesn't work with these points. Check that they outline the wall and try again.
+Scegli prima il mobile qui sotto.	First choose the furniture below.
+Tocca i due angoli in basso della TV sulla parete di fondo.	Tap the two bottom corners of the TV on the far wall.
+Tocca dove il mobile appoggia sul pavimento.	Tap where the furniture meets the floor.
+I due punti sono troppo vicini.	The two points are too close.
+su 100	out of 100
+sub fatto in casa	home-made sub
+Siediti qui, {}	Sit here, {}
+Scarico il modello 3D	Downloading the 3D model
+Nome del progetto	Project name
+Salva	Save
+Eliminare {}?	Delete {}?
+Non si può recuperare.	This can't be undone.
+Non riesco ad aprirlo	I can't open it
+Torna alla stanza	Back to the room
+{} litri, {} {} mm	{} litres, {} {} mm
+Chiudi la cassa	Close the box
+Smonta	Take apart
+Esci dal divano	Leave the sofa
+In 3D	In 3D
+Dall'alto	From above
+Dal divano	From the sofa
+Vista	View
+Nuova stanza	New room
+Nuova stanza da una foto	New room from a photo
+Nuova auto	New car
+Rinomina	Rename
+Condividi un'immagine	Share an image
+Condividi il progetto	Share the project
+Apri un file	Open a file
+Modo esperto	Expert mode
+Suono	Sound
+Costruisci	Build
+Mostra la scheda	Show the card
+Abbassa la scheda	Lower the card
+Sposta	Move
+Dall'alto è più facile: tocca una cosa e trascinala. Gira la stanza per tornare in 3D.	It's easier from above: tap something and drag it. Turn the room to go back to 3D.
+Tocca una cosa e trascinala.	Tap something and drag it.
+Modifica	Edit
+Dove ti siedi	Where you sit
+{}°, ideale {}-{}°	{}°, ideal {}-{}°
+Dai muri {} e {} m	{} and {} m from the walls
+Punteggio {} su 100, {}	Score {} out of 100, {}
+Conta la stanza, dove stanno le casse, i bassi e quanto le casse reggono il volume. Marca e prezzo no.	It counts the room, where the speakers are, the bass and how well the speakers handle volume. Not brand or price.
+Come salire	How to improve
+Da comprare	To buy
+Gratis	Free
+Un ampli da circa {} W	An amp of about {} W
+Il tuo non basta per queste casse a questa distanza	Yours isn't enough for these speakers at this distance
+Con quello che hai è già messo al meglio.	With what you have, it's already at its best.
+Provo ogni mossa nella tua stanza	Trying every move in your room
+Da cosa è fatto	What it's made of
+Scegli il tuo ampli per contare anche la potenza.	Choose your amp to count power too.
+Onda	Wave
+Bassi	Bass
+Voci e alti	Voices and treble
+Rimbalzi	Reflections
+Un colpo parte dalle casse, ti raggiunge e poi torna indietro dai muri. Tutto quello che vedi dopo il primo passaggio è la stanza che suona insieme alla musica. Per sapere cosa fare guarda Bassi e Rimbalzi.	A pulse leaves the speakers, reaches you and then comes back off the walls. Everything you see after the first pass is the room playing along with the music. To know what to do, look at Bass and Reflections.
+Quanto è forte quella nota in ogni punto, all'altezza delle orecchie. Dove è rosso rimbomba, dove è blu sparisce.	How loud that note is at every spot, at ear height. Red booms, blue disappears.
+Più sali, più il suono si stringe davanti alla cassa. Forma tipica per queste misure, non quella esatta del tuo modello.	The higher you go, the more the sound narrows in front of the speaker. Typical shape for this size, not the exact one for your model.
+Il blu arriva diretto a te. Gli altri toccano qualcosa prima: più sono rossi, più sporcano voci e strumenti. In verde quelli che hai già calmato.	Blue reaches you directly. The others touch something first: the redder they are, the more they smear voices and instruments. The ones you've already tamed are in green.
+Vedi il suono	See the sound
+Calcolo il suono	Calculating the sound
+Dove sei, i 	Where you are, the 
+si sentono bene	sound good
+Non serve spostarsi per questa nota.	No need to move for this note.
+Nei dintorni non migliora: serve un sub o spostare le casse.	It doesn't get better nearby: you need a sub or to move the speakers.
+Sparisce	Disappears
+Giusto	Right
+Rimbomba	Booms
+Rimbombo, {} Hz	Boom, {} Hz
+Buco, {} Hz	Gap, {} Hz
+Le casse puntano bene per questa frequenza.	The speakers are well aimed for this frequency.
+Le casse guardano {}° di lato rispetto a te. Girale verso di te di circa {}°.	The speakers point {}° to the side of you. Turn them towards you by about {}°.
+Ti arriva quasi tutto	Almost all of it reaches you
+Ne perdi {} dB	You lose {} dB
+Voce maschile	Male voice
+Voce, chitarra	Voice, guitar
+Presenza, violini	Presence, violins
+Piatti, S della voce	Cymbals, S sounds
+Aria, brillantezza	Air, sparkle
+Frequenza	Frequency
+Nessun rimbalzo disturba	No reflection gets in the way
+Un rimbalzo da sistemare	One reflection to fix
+{} rimbalzi da sistemare	{} reflections to fix
+Comincia da qui: 	Start here: 
+Voci e strumenti restano puliti.	Voices and instruments stay clean.
+A posto	Fine
+Forte	Strong
+Si sente	Audible
+ ms dopo il suono diretto	 ms after the direct sound
+Il tappeto fa già il suo lavoro.	The rug is already doing its job.
+Metti una tenda pesante	Put up a heavy curtain
+Metti un pannello qui	Put a panel here
+Controlla l'ascolto	Check your listening
+Tutto a posto	All good
+Una cosa da sistemare	One thing to fix
+{} cose da sistemare	{} things to fix
+A posto: {}	Fine: {}
+Fatto. Da adesso i consigli valgono per la tua stanza, non per una da manuale. Errore da {} a {} dB.	Done. From now on the advice is for your room, not a textbook one. Error from {} to {} dB.
+Non riesco ad avvicinarmi alla misura. Controlla le misure della stanza, le casse scelte e il punto in cui hai messo il microfono.	I can't get close to the measurement. Check the room size, the speakers you chose and where you put the microphone.
+Progetto	Project
+La mia stanza	My room
+La mia auto	My car
+ copia	 copy
+Questo file non è un progetto di Sala.	This file isn't a Sala project.
+Progetto ricevuto	Received project
+Su questo mobile sono già nel posto migliore.	On this furniture they're already in the best spot.
+Sono già nel posto migliore di questa stanza.	They're already in the best spot in this room.
+Scarto da {} a {} dB.	Deviation from {} to {} dB.
+Cambia poco: 	Little change: 
+Meglio di prima: 	Better than before: 
+Peggio di prima: 	Worse than before: 
+nei bassi decide soprattutto la stanza.	in the bass it's mostly the room that decides.
+sotto i {} Hz suona il sub, sopra decide la stanza.	below {} Hz the sub plays, above that the room decides.
+Con questi modelli lo scarto resta {} dB.	With these models the deviation stays {} dB.
+Con questi modelli lo scarto passa da {} a {} dB.	With these models the deviation goes from {} to {} dB.
+ In questa zona cambia quanto scendono; il resto lo decide la stanza.	 In this range it changes how deep they go; the room decides the rest.
+ Sotto i {} Hz suona il sub, sopra decide soprattutto la stanza.	 Below {} Hz the sub plays, above that it's mostly the room.
+ Il timbro di voci e alti qui non si vede.	 The tone of voices and treble doesn't show here.
+Aggiunto un sub nel posto migliore: scarto da {} a {} dB.	Added a sub in the best spot: deviation from {} to {} dB.
+È già nel posto migliore.	It's already in the best spot.
+Il posto andava bene, ho sistemato livello e ritardo	The position was fine, I adjusted level and delay
+Spostato e allineato	Moved and aligned
+: scarto da {} a {} dB.	: deviation from {} to {} dB.
+{}: fatto. Scarto da {} a {} dB.	{}: done. Deviation from {} to {} dB.
+Il microfono non è permesso. Lo attivi in Impostazioni > Sala.	The microphone isn't allowed. Turn it on in Settings > Sala.
+Segnale troppo debole. Alza un po' il volume e riprova.	Signal too weak. Turn the volume up a little and try again.
+Troppo forte: il microfono distorce. Abbassa il volume e riprova.	Too loud: the microphone is distorting. Turn the volume down and try again.
+Senti cosa fa la tua stanza	Hear what your room does
+Metti misure e casse. Sala ti dice cosa non va e la mossa che conta di più.	Enter the size and your speakers. Sala tells you what's wrong and the move that counts most.
+Inizia	Start
+Parto da una foto	Start from a photo
+Costruisco un sub	Build a sub
+Senza account. Resta tutto sul tuo dispositivo.	No account. Everything stays on your device.
+Dati di driver-base (github.com/JonathanDCohen/driver-base), licenza CC BY 4.0, presi dai siti dei produttori. Prima di comprare controlla la scheda.	Data from driver-base (github.com/JonathanDCohen/driver-base), CC BY 4.0 licence, taken from manufacturers' sites. Check the datasheet before buying.
+Sostituisce quello che hai in Costruisci, la stanza non cambia. Misure calcolate dall'app: prima di tagliare fai una prova a secco.	Replaces what you have in Build, the room doesn't change. Sizes calculated by the app: do a dry fit before cutting.
+Per ispirarti	For inspiration
+Paul Carmody, piani gratuiti	Paul Carmody, free plans
+Trombe per bassi, raccolta diyAudio	Bass horns, diyAudio collection
+Galleria di progetti Parts Express	Parts Express project gallery
+In uso	In use
+In base alla tua stanza	Based on your room
+Catalogo	Catalogue
+{} altoparlanti	{} drivers
+Calcola le misure giuste	Calculate the right size
+Retro e ampli	Back and amp
+Misure esterne	Outside size
+Litri occupati dentro	Litres taken up inside
+Condotto	Port
+Accordo	Tuning
+Altezza feritoia	Slot height
+Diametro	Diameter
+Tubi: {}	Tubes: {}
+Lunghezza	Length
+troppo stretto	too narrow
+Dentro la cassa	Inside the box
+Non ci sta	It doesn't fit
+Col gomito: {} + {} cm	With elbow: {} + {} cm
+Dritto	Straight
+Aria al massimo	Peak air speed
+Volume dietro il cono	Volume behind the cone
+Sopra i 20 m/s il tubo soffia: fallo più largo, mettine due o usa la feritoia.	Above 20 m/s the port chuffs: make it wider, use two or use a slot.
+Svasato ai due capi: l'aria gira senza soffiare. Taglialo 2 cm più lungo e accorcialo provando.	Flared at both ends: air turns without chuffing. Cut it 2 cm longer and trim it while testing.
+Gola	Throat
+Bocca	Mouth
+Sezione ogni tratto	Section at each step
+Sezione	Section
+A {} m	At {} m
+Tromba	Horn
+Guida bene da circa {} Hz in su. Le misure sopra sono della camera dietro il cono.	It loads well from about {} Hz up. The size above is for the chamber behind the cone.
+Foro	Hole
+ Il foro cambia da un modello all'altro: misura il tuo prima di tagliare.	 The hole differs between models: measure yours before cutting.
+Watt dell'ampli	Amp watts
+Carico	Load
+Il cono regge	The cone handles
+Ne sfrutta	It uses
+Oltre {} W il cono è già a fine corsa: spendere di più non lo fa suonare più forte in basso.	Above {} W the cone is already at its limit: spending more won't make the bass louder.
+Con {} W suonerebbe più forte.	With {} W it would play louder.
+Potenza giusta per questa cassa.	Right power for this box.
+Piatto fino a	Flat down to
+A 1 metro	At 1 metre
+Da te	Where you sit
+In auto	In the car
+limite: corsa	limit: excursion
+limite: tubo	limit: port
+limite: ampli	limit: amp
+Volume massimo restando piatto fino a quella frequenza, con {} W. Per i film a volume alto servono circa 105 dB, per la musica in camera ne bastano 90.	Maximum volume while staying flat down to that frequency, with {} W. Films at high volume need about 105 dB, music in a bedroom only 90.
+Spingilo in basso	Push it lower
+Fino a	Down to
+Spinta massima	Maximum boost
+Watt in più in fondo	Extra watts at the bottom
+{} volte	{} times
+Filtro	Filter
+Grigio com'è, arancione col DSP. È già nella curva della stanza e nei filtri per miniDSP e CamillaDSP.	Grey as it is, orange with DSP. It's already in the room curve and in the filters for miniDSP and CamillaDSP.
+Da sola scende fino a {} Hz circa. Il DSP la allunga, ma ogni 3 dB raddoppia i watt.	On its own it reaches about {} Hz. The DSP extends it, but every 3 dB doubles the watts.
+Sotto l'accordo, {} Hz, il cono gira a vuoto: qui il DSP non deve spingere ma tagliare. La protezione è già tra i filtri.	Below tuning, {} Hz, the cone is unloaded: here the DSP must cut, not boost. The protection is already among the filters.
+I filtri da mandare all'impianto sono in Strumenti, Equalizzatore.	The filters to send to your system are in Tools, Equaliser.
+Risposta prima e dopo il DSP	Response before and after DSP
+Spinto fino a {} Hz	Pushed down to {} Hz
+Volume vero a 16, 20 e 30 Hz	Real volume at 16, 20 and 30 Hz
+Grafico	Graph
+Volume utile	Useful volume
+Livello a {} Hz, a 1 m	Level at {} Hz, at 1 m
+Si ferma per	Limited by
+corsa del cono	cone excursion
+aria nel tubo	air in the port
+Corsa massima	Maximum excursion
+{} di {} mm	{} of {} mm
+Lunghezza del tubo	Port length
+Tubo troppo stretto	Port too narrow
+Aria nel tubo	Air in the port
+Potenza dell'ampli	Amp power
+Il cono esce dalla sua corsa: meno potenza, cassa più piccola o filtro in basso.	The cone goes past its limit: less power, a smaller box or a low filter.
+Il tubo soffia: fallo più largo o mettine due.	The port chuffs: make it wider or use two.
+Il condotto non ci sta: guarda la pagina Cassa.	The port doesn't fit: see the Box page.
+Quanto suona a ogni frequenza, senza la stanza.	How loud it plays at each frequency, without the room.
+Il livello più alto prima di superare corsa, potenza o aria nel tubo, a 1 metro sul pavimento.	The highest level before going past excursion, power or port air limits, at 1 metre on the floor.
+Quanto si muove il cono alla potenza scelta. La riga tratteggiata è il suo limite.	How far the cone moves at the chosen power. The dashed line is its limit.
+Il carico che vede l'amplificatore, in ohm.	The load the amplifier sees, in ohms.
+Legno	Wood
+Spessore	Thickness
+Rinforzi: {}	Braces: {}
+Cono a filo	Flush cone
+ Le fresate da 6 mm tengono i rinforzi in posizione e raddoppiano la presa della colla.	 The 6 mm grooves hold the braces in place and double the glue's grip.
+Prima di tagliare	Before cutting
+Fori e fresate	Holes and grooves
+Foro preso dalla scheda dell'altoparlante. Distanze dal bordo sinistro e dal basso, guardando il pannello da fuori.	Hole taken from the driver's datasheet. Distances from the left edge and the bottom, looking at the panel from outside.
+Foro stimato dal cono: misura il tuo altoparlante prima di tagliare. Distanze dal bordo sinistro e dal basso.	Hole estimated from the cone: measure your driver before cutting. Distances from the left edge and the bottom.
+Pezzi per {} {}	Pieces for {} {}
+cassa	speaker
+casse	speakers
+Solo la camera dietro il cono. Le pieghe della tromba vanno disegnate sullo spazio che hai, seguendo la tabella delle sezioni.	Only the chamber behind the cone. The horn folds must be drawn for the space you have, following the section table.
+Misure con fronte e retro a tutta larghezza. Il foro si prende dalla scheda dell'altoparlante.	Sizes with full-width front and back. The hole comes from the driver's datasheet.
+Foglio {}	Sheet {}
+Non entra nel foglio: {}	Doesn't fit on the sheet: {}
+Lato lungo	Long side
+Lato corto	Short side
+Come tagliare	How to cut
+Conta 4 mm di lama per ogni taglio.	Allow 4 mm of blade for every cut.
+Spesa e peso	Cost and weight
+Prezzo di un foglio	Price per sheet
+Da scrivere	Enter it
+Peso del legno, per cassa	Wood weight, per box
+Altro materiale, per cassa	Other material, per box
+Condividi la distinta	Share the cut list
+, profonda {} mm	, {} mm deep
+{}: {}, centro a {} e {} cm{}	{}: {}, centre at {} and {} cm{}
+{}, {} mm, {} fogli da {} × {} cm	{}, {} mm, {} sheets of {} × {} cm
+Fori, distanze da sinistra e dal basso:	Holes, distances from the left and the bottom:
+Per ogni cassa:	For each box:
+Disegno del pannello {}	Drawing of the panel {}
+Disposizione dei pezzi sul foglio	Layout of the pieces on the sheet
+Litri al massimo	Maximum litres
+Deve scendere a	Must reach
+Diametro massimo	Maximum diameter
+La migliore	The best
+Marca	Brand
+Prezzo massimo	Maximum price
+Libero	Any
+Cosa cerchi	What you're looking for
+I prezzi cambiano ogni giorno, quindi non sono inclusi: li scrivi tu nella scheda di ogni altoparlante e il filtro usa quelli.	Prices change every day, so they're not included: you enter them on each driver's page and the filter uses those.
+Li provo tutti	Trying them all
+Trova i migliori	Find the best ones
+Nessuno ci riesce. Dai più litri o alza la frequenza.	None can do it. Allow more litres or raise the frequency.
+Consigliati, dal migliore	Suggested, best first
+Per ognuno ho provato casse diverse e calcolato quanto forte suona nel tuo punto d'ascolto. 	For each one I tried different boxes and calculated how loud it plays where you listen. 
+Consigliami	Suggest one
+{} pollici, {} da {} l	{} inch, {}, {} l
+Scende a {} Hz, {} dB dove ascolti	Reaches {} Hz, {} dB where you listen
+Livello dove ascolti	Level where you listen
+Nella tua stanza	In your room
+Usa questo altoparlante	Use this driver
+Il produttore non pubblica tutti i parametri: non si può simulare.	The manufacturer doesn't publish all the parameters: it can't be simulated.
+Prezzo	Price
+Quanto costa	What it costs
+Cerca il prezzo	Search the price
+Scheda del produttore	Manufacturer's datasheet
+Dati	Data
+ prezzo	 price
+Impedenza	Impedance
+Potenza AES	AES power
+Sensibilità	Sensitivity
+Arriva fino a	Reaches up to
+Diametro esterno	Outer diameter
+Peso	Weight
+Solo quelli che si possono simulare	Only those that can be simulated
+da {} Hz	from {} Hz
+Sceglilo con una sensibilità uguale o un po' più alta del woofer. 	Choose one with a sensitivity equal to or slightly above the woofer's. 
+Provo {} altoparlanti	Trying {} drivers
+Scende a {} Hz, {} dB, {} × {} × {} cm	Reaches {} Hz, {} dB, {} × {} × {} cm
+{} per la tua stanza	{} for your room
+Dalla più adatta. Ho provato ogni altoparlante del catalogo nella grandezza che hai scelto, col volume che serve a {} m³. I prezzi non sono compresi.	Best match first. I tried every driver in the catalogue at the size you chose, with the volume needed for {} m³. Prices not included.
+Scegli con i tuoi limiti	Choose with your own limits
+Piedistallo	Stand
+Nero	Black
+Bianco	White
+Reflex	Ported
+Passabanda	Bandpass
+Berlina	Saloon
+Compatta	Compact
+Familiare	Estate
+Furgone	Van
+Escursione	Excursion
+Risposta	Response
+Velocità	Velocity
+Gruppo	Group
+Corsa	Excursion
+Utilitaria	City car
+Massimo	Maximum
+Generica	Generic
+Generico	Generic
+Di serie	Factory
+Sub da 12 pollici	12 inch sub
+Integrato da 50 W	Integrated, 50 W
+Integrato da 100 W	Integrated, 100 W
+Sintoampli 7 canali	AV receiver, 7 channels
+Su: {}	On: {}
+Vicino allo specchietto, posizione tipica	Near the mirror, typical position
+Triangolo dello specchietto	Mirror triangle
+Sopra il cruscotto	On the dashboard
+Vicino alla maniglia	Near the door handle
+Taglie da guida Norauto Italia, libretti Fiat e Citroën e guide di montaggio. Possono cambiare con l'allestimento: controlla prima di comprare.	Sizes from the Norauto Italia guide, Fiat and Citroën manuals and fitting guides. They can change with the trim: check before buying.
+Labirinto	Transmission line
+Un condotto lungo piegato dentro la cassa rinforza le note più basse. Grande, ma scende senza soffiare.	A long duct folded inside the box reinforces the lowest notes. Large, but goes deep without chuffing.
+Setti del labirinto	Internal partitions
+Condotto troppo stretto per questo cono: allarga la cassa o togli un canale.	The duct is too narrow for this cone: widen the box or remove a channel.
+L'ampli a piastra chiuderebbe il condotto: tienilo fuori dalla cassa.	A plate amp would block the duct: keep it outside the box.
+Bocca del labirinto	Duct opening
+Setti e sopra	Partitions and top
+Incolla i {} setti: il primo tocca il pannello sopra e lascia aperto sotto, il secondo al contrario, e così via. Lascia sempre {} cm di passaggio. Poi chiudi sopra.	Glue in the {} partitions: the first touches the top panel and leaves the bottom open, the second is the other way round, and so on. Always leave {} cm of passage. Then close the top.
+Fibra sulle pareti della prima metà del condotto, senza chiudere il passaggio.	Fibre on the walls of the first half of the duct, without blocking the passage.
+Nota da rinforzare	Note to reinforce
+Il condotto è lungo un quarto dell'onda: più bassa è la nota, più è lungo. Metti la fibra sulle pareti della prima metà. La bocca è sul retro: lascia almeno 15 cm dal muro.	The duct is a quarter of the wavelength: the lower the note, the longer it gets. Put fibre on the walls of the first half. The opening is at the back: leave at least 15 cm from the wall.
+Confronta i tipi	Compare box types
+Quanto suona ogni cassa a 1 metro con 2,83 volt, senza la stanza. Ogni cassa ha le misure giuste per il tuo altoparlante.	How loud each box plays at 1 metre with 2.83 volts, without the room. Each box is sized for your driver.
+Scende a {} Hz, {} dB a {} Hz	Reaches {} Hz, {} dB at {} Hz
+I dB sono il massimo prima che il cono o l'ampli arrivino al limite. Tocca un tipo per usarlo.	The dB figure is the maximum before the cone or the amp reaches its limit. Tap a type to use it.
+Guarda l'aria	See the air move
+potenza	power
+larghezza	width
+altezza	height
+Le casse sono a {} cm dal muro dietro: con almeno {} la scena prende profondità.	The speakers are {} cm from the wall behind: with at least {} the soundstage gains depth.
+Una cassa è a {} cm dal muro di lato: con almeno {} le voci sono più pulite.	One speaker is {} cm from the side wall: with at least {} voices are cleaner.
+pannello	panel
+pannelli	panels
+Spazio dietro le casse	Space behind the speakers
+C'è aria a sufficienza: la scena ha profondità.	There's enough air: the soundstage has depth.
+Troppo vicine al muro: portale ad almeno {}, la scena si apre.	Too close to the wall: bring them to at least {} and the soundstage opens up.
+A questa distanza il muro indebolisce le note intorno a {} Hz.	At this distance the wall weakens notes around {} Hz.
+Spazio ai lati	Space at the sides
+Il muro di lato è abbastanza lontano.	The side wall is far enough.
+Il muro di lato è vicino e rafforza i bassi di quella cassa. Meglio almeno {}.	The side wall is close and boosts that speaker's bass. Better at least {}.
+Muro dietro di te	Wall behind you
+Sei abbastanza lontano dal muro alle spalle.	You're far enough from the wall behind you.
+Con la testa vicino al muro i bassi si gonfiano e l'eco arriva subito. Vieni avanti di almeno {} o metti un pannello dietro di te.	With your head close to the wall, bass swells and echo arrives at once. Come forward by at least {} or put a panel behind you.
+Risonanze della stanza	Room resonances
+Dalle misure della stanza le note più rinforzate sono a {} Hz.	From the room size, the most boosted notes are at {} Hz.
+Dove siedi quella a {} Hz arriva al massimo.	Where you sit, the one at {} Hz is at its loudest.
+Dove siedi quella a {} Hz quasi sparisce.	Where you sit, the one at {} Hz almost disappears.
+Dove siedi nessuna è al massimo e nessuna sparisce.	Where you sit, none is at its loudest and none disappears.
+Stanza dalle foto con l'IA	Room from photos with AI
+Scegli da 2 a 6 foto	Choose 2 to 6 photos
+Una da ogni angolo, con pavimento e soffitto. Una porta intera aiuta a capire le misure.	One from each corner, with floor and ceiling. A whole door helps to work out the size.
+Scegli le foto	Choose the photos
+Mandale alla tua IA	Send them to your AI
+Scegli Claude, ChatGPT o un'altra. Le istruzioni sono già copiate: incollale nella chat insieme alle foto e invia.	Pick Claude, ChatGPT or another one. The instructions are already copied: paste them in the chat with the photos and send.
+Copia istruzioni e condividi	Copy instructions and share
+Copia la risposta e torna qui	Copy the reply and come back
+Copia tutto il testo che ti ha scritto, poi incollalo.	Copy all the text it wrote, then paste it.
+Le foto vanno solo all'app che scegli tu, con le sue regole. Sala non le manda a nessuno.	The photos only go to the app you choose, under its rules. Sala doesn't send them to anyone.
+Sono stime. Misurane una col metro e scrivila: le altre si aggiustano da sole.	These are estimates. Measure one with a tape and enter it: the others adjust by themselves.
+Trovati: {} mobili, {} porte e finestre.	Found: {} pieces of furniture, {} doors and windows.
+Poi puoi spostare, cambiare o togliere qualsiasi cosa.	You can move, change or remove anything afterwards.
+Non riesco ad aprire queste foto. Provane altre.	I can't open these photos. Try others.
+Non riesco a leggere questa risposta. Copiala tutta, dalla prima parentesi graffa all'ultima, o chiedi all'IA di riscriverla.	I can't read this reply. Copy all of it, from the first curly bracket to the last, or ask the AI to write it again.
+{} di {} fatte	{} of {} done
+Rifai la configurazione	Redo the setup
+Ripassa stanza, casse, sub, ampli e posizioni una alla volta. Quello che hai scelto resta.	Goes through room, speakers, sub, amp and positions one at a time. What you chose stays.
+Subwoofer	Subwoofer
+Ce l'hai o no?	Do you have one?
+Casse e mobili al loro posto	Speakers and furniture in place
+Trascinali dove sono davvero	Drag them to where they really are
+Fai la prima mossa	Make the first move
+Quella che conta di più, nella pagina Suono	The one that counts most, on the Sound page
+Usa il woofer di Costruisci	Use the woofer from Build
+Meglio almeno {} cm: più profondità e voci più pulite.	Better at least {} cm: more depth and cleaner voices.
+Cose da fare	To do
+{} di {}	{} of {}
+Fallo fare a un'IA, con più foto	Let an AI do it, with more photos
+Azzerare Sala?	Reset Sala?
+Azzera tutto	Reset everything
+Cancella tutte le stanze, le auto, le misure e i preferiti e riparte dall'inizio. Non si può recuperare: se una stanza ti serve, prima condividila.	Deletes every room, car, measurement and favourite and starts over. This can't be undone: if you need a room, share it first.
+Azzera l'app	Reset the app

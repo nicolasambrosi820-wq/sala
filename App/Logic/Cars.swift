@@ -2,7 +2,7 @@ import Foundation
 
 /// Un'auto vera: misure esterne, taglie degli altoparlanti di serie e dove stanno.
 struct CarSpec: Identifiable, Equatable {
-    enum High: Int { case typical, mirror, dash, handle; var name: String { switch self { case .typical: "Vicino allo specchietto, posizione tipica"; case .mirror: "Triangolo dello specchietto"; case .dash: "Sopra il cruscotto"; case .handle: "Vicino alla maniglia" } } }
+    enum High: Int { case typical, mirror, dash, handle; var name: String { switch self { case .typical: L("Vicino allo specchietto, posizione tipica"); case .mirror: L("Triangolo dello specchietto"); case .dash: L("Sopra il cruscotto"); case .handle: L("Vicino alla maniglia") } } }
     var brand: String; var name: String; var years: String; var kind: CarKind
     var size: (l: Double, w: Double, h: Double, base: Double)
     /// Diametri in mm. Dietro 0: la fonte non lo dice.
@@ -78,7 +78,7 @@ struct CarSpec: Identifiable, Equatable {
         return CarSpec(brand: c[0], name: c[1] + (table.components(separatedBy: "\(c[0])|\(c[1])|").count > 2 ? " " + String(c[2].prefix(4)) : ""), years: c[2], kind: k, size: (l, w, h, b), front: f, rear: r, side: c[10] == "f", high: High(rawValue: t) ?? .typical, source: c[12])
     }
     static let byID: [String: CarSpec] = Dictionary(all.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-    static let credit = "Taglie da guida Norauto Italia, libretti Fiat e Citroën e guide di montaggio. Possono cambiare con l'allestimento: controlla prima di comprare."
+    static let credit = L("Taglie da guida Norauto Italia, libretti Fiat e Citroën e guide di montaggio. Possono cambiare con l'allestimento: controlla prima di comprare.")
 
     /// Altoparlante di serie per taglia. Quello da 165 parte da uno di una Honda Civic misurato davvero (Fs 74,7 Hz, Qts 0,69, cono da 125,5 mm, 10 g); gli altri sono valori tipici.
     static func stock(_ mm: Int) -> Woofer {

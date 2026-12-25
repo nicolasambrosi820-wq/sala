@@ -8,7 +8,7 @@ struct Show: Equatable { var scene: FilmScene; var rig: Rig; var start: Double; 
 
 /// Fa suonare le scene: in cuffia mette ogni tua cassa al suo posto, sull'impianto manda i canali veri.
 @Observable final class FilmPlayer {
-    enum Out: String, CaseIterable, Identifiable { case cuffie, impianto; var id: String { rawValue }; var name: String { self == .cuffie ? "In cuffia" : "Sull'impianto" } }
+    enum Out: String, CaseIterable, Identifiable { case cuffie, impianto; var id: String { rawValue }; var name: String { self == .cuffie ? L("In cuffia") : L("Sull'impianto") } }
     var out = Out.cuffie
     private(set) var show: Show?
     private(set) var busy = false
@@ -37,7 +37,7 @@ struct Show: Equatable { var scene: FilmScene; var rig: Rig; var start: Double; 
             DispatchQueue.main.async { guard j == self.job else { return }; self.busy = false; self.launch(s, rig, tracks, mode, fs) }
         }
     }
-    private func fail() { stop(); failed = "Non riesco ad aprire l'audio. Chiudi le altre app che lo usano e riprova." }
+    private func fail() { stop(); failed = L("Non riesco ad aprire l'audio. Chiudi le altre app che lo usano e riprova.") }
     func stop() { job += 1; busy = false; let was = engine != nil; nodes.forEach { $0.stop() }; engine?.stop(); nodes = []; engine = nil; show = nil; if was { try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation) } }
 
     /// Una traccia per cassa, col volume che cambia mentre la scena si muove. L'ultima è il sub, se c'è.
@@ -154,17 +154,17 @@ struct FilmTestPage: View {
     @Environment(Store.self) private var store
     var body: some View {
         @Bindable var film = store.film; let rig = Rig(store.project), now = film.show?.scene
-        Page(title: "Test film") {
-            Section { ForEach(FilmScene.allCases) { s in row(s, now == s) } } footer: { Text("Scene fatte apposta per Sala. Le casse che suonano si accendono.") }
-            Section { Picker("Ascolto", selection: $film.out) { ForEach(FilmPlayer.Out.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented).listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)).listRowBackground(Color.clear) } footer: { Text(way) }
-            Section { Toggle("Vista dal divano", isOn: Binding(get: { store.seat }, set: { store.sit($0) })) }
+        Page(title: L("Test film")) {
+            Section { ForEach(FilmScene.allCases) { s in row(s, now == s) } } footer: { Text(L("Scene fatte apposta per Sala. Le casse che suonano si accendono.")) }
+            Section { Picker(L("Ascolto"), selection: $film.out) { ForEach(FilmPlayer.Out.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented).listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)).listRowBackground(Color.clear) } footer: { Text(way) }
+            Section { Toggle(L("Vista dal divano"), isOn: Binding(get: { store.seat }, set: { store.sit($0) })) }
             if let m = rig.missing(.elicottero) { Section { Label(m, systemImage: "arrow.trianglehead.2.clockwise.rotate.90").foregroundStyle(Color.secondary) } }
             if let m = rig.missing(.esplosione) { Section { Label(m, systemImage: "hifispeaker").foregroundStyle(Color.secondary) } }
             if let f = film.failed { Section { Text(f).foregroundStyle(Color.orange) } }
         }
         .onChange(of: film.out) { _, _ in film.stop() }.onDisappear { film.stop() }
     }
-    private var way: String { store.film.out == .cuffie ? "Con cuffie qualsiasi senti le tue casse dove stanno nella stanza. Mostra solo quello che il tuo impianto fa davvero." : store.film.lanes > 2 ? "Escono \(store.film.lanes) canali." : "Collega il telefono all'ampli. Col cavo stereo o AirPlay escono 2 canali: per laterali e dietro serve l'uscita HDMI verso il sintoampli." }
+    private var way: String { store.film.out == .cuffie ? L("Con cuffie qualsiasi senti le tue casse dove stanno nella stanza. Mostra solo quello che il tuo impianto fa davvero.") : store.film.lanes > 2 ? L("Escono \(store.film.lanes) canali.") : L("Collega il telefono all'ampli. Col cavo stereo o AirPlay escono 2 canali: per laterali e dietro serve l'uscita HDMI verso il sintoampli.") }
     private func row(_ s: FilmScene, _ on: Bool) -> some View {
         Button { if on { store.film.stop() } else { store.sit(true); store.film.play(s, store.project) } } label: {
             HStack { IconRow(title: s.name, detail: s.info, icon: s.icon, color: s == .elicottero ? .indigo : .orange); Spacer(); if store.film.busy && !on { ProgressView() } else { Image(systemName: on ? "stop.circle.fill" : "play.circle.fill").font(.title).foregroundStyle(Theme.ink) } }.contentShape(.rect)

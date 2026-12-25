@@ -18,38 +18,38 @@ struct Sound: Equatable {
         dip = k.filter { v[$0] <= v[$0 - 1] && v[$0] <= v[$0 + 1] && v[$0] < -7 }.min { v[$0] < v[$1] }.map { (f[$0], v[$0]) }
     }
     private static func hz(_ f: Double) -> String { "\(Int(f.rounded())) Hz" }
-    var title: String { if low > enough { return "Mancano i bassi sotto \(Self.hz(low))" }; if let p = peak, p.db > 6 { return "Rimbombano i \(Self.hz(p.f))" }; if let d = dip { return "Spariscono i \(Self.hz(d.f))" }; return rough > 4.5 ? "Bassi un po' irregolari" : "Bassi regolari" }
+    var title: String { if low > enough { return L("Mancano i bassi sotto \(Self.hz(low))") }; if let p = peak, p.db > 6 { return L("Rimbombano i \(Self.hz(p.f))") }; if let d = dip { return L("Spariscono i \(Self.hz(d.f))") }; return rough > 4.5 ? L("Bassi un po' irregolari") : L("Bassi regolari") }
     /// La stessa cosa spiegata a chi non sa cosa siano gli hertz.
     var meaning: String {
-        var o: [String] = []; if low > enough { o.append(low > 50 ? "La cassa della batteria e il basso perdono corpo." : "Nei film e nella musica elettronica manca la parte che si sente nella pancia.") }
-        if let p = peak, p.db > 6 { o.append("Alcune note di basso suonano molto più forti delle altre.") }; if let d = dip, o.count < 2 { o.append("Intorno a \(Self.hz(d.f)) alcune note quasi non si sentono da dove ascolti.") }
-        return o.isEmpty ? rough > 4.5 ? "Qualche nota esce un po' più forte delle altre." : "Le note basse arrivano tutte più o meno allo stesso volume." : o.joined(separator: " ")
+        var o: [String] = []; if low > enough { o.append(low > 50 ? L("La cassa della batteria e il basso perdono corpo.") : L("Nei film e nella musica elettronica manca la parte che si sente nella pancia.")) }
+        if let p = peak, p.db > 6 { o.append(L("Alcune note di basso suonano molto più forti delle altre.")) }; if let d = dip, o.count < 2 { o.append(L("Intorno a \(Self.hz(d.f)) alcune note quasi non si sentono da dove ascolti.")) }
+        return o.isEmpty ? rough > 4.5 ? L("Qualche nota esce un po' più forte delle altre.") : L("Le note basse arrivano tutte più o meno allo stesso volume.") : o.joined(separator: " ")
     }
     /// Cosa cambia passando a un'altra curva, le due cose più importanti.
     func change(_ now: [Double], _ after: [Double]) -> String {
         let q = Sound(after), a = Learn.soft(now, 3), b = Learn.soft(after, 3), ma = Audio.level(Sim.freqs, a), mb = Audio.level(Sim.freqs, b); func at(_ f: Double) -> Double { let i = Sim.freqs.firstIndex { $0 >= f } ?? 0; return (b[i] - mb) - (a[i] - ma) }
-        var o: [String] = []; if q.low < low * 0.88 { o.append("Scendi fino a \(Self.hz(q.low)) invece di \(Self.hz(low)).") }
-        if let p = peak, at(p.f) < -2 { o.append("Il rimbombo a \(Self.hz(p.f)) cala di \(Int((-at(p.f)).rounded())) dB.") }
-        if let d = dip, at(d.f) > 2 { o.append("Il buco a \(Self.hz(d.f)) si riempie di \(Int(at(d.f).rounded())) dB.") }
-        return o.isEmpty ? "Sui bassi cambia poco." : o.prefix(2).joined(separator: " ")
+        var o: [String] = []; if q.low < low * 0.88 { o.append(L("Scendi fino a \(Self.hz(q.low)) invece di \(Self.hz(low)).")) }
+        if let p = peak, at(p.f) < -2 { o.append(L("Il rimbombo a \(Self.hz(p.f)) cala di \(Int((-at(p.f)).rounded())) dB.")) }
+        if let d = dip, at(d.f) > 2 { o.append(L("Il buco a \(Self.hz(d.f)) si riempie di \(Int(at(d.f).rounded())) dB.")) }
+        return o.isEmpty ? L("Sui bassi cambia poco.") : o.prefix(2).joined(separator: " ")
     }
 }
 extension Sound {
     /// Quanto si sente la differenza, senza decibel. Ai bassi 6 dB in meno suonano circa la metà.
     func plainChange(_ now: [Double], _ after: [Double]) -> String {
         let q = Sound(after), a = Learn.soft(now, 3), b = Learn.soft(after, 3), ma = Audio.level(Sim.freqs, a), mb = Audio.level(Sim.freqs, b); func at(_ f: Double) -> Double { let i = Sim.freqs.firstIndex { $0 >= f } ?? 0; return (b[i] - mb) - (a[i] - ma) }
-        if let p = peak, p.db > 6, at(p.f) < -2 { let v = -at(p.f); return v >= 6 ? "Il rimbombo cala di circa la metà" : v >= 3.5 ? "Il rimbombo cala in modo netto" : "Il rimbombo cala un po'" }
-        if q.low < low * 0.88 { return "Arrivano anche i bassi profondi" }
-        if let d = dip, at(d.f) > 2 { return at(d.f) > 6 ? "Il buco nei bassi si riempie quasi tutto" : "Il buco nei bassi si riempie in parte" }
-        return "I bassi diventano più regolari"
+        if let p = peak, p.db > 6, at(p.f) < -2 { let v = -at(p.f); return v >= 6 ? L("Il rimbombo cala di circa la metà") : v >= 3.5 ? L("Il rimbombo cala in modo netto") : L("Il rimbombo cala un po'") }
+        if q.low < low * 0.88 { return L("Arrivano anche i bassi profondi") }
+        if let d = dip, at(d.f) > 2 { return at(d.f) > 6 ? L("Il buco nei bassi si riempie quasi tutto") : L("Il buco nei bassi si riempie in parte") }
+        return L("I bassi diventano più regolari")
     }
 }
 extension Project {
     /// Un punto della stanza detto a chi è seduto ad ascoltare.
     func whereIs(_ p: Pt) -> String {
-        let a = angle(p), side = a < 0 ? "a sinistra" : "a destra", row = abs(a) < 65 ? "davanti" : abs(a) > 115 ? "dietro" : "di fianco"
-        let dir = abs(a) < 12 ? "davanti a te" : abs(a) > 168 ? "dietro di te" : "\(row) \(side)"
+        let a = angle(p), side = a < 0 ? L("a sinistra") : L("a destra"), row = abs(a) < 65 ? L("davanti \(side)") : abs(a) > 115 ? L("dietro \(side)") : L("di fianco \(side)")
+        let dir = abs(a) < 12 ? L("davanti a te") : abs(a) > 168 ? L("dietro di te") : row
         let d = room.poly.indices.map { Sim.segment(p.x, p.y, room.poly[$0], room.poly[room.next($0)]) }.sorted()
-        if d.count > 1, d[0] < 0.55, d[1] < 0.55 { return "nell'angolo \(dir)" }; return d[0] < 0.6 ? "contro il muro, \(dir)" : dir
+        if d.count > 1, d[0] < 0.55, d[1] < 0.55 { return L("nell'angolo \(dir)") }; return d[0] < 0.6 ? L("contro il muro, \(dir)") : dir
     }
 }
