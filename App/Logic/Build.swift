@@ -354,7 +354,7 @@ extension Project {
     }
     /// La mossa da proporre: prima quelle gratis, poi quelle da comprare, e solo se il voto sale davvero.
     func choose(_ f: [Fix], now: Score) -> Fix? {
-        let no = cant ?? []; if let a = f.first(where: { $0.id == "assetto" }), !no.contains(a.id), a.project.wrong == nil || Score(a).exact > now.exact { return a }
+        let no = cant ?? []; if let a = f.first(where: { $0.id == "assetto" }), !no.contains(a.id), Score(a).exact > now.exact || a.project.wrong == nil && [.covered, .behind, .side].contains(wrong) { return a }
         // Chi ha già casse grandi da terra il sub non lo cerca, a meno che non guardi film. E un no al sub vale per tutti gli angoli.
         let big = speaker.form == "f" && subs.isEmpty && format.parts[0] <= 2
         let ok = f.filter { q in q.id != "tutto" && q.id != "assetto" && !no.contains(q.id) && !(subs.isEmpty && ["posto", "due"].contains(q.id) && (big || no.contains("posto") || no.contains("due"))) }.map { ($0, Score($0).exact - now.exact) }

@@ -137,6 +137,8 @@ enum Objects3D {
         if f.round != true, let n = Stock.node(f) { return n }
         let g = SCNNode(), k = f.kind, w = f.w, d = f.d, h = f.h, own = f.color.map { Surf.coat(Surf.pbr($0, 0.5), 0.25, 0.3) }, wood = own ?? Surf.finish(.legno), white = k == .armadio ? own ?? Surf.pbr(0xFAFAF8, 0.4) : Surf.pbr(0xFAFAF8, 0.4)
         func legs(_ a: Double, _ b: Double, _ H: Double, _ r: Double) { for x in [-1.0, 1] { for z in [-1.0, 1] { g.addChildNode(.rod(r, H, wood, x * (w / 2 - a), H / 2, z * (d / 2 - b), bottom: r * 0.7)) } } }
+        /// Legno vero con la luce della stanza, come libreria e mobile TV.
+        func oak(_ zoom: Double = 1) -> SCNMaterial { f.color.map { Gloss.current.skin($0, 0.45) } ?? Dress.wood("B98A5B").map { Gloss.current.skin(0xFFFFFF, 0.45, map: $0, zoom: zoom) } ?? Gloss.current.skin(0xB98A5B, 0.45) }
         switch k {
         case .letto, .lettoDoppio:
             let wood = Surf.finish(.legno)
@@ -162,7 +164,7 @@ enum Objects3D {
             for x in [-1.0, 1] { for z in [-1.0, 1] { g.addChildNode(.rod(0.013, t, iron, x * (w / 2 - 0.14), t / 2, z * (d / 2 - 0.07))) } }
         case .comodino:
             g.add(.box(w, h - 0.1, d, 0.012, wood, 0, 0.1 + (h - 0.1) / 2, 0)); for i in [0.0, 1] { let H = (h - 0.13) / 2; g.add(.box(w - 0.03, H - 0.008, 0.014, 0.005, white, 0, 0.115 + H * (i + 0.5), d / 2 + 0.005), .box(0.1, 0.012, 0.016, 0.005, Surf.pbr(0xB0B3B8, 0.25, metal: 0.9), 0, 0.115 + H * (i + 0.5), d / 2 + 0.018)) }; legs(0.06, 0.06, 0.1, 0.014)
-        case .tavolo where f.round == true: let top = SCNNode.rod(0.5, 0.035, wood, 0, h - 0.018, 0); top.scale = SCNVector3(w, 1, d); let face = SCNNode(Mesh.floor((0..<56).map { let a = 2 * Double.pi * Double($0) / 56; return Pt(x: cos(a) * w * 0.499, y: sin(a) * d * 0.499) }, y: h + 0.0002, wood, scale: 1)); g.add(top, face, .rod(0.035, h - 0.05, wood, 0, (h - 0.05) / 2, 0), SCNNode(Mesh.lathe([(0.0001, 0.05), (0.05, 0.05), (min(w, d) * 0.3, 0.02), (min(w, d) * 0.3, 0)], wood)))
+        case .tavolo where f.round == true: let wood = oak(), top = SCNNode.rod(0.5, 0.035, wood, 0, h - 0.018, 0); top.scale = SCNVector3(w, 1, d); let face = SCNNode(Mesh.floor((0..<56).map { let a = 2 * Double.pi * Double($0) / 56; return Pt(x: cos(a) * w * 0.499, y: sin(a) * d * 0.499) }, y: h + 0.0002, wood, scale: 1)); g.add(top, face, .rod(0.035, h - 0.05, wood, 0, (h - 0.05) / 2, 0), SCNNode(Mesh.lathe([(0.0001, 0.05), (0.05, 0.05), (min(w, d) * 0.3, 0.02), (min(w, d) * 0.3, 0)], wood)))
         case .tavolo: g.addChildNode(.box(w, 0.04, d, 0.014, wood, 0, h - 0.02, 0)); legs(0.09, 0.09, h - 0.04, 0.028)
         case .poltrona:
             let c = Surf.cloth(f.color ?? 0xB9A58E), pad = Surf.cloth(f.color.map { shade($0, 1.1) } ?? 0xC9B8A4); g.add(.box(w - 0.02, 0.2, d - 0.02, 0.06, c, 0, 0.23, 0), .box(w - 0.3, 0.17, d - 0.2, 0.075, pad, 0, 0.4, 0.07), .box(0.16, 0.44, d, 0.076, c, w / 2 - 0.08, 0.35, 0), .box(0.16, 0.44, d, 0.076, c, -w / 2 + 0.08, 0.35, 0)); let b = SCNNode.box(w - 0.05, h - 0.18, 0.21, 0.1, c, 0, h / 2 + 0.09, -d / 2 + 0.12); b.eulerAngles.x = -0.1; g.addChildNode(b); legs(0.12, 0.12, 0.13, 0.016)
@@ -181,11 +183,11 @@ enum Objects3D {
             let rim = own ?? Surf.pbr(0x23211F, 0.4, metal: 0.3), glass = Gloss.current.skin(0xB9C4CA, 0.02, metal: 1)
             if f.round == true { let r = SCNNode(Mesh.lathe([(0.0001, 0), (0.5, 0), (0.5, 1), (0.484, 1)], rim)), p = SCNNode(Mesh.lathe([(0.486, 0.8), (0.0001, 0.8)], glass)); for q in [r, p] { q.eulerAngles.x = .pi / 2; q.scale = SCNVector3(w, d, h); q.position = SCNVector3(0, h / 2, -d / 2); g.addChildNode(q) } }
             else { g.add(.box(w, h, d, 0.004, rim, 0, h / 2, 0)); let p = SCNPlane(width: w - 0.04, height: h - 0.04); p.materials = [glass]; let n = SCNNode(p, 0, h / 2, d / 2 + 0.0015); n.castsShadow = false; g.addChildNode(n) }
-        case .mensola: let m = own ?? Dress.wood("B98A5B").map { Gloss.current.skin(0xFFFFFF, 0.5, map: $0) } ?? wood; g.addChildNode(Mesh.shell(w, h, d, 0.003, [], m, m))
+        case .mensola: let m = oak(); g.addChildNode(Mesh.shell(w, h, d, 0.003, [], m, m))
         case .camino:
-            let wall = Surf.pbr(f.color ?? 0xEDEAE4, 0.7), dark = Surf.pbr(0x141210, 0.9), H = h - 0.06, a = min(w * 0.62, w - 0.3), b = min(0.62, H * 0.62), on = Surf.night, side = (w * 0.94 - a) / 2
-            for x in [-1.0, 1] { g.addChildNode(.box(side, H, d * 0.93, 0.004, wall, x * (a + side) / 2, H / 2, -d * 0.035)) }; g.add(.box(a, H - b - 0.08, d * 0.93, 0.002, wall, 0, b + 0.08 + (H - b - 0.08) / 2, -d * 0.035), .box(a, 0.08, d * 0.93, 0.002, wall, 0, 0.04, -d * 0.035), .box(a, b, 0.02, 0.001, dark, 0, 0.08 + b / 2, -d / 2 + 0.02), .box(a, 0.006, d * 0.86, 0.001, dark, 0, 0.083, -d * 0.05), .box(w, 0.06, d, 0.006, Surf.finish(.legno), 0, h - 0.03, 0))
-            for (i, q) in [(-0.11, 0.0, 0.25), (0.09, 0.03, -0.3), (0.0, 0.085, 0.1)].enumerated() { let l = SCNNode.rod(0.035, a * 0.62, Surf.pbr(i == 2 ? 0x6B4A32 : 0x4A3324, 0.9), q.0 * a, 0.125 + q.1, -d * 0.08); l.eulerAngles = SCNVector3(0, q.2, Double.pi / 2); g.addChildNode(l) }
+            let wall = Gloss.current.skin(f.color ?? 0xDEDAD2, 0.8), dark = Gloss.current.skin(0x141210, 0.9), mantel = Dress.wood("B98A5B").map { Gloss.current.skin(0xFFFFFF, 0.45, map: $0) } ?? wood, H = h - 0.06, a = min(w * 0.62, w - 0.3), b = min(0.62, H * 0.62), on = Surf.night, side = (w * 0.94 - a) / 2
+            for x in [-1.0, 1] { g.addChildNode(.box(side, H, d * 0.93, 0.004, wall, x * (a + side) / 2, H / 2, -d * 0.035)) }; g.add(.box(a, H - b - 0.08, d * 0.93, 0.002, wall, 0, b + 0.08 + (H - b - 0.08) / 2, -d * 0.035), .box(a, 0.08, d * 0.93, 0.002, wall, 0, 0.04, -d * 0.035), .box(a, b, 0.02, 0.001, dark, 0, 0.08 + b / 2, -d / 2 + 0.02), .box(a, 0.006, d * 0.86, 0.001, dark, 0, 0.083, -d * 0.05), .box(w, 0.06, d, 0.006, mantel, 0, h - 0.03, 0))
+            for (i, q) in [(-0.11, 0.0, 0.25), (0.09, 0.03, -0.3), (0.0, 0.085, 0.1)].enumerated() { let l = SCNNode.rod(0.035, a * 0.62, Gloss.current.skin(i == 2 ? 0x6B4A32 : 0x4A3324, 0.9), q.0 * a, 0.125 + q.1, -d * 0.08); l.eulerAngles = SCNVector3(0, q.2, Double.pi / 2); g.addChildNode(l) }
             if on {
                 let tongues: [(hex: UInt32, r: Double, h: Double)] = [(0xFF7A2E, 0.13, 0.30), (0xFFB54A, 0.09, 0.22), (0xFFE9A8, 0.045, 0.13)]
                 for q in tongues { let m = SCNMaterial(); m.lightingModel = .constant; m.isDoubleSided = true; m.blendMode = .add; m.writesToDepthBuffer = false; m.diffuse.contents = UIColor(hex: q.hex); m.transparency = 0.55; let n = SCNNode(Mesh.lathe([(0.0001, 0), (q.r, q.h * 0.22), (q.r * 0.62, q.h * 0.62), (0.0001, q.h)], m, sides: 20), 0, 0.14, -d * 0.08); n.castsShadow = false; g.addChildNode(n) }
@@ -195,11 +197,11 @@ enum Objects3D {
             let on = Surf.night, cloth = Surf.pbr(f.color ?? 0xF1EBE0, 0.8), iron = Gloss.current.skin(0x1E1D1C, 0.35), r = w / 2; cloth.isDoubleSided = true; if on { cloth.emission.contents = UIColor(hex: 0xB98C58) }
             let shade = SCNNode(Mesh.lathe([(r, 0), (r * 0.74, 0.26)], cloth), 0, h - 0.26, 0); shade.castsShadow = false; g.add(.rod(0.13, 0.018, iron, 0, 0.009, 0), .rod(0.0095, h - 0.12, iron, 0, (h - 0.12) / 2, 0), shade); if on { g.addChildNode(glow(0, h - 0.2, 520)) }
         case .applique:
-            let on = Surf.night, cloth = Surf.pbr(f.color ?? 0xF6F1E8, 0.7), iron = Gloss.current.skin(0xB79A62, 0.3, metal: 0.9); cloth.isDoubleSided = true; if on { cloth.emission.contents = UIColor(hex: 0xC79A62) }
+            let on = Surf.night, cloth = Surf.pbr(f.color ?? 0xDCD3C2, 0.8), iron = Gloss.current.skin(0xB79A62, 0.3, metal: 0.9); cloth.isDoubleSided = true; if on { cloth.emission.contents = UIColor(hex: 0xC79A62) }
             g.add(.box(w * 0.5, h * 0.5, 0.012, 0.004, iron, 0, h / 2, -d / 2 + 0.006), .box(0.012, 0.012, d * 0.5, 0.003, iron, 0, h / 2, -d * 0.2), SCNNode(Mesh.lathe([(w * 0.42, 0), (w * 0.5, h)], cloth), 0, 0, d * 0.05)); if on { let l = glow(0, h, 260); l.position.z = Float(d); g.addChildNode(l) }
             g.enumerateChildNodes { n, _ in n.castsShadow = false }
         case .scala: // gradini di legno su due cosciali, con la ringhiera verso la stanza
-            let n = max(4, Int((h / 0.19).rounded())), up = h / Double(n), run = w / Double(n), iron = Gloss.current.skin(0x202124, 0.4), step = own ?? Surf.finish(.legno), tilt = Float(atan2(h - up, w - run)), long = hypot(w - run, h - up)
+            let n = max(4, Int((h / 0.19).rounded())), up = h / Double(n), run = w / Double(n), iron = Gloss.current.skin(0x202124, 0.4), step = oak(), tilt = Float(atan2(h - up, w - run)), long = hypot(w - run, h - up)
             for i in 0..<n { g.addChildNode(.box(run + 0.03, 0.04, d - 0.06, 0.006, step, -w / 2 + run * (Double(i) + 0.5), up * Double(i + 1) - 0.02, 0)) }
             for z in [-1.0, 1] { let b = SCNNode.box(long + 0.1, 0.16, 0.03, 0.004, iron, 0, (h + up) / 2 - 0.13, z * (d / 2 - 0.015)); b.eulerAngles.z = tilt; g.addChildNode(b) }
             let rail = SCNNode.box(long, 0.035, 0.045, 0.01, step, 0, (h + up) / 2 + 0.9, d / 2 - 0.015); rail.eulerAngles.z = tilt; g.addChildNode(rail)

@@ -73,8 +73,10 @@ extension Project {
         // Se sono su un mobile restano lì, anche spostando un po' te. Solo se non basta vanno giù sugli stand.
         if let p = shelved(s) { return (p, s, false) }
         if support(.speaker(0)) != nil { for a in [-0.2, -0.4, -0.6, -0.8, 0.2, 0.4] { if let t = sitting(a), t.wrong != .behind, t.wrong != .side, let q = Sim.solve(t), let p = t.shelved(q) { return (p, q, false) } } }
-        if let p = pick(self, s, false) { return (p, s, false) }
-        for a in [-0.2, -0.4, -0.6, -0.8, 0.3] { if let t = sitting(a), !t.places().isEmpty, let q = Sim.solve(t), let p = pick(t, q, false) { return (p, q, false) } }
+        // Se il posto trovato lascia ancora le casse troppo larghe o strette, prima di accontentarsi si prova a spostare anche te.
+        var spare: (p: Project, s: Solution, tight: Bool)?; if let p = pick(self, s, false) { if p.wrong == nil { return (p, s, false) }; spare = (p, s, false) }
+        for a in [-0.2, -0.4, -0.6, -0.8, 0.3, 0.6, -1.1, -1.4] { if let t = sitting(a), t.places().contains(where: { $0.p.wrong == nil }), let q = Sim.solve(t), let p = pick(t, q, false), p.wrong == nil { return (p, q, false) } }
+        if let q = spare { return q }
         let back = [-0.8, -0.6, -0.4, -0.2].lazy.compactMap { self.sitting($0) }.first; if let t = back, let q = Sim.solve(t), let p = pick(t, q, true) { return (p, q, true) }
         return pick(self, s, true).map { ($0, s, true) }
     }
