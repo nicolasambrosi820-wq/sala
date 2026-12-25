@@ -57,7 +57,7 @@ struct HomeView: View {
                     .ignoresSafeArea().padding(.trailing, wide ? column : floats ? 396 : 0).transition(.opacity)
                 }
                 // Da vicino la cassa può finire sotto il titolo: un velo dello sfondo lo tiene leggibile.
-                if focus != nil { LinearGradient(colors: [Theme.back, Theme.back.opacity(0.92), Theme.back.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 132).frame(maxHeight: .infinity, alignment: .top).padding(.trailing, wide ? column : 0).ignoresSafeArea().allowsHitTesting(false).transition(.opacity) }
+                if focus != nil || panel != nil { LinearGradient(colors: [Theme.back, Theme.back.opacity(0.92), Theme.back.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 132).frame(maxHeight: .infinity, alignment: .top).padding(.trailing, wide ? column : 0).ignoresSafeArea().allowsHitTesting(false).transition(.opacity) }
                 VStack(spacing: 0) {
                     bar; Spacer(minLength: 0)
                     if !wide, !(compact && panel != nil) { controls.transition(.move(edge: .bottom).combined(with: .opacity)) }
@@ -291,6 +291,11 @@ struct HomeView: View {
             case "b1", "b2", "b3", "b4", "b5": store.edit { $0.phaseSub = Int(CommandLine.arguments[k + 1].dropFirst()) ?? 0; $0.stepSub = 4 }; store.openShop(.sub)
             case "ampli": store.edit { p in if let m = Amps.all.first(where: { $0.name == "PM6007" }) { p.pick(m) } }; store.panel = .amp
             case "attic": store.edit { $0.room.poly = RoomShape.elle.points(5, 4); $0.room.walls = [.mattone, .vetro, .muro, .legno, .tenda, .muro]; $0.room.ceiling.kind = .slope; $0.speakerFinish = .legno; $0.room.furniture.append(Furniture(kind: .divano, x: 1.2, y: 3)); $0.room.furniture.append(Furniture(kind: .libreria, x: 4.5, y: 0.2)); $0.tidy() }
+            case "nuovi", "nuovisera": store.edit { p in p.resize(5.2, 5, 2.7); p.subs = []; p.room.furniture.removeAll { $0.kind == .tappeto || $0.kind == .tv || $0.kind == .mobileTV }; func put(_ k: FurnitureKind, _ x: Double, _ y: Double, _ t: Int, _ f: (inout Furniture) -> Void = { _ in }) { var q = Furniture(kind: k, x: x, y: y, turns: t); f(&q); p.room.furniture.append(q) }
+                put(.camino, 2.6, 0.24, 0); put(.specchio, 2.6, 0.02, 0) { $0.z = 1.4; $0.round = true; $0.w = 0.8; $0.h = 0.8 }; put(.termosifone, 0.06, 3.6, 3); put(.mensola, 0.13, 1.6, 3) { $0.z = 1.5 }; put(.piantana, 4.8, 0.4, 0); put(.applique, 1.1, 0.07, 0); put(.tappeto, 2.6, 2.2, 0) { $0.round = true; $0.w = 2.2; $0.d = 2.2 }; put(.tavolo, 0.9, 2.5, 0) { $0.round = true; $0.w = 0.9; $0.d = 0.9 }
+                p.speakers = [Pt(x: 1.4, y: 0.6), Pt(x: 3.8, y: 0.6)]; p.ear = Pt(x: 2.6, y: 3.9); if let k = p.room.furniture.firstIndex(where: { $0.kind == .divano }) { p.room.furniture[k].x = 2.6; p.room.furniture[k].y = 4.05 }; p.room.openings = [Opening(kind: .finestra, wall: 3, s: 1.4, w: 1.2, h: 1.3, z: 0.9, curtain: .leggera, drawn: true, cloth: 0x7C93B8)]; p.tidy() }; store.go(.room)
+            case "travi": store.edit { p in p.room.ceiling = Ceiling(kind: .slope, high: 3.3, low: 2.45, alongX: false, beams: 5); p.tidy() }; store.go(.room); DispatchQueue.main.asyncAfter(deadline: .now() + 3) { store.sit(true) }
+            case "valvole": store.edit { p in if let m = Amps.all.first(where: { $0.name == "EVO 300" }) { p.pick(m) }; if let m = Catalog.speakers.first(where: { $0.name == "Concertino G4" }) { p.speaker = m; p.speakerFinish = Dress.natural(m) }; p.tidy() }; store.go(.room)
             case let q where q.hasPrefix("m_"): // un modello qualsiasi in primo piano
                 let n = q.dropFirst(2).replacingOccurrences(of: "_", with: " "); store.edit { p in if let m = Catalog.speakers.first(where: { $0.name == n }) { p.speaker = m; p.speakerFinish = Dress.natural(m); p.speakerZ = m.form == "f" ? 0 : 0.66; p.tidy() } }; store.selected = .speaker(0)
             default: break

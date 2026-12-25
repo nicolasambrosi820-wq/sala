@@ -56,7 +56,9 @@ enum Sim {
             g.index[g.id(i, j, k)] = Int32(g.cells.count); g.cells.append(g.id(i, j, k))
         } } }
         let M = g.cells.count, L = 1 / 3.0.squareRoot(), step = [1, -1, X, -X, X * Y, -X * Y]
-        func soak(_ a: Double) -> Double { admittance(a >= 0.6 ? a : min(0.6, a * r.damp)) }
+        // I manuali danno il muro nudo. Una casa arredata sotto i 100 Hz si spegne prima: cedono porte, mobili, materassi e la struttura stessa.
+        let more = 0.03 + r.softLow / max(10, 2 * r.area + r.poly.indices.reduce(0) { $0 + r.length($1) } * H)
+        func soak(_ a: Double) -> Double { admittance(a >= 0.6 ? a : min(0.6, (a + more) * r.damp)) }
         let wall = r.poly.indices.map { soak((r.walls.indices.contains($0) ? r.walls[$0] : .muro).alpha) }, pads = (r.pads(\.low) + r.holes).map { ($0.wall, $0.s0, $0.s1, $0.z0, $0.z1, admittance($0.a)) }, bf = soak(r.floor.alpha), bc = soak(r.top.alpha)
         g.nb = [Int32](repeating: Int32(M), count: M * 6); g.K = [Float](repeating: 0, count: M); g.loss = [Float](repeating: 0, count: M)
         for m in 0..<M {

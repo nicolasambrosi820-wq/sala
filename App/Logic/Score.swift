@@ -4,12 +4,18 @@ import Foundation
 struct Score: Equatable {
     struct Part: Identifiable, Equatable { var id: String, name: String, say: String, points: Int, weight: Double }
     var parts: [Part]
-    var total: Int { let w = parts.reduce(0) { $0 + $1.weight }; return w > 0 ? Int((parts.reduce(0) { $0 + Double($1.points) * $1.weight } / w).rounded()) : 0 }
+    var exact: Double { let w = parts.reduce(0) { $0 + $1.weight }; return w > 0 ? parts.reduce(0) { $0 + Double($1.points) * $1.weight } / w : 0 }
+    var total: Int { Int(exact.rounded()) }
     var name: String { switch total { case ..<45: "Da sistemare"; case ..<65: "Può dare molto di più"; case ..<80: "Suona bene"; case ..<90: "Suona molto bene"; default: "Messo al meglio" } }
     /// Tra due valori noti si va dritti, fuori ci si ferma.
     static func ramp(_ v: Double, _ p: [(Double, Double)]) -> Int {
         guard let a = p.first, let z = p.last else { return 0 }; if v <= a.0 { return Int(a.1) }; if v >= z.0 { return Int(z.1) }
         for (a, b) in zip(p, p.dropFirst()) where v <= b.0 { return Int((a.1 + (b.1 - a.1) * (v - a.0) / (b.0 - a.0)).rounded()) }; return Int(z.1)
+    }
+    /// Scarto medio delle note da `f0` a 120 Hz, con la stessa media corta di `Audio.flatness`.
+    static func even(_ d: [Double], from f0: Double) -> Double {
+        var v: [Double] = []; for i in 1..<(Sim.nf - 1) where Sim.freqs[i] >= f0 && Sim.freqs[i] <= 120 { v.append((d[i - 1] + d[i] * 2 + d[i + 1]) / 4) }
+        guard v.count > 8 else { return Audio.flatness(d) }; let m = v.reduce(0, +) / Double(v.count); return (v.reduce(0) { $0 + ($1 - m) * ($1 - m) } / Double(v.count)).squareRoot()
     }
     /// Energia dei rimbalzi nei primi millisecondi rispetto al suono diretto, media delle casse. Sotto i 600 Hz una cassa suona anche all'indietro, quindi conta pure il muro dietro.
     static func mud(_ p: Project) -> Double {
@@ -31,8 +37,10 @@ struct Score: Equatable {
         parts.append(Part(id: "posto", name: "Posizione", say: bad?.title ?? (place > 87 ? "Tu e le casse siete messi bene." : "Quasi un triangolo: si può affinare."), points: place, weight: 20))
         // Quanto i primi rimbalzi si mescolano al suono diretto: attaccate al muro o in mezzo ai mobili arrivano subito e forti.
         let mud = Self.mud(p); parts.append(Part(id: "scena", name: "Voci e scena", say: bad == .covered ? "Tra te e una cassa c'è un mobile: voci e dettagli non arrivano." : mud > 0.6 ? "I primi rimbalzi arrivano subito e coprono le voci." : mud > 0.28 ? "Più aria intorno alle casse darebbe più profondità." : "Le casse respirano: voci pulite e scena profonda.", points: bad == .covered ? 10 : Self.ramp(mud, [(0.15, 100), (0.3, 85), (0.56, 60), (0.95, 38), (1.6, 12)]), weight: 20))
-        parts.append(Part(id: "regolari", name: "Bassi regolari", say: s.plainRough, points: min(Self.ramp(flat, [(1.8, 100), (3, 86), (4.5, 66), (6.5, 42), (10, 12)]), (s.peak?.db ?? 0) > 6 ? 55 : s.dip != nil ? 60 : 100), weight: 25))
-        parts.append(Part(id: "profondi", name: "Bassi profondi", say: "Scendono fino a \(Int(s.low.rounded())) Hz.", points: Self.ramp(s.low, [(24, 100), (34, 86), (45, 68), (60, 44), (90, 12)]), weight: 10))
+        // Quanto ballano le note che la cassa sa suonare. Che non scenda in basso si conta sotto, una volta sola.
+        let even = min(flat, s.low > 26 ? Self.even(sum, from: s.low) : flat)
+        parts.append(Part(id: "regolari", name: "Bassi regolari", say: s.plainRough, points: min(Self.ramp(even, [(1.8, 100), (3, 86), (4.5, 66), (6.5, 42), (10, 12)]), (s.peak?.db ?? 0) > 6 ? 55 : s.dip != nil ? 60 : 100), weight: 22))
+        parts.append(Part(id: "profondi", name: "Bassi profondi", say: "Scendono fino a \(Int(s.low.rounded())) Hz.", points: Self.ramp(s.low, [(24, 100), (34, 86), (45, 68), (60, 44), (90, 12)]), weight: 13))
         // La potenza conta solo se si sa quale ampli c'è.
         if p.amp.model != nil {
             let top = p.level(p.farthest), k = p.amp.channels < p.channelsNeeded ? 15 : Self.ramp(top - p.goal, [(-14, 10), (-6, 50), (-3, 74), (0, 90), (4, 100)]); parts.append(Part(id: "potenza", name: "Potenza", say: p.ampSay, points: k, weight: 15))

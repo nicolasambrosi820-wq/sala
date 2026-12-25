@@ -100,7 +100,17 @@ final class RoomView: StageView {
             var m = Mesh(); let N = 48, dx = (b.x1 - b.x0) / Double(N), dy = (b.y1 - b.y0) / Double(N); func at(_ x: Double, _ y: Double) -> SCNVector3 { SCNVector3(x, r.height(x, y), y) }
             for i in 0..<N { for j in 0..<N { let x = b.x0 + Double(i) * dx, y = b.y0 + Double(j) * dy; if r.contains(x + dx / 2, y + dy / 2) { m.quad(at(x, y), at(x + dx, y), at(x + dx, y + dy), at(x, y + dy), SCNVector3(0, -1, 0), [CGPoint(x: x, y: y), CGPoint(x: x + dx, y: y), CGPoint(x: x + dx, y: y + dy), CGPoint(x: x, y: y + dy)]) } } }; g = m.geometry(lid)
         }
-        let n = SCNNode(g); n.name = "lastra"; n.castsShadow = false; world.addChildNode(n); roof = n; moved()
+        let n = SCNNode(g); n.name = "lastra"; n.castsShadow = false; world.addChildNode(n); roof = n
+        if let k = r.ceiling.beams, k > 0 { // le travi stanno col soffitto: si vedono da seduti
+            let along = r.ceiling.kind == .flat ? b.x1 - b.x0 <= b.y1 - b.y0 : r.ceiling.alongX, len = along ? b.x1 - b.x0 : b.y1 - b.y0, across = along ? b.y1 - b.y0 : b.x1 - b.x0, tone = SCNMaterial(), under = SCNMaterial(), hex = r.ceiling.beamColor ?? 0x8A6242; for (m, v) in [(tone, 0.82), (under, 0.62)] { m.lightingModel = .constant; m.diffuse.contents = UIColor(hex: Objects3D.shade(hex, Surf.night ? v * 0.4 : v)); m.isDoubleSided = true }
+            var side = Mesh(), low = Mesh(); let parts = r.ceiling.kind == .gable ? 24 : r.ceiling.kind == .slope ? 1 : 1, wide = 0.055, deep = 0.17
+            for i in 0..<k { let c = (Double(i) + 0.5) / Double(k) * across; for j in 0..<parts {
+                func at(_ t: Double, _ o: Double, _ down: Double) -> SCNVector3 { let q = t * len, x = along ? b.x0 + q : b.x0 + c + o, y = along ? b.y0 + c + o : b.y0 + q, e = min(max(t, 0.0005), 0.9995) * len; return SCNVector3(x, r.height(along ? b.x0 + e : x, along ? y : b.y0 + e) - down, y) }
+                let t0 = Double(j) / Double(parts), t1 = Double(j + 1) / Double(parts), mid = at((t0 + t1) / 2, 0, 0); guard r.contains(Double(mid.x), Double(mid.z)) else { continue }; let z = [CGPoint](repeating: .zero, count: 4)
+                low.quad(at(t0, -wide, deep), at(t1, -wide, deep), at(t1, wide, deep), at(t0, wide, deep), SCNVector3(0, -1, 0), z); for s in [-1.0, 1] { side.quad(at(t0, s * wide, 0), at(t1, s * wide, 0), at(t1, s * wide, deep), at(t0, s * wide, deep), along ? SCNVector3(0, 0, s) : SCNVector3(s, 0, 0), z) }
+            } }
+            for (m, t) in [(side, tone), (low, under)] { let q = SCNNode(m.geometry(t)); q.castsShadow = false; n.addChildNode(q) }
+        }; moved()
     }
 
     // Luce
@@ -168,7 +178,7 @@ final class RoomView: StageView {
             if c.z < e { t.append(q([SIMD3(a, y0, e), SIMD3(b, y0, e), SIMD3(b, y1, e), SIMD3(a, y1, e)], 0.65)) }; if c.z > f { t.append(q([SIMD3(a, y0, f), SIMD3(b, y0, f), SIMD3(b, y1, f), SIMD3(a, y1, f)], 0.85)) }
             solid.append((hypot(x - c.x, z - c.z), t))
         }
-        for f in r.furniture where f.kind != .lampada && f.kind != .quadro { let s = f.turns % 2 == 0, hex: UInt32 = f.color ?? { switch f.kind { case .divano, .poltrona, .pouf: 0x8F8D88; case .stufa: 0xB9B7B2; case .tv: 0x0C0C0D; case .tappeto: 0xD2C7B7; case .pianta: 0x5C7A56; case .letto, .lettoDoppio: 0xC9C1B4; case .armadio: 0xE6E2DB; default: 0xC09A6C } }(); block(f.x, f.y, s ? f.w : f.d, s ? f.d : f.w, f.z, f.z + max(0.01, f.h * (f.kind == .divano ? 0.8 : 1)), hex) }
+        for f in r.furniture where !f.kind.airy { let s = f.turns % 2 == 0, hex: UInt32 = f.color ?? { switch f.kind { case .divano, .poltrona, .pouf: 0x8F8D88; case .stufa: 0xB9B7B2; case .tv: 0x0C0C0D; case .tappeto: 0xD2C7B7; case .pianta: 0x5C7A56; case .letto, .lettoDoppio: 0xC9C1B4; case .armadio: 0xE6E2DB; default: 0xC09A6C } }(); block(f.x, f.y, s ? f.w : f.d, s ? f.d : f.w, f.z, f.z + max(0.01, f.h * (f.kind == .divano ? 0.8 : 1)), hex) }
         for i in p.speakers.indices { let q = p.speakers[i], b = p.body(.speaker(i)), z = p.base(.speaker(i)); block(q.x, q.y, b.w, b.d, z, z + b.h, 0x2B2521) }; for i in p.subs.indices { let q = p.subs[i], b = p.body(.sub(i)); block(q.x, q.y, b.w, b.d, 0, b.h, 0x1C1C1D) }
         for q in solid.sorted(by: { $0.0 > $1.0 }) { o += q.1 }; return o
     }
@@ -198,7 +208,7 @@ final class RoomView: StageView {
         // Se la cassa si sposta, o la appoggi da un'altra parte, l'inquadratura la segue.
         let key = i.flatMap { k in p.position(k).map { "\(Int($0.x * 50)) \(Int($0.y * 50)) \(Int(shape(k, p).z * 50)) \(shape(k, p).b)" } } ?? ""; guard i != closeUp || key != spotKey && held == nil else { return }; closeUp = i; spotKey = key; clearAt = (9, 9); aside(nil, p); rule.removeFromParentNode(); tags.forEach { $0.0.removeFromSuperview() }; tags = []
         guard let i, let q = p.position(i) else { reframe(wide, animated: animated); frame(animated: animated); return }
-        let (b, z) = shape(i, p), low = max(0, z - max(0.16, min(0.3, b.h * 0.4))), high = z + b.h + 0.1, w = max(0.3, max(b.w, b.d) * 0.5 + 0.16), c = wide.reduce(SIMD3<Double>(0, 0, 0), +) / Double(max(1, wide.count))
+        let (b, z) = shape(i, p), low = z - max(0.26, b.h * 0.55), high = z + b.h + 0.04, w = max(0.3, max(b.w, b.d) * 0.5 + 0.16), c = wide.reduce(SIMD3<Double>(0, 0, 0), +) / Double(max(1, wide.count))
         steady = false; reframe(wide.map { v in SIMD3(q.x + (v.x > c.x ? w : -w), v.y > c.y ? high : low, q.y + (v.z > c.z ? w : -w)) }, animated: animated)
         // Di tre quarti dal lato del frontale, da dove nessun mobile si mette in mezzo.
         let turn = Double(nodes[i]?.node.eulerAngles.y ?? 0), base = atan2(-ahead.x, -ahead.y); var best = (turn + 0.6, 0.3), score = 1e9, hidden = Set<Item>()
@@ -324,7 +334,7 @@ final class RoomView: StageView {
         let spot = p.ampSpot, host = spot?.on, slot = spot?.u ?? 0
         for f in p.room.furniture {
             var busy = Set(p.rests.values.filter { $0.on == f.id && $0.level >= 0 }.map(\.level)); if let q = spot, q.on == f.id, q.level >= 0 { busy.insert(q.level) }
-            put(.furniture(f.id), "\(f.kind)\(f.w)\(f.d)\(f.h)\(f.z)\(f.shelves)\(f.low)\(f.color ?? 0)\(f.racks)\(f.id == p.racked?.id ? p.amp.model?.id ?? "" : "")\(busy.sorted())\(f.kind == .lampada && Surf.night)\(f.id == host ? "\(p.amp.model?.id ?? "")\(slot)\(spot?.level ?? -1)" : "")", Pt(x: f.x, y: f.y), -Double(f.turns) * .pi / 2) { let g = SCNNode(), n = Objects3D.furniture(f, busy: busy); n.position.y = Float(f.z); g.addChildNode(n); if f.kind == .rack { Objects3D.fill(f, f.id == p.racked?.id ? p.amp.model : nil, p.ampLevel(f), g) }; if f.id == host, let m = p.amp.model { let a = Objects3D.amp(m); a.position = SCNVector3(slot, spot?.y ?? f.z + f.h, max(0, min(0, (f.d - m.d / 1000) / 2))); g.addChildNode(a) }; return g }
+            put(.furniture(f.id), "\(f.kind)\(f.w)\(f.d)\(f.h)\(f.z)\(f.shelves)\(f.low)\(f.color ?? 0)\(f.round == true)\([.camino, .piantana, .applique].contains(f.kind) && Surf.night)\(f.racks)\(f.id == p.racked?.id ? p.amp.model?.id ?? "" : "")\(busy.sorted())\(f.kind == .lampada && Surf.night)\(f.id == host ? "\(p.amp.model?.id ?? "")\(slot)\(spot?.level ?? -1)" : "")", Pt(x: f.x, y: f.y), -Double(f.turns) * .pi / 2) { let g = SCNNode(), n = Objects3D.furniture(f, busy: busy); n.position.y = Float(f.z); g.addChildNode(n); if f.kind == .rack { Objects3D.fill(f, f.id == p.racked?.id ? p.amp.model : nil, p.ampLevel(f), g) }; if f.id == host, let m = p.amp.model { let a = Objects3D.amp(m); a.position = SCNVector3(slot, spot?.y ?? f.z + f.h, max(0, min(0, (f.d - m.d / 1000) / 2))); g.addChildNode(a) }; return g }
         }
         let down = p.ampFloor, sig = down.map { "\(p.amp.model?.id ?? "")\($0.p)\($0.turns)" } ?? ""
         if sig != ampSig { ampSig = sig; ampNode?.removeFromParentNode(); ampNode = nil; fresh = true; if let f = down, let m = p.amp.model { let g = Objects3D.amp(m); g.position = SCNVector3(f.p.x, 0, f.p.y); g.eulerAngles.y = Float(-Double(f.turns) * .pi / 2); world.addChildNode(g); ampNode = g } }

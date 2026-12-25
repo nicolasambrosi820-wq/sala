@@ -12,10 +12,11 @@ run() { d=$1; n=$2; shift 2
   xcrun simctl boot $d; xcrun simctl bootstatus $d -b > /dev/null; xcrun simctl install $d $APP
   xcrun simctl launch $d $B -demo -shot home; sleep 20
   for s in "$@"; do
+    case $s in *sera) xcrun simctl ui $d appearance dark;; *) xcrun simctl ui $d appearance light;; esac
     xcrun simctl terminate $d $B 2>/dev/null; xcrun simctl launch $d $B -demo -shot $s; sleep 28
     xcrun simctl io $d screenshot --type=jpeg shots/$n-$s.jpg
     xcrun simctl spawn $d launchctl list | grep -q "$B" || echo "$n $s: app chiusa" >> shots/errori.txt
   done
   find ~/Library/Logs/DiagnosticReports -name 'Sala*.ips' -exec cp {} shots/ \; 2>/dev/null; xcrun simctl shutdown $d; }
-run $T ipad stanza rack
-run $P iphone home rack card
+run $T ipad nuovi nuovisera travi valvole
+run $P iphone m_802_D4 m_LS50 home g_rimedi nuovi

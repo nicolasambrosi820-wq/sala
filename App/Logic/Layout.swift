@@ -68,7 +68,7 @@ extension Project {
     /// La disposizione giusta: prima provo a muovere solo le casse, poi anche dove ti siedi, e solo alla fine accetto una stanza troppo piccola.
     func arranged(_ s: Solution) -> (p: Project, s: Solution, tight: Bool)? {
         func pick(_ t: Project, _ s: Solution, _ tight: Bool) -> Project? {
-            var best: Project?, bf = Double.infinity; for q in t.places(tight: tight).sorted(by: { $0.cost < $1.cost }).prefix(60) { var u = q.p; if !u.subs.isEmpty { u.filter = u.aligned(s) }; let c = u.curve(s).flat + q.cost; if c < bf { bf = c; best = u } }; return best
+            var best: Project?, bf = Double.infinity; for q in t.places(tight: tight).sorted(by: { $0.cost < $1.cost }).prefix(60) { var u = q.p; if !u.subs.isEmpty { u.filter = u.aligned(s) }; let c = u.curve(s).flat + q.cost + (u.wrong == nil ? 0 : 20); if c < bf { bf = c; best = u } }; return best
         }
         // Se sono su un mobile restano lì, anche spostando un po' te. Solo se non basta vanno giù sugli stand.
         if let p = shelved(s) { return (p, s, false) }

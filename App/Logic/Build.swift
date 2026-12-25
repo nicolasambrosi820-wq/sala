@@ -276,6 +276,8 @@ extension Room {
         for f in furniture { switch f.kind { case .letto: A += 1.6; case .lettoDoppio: A += 2.8; case .divano: A += 2.2; case .tappeto: A += 0.5; case .libreria: A += 0.6; case .poltrona: A += 1; case .pouf: A += 0.6; case .sedia: A += 0.1; case .quadro, .lampada: break; default: A += 0.15 } }
         return 0.161 * volume / max(0.1, A)
     }
+    /// Metri quadri di assorbimento dei mobili attorno ai 63 Hz: materassi e divani cedono, le ante dei mobili vibrano.
+    var softLow: Double { furniture.reduce(0.0) { o, f in switch f.kind { case .lettoDoppio: o + 1.3; case .letto: o + 0.8; case .divano: o + 1; case .poltrona: o + 0.5; case .armadio: o + min(1.6, 0.5 * f.w * f.h); case .libreria: o + min(1, 0.35 * f.w * f.h); case .mobileTV, .scrivania, .tavolo: o + 0.25; case .pouf: o + 0.2; default: o + 0.03 } } }
     func onWall(_ i: Int, _ s: Double) -> Pt { let a = poly[i], b = poly[next(i)], l = max(1e-9, length(i)); return Pt(x: a.x + (b.x - a.x) * s / l, y: a.y + (b.y - a.y) * s / l) }
     /// L'angolo d'inizio parete è rientrante verso la stanza e non è vetro o aperto.
     func trapFits(_ i: Int) -> Bool {
@@ -325,7 +327,7 @@ extension Project {
         func dsp(_ p: Project, _ q: Solution) -> Project { var r = p; r.eqOn = false; let c = r.curve(q).sum; r.eq = Audio.autoEQ(Sim.freqs, c, 20, 160); r.eqOn = !r.eq.isEmpty; return r }
         var out: [Fix] = []; if wrong != nil, let f = bestSpeakers(s) { out.append(f) }
         let moved = optimized(s, moving: 0); let none = subs.isEmpty; out.append(none ? fix("posto", "Aggiungi un sub", "Già nel posto migliore e allineato alle casse.", moved, s) : fix("posto", "Sposta e allinea il sub", "Gratis. Cambia posto, livello e ritardo.", moved, s))
-        if let q = pushed(s) { out.append(fix("casse", "Sposta le casse", "Gratis.", q, s)) }; if let (q, t) = seated(curve(s).flat) { out.append(fix("siediti", "Cambia posto", "Gratis.", q, t)) }
+        if let q = pushed(s) { out.append(fix("casse", "Sposta le casse", "Gratis.", q, s)) }; if let (q, t) = seated(Score(self, curve(s)).exact) { out.append(fix("siediti", "Cambia posto", "Gratis.", q, t)) }
         out.append(fix("dsp", "Correggi con un DSP", "Taglia i picchi. I buchi restano.", dsp(self, s), s))
         var two = moved; if two.subs.count < 4 { let b = room.bounds, corners = [Pt(x: b.x0, y: b.y0), Pt(x: b.x1, y: b.y0), Pt(x: b.x1, y: b.y1), Pt(x: b.x0, y: b.y1)], have = two.subs; func near(_ c: Pt) -> Double { have.map { hypot($0.x - c.x, $0.y - c.y) }.min() ?? 0 }; let far = corners.max { near($0) < near($1) } ?? corners[0]; two.subs.append(Sub(x: far.x, y: far.y)); two.tidy(); two = two.optimized(s, moving: two.subs.count - 1); // Si riparte anche dal primo: con due sub il posto migliore di uno può cambiare.
             for k in two.subs.indices.dropLast() { let t = two.optimized(s, moving: k); if t.curve(s).flat < two.curve(s).flat { two = t } }
@@ -350,15 +352,16 @@ extension Project {
             f.buy = ["due", "trappole", "pannelli", "dsp", "tutto"].contains(f.id) || f.id == "posto" && none; return f
         }
     }
-    /// La mossa da proporre: prima quelle gratis, poi quelle da comprare, e solo se la differenza si sente davvero.
-    func choose(_ f: [Fix], now: Double) -> Fix? {
-        let no = cant ?? []; if let a = f.first(where: { $0.id == "assetto" }), !no.contains(a.id) { return a }
+    /// La mossa da proporre: prima quelle gratis, poi quelle da comprare, e solo se il voto sale davvero.
+    func choose(_ f: [Fix], now: Score) -> Fix? {
+        let no = cant ?? []; if let a = f.first(where: { $0.id == "assetto" }), !no.contains(a.id), a.project.wrong == nil || Score(a).exact > now.exact { return a }
         // Chi ha già casse grandi da terra il sub non lo cerca, a meno che non guardi film. E un no al sub vale per tutti gli angoli.
         let big = speaker.form == "f" && subs.isEmpty && format.parts[0] <= 2
-        let ok = f.filter { q in q.id != "tutto" && !no.contains(q.id) && !(subs.isEmpty && ["posto", "due"].contains(q.id) && (big || no.contains("posto") || no.contains("due"))) }
-        return ok.filter { !$0.buy && now - $0.flat > 1 }.min { $0.flat < $1.flat } ?? ok.filter { $0.buy && now - $0.flat > 1 }.min { $0.flat < $1.flat }
-            // Un ritocco gratis vale la pena anche se è piccolo, quando non c'è altro da fare.
-            ?? ok.filter { !$0.buy && $0.id != "dsp" && now - $0.flat > 0.4 }.min { $0.flat < $1.flat }
+        let ok = f.filter { q in q.id != "tutto" && q.id != "assetto" && !no.contains(q.id) && !(subs.isEmpty && ["posto", "due"].contains(q.id) && (big || no.contains("posto") || no.contains("due"))) }.map { ($0, Score($0).exact - now.exact) }
+        func best(_ least: Double, _ t: (Fix) -> Bool) -> Fix? { ok.filter { t($0.0) && $0.1 > least }.max { $0.1 < $1.1 }?.0 }
+        // Gratis se si sente; se comprare vale molto di più si dice quello. Un ritocco piccolo va bene solo quando non c'è altro.
+        let free = best(2) { !$0.buy }, paid = best(2) { $0.buy }
+        if let a = free { return a }; return paid ?? best(0.7) { !$0.buy && $0.id != "dsp" }
     }
     /// Il posto migliore per le casse in tutta la parte davanti a te. Vale anche se guadagna poco.
     func bestSpeakers(_ s: Solution) -> Fix? {
@@ -377,22 +380,22 @@ extension Project {
     /// Le casse un po' più avanti, indietro, larghe o strette: mai più di 60 cm, e solo dove ci stanno.
     private func pushed(_ s: Solution) -> Project? {
         guard speakers.count == 2, support(.speaker(0)) == nil, support(.speaker(1)) == nil else { return nil }
-        let v = front, l = max(0.01, hypot(v.x, v.y)), fx = v.x / l, fy = v.y / l, sx = speakers[1].x - speakers[0].x, sy = speakers[1].y - speakers[0].y, w = max(0.01, hypot(sx, sy)), ux = sx / w, uy = sy / w; var best: Project?, bf = curve(s).flat - 0.3
+        let v = front, l = max(0.01, hypot(v.x, v.y)), fx = v.x / l, fy = v.y / l, sx = speakers[1].x - speakers[0].x, sy = speakers[1].y - speakers[0].y, w = max(0.01, hypot(sx, sy)), ux = sx / w, uy = sy / w; var best: Project?, bf = -Score(self, curve(s)).exact - 0.7
         for a in [-0.6, -0.45, -0.3, -0.15, 0, 0.15, 0.3] { for e in [-0.15, 0, 0.15, 0.3] where (a != 0 || e != 0) && w + 2 * e > 1.1 {
             var t = self; let p = [Pt(x: speakers[0].x + fx * a - ux * e, y: speakers[0].y + fy * a - uy * e), Pt(x: speakers[1].x + fx * a + ux * e, y: speakers[1].y + fy * a + uy * e)]; t.speakers = p
             guard p.indices.allSatisfy({ let h = t.half(.speaker($0)); return t.fits(p[$0].x, p[$0].y, h.0, h.1) && !t.collides(.speaker($0), p[$0].x, p[$0].y) && hypot(p[$0].x - ear.x, p[$0].y - ear.y) > least }), t.wrong == nil else { continue }
-            if !t.subs.isEmpty { t.filter = t.aligned(s) }; let c = t.curve(s).flat + 0.25 * abs(a) + (e < 0 ? 2.5 : 0.6) * abs(e); if c < bf { bf = c; best = t }
+            if !t.subs.isEmpty { t.filter = t.aligned(s) }; let c = 1.0 * abs(a) + (e < 0 ? 4 : 1.5) * abs(e) - Score(t, t.curve(s)).exact; if c < bf { bf = c; best = t }
         } }
         return best
     }
     /// Il posto d'ascolto spostato in avanti o indietro, col divano o la poltrona dietro.
     private func seated(_ now: Double) -> (Project, Solution)? {
-        var best: (Project, Solution)?, bf = now - 0.3; guard wrong == nil else { return nil }
+        var best: (Project, Solution)?, bf = -now - 0.7; guard wrong == nil else { return nil }
         // Mai più vicino di quanto serve alle casse, mai con la testa contro il muro.
         let tries = [0.3, 0.6, -0.3, -0.6].compactMap { a -> Project? in guard let t = sitting(a), t.wrong == nil else { return nil }; let gap = t.room.poly.indices.map { Sim.segment(t.ear.x, t.ear.y, t.room.poly[$0], t.room.poly[t.room.next($0)]) }.min() ?? 1; return gap < 0.4 ? nil : t }
         // Una prova per ogni nucleo: sul telefono sono quattro calcoli insieme invece che in fila.
         let lock = NSLock(); var found: [Int: Solution] = [:]; DispatchQueue.concurrentPerform(iterations: tries.count) { k in if let q = Sim.solve(tries[k]) { lock.lock(); found[k] = q; lock.unlock() } }
-        for k in tries.indices { guard let q = found[k] else { continue }; var t = tries[k]; if !t.subs.isEmpty { t.filter = t.aligned(q) }; let c = t.curve(q).flat; if c < bf { bf = c; best = (t, q) } }
+        for k in tries.indices { guard let q = found[k] else { continue }; var t = tries[k]; if !t.subs.isEmpty { t.filter = t.aligned(q) }; let c = -Score(t, t.curve(q)).exact; if c < bf { bf = c; best = (t, q) } }
         return best
     }
 }

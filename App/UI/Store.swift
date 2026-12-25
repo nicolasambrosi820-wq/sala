@@ -235,7 +235,7 @@ struct Favorite: Codable, Identifiable {
         let w = DispatchWorkItem { [weak self] in guard let self, self.tab == .better, self.project.plan.isEmpty, self.fixes == nil, !self.fixing, !self.busy, self.key == self.solvedKey else { return }; self.compare() }; consultJob = w; DispatchQueue.main.asyncAfter(deadline: .now() + 0.7, execute: w)
     }
     /// Il rimedio che rende di più per la fatica che chiede, se la differenza si sente.
-    var best: Project.Fix? { guard let f = fixes, let now = curve?.flat else { return nil }; return project.choose(f, now: now) }
+    var best: Project.Fix? { guard let f = fixes, let c = curve else { return nil }; return project.choose(f, now: Score(project, c)) }
     /// "Non posso": la mossa va via e si cerca la successiva. Per il sub si prova prima un altro punto.
     func cannot(_ f: Project.Fix) {
         edit("nonposso") { p in
@@ -257,7 +257,7 @@ struct Favorite: Codable, Identifiable {
         guard let s = solution, !fixing else { return }; mark("consigli"); fixing = true; fixes = nil; let p = project
         DispatchQueue.global(qos: .userInitiated).async { let f = p.fixes(s); DispatchQueue.main.async { self.fixing = false; if self.project == p { withAnimation { self.fixes = f }; self.trail = self.best.flatMap { Store.trail(p, $0.project) } } else { self.consult() } } }
     }
-    private var key: Key { let p = project; return Key(poly: p.room.poly, ceiling: p.room.ceiling, mats: p.room.walls + [p.room.floor, p.room.top], solid: p.room.furniture.filter { $0.kind.solid }, pads: p.room.panels, ear: p.ear, z: [p.earZ, p.speaker.h, p.subLook.h] + p.heights, holes: p.room.openings.map { o in var q = o; q.curtain = nil; q.drawn = nil; return q }, damp: p.room.damp) }
+    private var key: Key { let p = project; return Key(poly: p.room.poly, ceiling: p.room.ceiling, mats: p.room.walls + [p.room.floor, p.room.top], solid: p.room.furniture.filter { $0.kind.solid }, pads: p.room.panels, ear: p.ear, z: [p.earZ, p.speaker.h, p.subLook.h, p.room.softLow] + p.heights, holes: p.room.openings.map { o in var q = o; q.curtain = nil; q.drawn = nil; return q }, damp: p.room.damp) }
 
     /// Unico punto da cui cambia il progetto: annulla, salvataggio e calcolo partono da qui.
     func edit(_ k: AnyHashable = UUID(), _ f: (inout Project) -> Void) {

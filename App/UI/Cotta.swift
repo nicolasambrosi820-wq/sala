@@ -51,11 +51,11 @@ enum Cotta {
     static func amp(_ m: AmpModel) -> SCNNode? {
         let name = slug(m.full); guard let q = load(name), let own = image(name, nil) else { return nil }; let s = Gloss.current
         let g = SCNGeometry(sources: [SCNGeometrySource(vertices: q.p), SCNGeometrySource(normals: q.n), SCNGeometrySource(textureCoordinates: q.uv)], elements: q.sets.map { SCNGeometryElement(indices: $0, primitiveType: .triangles) })
-        g.materials = [s.skin(0xFFFFFF, 0.5, map: own, baked: true, shine: 0.016), s.skin(0xFFFFFF, 0.4, map: own, baked: true, shine: 0.02), s.skin(0xFFFFFF, 0.24, metal: 0.9, map: own)]; return SCNNode(g)
+        g.materials = [s.skin(0xFFFFFF, 0.32, map: own, baked: true, shine: 0.04), s.skin(0xFFFFFF, 0.28, map: own, baked: true, shine: 0.035), s.skin(0xFFFFFF, 0.24, metal: 0.9, map: own)]; return SCNNode(g)
     }
     static func node(_ m: SpeakerModel, _ f: Finish) -> SCNNode? {
         let name = slug(m); guard let q = load(name), let own = image(name, nil) else { return nil }; let s = Gloss.current, same = f == (born[name] ?? .legno)
         let g = SCNGeometry(sources: [SCNGeometrySource(vertices: q.p), SCNGeometrySource(normals: q.n), SCNGeometrySource(textureCoordinates: q.uv)], elements: q.sets.map { SCNGeometryElement(indices: $0, primitiveType: .triangles) })
-        g.materials = [s.skin(0xFFFFFF, 0.62, map: own, baked: true, shine: 0.012), s.skin(0xFFFFFF, 0.4, map: same ? own : image(name, f), baked: true, shine: 0.02), s.skin(0xFFFFFF, 0.24, metal: 0.9, map: own)]; return SCNNode(g)
+        g.materials = [s.skin(0xFFFFFF, 0.34, map: own, baked: true, shine: 0.04), s.skin(0xFFFFFF, f == .legno ? 0.11 : 0.24, map: same ? own : image(name, f), baked: true, shine: f == .legno ? 0.04 : 0.03), s.skin(0xFFFFFF, 0.24, metal: 0.9, map: own)]; return SCNNode(g)
     }
 }

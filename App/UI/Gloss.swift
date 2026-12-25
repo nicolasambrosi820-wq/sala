@@ -91,6 +91,14 @@ final class Gloss {
         float gS = 0.12 + ruvido * 2.6;
         gEnv += float3(1.0, 0.97, 0.92) * (1.0 - smoothstep(1.1, 1.1 + gS, abs(gH.x))) * (1.0 - smoothstep(0.75, 0.75 + gS, abs(gH.z))) * 7.0 * giorno / (1.0 + ruvido * 9.0);
     }
+    if (cotto > 0.5) {
+        // I neri di una cassa vera non sono mai spenti del tutto, e la forma si legge dai riflessi: due luci morbide che seguono chi guarda.
+        float gLu = dot(gBase, float3(0.3, 0.59, 0.11));
+        gBase += 0.006 * exp(-gLu / 0.045) * clamp(gLu / 0.0035, 0.0, 1.0);
+        float3 gRt = scn_frame.inverseViewTransform[0].xyz; float3 gUp = scn_frame.inverseViewTransform[1].xyz; float3 gBk = scn_frame.inverseViewTransform[2].xyz;
+        float gWd = 0.006 + ruvido * ruvido * 0.45;
+        gEnv += giorno * 1.5 * (exp((dot(gR, normalize(gBk * 0.55 - gRt * 0.62 + gUp * 0.56)) - 1.0) / gWd) + 0.5 * exp((dot(gR, normalize(gBk * 0.45 + gRt * 0.85 + gUp * 0.18)) - 1.0) / gWd));
+    }
     float3 gCol = mix(gBase * (1.0 - metallo) * gIrr, gBase * giorno, cotto) + gEnv * gF * mix(gAo, 1.0, cotto);
     _output.color = float4(gCol, 1.0);
     """

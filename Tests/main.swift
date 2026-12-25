@@ -215,9 +215,9 @@ if let d = try? Data(contentsOf: URL(fileURLWithPath: "App/drivers.json")) {
     print("  casse provate", total, "fuori", out, "sovrapposti", hit, "condotti impossibili", port); check("fori di tutto il catalogo", out == 0 && hit == 0 && port < total / 200)
 }
 do { // la mossa: prima gratis, "Non posso" la toglie, il sub cambia posto
-    var p = Project.start; p.resize(4.4, 4.6, 2.6); p.speakers = [Pt(x: 0.6, y: 0.5), Pt(x: 3.2, y: 0.5)]; p.subs = [Sub(x: 3.95, y: 0.5, turns: 0)]; p.ear = Pt(x: 1.9, y: 3.35); p.tidy(); let s = Sim.solve(p)!, now = p.curve(s).flat, f = p.fixes(s), a = p.choose(f, now: now)
+    var p = Project.start; p.resize(4.4, 4.6, 2.6); p.speakers = [Pt(x: 0.6, y: 0.5), Pt(x: 3.2, y: 0.5)]; p.subs = [Sub(x: 3.95, y: 0.5, turns: 0)]; p.ear = Pt(x: 1.9, y: 3.35); p.tidy(); let s = Sim.solve(p)!, f = p.fixes(s), a = p.choose(f, now: Score(p, p.curve(s)))
     check("prima mossa gratis", a.map { !$0.buy } ?? false, a?.act ?? "nessuna")
-    if let a { p.cant = [a.id]; let b = p.choose(f, now: now); check("Non posso passa oltre", b?.id != a.id, b?.act ?? "nessuna") }
+    if let a { p.cant = [a.id]; let b = p.choose(f, now: Score(p, p.curve(s))); check("Non posso passa oltre", b?.id != a.id, b?.act ?? "nessuna") }
     if let q = f.first(where: { $0.id == "posto" })?.project.subs.first { var t = Project.start; t.cantSpots = [Pt(x: q.x, y: q.y)]; let n = t.optimized(s, moving: 0).subs[0]; check("il sub cambia posto", hypot(n.x - q.x, n.y - q.y) >= 0.8 || hypot(n.x - t.subs[0].x, n.y - t.subs[0].y) < 0.05, (q, n)) }
     for q in f where q.id == "siediti" || q.id == "casse" { check("mossa valida \(q.id)", q.project.speakers.indices.allSatisfy { let c = q.project.speakers[$0], h = q.project.half(.speaker($0)); return q.project.fits(c.x, c.y, h.0, h.1) } && q.project.room.contains(q.project.ear.x, q.project.ear.y), q.act) }
     p = .start; p.pick(Amps.parse((try? String(contentsOfFile: "App/ampli.txt", encoding: .utf8)) ?? "")[0]); check("ampli sul mobile", p.ampHost != nil && p.ampFloor == nil && (p.cable(0) ?? 0) > 1, (p.cable(0) ?? 0, p.cable(1) ?? 0))
@@ -252,9 +252,9 @@ do { // prima la disposizione, poi i bassi
     check("inizio a posto", Project.start.wrong == nil, Project.start.wrong as Any)
     var q = Project.start; q.speaker = torre; q.speakerZ = 0; q.subs = []; q.room.poly = RoomShape.rettangolo.points(4, 3); q.room.walls = q.room.poly.map { _ in .muro }; q.room.openings = []; q.tidy()
     if let k = q.room.furniture.firstIndex(where: { $0.kind == .divano }) { q.room.furniture[k].x = 2; q.room.furniture[k].y = 1.9 }; q.ear = Pt(x: 2, y: 1.75); q.speakers = [Pt(x: 0.6, y: 2.65), Pt(x: 3.4, y: 2.65)]
-    check("casse dietro", q.wrong == .behind, q.wrong as Any); let t0 = Date(), s = Sim.solve(q)!, f = q.fixes(s), a = q.choose(f, now: q.curve(s).flat); print("tempo consigli", Date().timeIntervalSince(t0))
+    check("casse dietro", q.wrong == .behind, q.wrong as Any); let t0 = Date(), s = Sim.solve(q)!, f = q.fixes(s), a = q.choose(f, now: Score(q, q.curve(s))); print("tempo consigli", Date().timeIntervalSince(t0))
     check("prima le casse davanti", a?.id == "assetto" && a?.project.wrong == nil && a?.buy == false, a.map { "\($0.act) \($0.say) \($0.project.speakers) io \($0.project.ear) \(String(describing: $0.project.wrong))" } ?? "niente")
-    if let a { var n = a.project; let s2 = Sim.solve(n)!, g = n.fixes(s2), b = n.choose(g, now: n.curve(s2).flat); check("torri: niente sub", b == nil || !["posto", "due"].contains(b!.id), b?.act ?? "nessuna"); check("a destra la destra", a.project.angle(a.project.speakers[0]) * a.project.angle(a.project.speakers[1]) < 0); n.speaker = cat.first { $0.name == "Oberon 1" }!; n.speakerZ = 0.6; n.cant = ["posto"]; let c = n.choose(n.fixes(s2), now: 20); check("no al sub vale ovunque", c == nil || !["posto", "due"].contains(c!.id), c?.act ?? "nessuna") }
+    if let a { var n = a.project; let s2 = Sim.solve(n)!, g = n.fixes(s2), b = n.choose(g, now: Score(n, n.curve(s2))); check("torri: niente sub", b == nil || !["posto", "due"].contains(b!.id), b?.act ?? "nessuna"); check("a destra la destra", a.project.angle(a.project.speakers[0]) * a.project.angle(a.project.speakers[1]) < 0); n.speaker = cat.first { $0.name == "Oberon 1" }!; n.speakerZ = 0.6; n.cant = ["posto"]; let c = n.choose(n.fixes(s2), now: Score(n, n.curve(s2))); check("no al sub vale ovunque", c == nil || !["posto", "due"].contains(c!.id), c?.act ?? "nessuna") }
     q = .start; q.speakers = [Pt(x: q.ear.x - 0.5, y: q.ear.y - 0.8), Pt(x: q.ear.x + 0.5, y: q.ear.y - 0.8)]; check("troppo vicine", q.wrong == .near, q.wrong as Any)
     do { // surround sul mobile e ampli in libreria
         var m = Project.start; m.apply(.s51); let id = UUID(), e = m.extras.first { $0.ch == .sl }!; m.add(.libreria, id: id); let i = Item.extra(e.id), f = m.room.furniture.first { $0.id == id }!
@@ -271,7 +271,7 @@ do { // prima la disposizione, poi i bassi
             guard let j = m.room.furniture.firstIndex(where: { $0.id == id }) else { check("mobile", false, "manca"); break }
             m.room.furniture[j].w = w; let far = m.room.poly.map { ($0.x - m.ear.x) * v.x + ($0.y - m.ear.y) * v.y }.max()! - 0.3; m.room.furniture[j].x = m.ear.x + v.x * far; m.room.furniture[j].y = m.ear.y + v.y * far; m.speaker = Catalog.first; let f = m.room.furniture[j]; m.speakers = [Pt(x: f.x - 0.2 * abs(v.y), y: f.y - 0.2 * abs(v.x)), Pt(x: f.x + 0.2 * abs(v.y), y: f.y + 0.2 * abs(v.x))]
             for n in 0...1 { m.rests["cassa\(n)"] = Rest(on: id, level: -1); m.speakers[n] = m.seated(.speaker(n), m.speakers[n], f, -1) }
-            let s = Sim.solve(m)!, a = m.choose(m.fixes(s), now: m.curve(s).flat), on = a?.project.support(.speaker(0)) != nil
+            let s = Sim.solve(m)!, a = m.choose(m.fixes(s), now: Score(m, m.curve(s))), on = a?.project.support(.speaker(0)) != nil
             check("mobile largo \(w)", a?.id == "assetto" && a?.project.wrong == nil && on == (w > 2), a.map { "\($0.id) \($0.act) \($0.say) \($0.project.speakers) su mobile \(on) \(String(describing: m.wrong))" } ?? "niente")
         }
     }
@@ -291,10 +291,13 @@ do { // porte e mobili: la cassa non entra nell'anta, e se è coperta lo dice
     check("fuori dalla porta", !p.jams(.speaker(0), q.x, q.y, 0.1, 0.1) && l > 1, "\(o) \(q)")
     var c = Project.start; let id = UUID(); c.add(.armadio, id: id); let k = c.room.furniture.firstIndex { $0.id == id }!, s = c.speakers[0]; c.room.furniture[k].w = 0.7; c.room.furniture[k].d = 0.4; c.room.furniture[k].x = (s.x + c.ear.x) / 2; c.room.furniture[k].y = (s.y + c.ear.y) / 2
     let z = Sim.solve(c)!, n = Score(c, c.curve(z)), b = Score(Project.start, Project.start.curve(Sim.solve(.start)!)); check("cassa coperta", Project.start.cover == nil && c.wrong == .covered && n.total < b.total - 15, "\(n.total) contro \(b.total) \(String(describing: c.wrong))")
-    let f = c.choose(c.fixes(z), now: c.curve(z).flat); check("la scopre", f?.id == "assetto" && f?.project.cover == nil, f?.act ?? "niente") }
+    let f = c.choose(c.fixes(z), now: Score(c, c.curve(z))); check("la scopre", f?.id == "assetto" && f?.project.cover == nil, f?.act ?? "niente") }
 do { // pannelli e sub: niente dentro i mobili
     var p = Project.start; let tv = p.room.furniture.first { $0.kind == .tv }!; p.room.panels = [AcousticPanel(kind: .spesso, wall: 0, s: tv.x, z: 1.2), AcousticPanel(kind: .spesso, wall: 0, s: tv.x + 0.5, z: 1.2)]; p.tidy()
     check("pannelli fuori dalla TV", p.room.panels.enumerated().allSatisfy { k, q in !p.taken(q, Array(p.room.panels[..<k])) }, p.room.panels.map { "\($0.s) \($0.z)" })
     var s = Project.start; let m = s.room.furniture.first { $0.kind == .mobileTV }!; s.subs = [Sub(x: m.x + 0.2, y: m.y + 0.5)]; s.tidy(); let h = s.half(.sub(0)), g = s.half(.furniture(m.id)), gap = max(abs(s.subs[0].x - m.x) - h.0 - g.0, abs(s.subs[0].y - m.y) - h.1 - g.1)
     check("sub staccato dal mobile", gap >= 0.049, gap) }
+do { // un mobile girato verso il muro si volta, e l'ampli con lui
+    for (x, y, giu, su) in [(2.0, 0.28, 2, 0), (2.0, 2.72, 0, 2), (0.28, 1.5, 1, 3), (3.72, 1.5, 3, 1)] { var p = Project.start; p.room.poly = [Pt(x: 0, y: 0), Pt(x: 4, y: 0), Pt(x: 4, y: 3), Pt(x: 0, y: 3)]; p.subs = []; p.speakers = [Pt(x: 1, y: 1.4), Pt(x: 3, y: 1.4)]; p.room.furniture = [Furniture(kind: .mobileTV, x: x, y: y, turns: giu)]; p.faceRoom(0); check("mobile verso la stanza \(giu)", p.room.furniture[0].turns == su, p.room.furniture[0].turns); p.faceRoom(0); check("resta cosi", p.room.furniture[0].turns == su) }
+}
 print(bad == 0 ? "TUTTO BENE" : "\(bad) ERRORI"); exit(bad == 0 ? 0 : 1)

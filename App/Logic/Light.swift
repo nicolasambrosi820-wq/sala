@@ -16,7 +16,11 @@ enum Glow {
         for f in p.room.furniture where want(.furniture(f.id)) {
             let w = f.w / 2, d = f.d / 2, h = f.h
             switch f.kind {
-            case .tappeto, .lampada, .quadro: break
+            case .tappeto, .lampada, .quadro, .specchio, .applique: break
+            case .termosifone, .mensola: part(f, -w, -d, 0, w, d, h)
+            case .camino: part(f, -w * 0.94, -d, 0, w * 0.94, d * 0.86, h - 0.06); part(f, -w, -d, h - 0.06, w, d, h)
+            case .piantana: part(f, -0.13, -0.13, 0, 0.13, 0.13, 0.03); part(f, -0.015, -0.015, 0, 0.015, 0.015, h); part(f, -w * 0.8, -d * 0.8, h - 0.26, w * 0.8, d * 0.8, h, 0.5)
+            case .scala: for i in 0..<5 { let a = Double(i) / 5, z = h * (a + 0.2); part(f, -w + 2 * w * a, -d, z - 0.16, -w + 2 * w * (a + 0.2), d, z, 0.7) }
             case .letto, .lettoDoppio: part(f, -w, -d, 0.12, w, d, 0.5); part(f, -w, -d, 0.1, w, -d + 0.07, 0.95)
             case .scrivania, .tavolo: part(f, -w, -d, h - 0.04, w, d, h); for a in [-1.0, 1] { for b in [-1.0, 1] { let x: Double = a * (w - 0.07), y: Double = b * (d - 0.07); part(f, x - 0.02, y - 0.02, 0, x + 0.02, y + 0.02, h) } }
             case .divano: part(f, -w, -d, 0.1, w, d, 0.42); part(f, -w, -d, 0.12, w, -d + 0.24, h + 0.05); part(f, -w, -d, 0.1, -w + 0.2, d, 0.6); part(f, w - 0.2, -d, 0.1, w, d, 0.6)
