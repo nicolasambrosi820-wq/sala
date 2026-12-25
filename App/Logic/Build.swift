@@ -376,7 +376,7 @@ extension Project {
         // Una mossa sola che vale per tutte: casse, altezza, posto e sub scelti insieme, così dopo non c'è altro da spostare.
         if let (q, t) = settled(s) { out.removeAll { $0.id == "assetto" }; out.insert(fix(wrong != nil ? "assetto" : "insieme", wrong != nil ? L("Metti le casse al loro posto") : L("Metti tutto al posto giusto"), L("Gratis."), q, t), at: 0) }
         let moved = optimized(s, moving: 0); let none = subs.isEmpty; out.append(none ? fix("posto", L("Aggiungi un sub"), L("Già nel posto migliore e allineato alle casse."), moved, s) : fix("posto", L("Sposta e allinea il sub"), L("Gratis. Cambia posto, livello e ritardo."), moved, s))
-        if speakers.count == 2, let q = level, let t = Sim.solve(q) { out.append(fix("altezza", speakerZ < 0.2 ? L("Metti le casse su due stand") : q.speakerZ > speakerZ ? L("Alza le casse") : L("Abbassa le casse"), L("Il tweeter va all'altezza delle orecchie."), q, t)) }
+        if speakers.count == 2, let q = level, let t = Sim.solve(q) { out.append(fix("altezza", stand < 0.2 ? L("Metti le casse su due stand") : q.stand > stand ? L("Alza le casse") : L("Abbassa le casse"), L("Il tweeter va all'altezza delle orecchie."), q, t)) }
         if let q = pushed(s) { out.append(fix("casse", L("Sposta le casse"), L("Gratis."), q, s)) }; if let (q, t) = seated(Score(self, curve(s)).exact) { out.append(fix("siediti", L("Cambia posto"), L("Gratis."), q, t)) }
         out.append(fix("dsp", L("Correggi con un DSP"), L("Taglia i picchi. I buchi restano."), dsp(self, s), s))
         var two = moved; if two.subs.count < 4 { let b = room.bounds, corners = [Pt(x: b.x0, y: b.y0), Pt(x: b.x1, y: b.y0), Pt(x: b.x1, y: b.y1), Pt(x: b.x0, y: b.y1)], have = two.subs; func near(_ c: Pt) -> Double { have.map { hypot($0.x - c.x, $0.y - c.y) }.min() ?? 0 }; let far = corners.max { near($0) < near($1) } ?? corners[0]; two.subs.append(Sub(x: far.x, y: far.y)); two.tidy(); two = two.optimized(s, moving: two.subs.count - 1); // Si riparte anche dal primo: con due sub il posto migliore di uno può cambiare.
@@ -394,7 +394,7 @@ extension Project {
                 let v = front, a = ((q.speakers[0].x - speakers[0].x) * v.x + (q.speakers[0].y - speakers[0].y) * v.y) * 100, w0 = hypot(speakers[0].x - speakers[1].x, speakers[0].y - speakers[1].y), w1 = hypot(q.speakers[0].x - q.speakers[1].x, q.speakers[0].y - q.speakers[1].y), k = Int((abs(a) / 5).rounded()) * 5, e = Int((abs(w1 - w0) * 50 / 5).rounded()) * 5
                 var t: [String] = []; if k > 0 { t.append(a < 0 ? L("porta le casse \(k) cm verso di te") : L("porta le casse \(k) cm verso il muro")) }; if e > 0 { t.append(t.isEmpty ? L("\(w1 > w0 ? L("allarga") : L("avvicina")) le casse di \(e) cm per parte") : L("\(w1 > w0 ? L("allargale") : L("avvicinale")) di \(e) cm per parte")) }; let j = t.joined(separator: L(" e ")); f.act = j.prefix(1).uppercased() + j.dropFirst() + "."
             case "insieme": let m = moves(to: q); f.act = m.count == 1 ? m[0].0 + "." : m.count == 2 ? m[0].0 + L(" e ") + m[1].0.prefix(1).lowercased() + m[1].0.dropFirst() + "." : L("Metti tutto dove ti mostro."); f.say = m.count > 2 ? m.map(\.1).joined(separator: ", ").prefix(1).uppercased() + m.map(\.1).joined(separator: ", ").dropFirst() + L(". Poi basta: non serve altro.") : L("Fatto questo, non c'è altro da spostare.")
-            case "altezza": let c = Int((q.speakerZ * 100).rounded()), m = Int((abs(q.speakerZ - speakerZ) * 100).rounded()); f.act = speakerZ < 0.2 ? L("Metti le casse su due stand da \(c) cm.") : L("\(q.speakerZ > speakerZ ? L("Alza") : L("Abbassa")) le casse di \(m) cm."); f.say = L("Il tweeter arriva all'altezza delle orecchie: gli alti tornano chiari.")
+            case "altezza": let c = Int((q.stand * 100).rounded()), m = Int((abs(q.stand - stand) * 100).rounded()); f.act = stand < 0.2 ? L("Metti le casse su due stand da \(c) cm.") : L("\(q.stand > stand ? L("Alza") : L("Abbassa")) le casse di \(m) cm."); f.say = L("Il tweeter arriva all'altezza delle orecchie: gli alti tornano chiari.")
             case "siediti": let v = front, a = ((q.ear.x - ear.x) * v.x + (q.ear.y - ear.y) * v.y) * 100; f.act = L("Siediti \(Int((abs(a) / 5).rounded()) * 5) cm più \(a > 0 ? L("avanti") : L("indietro")).")
             case "posto": f.act = q.subs.first.map { "\(none ? L("Aggiungi un sub") : L("Metti il sub")) \(q.whereIs(Pt(x: $0.x, y: $0.y)))." } ?? ""
             case "due": let w = q.subs.map { q.whereIs(Pt(x: $0.x, y: $0.y)).replacingOccurrences(of: L("contro il muro, "), with: "").replacingOccurrences(of: L("nell'angolo "), with: "") }; f.act = L("\(none ? L("Due") : "\(w.count)") sub: ") + (Set(w).count == 1 ? L("tutti \(w[0])") : w.joined(separator: L(" e "))) + "."
@@ -402,7 +402,7 @@ extension Project {
             default: f.act = f.detail
             }
             if f.id == "assetto", wrong != nil { let m = moves(to: q).filter { $0.1 != "casse" && !$0.1.hasPrefix("casse ") }; if !m.isEmpty { f.say += " " + m.map(\.0).joined(separator: ". ") + "." } }
-            f.buy = ["due", "trappole", "pannelli", "dsp", "tutto"].contains(f.id) || f.id == "posto" && none || f.id == "altezza" && speakerZ < 0.2; return f
+            f.buy = ["due", "trappole", "pannelli", "dsp", "tutto"].contains(f.id) || f.id == "posto" && none || f.id == "altezza" && stand < 0.2; return f
         }
     }
     /// La mossa da proporre: prima quelle gratis, poi quelle da comprare, e solo se il voto sale davvero.
@@ -453,7 +453,7 @@ extension Project {
     func settled(_ s: Solution) -> (Project, Solution)? {
         guard speakers.count == 2, car == nil else { return nil }; let no = Set(cant ?? []); var p = self, q = s, moved = false
         if wrong != nil { guard let a = arranged(s) else { return nil }; p = a.p; q = a.s; moved = true; if p.wrong != nil { return (p, q) } }
-        if !no.contains("altezza"), speakerZ > 0.2 || p.speakerZ > 0.2, let t = p.level, let u = Sim.solve(t) { p = t; q = u; moved = true }
+        if !no.contains("altezza"), stand > 0.2 || p.stand > 0.2, let t = p.level, let u = Sim.solve(t) { p = t; q = u; moved = true }
         for _ in 0..<6 {
             let now = Score(p, p.curve(q)).exact; var best: (Project, Solution)?, bf = now + 0.7
             // I posti a sedere vicini, ognuno con le casse sistemate apposta.
@@ -470,7 +470,7 @@ extension Project {
             if !subs.isEmpty, !no.contains("posto") { let (a, b) = best ?? (p, q), t = a.optimized(b, moving: 0), c = Score(t, t.curve(b)).exact; if c > bf + (best == nil ? 0 : 0.7) { bf = c; best = (t, b) } }
             guard let b = best else {
                 // Avvicinandosi un tweeter fuori altezza si nota di più: si ricontrolla alla fine.
-                if !no.contains("altezza"), p.speakerZ > 0.2, let t = p.level, let u = Sim.solve(t), Score(t, t.curve(u)).exact > now - 1 { p = t; q = u; moved = true; continue }; break }
+                if !no.contains("altezza"), p.stand > 0.2, let t = p.level, let u = Sim.solve(t), Score(t, t.curve(u)).exact > now - 1 { p = t; q = u; moved = true; continue }; break }
             p = b.0; q = b.1; moved = true
         }
         return moved && Score(p, p.curve(q)).exact > (wrong == nil ? Score(self, curve(s)).exact + 0.7 : -1) ? (p, q) : nil
@@ -482,7 +482,7 @@ extension Project {
         let a: Double = (along(0) + along(1)) / 2, w: Double = gap(q) - gap(self)
         var t: [String] = []; if cm(a) > 0 { t.append(L("\(far(a)) verso \(a < 0 ? L("di te") : L("il muro"))")) }; if cm(w / 2) > 0 { t.append(L("più \(w > 0 ? L("larghe") : L("vicine tra loro")) di \(far(w / 2)) per parte")) }
         if !t.isEmpty { o.append((L("Porta le casse ") + t.joined(separator: L(" e ")), "casse " + t.joined(separator: L(" e ")))) }
-        let z = q.speakerZ - speakerZ; if abs(z) > 0.04, speaker.form != "f" { o.append((L("\(z > 0 ? L("Alza") : L("Abbassa")) le casse di \(far(z))"), L("casse \(z > 0 ? L("più alte") : L("più basse")) di \(far(z))"))) }
+        let z = q.stand - stand; if abs(z) > 0.04, speaker.form != "f" { o.append((L("\(z > 0 ? L("Alza") : L("Abbassa")) le casse di \(far(z))"), L("casse \(z > 0 ? L("più alte") : L("più basse")) di \(far(z))"))) }
         let g = (q.ear.x - ear.x) * v.x + (q.ear.y - ear.y) * v.y; if cm(g) > 0 { o.append((L("Siediti \(far(g)) più \(g > 0 ? L("avanti") : L("indietro"))"), L("tu \(far(g)) più \(g > 0 ? L("avanti") : L("indietro"))"))) }
         if let a = subs.first, let b = q.subs.first, hypot(a.x - b.x, a.y - b.y) > 0.1 { let w = q.whereIs(Pt(x: b.x, y: b.y)); o.append((L("Metti il sub \(w)"), L("sub \(w)"))) }
         return o

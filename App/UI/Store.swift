@@ -70,7 +70,7 @@ struct Favorite: Codable, Identifiable {
     @ObservationIgnored private var touched = false
     var hz = 45.0 { didSet { touched = true } }
     var pickedStamp: String { "\(fieldJob)-\(Int(hz * 4))-\(Int((curve?.mean ?? 0) * 10))" }
-    var picked: NoteMap? { guard let f = field, let c = curve else { return nil }; return NoteMap(f, hz).level(c.mean) }
+    var picked: NoteMap? { guard let f = field, let c = curve else { return nil }; let k = Sim.freqs.indices.min { abs(log(Sim.freqs[$0] / hz)) < abs(log(Sim.freqs[$1] / hz)) } ?? 0; return NoteMap(f, hz).level(c.mean + c.sum[k] - c.level[k]) }
     /// Prima nota mostrata: quella che disturba di più.
     private func listen() {
         guard project.car == nil else { field = nil; fieldKey = ""; return }; if !touched, let c = curve { let s = Sound(c.sum); if let q = s.peak ?? s.dip { hz = min(200, max(20, q.f)); touched = false } }

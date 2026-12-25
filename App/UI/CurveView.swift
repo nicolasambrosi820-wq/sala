@@ -20,7 +20,7 @@ struct CurveView: View {
     }
     private var title: String {
         guard let c = store.curve else { return L("Calcolo i bassi…") }
-        if let k = cursor { let d = soft(c.sum)[k] - c.mean; return "\(num(Sim.freqs[k])) Hz: \(d >= 0 ? "+" : "")\(num(d)) dB" }
+        if let k = cursor { let d = soft(c.level)[k] - c.mean; return "\(num(Sim.freqs[k])) Hz: \(d >= 0 ? "+" : "")\(num(d)) dB" }
         return Sound(c.sum).title
     }
     /// Media su 1/8 d'ottava: toglie i denti di sega che non si sentono.
@@ -41,7 +41,7 @@ struct CurveView: View {
         let l: Double = full ? 28 : 0, b: Double = full ? 20 : 0, W: Double = Double(s.width) - l, H: Double = Double(s.height) - b
         func X(_ f: Double) -> Double { l + W * log(f / 16) / log(200 / 16.0) }
         // La scala si allarga da sola: la linea non deve mai sbattere sul bordo.
-        let all = soft(c.sum).map { $0 - c.mean }, top: Double = max(16, (all.max() ?? 0) + 3), low: Double = min(-22, max(-40, (all.min() ?? 0) - 2))
+        let all = soft(c.level).map { $0 - c.mean }, top: Double = max(16, (all.max() ?? 0) + 3), low: Double = min(-22, max(-40, (all.min() ?? 0) - 2))
         func Y(_ d: Double) -> Double { let t: Double = (top - min(top, max(low, d))) / (top - low); return H * t }
         func path(_ f: [Double], _ d: [Double], _ m: Double) -> Path { var p = Path(); for i in f.indices where f[i] <= 200 { let q = CGPoint(x: X(f[i]), y: Y(d[i] - m)); if p.isEmpty { p.move(to: q) } else { p.addLine(to: q) } }; return p }
         x.fill(Path(roundedRect: CGRect(x: l, y: Y(3), width: W, height: Y(-3) - Y(3)), cornerRadius: 5), with: .color(Theme.ember.opacity(0.09)))
@@ -50,9 +50,9 @@ struct CurveView: View {
             for f in [20.0, 30, 50, 80] { x.draw(Text("\(Int(f))").font(.caption).foregroundStyle(.secondary), at: CGPoint(x: X(f), y: s.height), anchor: .bottom) }
             x.draw(Text("200 Hz").font(.caption).foregroundStyle(.secondary), at: CGPoint(x: s.width, y: s.height), anchor: .bottomTrailing)
         }
-        if let r = store.referenceCurve { x.stroke(path(Sim.freqs, soft(r.sum), r.mean), with: .color(.gray), style: StrokeStyle(lineWidth: 1.6, lineJoin: .round, dash: [5, 4])) }
-        if let raw = store.measured { let m = soft(raw, 1), shift = Audio.level(Audio.mf, m) - Audio.level(Sim.freqs, c.sum); x.stroke(path(Audio.mf, m, c.mean + shift), with: .color(Theme.ink), style: StrokeStyle(lineWidth: 2, lineJoin: .round)) }
-        let shown = soft(c.sum), line = path(Sim.freqs, shown, c.mean); var area = line; area.addLine(to: CGPoint(x: s.width, y: H)); area.addLine(to: CGPoint(x: l, y: H)); area.closeSubpath()
+        if let r = store.referenceCurve { x.stroke(path(Sim.freqs, soft(r.level), r.mean), with: .color(.gray), style: StrokeStyle(lineWidth: 1.6, lineJoin: .round, dash: [5, 4])) }
+        if let raw = store.measured { let m = soft(raw, 1), shift = Audio.level(Audio.mf, m) - Audio.level(Sim.freqs, c.sum); let up = Audio.rise(Sim.freqs, c.sum), flat = zip(Audio.mf, m).map { f, v in v - up[Sim.freqs.lastIndex { $0 <= f } ?? 0] }; x.stroke(path(Audio.mf, flat, c.mean + shift), with: .color(Theme.ink), style: StrokeStyle(lineWidth: 2, lineJoin: .round)) }
+        let shown = soft(c.level), line = path(Sim.freqs, shown, c.mean); var area = line; area.addLine(to: CGPoint(x: s.width, y: H)); area.addLine(to: CGPoint(x: l, y: H)); area.closeSubpath()
         x.fill(area, with: .linearGradient(Gradient(colors: [Theme.ember.opacity(0.22), Theme.ember.opacity(0)]), startPoint: .zero, endPoint: CGPoint(x: 0, y: H)))
         x.stroke(line, with: .color(Theme.ember), style: StrokeStyle(lineWidth: full ? 2.8 : 2.4, lineCap: .round, lineJoin: .round))
         if let k = cursor { let p = CGPoint(x: X(Sim.freqs[k]), y: Y(shown[k] - c.mean)); var v = Path(); v.move(to: CGPoint(x: p.x, y: 0)); v.addLine(to: CGPoint(x: p.x, y: H)); x.stroke(v, with: .color(.primary.opacity(0.35))); x.fill(Path(ellipseIn: CGRect(x: p.x - 6, y: p.y - 6, width: 12, height: 12)), with: .color(.white)); x.fill(Path(ellipseIn: CGRect(x: p.x - 4, y: p.y - 4, width: 8, height: 8)), with: .color(Theme.ember)) }

@@ -198,6 +198,13 @@ static func panels(_ b: Box) -> [(String, Double, Double)] { Build.pieces(b).map
     static func level(_ f: [Double], _ d: [Double]) -> Double { var s = 0.0, n = 0.0; for i in f.indices.dropFirst() where f[i] >= 60 && f[i] <= 160 { let w = log(f[i] / f[i - 1]); s += d[i] * w; n += w }; return n > 0 ? s / n : 0 }
     static func mean(_ f: [Double], _ d: [Double]) -> Double { let v = zip(f, d).filter { $0.0 > 25 && $0.0 < 150 }.map(\.1); return v.isEmpty ? 0 : v.reduce(0, +) / Double(v.count) }
 
+    /// Di quanto una stanza normale alza le note sopra i 100 Hz rispetto ai bassi: lì il suono si accumula ovunque e non è un rimbombo.
+    /// Si prende dalla media larga un'ottava, così un picco stretto resta un picco. Sotto i 100 Hz è zero.
+    static func rise(_ f: [Double], _ d: [Double]) -> [Double] {
+        func wide(_ hz: Double) -> Double { let v = zip(f, d).filter { $0.0 >= hz / 1.42 && $0.0 <= hz * 1.42 }.map { pow(10, $0.1 / 10) }; return v.isEmpty ? 0 : 10 * log10(max(1e-20, v.reduce(0, +) / Double(v.count))) }
+        let a = mean(f, d); return f.map { hz in hz <= 100 ? 0 : min(1, (hz - 100) / 30) * max(0, wide(min(hz, 141)) - a) }
+    }
+
     // MARK: misura
     static let mf: [Double] = (0..<160).map { 20 * pow(1000, Double($0) / 159) }
     static func sweep(_ fs: Double, _ T: Double = 5) -> [Float] {
@@ -224,7 +231,9 @@ static func panels(_ b: Box) -> [(String, Double, Double)] { Build.pieces(b).map
     }
 }
 
-struct Curve { var sum: [Double]; var sub: [Double]; var main: [Double]; var flat: Double { Audio.flatness(sum) }; var mean: Double { Audio.mean(Sim.freqs, sum) } }
+struct Curve { var sum: [Double]; var sub: [Double]; var main: [Double]; var flat: Double { Audio.flatness(sum) }; var mean: Double { Audio.mean(Sim.freqs, sum) }
+    /// La curva come la senti: senza l'aumento che ogni stanza dà sopra i 100 Hz.
+    var level: [Double] { zip(sum, Audio.rise(Sim.freqs, sum)).map { $0 - $1 } } }
 
 extension Project {
     /// Quote da simulare, nell'ordine usato da `layer`.

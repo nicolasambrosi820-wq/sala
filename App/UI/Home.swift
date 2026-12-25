@@ -210,10 +210,10 @@ struct MiniCurve: View {
     @Environment(Store.self) private var store
     var body: some View {
         Canvas { x, s in
-            guard let c = store.curve else { return }; let d = Learn.soft(c.sum, 3), W = Double(s.width), H = Double(s.height), f = Sim.freqs
+            guard let c = store.curve else { return }; let d = Learn.soft(c.level, 3), W = Double(s.width), H = Double(s.height), f = Sim.freqs
             func Y(_ v: Double) -> Double { H * 0.5 - 12 * tanh(v / 12) * H / 27 }
             x.fill(Path(roundedRect: CGRect(x: 0, y: Y(3), width: W, height: Y(-3) - Y(3)), cornerRadius: 5), with: .color(Theme.good.opacity(0.13)))
-            if let g = store.ghost { let o = Learn.soft(g.sum, 3); var p = Path(); for i in f.indices where f[i] >= 20 && f[i] <= 200 { let q = CGPoint(x: W * log(f[i] / 20) / log(10), y: Y(o[i] - g.mean)); if p.isEmpty { p.move(to: q) } else { p.addLine(to: q) } }; x.stroke(p, with: .color(Color.primary.opacity(0.24)), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)) }
+            if let g = store.ghost { let o = Learn.soft(g.level, 3); var p = Path(); for i in f.indices where f[i] >= 20 && f[i] <= 200 { let q = CGPoint(x: W * log(f[i] / 20) / log(10), y: Y(o[i] - g.mean)); if p.isEmpty { p.move(to: q) } else { p.addLine(to: q) } }; x.stroke(p, with: .color(Color.primary.opacity(0.24)), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)) }
             var p = Path(); for i in f.indices where f[i] >= 20 && f[i] <= 200 { let q = CGPoint(x: W * log(f[i] / 20) / log(10), y: Y(d[i] - c.mean)); if p.isEmpty { p.move(to: q) } else { p.addLine(to: q) } }
             x.stroke(p, with: .linearGradient(Gradient(stops: [.init(color: Color(uiColor: Theme.pair(0xCB4A17, 0xF07A45)), location: 0), .init(color: Color(uiColor: Theme.pair(0x8D897F, 0x9A958B)), location: 0.4), .init(color: Color(uiColor: Theme.pair(0x8D897F, 0x9A958B)), location: 0.6), .init(color: Color(uiColor: Theme.pair(0x3D6FA8, 0x7FA9D8)), location: 1)]), startPoint: CGPoint(x: 0, y: 0), endPoint: CGPoint(x: 0, y: H)), style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
         }.frame(height: store.expert ? 40 : 54).accessibilityHidden(true)

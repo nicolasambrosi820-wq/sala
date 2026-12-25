@@ -558,7 +558,7 @@ extension Project {
     /// Dentro il bordo del mobile, davanti a filo, con un po' d'aria dietro.
     func seated(_ i: Item, _ p: Pt, _ f: Furniture, _ level: Int) -> Pt {
         let c = body(i), a = -Double(f.turns) * .pi / 2, rx = cos(a), ry = -sin(a), fx = sin(a), fy = cos(a) // destra e davanti del mobile in pianta
-        let u = (p.x - f.x) * rx + (p.y - f.y) * ry, lim = max(0, f.w / 2 - c.w / 2 - (level == -1 ? 0 : 0.045)), s = min(lim, max(-lim, u)), v: Double = level == -2 ? 0 : max(0, (c.d - f.d) / 2 + 0.02)
+        let u = (p.x - f.x) * rx + (p.y - f.y) * ry, lim = max(0, f.w / 2 - c.w / 2 - (level == -1 ? 0 : 0.045)), s = min(lim, max(-lim, u)), deep = (p.x - f.x) * fx + (p.y - f.y) * fy, room_ = (f.d - c.d) / 2, v: Double = level == -2 ? 0 : level == -1 && room_ > 0 ? min(room_, max(-room_, deep)) : max(0, -room_ + 0.02)
         return Pt(x: f.x + rx * s + fx * v, y: f.y + ry * s + fy * v)
     }
     /// Trascinando sopra un mobile la cassa ci si appoggia, uscendo torna a terra.

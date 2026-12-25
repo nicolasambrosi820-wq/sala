@@ -23,9 +23,9 @@ struct NoteCard: View {
     private var slide: some Gesture { DragGesture(minimumDistance: 0).onChanged { g in sliding = true; let w = max(1, width), t = min(1, max(0, (Double(g.location.x) - 8) / (w - 16))); store.hz = 20 * pow(10, t) }.onEnded { _ in withAnimation { sliding = false } } }
     @State private var width = 330.0
     /// La curva dove ascolti, addolcita: 81 punti da 20 a 200 Hz.
-    private var line: [Double] { guard let c = store.curve else { return [] }; let d = Learn.soft(c.sum, 2); return (0...80).map { k in Self.at(d, 20 * pow(10, Double(k) / 80)) - c.mean } }
+    private var line: [Double] { guard let c = store.curve else { return [] }; let d = Learn.soft(c.level, 2); return (0...80).map { k in Self.at(d, 20 * pow(10, Double(k) / 80)) - c.mean } }
     private static func at(_ d: [Double], _ f: Double) -> Double { let q = Sim.freqs; guard let k = q.firstIndex(where: { $0 >= f }) else { return d.last ?? 0 }; if k == 0 { return d[0] }; let t = (f - q[k - 1]) / (q[k] - q[k - 1]); return d[k - 1] + (d[k] - d[k - 1]) * t }
-    private var value: Double { guard let c = store.curve else { return 0 }; return Self.at(Learn.soft(c.sum, 2), store.hz) - c.mean }
+    private var value: Double { guard let c = store.curve else { return 0 }; return Self.at(Learn.soft(c.level, 2), store.hz) - c.mean }
     private func word(_ s: NoteMap.State) -> String { store.curve == nil ? "" : s.name.replacingOccurrences(of: L("si sente bene"), with: L("suona bene")) }
     private func tone(_ s: NoteMap.State) -> Color { switch s { case .boom: Color(uiColor: Theme.pair(0xD0451B, 0xFF8A5E)); case .gone: Color(uiColor: Theme.pair(0x1D66D6, 0x6FA8FF)); case .good: Color(uiColor: Theme.pair(0x1C8A4C, 0x5BD08A)) } }
     private func say(_ s: NoteMap.State, _ go: String?) -> String {
@@ -70,7 +70,7 @@ struct ItemCard: View {
             if case .speaker = item, p.steep > 9 {
                 HStack(spacing: 8) {
                     Image(systemName: "arrow.up.and.down").font(.system(size: 15, weight: .semibold)); Text(L("Tweeter \(num(abs(p.lift) * 100, 0)) cm \(p.lift > 0 ? L("sopra") : L("sotto")) le orecchie")).font(.system(size: 16, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8); Spacer(minLength: 4)
-                    if let q = p.level { Button(L("Sistema")) { withAnimation { store.edit { $0.speakerZ = q.speakerZ; $0.tidy() } } }.font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink).buttonStyle(.plain).frame(minHeight: 44).contentShape(.rect) }
+                    if let q = p.level { Button(L("Sistema")) { withAnimation { store.edit { $0 = q } } }.font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink).buttonStyle(.plain).frame(minHeight: 44).contentShape(.rect) }
                 }.foregroundStyle(Theme.ember)
             }
             SeatMenu(item: item) { HStack { Text(L("Dove sta")).font(.system(size: 17)); Spacer(); Text(SeatMenu<EmptyView>.now(item, p)).font(.system(size: 17, weight: .semibold)); Image(systemName: "chevron.up.chevron.down").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.soft) }.foregroundStyle(Color.primary).frame(minHeight: 44).contentShape(.rect) }

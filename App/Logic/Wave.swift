@@ -111,7 +111,7 @@ struct NoteMap {
     /// La stessa scala della curva e del voto: zero è il volume medio dei bassi dove ascolti, non la media di tutta la stanza, che è gonfiata dai punti vicino alle casse e ai muri.
     init(_ w: Tones, _ hz: Double, from ear: Pt) {
         self.init(w, hz); let i = Int((ear.x - slice.x0) / slice.sx), j = Int((ear.y - slice.y0) / slice.sy); guard i >= 0, j >= 0, i < slice.nx, j < slice.ny else { return }; let c = Int(slice.map[j * slice.nx + i]); guard c >= 0 else { return }
-        let d = (0..<Sim.nf).map { f -> Double in let a = Double(w.re[c * Sim.nf + f]), b = Double(w.im[c * Sim.nf + f]); return 10 * log10(max(1e-20, a * a + b * b)) }; self = level(Audio.mean(Sim.freqs, d))
+        let d = (0..<Sim.nf).map { f -> Double in let a = Double(w.re[c * Sim.nf + f]), b = Double(w.im[c * Sim.nf + f]); return 10 * log10(max(1e-20, a * a + b * b)) }; let k = Sim.freqs.indices.min { abs(log(Sim.freqs[$0] / hz)) < abs(log(Sim.freqs[$1] / hz)) } ?? 0; self = level(Audio.mean(Sim.freqs, d) + Audio.rise(Sim.freqs, d)[k])
     }
     init(_ w: Tones, _ hz: Double) {
         slice = w.slice; let k = Sim.freqs.indices.min { abs(log(Sim.freqs[$0] / hz)) < abs(log(Sim.freqs[$1] / hz)) } ?? 0, near = max(0, k - 1)...min(Sim.nf - 1, k + 1)

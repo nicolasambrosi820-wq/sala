@@ -102,11 +102,19 @@ extension Project {
         return c.isEmpty ? h * 0.82 : c.map(\.y).reduce(0, +) / Double(c.count) * h
     }
     /// Di quanto i tweeter stanno sopra le orecchie (sotto, se negativo), in metri.
+    /// Quota vera della base delle casse, anche quando stanno su un mobile.
+    var stand: Double { speakers.isEmpty ? speakerZ : base(.speaker(0)) }
     var lift: Double { speakers.isEmpty ? 0 : base(.speaker(0)) + brightAt - earZ }
     /// Lo stesso visto da dove sei seduto, in gradi: da vicino pochi centimetri contano, da lontano no.
     var steep: Double { guard let d = speakers.map({ hypot($0.x - ear.x, $0.y - ear.y) }).min(), car == nil else { return 0 }; return atan(abs(lift) / max(0.4, d)) * 180 / .pi }
     /// Le stesse casse con gli alti all'altezza delle orecchie. Vuoto se stanno già bene o se non si possono alzare.
     var level: Project? {
+        // Su due mensole si spostano le mensole, casse comprese.
+        if steep > 9, speaker.form != "f", let a = support(.speaker(0)), let b = support(.speaker(1)), a.kind == .mensola, b.kind == .mensola, a.id != b.id, a.made == nil || a.made != b.made {
+            var t = self; let z = max(0.3, min(1.6, ((earZ - brightAt) * 20).rounded() / 20)); guard abs(z - base(.speaker(0))) > 0.09 else { return nil }
+            for i in t.room.furniture.indices where t.room.furniture[i].id == a.id || t.room.furniture[i].id == b.id { t.room.furniture[i].z = z - t.room.furniture[i].h }
+            t.speakerZ = z; t.tidy(); return t.support(.speaker(0)) != nil && t.steep < steep - 4 ? t : nil
+        }
         guard steep > 9, speaker.form != "f", support(.speaker(0)) == nil, support(.speaker(1)) == nil else { return nil }
         var t = self; t.speakerZ = max(0, min(1.4, ((earZ - brightAt) * 20).rounded() / 20)); guard abs(t.speakerZ - speakerZ) > 0.09 else { return nil }; t.tidy(); return t.steep < steep - 4 ? t : nil
     }
