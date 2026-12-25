@@ -168,7 +168,7 @@ Monitor Audio;Bronze 100 6G;s;376;231;325;37;t25,200;f=noce c=noce w=4A3428 p=52
 Monitor Audio;Bronze 200 6G;f;885;165;255;38;t25,140,140;f=grigio c=noce w=4A2A22 p=52 k=C4C4C4:metal b=tondo y=.93,.767,.58 retina;;;
 Monitor Audio;Bronze 500 6G;f;951;231;325;30;t25,200,200;f=ebano c=ebano p=52 k=C4C4C4:metal retina;v;;
 Monitor Audio;Bronze 2;s;348;183;279;42;t25,165;f=ciliegio c=ciliegio w=8A3E2C b=tondo p=52 k=C4C4C4:metal y=.80,.42 retina;v;;
-Monitor Audio;Silver 50 7G;s;282;165;272;47;t25,130;f=bianco c=bianco p=52 k=C4C4C4:metal y=.80,.40 retina;v;;
+Monitor Audio;Silver 50 7G;s;282;165;272;47;t25,130;f=noce c=noce w=6E3A24 p=52 k=C4C4C4:metal y=.80,.40 retina;v;;
 Monitor Audio;Silver 100 7G;s;376;232;332;40;t25,200;f=rovere c=rovere p=46 k=C4C4C4:metal y=.80,.40 retina;v;;
 Monitor Audio;Silver 200 7G;f;885;165;272;38;t25,75,130,130;f=noce c=noce w=5A3020 p=52 k=C4C4C4:metal y=0.950,0.887,0.768,0.600 retina;v;87.5;
 Monitor Audio;Silver 300 7G;f;1008;185;323;32;t25,75,165,165;f=lucido c=lucido p=52 k=C4C4C4:metal y=.95,.885,.755,.565 retina;;;4

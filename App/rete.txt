@@ -1,4 +1,4 @@
-https://raw.githubusercontent.com/nicolasambrosi820-wq/sala/c62da88c0f750bb8051b4d46a2ec33d25a26b002/
+https://raw.githubusercontent.com/nicolasambrosi820-wq/sala/51f97b4e2d52f85bb48cef9d12cb1fabc4b9b4eb/
 Accuphase_E_280 272491 193334
 Adam_Audio_A7V 259727 210270
 Adam_Audio_T7V 243344 67678
@@ -158,10 +158,10 @@ Monitor_Audio_Bronze_50_6G 272743 277476
 Monitor_Audio_Gold_100_5G 237533 86494
 Monitor_Audio_Monitor_100 286979 204162
 Monitor_Audio_Monitor_50 294782 238730
-Monitor_Audio_Silver_100_7G 233804 333432
-Monitor_Audio_Silver_200_7G 386530 308798
-Monitor_Audio_Silver_300_7G 469479 103506
-Monitor_Audio_Silver_500_7G 473434 427788
+Monitor_Audio_Silver_100_7G 234030 335720
+Monitor_Audio_Silver_200_7G 386530 296234
+Monitor_Audio_Silver_300_7G 469479 90550
+Monitor_Audio_Silver_500_7G 473434 402786
 NAD_C_316BEE_V2 195665 110678
 NAD_C_328 141318 122760
 NAD_C_368 150350 101118

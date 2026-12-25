@@ -15,12 +15,14 @@ import Observation
     static var base: URL? { pack.0 }
     static var list: [String: Voce] { pack.1 }
     static let folder: URL = {
-        let all = URL.applicationSupportDirectory.appending(path: "modelli"), own = all.appending(path: String((base?.lastPathComponent ?? "x").prefix(12))), m = FileManager.default
+        let all = URL.applicationSupportDirectory.appending(path: "modelli"), own = all.appending(path: "uno"), m = FileManager.default
         for old in (try? m.contentsOfDirectory(at: all, includingPropertiesForKeys: nil)) ?? [] where old.lastPathComponent != own.lastPathComponent { try? m.removeItem(at: old) }
         try? m.createDirectory(at: own, withIntermediateDirectories: true); var u = own; var v = URLResourceValues(); v.isExcludedFromBackup = true; try? u.setResourceValues(v); return u
     }()
     static func file(_ n: String, _ e: String) -> URL? {
-        guard list[n] != nil else { return nil }; let u = folder.appending(path: n + "." + e); return FileManager.default.fileExists(atPath: u.path(percentEncoded: false)) ? u : nil
+        guard let v = list[n] else { return nil }; let u = folder.appending(path: n + "." + e)
+        // Se il modello è stato rifatto il peso cambia: la copia vecchia non vale più e si riscarica.
+        let size = (try? FileManager.default.attributesOfItem(atPath: u.path(percentEncoded: false)))?[.size] as? Int; return size == (e == "cassa" ? v.mesh : v.skin) ? u : nil
     }
     static func here(_ n: String) -> Bool { list[n] == nil || file(n, "cassa") != nil }
 

@@ -216,7 +216,7 @@ Monitor_Audio_Silver_100_7G legno
 Monitor_Audio_Silver_200_7G legno
 Monitor_Audio_Silver_300_7G nero
 Monitor_Audio_Silver_500_7G legno
-Monitor_Audio_Silver_50_7G bianco
+Monitor_Audio_Silver_50_7G legno
 NAD_C_3050 legno
 NAD_C_316BEE_V2 nero
 NAD_C_328 nero
