@@ -1,4 +1,4 @@
-https://raw.githubusercontent.com/nicolasambrosi820-wq/sala/f7664e4ae1c7f9e25abf1c665d5b13bb3e09b7ac/
+https://raw.githubusercontent.com/nicolasambrosi820-wq/sala/272c2fd662da7e7a84de48c0b7e8dc88cce841f7/
 Accuphase_E_280 272491 193334
 Adam_Audio_A7V 259727 210270
 Adam_Audio_T7V 243344 67678
@@ -148,6 +148,7 @@ Klipsch_SPL_100 187915 101168
 Klipsch_SPL_120 188567 100240
 Klipsch_The_Fives 227398 87912
 Luxman_L_505Z 293323 397096
+Magnepan_MG_1B 59102 493520
 Marantz_MODEL_40n 180418 395680
 Marantz_PM7000N 200588 375460
 McIntosh_MA8950 240105 69874
@@ -168,6 +169,7 @@ NAD_C_368 150350 101118
 NAD_M10 85423 161768
 Naim_Nait_5si 131967 95976
 Naim_Uniti_Atom 140997 95666
+Paradigm_Founder_120H 752908 407492
 Polk_ES15 293700 289540
 Polk_ES20 317633 145578
 Polk_ES55 434826 174568

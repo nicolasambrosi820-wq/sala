@@ -302,15 +302,15 @@ final class RoomView: StageView {
         if let a = h.from {
             let d = hypot(h.to.x - a.x, h.to.y - a.y), ux = (h.to.x - a.x) / max(0.01, d), uy = (h.to.y - a.y) / max(0.01, d), y = 0.034; var s = min(d * 0.3, h.you == nil ? h.half : 0.14)
             while s < d - 0.03 { let e = min(d, s + 0.075); g.addChildNode(SCNNode(Mesh.tube([SIMD3(a.x + ux * s, y, a.y + uy * s), SIMD3(a.x + ux * e, y, a.y + uy * e)], 0.011, ember, sides: 8))); s = e + 0.05 }
-            let far = d < 1 ? "\(Int((d * 100).rounded())) cm" : String(format: "%.2f m", d).replacingOccurrences(of: ".", with: Lingua.italian ? "," : ".")
+            let far = d < 1 ? "\(d < 0.2 ? Int((d * 100).rounded()) : Int((d * 20).rounded()) * 5) cm" : String(format: "%.2f m", d).replacingOccurrences(of: ".", with: Lingua.italian ? "," : ".")
             if let z = h.you { pin(a, ink, z, false); pin(h.to, ember, z, true); say("Tu", SIMD3(a.x, z + 0.1, a.y), true); say(L("Siediti qui, \(far)"), SIMD3(h.to.x, z + 0.34, h.to.y)) }
-            else { g.addChildNode(SCNNode(Mesh.tube([SIMD3(h.to.x - uy * 0.1, y, h.to.y + ux * 0.1), SIMD3(h.to.x + uy * 0.1, y, h.to.y - ux * 0.1)], 0.011, ember, sides: 8))); say(far, SIMD3(a.x + (h.to.x - a.x) * 0.72, y, a.y + (h.to.y - a.y) * 0.72)); if !h.more.isEmpty { let ring = SCNTorus(ringRadius: h.half + 0.05, pipeRadius: 0.0075); ring.materials = [ember]; g.addChildNode(SCNNode(ring, h.to.x, y, h.to.y)) } }
+            else { g.addChildNode(SCNNode(Mesh.tube([SIMD3(h.to.x - uy * 0.1, y, h.to.y + ux * 0.1), SIMD3(h.to.x + uy * 0.1, y, h.to.y - ux * 0.1)], 0.011, ember, sides: 8))); say(far, SIMD3(h.to.x + ux * (h.half + 0.34), y, h.to.y + uy * (h.half + 0.34))); if !h.more.isEmpty { let ring = SCNTorus(ringRadius: h.half + 0.05, pipeRadius: 0.0075); ring.materials = [ember]; g.addChildNode(SCNNode(ring, h.to.x, y, h.to.y)) } }
         } else { let ring = SCNTorus(ringRadius: h.half, pipeRadius: 0.0075); ring.materials = [ember]; let n = SCNNode(geometry: ring); n.position = SCNVector3(h.to.x, 0.034, h.to.y); g.addChildNode(n) }
         g.enumerateChildNodes { n, _ in n.castsShadow = false; if n.renderingOrder == 0 { n.renderingOrder = 60 } }; world.addChildNode(g); hintNode = g; label(); setNeedsDisplay()
     }
     private static func halo(_ r: Room, _ a: Pt) -> CGImage? {
         let N = 160, b = r.bounds; var px = [UInt8](repeating: 255, count: N * N * 4)
-        for j in 0..<N { for i in 0..<N { let x: Double = b.x0 + (b.x1 - b.x0) * (Double(i) + 0.5) / Double(N), y: Double = b.y0 + (b.y1 - b.y0) * (Double(j) + 0.5) / Double(N), d: Double = hypot(x - a.x, y - a.y), t: Double = max(0, 1 - d / 1.05), k: Double = min(1, t * t * 1.5)
+        for j in 0..<N { for i in 0..<N { let x: Double = b.x0 + (b.x1 - b.x0) * (Double(i) + 0.5) / Double(N), y: Double = b.y0 + (b.y1 - b.y0) * (Double(j) + 0.5) / Double(N), d: Double = hypot(x - a.x, y - a.y), t: Double = max(0, 1 - d / 0.62), k: Double = min(0.62, t * t * 1.1)
             px[(j * N + i) * 4] = UInt8(255 * (1 - 0.06 * k)); px[(j * N + i) * 4 + 1] = UInt8(255 * (1 - 0.52 * k)); px[(j * N + i) * 4 + 2] = UInt8(255 * (1 - 0.78 * k)) } }
         return Surf.bitmap(px, N, N)
     }

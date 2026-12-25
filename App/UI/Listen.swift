@@ -76,8 +76,8 @@ struct ListenPage: View {
                     Picker(L("Versione"), selection: $player.pick) { ForEach(0..<max(1, player.ready), id: \.self) { Text(names[min($0, 2)]).tag($0) } }.pickerStyle(.segmented)
                 }
                 .frame(maxWidth: .infinity).padding(.vertical, 10)
-            } footer: { Text(what) }
-            Section { Button(L("Scegli un tuo brano"), systemImage: "music.note") { choosing = true }; if let f = player.failed { Text(f).foregroundStyle(.orange) } } footer: { Text(L("Usa le cuffie: il telefono non fa i bassi.")) }
+            } footer: { Text(what).font(.system(size: 14)).foregroundStyle(Theme.soft) }
+            Section { Button(L("Scegli un tuo brano"), systemImage: "music.note") { choosing = true }; if let f = player.failed { Text(f).foregroundStyle(.orange) } } footer: { Text(L("Usa le cuffie: il telefono non fa i bassi.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
         }
         .fileImporter(isPresented: $choosing, allowedContentTypes: [.audio]) { r in if case .success(let u) = r { player.load(u, curves) } }
         .onAppear { player.prepare(curves); if store.fixes == nil { store.compare() } }

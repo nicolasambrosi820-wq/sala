@@ -17,10 +17,9 @@ struct WelcomeView: View {
             BigButton(title: L("Inizia")) { go(.room) }
             VStack(spacing: 0) {
                 Line(title: L("Parto da una foto"), value: "", icon: "camera") { go(.photo) }
-                Line(title: L("Costruisco un sub"), value: "", icon: "wrench.and.screwdriver") { go(.build) }
-                Line(title: L("La mia auto"), value: "", icon: "car.side", last: true) { go(.car) }
+                Line(title: L("Costruisco un sub"), value: "", icon: "wrench.and.screwdriver", last: true) { go(.build) }
             }.padding(.top, 10)
-            Text(L("Senza account. Resta tutto sul tuo dispositivo.")).font(.system(size: 13)).foregroundStyle(Theme.soft).padding(.top, 8)
+            Text(L("Senza account. Resta tutto sul tuo dispositivo.")).font(.system(size: 14)).foregroundStyle(Theme.soft).padding(.top, 8)
         }
         .padding(.horizontal, 24).padding(.vertical, 12).frame(maxWidth: 560).frame(maxWidth: .infinity, maxHeight: .infinity).background(Theme.back)
     }

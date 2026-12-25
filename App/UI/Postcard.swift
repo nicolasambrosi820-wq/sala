@@ -29,7 +29,10 @@ struct Postcard: Transferable {
             if let n { put(n, 190, .bold, ink, CGPoint(x: left - 8, y: 838), 400); let used = (n as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: 190, weight: .bold), .kern: -6]).width; put(L("su 100"), 46, .medium, soft, CGPoint(x: left + used + 6, y: 976), 300) }
             put(p.speaker.label, 46, .bold, ink, CGPoint(x: left, y: 1068), wide)
             put(([p.subs.isEmpty ? nil : p.subModel?.label ?? L("sub fatto in casa"), p.amp.model?.label].compactMap { $0 } + ["\(num(b.x1 - b.x0, 2)) × \(num(b.y1 - b.y0, 2)) m"]).joined(separator: "  ·  "), 34, .regular, soft, CGPoint(x: left, y: 1130), wide)
-            if let q = store.best, !q.act.isEmpty { ember.setFill(); UIBezierPath(ovalIn: CGRect(x: left, y: 1217, width: 16, height: 16)).fill(); put(q.act.hasSuffix(".") ? String(q.act.dropLast()) : q.act, 36, .semibold, ink, CGPoint(x: left + 32, y: 1202), wide - 32) }
+            if let q = store.best, !q.act.isEmpty { ember.setFill(); UIBezierPath(ovalIn: CGRect(x: left, y: q.act.count < 49 ? 1217 : 1207, width: 16, height: 16)).fill(); let say: String = q.act.hasSuffix(".") ? String(q.act.dropLast()) : q.act
+                // Un consiglio lungo va su due righe: tagliato non serve a nessuno.
+                if say.count < 48 { put(say, 36, .semibold, ink, CGPoint(x: left + 32, y: 1202), wide - 32) } else { (say as NSString).draw(in: CGRect(x: left + 32, y: 1196, width: wide - 32, height: 80), withAttributes: [.font: UIFont.systemFont(ofSize: 30, weight: .semibold), .foregroundColor: ink, .kern: -0.4]) }
+            }
             put("Sala", 30, .bold, ink, CGPoint(x: left, y: 1278), 100); put("@sala.la.app", 30, .regular, soft, CGPoint(x: left + 74, y: 1278), 400)
         }
     }

@@ -17,6 +17,8 @@ enum Lingua {
         return o
     }()
     private static func open(_ s: Substring) -> String { s.replacingOccurrences(of: "\\n", with: "\n") }
+    /// Solo per le prove: avvisa quando manca una traduzione.
+    static var missed: ((String) -> Void)?
     static var locale: Locale { Locale(identifier: italian ? "it_IT" : "en_US") }
     /// Virgola o punto, come si usa nella lingua.
     static func point(_ s: String) -> String { italian ? s.replacingOccurrences(of: ".", with: ",") : s }
@@ -33,6 +35,7 @@ struct Loc: ExpressibleByStringInterpolation {
         mutating func appendInterpolation<T>(_ v: T) { key += "{}"; args.append(String(describing: v)) }
     }
     var text: String {
+        if !Lingua.italian, let f = Lingua.missed, Lingua.table[key] == nil { f(key) }
         let t = Lingua.italian ? key : Lingua.table[key] ?? key; if args.isEmpty { return t }
         // Nella traduzione l'ordine può cambiare: {2} vuol dire il secondo valore.
         var o = "", k = 0, i = t.startIndex

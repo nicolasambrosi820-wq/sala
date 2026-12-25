@@ -110,15 +110,17 @@ struct HomeView: View {
 
     private var bar: some View {
         HStack(spacing: 10) {
-            if focus != nil, panel == nil { round(L("Torna alla stanza"), "chevron.left") { withAnimation(.smooth) { store.selected = nil } } } else if building { VStack(alignment: .leading, spacing: 1) { Text(store.shop == .sub ? L("Il tuo sub") : (store.project.style ?? .scaffale).yours).font(.system(size: 28, weight: .bold)).tracking(-0.5).foregroundStyle(Theme.ink); Text(L("\(num(store.shopBox.litres, 0)) litri, \(store.shopBox.wood == .betulla ? "betulla" : store.shopBox.wood.name.lowercased()) \(num(store.shopBox.t * 10, 0)) mm")).font(.system(size: 14)).lineLimit(1).foregroundStyle(Theme.soft) } } else { projects }
+            if focus != nil, panel == nil { round(L("Torna alla stanza"), "chevron.left") { withAnimation(.smooth) { store.selected = nil } } } else if building { VStack(alignment: .leading, spacing: 1) { Text(store.shop == .sub ? L("Il tuo sub") : (store.project.style ?? .scaffale).yours).font(.system(size: 28, weight: .bold)).tracking(-0.5).foregroundStyle(Theme.ink); Text(L("\(num(store.shopBox.litres, 0)) litri, \(store.shopBox.wood == .betulla ? L("betulla") : store.shopBox.wood.name.lowercased()) \(num(store.shopBox.t * 10, 0)) mm")).font(.system(size: 14)).lineLimit(1).foregroundStyle(Theme.soft) } } else { projects }
             Spacer(minLength: 0)
             if !store.undoStack.isEmpty, focus == nil { round(L("Annulla"), "arrow.uturn.backward") { withAnimation { store.undo() } }.transition(.opacity).sensoryFeedback(.impact(weight: .light), trigger: store.undoStack.count) }
-            if building { if !store.board { round(store.open ? L("Chiudi la cassa") : L("Smonta"), store.open ? "cube.fill" : "square.3.layers.3d") { store.open.toggle() }.sensoryFeedback(.impact(weight: .medium), trigger: store.open) } }
+            if building { if !store.board { Button { store.open.toggle() } label: { named(store.open ? "cube.fill" : "square.3.layers.3d", store.open ? L("Rimonta") : L("Smonta")) }.buttonStyle(.plain).sensoryFeedback(.impact(weight: .medium), trigger: store.open) } }
             if store.seat { round(L("Esci dal divano"), "xmark") { store.sit(false) } } else if focus == nil, !store.arranging || asking { view }
         }
         .padding(.leading, focus != nil ? 12 : 24).padding(.trailing, 14).padding(.top, 6).animation(.snappy, value: store.undoStack.isEmpty).animation(.smooth, value: store.selected)
     }
     private func round(_ t: String, _ icon: String, _ f: @escaping () -> Void) -> some View { Button(action: f) { disc(icon) }.buttonStyle(.plain).accessibilityLabel(Text(t)) }
+    /// Un'icona che da sola non si capisce porta scritto sotto cosa fa.
+    private func named(_ icon: String, _ t: String) -> some View { VStack(spacing: 2) { Image(systemName: icon).font(.system(size: 19, weight: .medium)).frame(height: 24); Text(t).font(.system(size: 12, weight: .medium)).lineLimit(1) }.foregroundStyle(Theme.ink).frame(minWidth: 52, minHeight: 44).contentShape(.rect) }
     private func disc(_ icon: String) -> some View { Image(systemName: icon).font(.system(size: 20, weight: .medium)).foregroundStyle(Theme.ink).frame(width: 44, height: 44).contentShape(.rect) }
     /// Come guardare la stanza: i tre punti di vista stanno insieme, qui e da nessun'altra parte.
     @ViewBuilder private var view: some View {
@@ -127,7 +129,7 @@ struct HomeView: View {
                 Button(L("In 3D"), systemImage: store.top ? "cube" : "checkmark") { withAnimation { store.top = false } }
                 Button(L("Dall'alto"), systemImage: store.top ? "checkmark" : "square.dashed") { store.panel = nil; withAnimation { store.top = true } }
                 Button(L("Dal divano"), systemImage: "sofa") { store.panel = nil; store.sit(true) }
-            } label: { disc(store.top ? "square.dashed" : "cube") }.buttonStyle(.plain).accessibilityLabel(Text(L("Vista")))
+            } label: { named(store.top ? "square.dashed" : "cube", L("Vista")) }.buttonStyle(.plain).accessibilityLabel(Text(L("Vista")))
         }
     }
     /// Il nome della stanza, grande. Toccalo per passare a un'altra.

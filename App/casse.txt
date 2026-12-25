@@ -377,6 +377,7 @@ Paradigm;Monitor SE 3000F;f;940;185;248;50;t25,140,140;f=bianco c=bianco p=50;;;
 Paradigm;Premier 100B;s;282;169;239;63;g25,130;f=satin c=noce w=46342A p=70:corpo k=2C2D2F:trama y=.781,.298 rete;v;;
 Paradigm;Premier 200B;s;335;197;321;50;g25,165;f=satin c=bianco p=70:corpo k=2C2D2F:trama rete;v;;
 Paradigm;Persona B;s;436;226;330;60;t25,180;f=allu c=blu s=curvo p=50:argento k=C4C4C4:metal;v;;
+Paradigm;Founder 120H;f;1153;354;441;22;t25,152,215,215,215;f=nero c=noce y=.905,.750,.561,.374,.187 viti;v;92;8
 PSB;Alpha P3;s;220;130;170;80;100,t19;f=satin c=noce w=3E2420 p=46;v;;
 PSB;Alpha P5;s;292;170;240;55;130,t19;f=satin c=satin p=46 y=.688,.285;v;;
 PSB;Imagine B;s;330;191;300;52;t25,130;f=satin c=palissandro w=5A2620 s=curvo p=46 k=C9B27A;v;;
@@ -468,6 +469,7 @@ DeVore;Orangutan O/96;s;901;457;304;25;t25,250;f=noce c=noce w=9A6434 p=30 k=5D5
 DeVore;Orangutan O/93;f;900;381;254;30;t25,250;f=ciliegio c=ciliegio w=A85428 p=30 k=5D5378 su y=.900,.672;v;93;10
 Magnepan;LRS;f;1219;368;25;50;p330;f=satin c=allu;v;86;4
 Magnepan;MG 1.7i;f;1640;490;51;40;p440;f=satin c=satin;v;86;
+Magnepan;MG-1B;f;1524;559;203;50;p440;f=satin c=rovere;;;
 Martin Logan;Motion 15i;s;289;170;244;60;r35,130;f=satin c=ciliegio w=8A3A30 y=.807,.398;v;;
 Martin Logan;Motion 35XT;s;343;192;300;50;r60,165;f=lucido c=lucido;v;;
 Martin Logan;ElectroMotion ESL;f;1322;229;414;42;p200,200;f=satin c=satin;v;;

@@ -582,6 +582,10 @@ extension Project {
         if !open(r), open(-r) { room.furniture[k].turns = (f.turns + 2) % 4 }
     }
     mutating func tidy() {
+        // Un mobile spostato può liberare o prendere il posto di un altro: si ripete finché non si muove più niente.
+        for _ in 0..<4 { let was = self; settle(); if self == was { return } }
+    }
+    private mutating func settle() {
         room.panels = room.panels.filter { room.poly.indices.contains($0.wall) }.map { q in var p = q; if p.kind != .trappola { let w = p.kind.size.w / 2, l = room.length(p.wall); p.s = min(max(w, l - w), max(w, p.s)); p.z = min(max(0.62, room.ceiling.high - 0.62), max(0.62, p.z)) }; return p }
         room.openings = room.openings.filter { room.poly.indices.contains($0.wall) }.map { q in var o = q; let l = room.length(o.wall); o.w = min(o.w, max(0.3, l - 0.1)); o.s = min(max(o.w / 2, l - o.w / 2), max(o.w / 2, o.s)); let top = [o.s - o.w / 2, o.s, o.s + o.w / 2].map { v -> Double in let q = room.onWall(o.wall, v); return room.height(q.x, q.y) }.min() ?? room.ceiling.high; o.z = min(o.z, max(0, top - 0.35)); o.h = min(o.h, max(0.3, top - o.z - 0.02)); return o }
         room.clouds = room.clouds.compactMap { q in var c = q; let (a, b) = c.half, B = room.bounds; c.x = min(max(B.x0 + a, B.x1 - a), max(B.x0 + a, c.x)); c.y = min(max(B.y0 + b, B.y1 - b), max(B.y0 + b, c.y)); return room.contains(c.x, c.y) ? c : nil }
@@ -596,11 +600,15 @@ extension Project {
             let n = half(i), top = clearance(q.x, q.y, n.0, n.1); if room.furniture[k].kind != .tappeto, room.furniture[k].z + room.furniture[k].h > top { room.furniture[k].z = min(room.furniture[k].z, max(0, top - room.furniture[k].h)); if room.furniture[k].h > top { room.furniture[k].h = max(0.2, top - 0.02) } }
         }
         var done = room.furniture.map { Item.furniture($0.id) }
-        for n in speakers.indices { speakers[n] = placed(.speaker(n), speakers[n], against: done); done.append(.speaker(n)) }
+        for n in speakers.indices { speakers[n] = placed(.speaker(n), speakers[n], against: done); if support(.speaker(n)) != nil, let k = restKey(.speaker(n)), collides(.speaker(n), speakers[n].x, speakers[n].y, against: done) { rests[k] = nil; speakers[n] = placed(.speaker(n), speakers[n], against: done) }; done.append(.speaker(n)) }
         for n in subs.indices { let q = placed(.sub(n), Pt(x: subs[n].x, y: subs[n].y), against: done); subs[n].x = q.x; subs[n].y = q.y; done.append(.sub(n)) }
         // Una surround sopra un mobile ci si appoggia: niente stand piantato in mezzo.
         for e in extras where !e.ch.top && surround.mount == .piedistallo && support(.extra(e.id)) == nil { for f in room.furniture where f.kind.flat { let (a, b) = half(.furniture(f.id)); if abs(e.x - f.x) < a, abs(e.y - f.y) < b, let r = seats(.extra(e.id), on: f).last(where: { $0.fits && $0.rest.level == -1 }), let k = restKey(.extra(e.id)) { rests[k] = r.rest; break } } }
-        for e in extras { let q = placed(.extra(e.id), Pt(x: e.x, y: e.y)); move(.extra(e.id), to: q) }
+        for e in extras {
+            let i = Item.extra(e.id); var q = placed(i, Pt(x: e.x, y: e.y)); move(i, to: q)
+            // Sul mobile tra le due casse non c'è posto: scende, invece di entrarci dentro.
+            if support(i) != nil, let k = restKey(i), collides(i, q.x, q.y) { rests[k] = nil; q = placed(i, q); move(i, to: q) }
+        }
         // I pannelli girano intorno a TV, mobili e porte: se non c'è posto lì vicino, si tolgono.
         var hung: [AcousticPanel] = []
         for q in room.panels {

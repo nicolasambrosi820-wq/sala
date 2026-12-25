@@ -21,7 +21,7 @@ struct CompareSection: View {
         Section {
             if store.referenceCurve != nil { Button(L("Scambia con quella salvata"), systemImage: "arrow.left.arrow.right") { withAnimation { store.swapReference() } }; Button(L("Togli il confronto"), role: .destructive) { store.dropReference() } }
             else { Button(L("Salva la disposizione di adesso"), systemImage: "square.and.arrow.down") { store.saveReference() }.disabled(store.curve == nil) }
-        } header: { Text(L("Confronta due disposizioni")) } footer: { Text(store.referenceCurve == nil ? L("Salvala, sposta qualcosa e guarda le due curve insieme.") : L("Grigia quella salvata, blu quella di adesso.")) }
+        } header: { Text(L("Confronta due disposizioni")) } footer: { Text(store.referenceCurve == nil ? L("Salvala, sposta qualcosa e guarda le due curve insieme.") : L("Grigia quella salvata, blu quella di adesso.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
     }
 }
 /// Prima chi rende di più per la fatica che chiede: "tutto insieme" resta in fondo.
@@ -38,7 +38,7 @@ struct PadsPage: View {
                 ForEach(p.room.clouds) { c in LabeledContent(L("Pannello a soffitto")) { Button(L("Gira"), systemImage: "rotate.right") { withAnimation { store.edit { q in if let k = q.room.clouds.firstIndex(where: { $0.id == c.id }) { q.room.clouds[k].turned.toggle(); q.tidy() } } } }.labelStyle(.iconOnly).buttonStyle(.borderless) } }.onDelete { s in store.edit { $0.room.clouds.remove(atOffsets: s) } }
                 Menu(L("Aggiungi"), systemImage: "plus") { ForEach(PanelKind.allCases) { k in Button(k.name) { add(k) } }; if p.room.ceiling.kind == .flat { Button(L("Pannelli a soffitto")) { withAnimation { store.edit { $0.addClouds() } } } } }
                 if !p.room.panels.isEmpty || !p.room.clouds.isEmpty { Button(L("Togli tutti"), role: .destructive) { store.edit { $0.room.panels = []; $0.room.clouds = [] } } }
-            } footer: { Text(L("Assorbimenti tipici, non di una marca precisa.")) }
+            } footer: { Text(L("Assorbimenti tipici, non di una marca precisa.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
         }
     }
     private func add(_ k: PanelKind) { store.edit { p in if k == .trappola { if let i = p.room.poly.indices.first(where: { p.room.trapFits($0) }) { p.room.panels.append(.init(kind: k, wall: i)) } } else { let i = p.room.poly.indices.max { p.room.length($0) < p.room.length($1) } ?? 0; p.room.panels.append(.init(kind: k, wall: i, s: p.room.length(i) / 2)) } } }
@@ -76,9 +76,9 @@ struct DSPPanel: View {
         let p = store.project
         PanelForm {
             Section { CurveView(full: true) }
-            Section { MainButton(title: p.eq.isEmpty ? L("Calcola la correzione") : L("Ricalcola"), icon: "wand.and.sparkles") { flat = !store.correct() }.disabled(store.solution == nil) } footer: { Text(source) }
+            Section { MainButton(title: p.eq.isEmpty ? L("Calcola la correzione") : L("Ricalcola"), icon: "wand.and.sparkles") { flat = !store.correct() }.disabled(store.solution == nil) } footer: { Text(source).font(.system(size: 14)).foregroundStyle(Theme.soft) }
             if flat { Section { Text(L("Non ci sono rimbombi da abbassare.")) } }
-            if !p.eq.isEmpty { Section { Toggle(L("Correzione attiva"), isOn: store.bind(\.eqOn)); Text(p.eq.count == 1 ? L("Abbassa un rimbombo.") : L("Abbassa \(p.eq.count) rimbombi.")).foregroundStyle(Color.secondary) } footer: { Text(L("Il DSP abbassa quello che c'è di troppo. I bassi che mancano non li crea.")) } }
+            if !p.eq.isEmpty { Section { Toggle(L("Correzione attiva"), isOn: store.bind(\.eqOn)); Text(p.eq.count == 1 ? L("Abbassa un rimbombo.") : L("Abbassa \(p.eq.count) rimbombi.")).foregroundStyle(Theme.soft) } footer: { Text(L("Il DSP abbassa quello che c'è di troppo. I bassi che mancano non li crea.")).font(.system(size: 14)).foregroundStyle(Theme.soft) } }
             if !p.eq.isEmpty || !p.subs.isEmpty { export(p) }
             Details { details(p) }
         }
@@ -91,7 +91,7 @@ struct DSPPanel: View {
     @ViewBuilder private func details(_ p: Project) -> some View {
         ForEach(p.eq, id: \.self) { b in LabeledContent("\(num(b.f)) Hz") { Text("\(num(b.g)) dB, Q \(num(b.q))").monospacedDigit() } }
         if !p.subs.isEmpty { let f = DSP.biquads(p); SliderRow(label: L("Protezione del sub"), text: "\(num(p.lowCut, 0)) Hz", value: store.bind(\.lowCut), range: 8...40, step: 1); ForEach(f.indices, id: \.self) { i in LabeledContent(L("Filtro \(i + 1)"), value: f[i].0) }; LabeledContent(L("Livello e ritardo"), value: "\(num(p.filter.gain)) dB, \(num(p.filter.delay, 2)) ms"); LabeledContent(L("Fase"), value: p.filter.invert ? "invertita" : "normale") }
-        Text(L("Le correzioni vanno su tutti i canali. CamillaDSP è a 48 kHz. Con la frequenza sbagliata i filtri del miniDSP finiscono fuori posto.")).font(.footnote).foregroundStyle(Color.secondary)
+        Text(L("Le correzioni vanno su tutti i canali. CamillaDSP è a 48 kHz. Con la frequenza sbagliata i filtri del miniDSP finiscono fuori posto.")).font(.footnote).foregroundStyle(Theme.soft)
     }
     private func text(_ p: Project) -> String { L("Preamp: 0 dB\n") + p.eq.enumerated().map { L("Filter \($0.offset + 1): ON PK Fc \($0.element.f) Hz Gain \($0.element.g) dB Q \($0.element.q)") }.joined(separator: "\n") }
 }

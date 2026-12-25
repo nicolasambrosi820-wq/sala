@@ -200,6 +200,7 @@ Klipsch_SPL_100 nero
 Klipsch_SPL_120 nero
 Klipsch_The_Fives nero
 Luxman_L_505Z nero
+Magnepan_MG_1B legno
 Marantz_MODEL_40n nero
 Marantz_PM6007 nero
 Marantz_PM7000N nero
@@ -224,6 +225,7 @@ NAD_C_368 nero
 NAD_M10 nero
 Naim_Nait_5si nero
 Naim_Uniti_Atom nero
+Paradigm_Founder_120H legno
 Polk_ES10 nero
 Polk_ES15 bianco
 Polk_ES20 nero

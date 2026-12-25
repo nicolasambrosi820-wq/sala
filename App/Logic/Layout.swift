@@ -72,22 +72,24 @@ extension Project {
         func pick(_ t: Project, _ s: Solution, _ tight: Bool) -> Project? {
             var best: Project?, bf = Double.infinity; for q in t.places(tight: tight).sorted(by: { $0.cost < $1.cost }).prefix(60) { var u = q.p; if !u.subs.isEmpty { u.filter = u.aligned(s) }; let c = u.curve(s).flat + q.cost + (u.wrong == nil ? 0 : 20); if c < bf { bf = c; best = u } }; return best
         }
+        // I bassi sono calcolati alle altezze di adesso: se scendendo dal mobile le casse cambiano quota si rifà il conto, o il voto promesso non è quello vero.
+        func fresh(_ t: Project, _ had: Solution?) -> Solution? { guard let q = t.places().first?.p ?? t.places(tight: true).first?.p else { return had ?? Sim.solve(t) }; if let had, q.heights == t.heights { return had }; return Sim.solve(q) }
         // Se sono su un mobile restano lì, anche spostando un po' te. Solo se non basta vanno giù sugli stand.
         if let p = shelved(s) { return (p, s, false) }
         if support(.speaker(0)) != nil { for a in [-0.2, -0.4, -0.6, -0.8, 0.2, 0.4] { if let t = sitting(a), t.wrong != .behind, t.wrong != .side, let q = Sim.solve(t), let p = t.shelved(q) { return (p, q, false) } } }
         // Se il posto trovato lascia ancora le casse troppo larghe o strette, prima di accontentarsi si prova a spostare anche te.
-        var spare: (p: Project, s: Solution, tight: Bool)?; if let p = pick(self, s, false) { if p.wrong == nil { return (p, s, false) }; spare = (p, s, false) }
-        for a in [-0.2, -0.4, -0.6, -0.8, 0.3, 0.6, -1.1, -1.4] { if let t = sitting(a), t.places().contains(where: { $0.p.wrong == nil }), let q = Sim.solve(t), let p = pick(t, q, false), p.wrong == nil { return (p, q, false) } }
+        let s = fresh(self, s) ?? s; var spare: (p: Project, s: Solution, tight: Bool)?; if let p = pick(self, s, false) { if p.wrong == nil { return (p, s, false) }; spare = (p, s, false) }
+        for a in [-0.2, -0.4, -0.6, -0.8, 0.3, 0.6, -1.1, -1.4] { if let t = sitting(a), t.places().contains(where: { $0.p.wrong == nil }), let q = fresh(t, nil), let p = pick(t, q, false), p.wrong == nil { return (p, q, false) } }
         // Stanza molto lunga: il divano può venire avanti di parecchio.
         let v = look, deep = room.poly.map { ($0.x - ear.x) * v.x + ($0.y - ear.y) * v.y }.max() ?? 3
-        if deep > 4.5 { for a in [1.0, 1.6, 2.4, 3.2, 4.0] where deep - a > 2.4 { if let t = sitting(a), t.places().contains(where: { $0.p.wrong == nil }), let q = Sim.solve(t), let p = pick(t, q, false), p.wrong == nil { return (p, q, false) } } }
+        if deep > 4.5 { for a in [1.0, 1.6, 2.4, 3.2, 4.0] where deep - a > 2.4 { if let t = sitting(a), t.places().contains(where: { $0.p.wrong == nil }), let q = fresh(t, nil), let p = pick(t, q, false), p.wrong == nil { return (p, q, false) } } }
         // Alla scrivania le casse piccole stanno bene anche sopra, ai due lati.
         if speaker.form != "f", speaker.h <= 420, let d = room.furniture.first(where: { $0.kind == .scrivania && hypot($0.x - ear.x, $0.y - ear.y) < 1.4 }) {
             var t = self; for n in 0...1 { if let r = t.bestSeat(.speaker(n), on: d) { t.rests["cassa\(n)"] = r } }; let side = Pt(x: -v.y, y: v.x), k = (speakers[1].x - speakers[0].x) * side.x + (speakers[1].y - speakers[0].y) * side.y >= 0 ? 1.0 : -1.0
-            if t.support(.speaker(0))?.id == d.id, t.support(.speaker(1))?.id == d.id { for n in 0...1 { let u = (n == 0 ? -0.4 : 0.4) * k; t.speakers[n] = Pt(x: d.x + side.x * u, y: d.y + side.y * u) }; if let p = t.shelved(s) { return (p, s, false) } }
+            if t.support(.speaker(0))?.id == d.id, t.support(.speaker(1))?.id == d.id { for n in 0...1 { let u = (n == 0 ? -0.4 : 0.4) * k; t.speakers[n] = Pt(x: d.x + side.x * u, y: d.y + side.y * u) }; if let q = Sim.solve(t), let p = t.shelved(q) { return (p, q, false) } }
         }
         if let q = spare { return q }
-        let back = [-0.8, -0.6, -0.4, -0.2].lazy.compactMap { self.sitting($0) }.first; if let t = back, let q = Sim.solve(t), let p = pick(t, q, true) { return (p, q, true) }
+        let back = [-0.8, -0.6, -0.4, -0.2].lazy.compactMap { self.sitting($0) }.first; if let t = back, let q = fresh(t, nil), let p = pick(t, q, true) { return (p, q, true) }
         return pick(self, s, true).map { ($0, s, true) }
     }
 }

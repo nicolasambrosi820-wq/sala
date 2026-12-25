@@ -105,12 +105,12 @@ struct PhotoRoomView: View {
                 field(L("Altezza del soffitto"), $height) { solve(); }
                 field(L("Larghezza della parete"), $width) {}
                 field(L("Profondità"), $depth) {}
-                Text(L("Scrivi l'altezza vera: le altre si ricalcolano da quella. La profondità è la distanza da cui hai scattato, più lo spazio dietro di te.")).font(.subheadline).foregroundStyle(Color.secondary)
+                Text(L("Scrivi l'altezza vera: le altre si ricalcolano da quella. La profondità è la distanza da cui hai scattato, più lo spazio dietro di te.")).font(.subheadline).foregroundStyle(Theme.soft)
                 go(L("Aggiungi i mobili"), "sofa") { stage = .things }
             case .things:
                 Text(kind == nil ? L("Che mobile vedi?") : first == nil ? L("\(kind!.name): tocca l'angolo davanti in basso a sinistra") : L("Ora quello a destra")).font(.headline)
                 ScrollView(.horizontal) { HStack(spacing: 8) { ForEach(order) { k in Button { kind = kind == k ? nil : k; first = nil } label: { Label(k.name, systemImage: k.icon).font(.subheadline.weight(.medium)).padding(.horizontal, 13).frame(height: 38).foregroundStyle(kind == k ? Color.white : Color.primary).background(Capsule().fill(kind == k ? Theme.ember : Theme.cell)) }.buttonStyle(.plain) } } }.scrollIndicators(.hidden)
-                if let p = problem { Text(p).font(.subheadline).foregroundStyle(Color.orange) } else if !found.isEmpty, things.isEmpty { Text(L("Per primi quelli che mi sembra di riconoscere nella foto.")).font(.subheadline).foregroundStyle(Color.secondary) }
+                if let p = problem { Text(p).font(.subheadline).foregroundStyle(Color.orange) } else if !found.isEmpty, things.isEmpty { Text(L("Per primi quelli che mi sembra di riconoscere nella foto.")).font(.subheadline).foregroundStyle(Theme.soft) }
                 HStack(spacing: 12) { if !things.isEmpty { Button(L("Togli l'ultimo"), systemImage: "arrow.uturn.backward") { things.removeLast() }.buttonStyle(.plain) }; go(L("Crea la stanza"), "checkmark") { finish() } }
             }
         }

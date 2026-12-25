@@ -72,28 +72,14 @@ enum Sight3D {
         }))
         n.renderingOrder = 30; n.castsShadow = false; return n
     }
-    /// Quanto esce in una direzione rispetto a davanti: cono o cupola che si restringe salendo, più la cassa che scherma dietro.
-    static func spread(_ hz: Double, _ off: Double, _ cone: Double) -> Double {
-        let a = hz < 2500 ? cone : 0.0127, x = 2 * Double.pi * hz / 343 * a * abs(sin(off)); var d = 1.0
-        if x > 0.01 { var s = 0.0; for i in 0..<48 { let t = (Double(i) + 0.5) / 48 * .pi; s += cos(t - x * sin(t)) }; d = abs(2 * s / 48 / x) }
-        let back = max(0, min(1, log2(hz / 200) / 2)); return d * (1 - back + back * (0.5 + 0.5 * cos(off)))
-    }
-    static func toward(_ p: Project, _ n: Int) -> Double { if let f = p.support(.speaker(n)) { return -Double(f.turns) * Double.pi / 2 }; return atan2(p.ear.x - p.speakers[n].x, p.ear.y - p.speakers[n].y) }
-    static func cone(_ p: Project) -> Double { min(0.1, (p.speaker.cones.map(\.mm).max() ?? 165) / 2000 * 0.8) }
-    /// Di quanti gradi la cassa peggiore manca chi ascolta e quanto suono gli arriva.
-    static func aim(_ p: Project, _ hz: Double) -> (degrees: Double, level: Double) {
-        var o = (degrees: 0.0, level: 1.0)
-        for n in p.speakers.indices { let want: Double = atan2(p.ear.x - p.speakers[n].x, p.ear.y - p.speakers[n].y); var d: Double = want - toward(p, n); while d > Double.pi { d -= 2 * Double.pi }; while d < -Double.pi { d += 2 * Double.pi }; let l = spread(hz, abs(d), cone(p)); if l < o.level { o = (abs(d) * 180 / Double.pi, l) } }
-        return o
-    }
     /// Gusci che escono dalle casse e si allargano: il colore dice quanto suono va da quella parte.
     static func beams(_ p: Project, _ hz: Double) -> SCNNode {
-        let all = SCNNode(), cone = Sight3D.cone(p), U = 40, V = 18
+        let all = SCNNode(), cone = Beam.cone(p), U = 40, V = 18
         for n in p.speakers.indices {
             let s = p.speakers[n], dx: Double = p.ear.x - s.x, dy: Double = p.ear.y - s.y, tall: Double = p.speaker.h / 1000, y: Double = p.base(.speaker(n)) + tall * (hz < 2500 ? 0.5 : 0.82), far: Double = min(2.6, max(1.2, hypot(dx, dy)))
-            let toward: Double = Sight3D.toward(p, n)
+            let toward: Double = Beam.toward(p, n)
             var pts: [SCNVector3] = [], uv: [CGPoint] = [], idx: [Int32] = []
-            for j in 0...V { let e = (Double(j) / Double(V) - 0.5) * .pi; for i in 0...U { let a = Double(i) / Double(U) * 2 * .pi - .pi, x = cos(e) * sin(a), z = cos(e) * cos(a), off = acos(max(-1, min(1, z))), d = spread(hz, off, cone); pts.append(SCNVector3(x, sin(e), z)); uv.append(CGPoint(x: 0.5 + 0.49 * max(0, min(1, 1 + 20 * log10(max(1e-4, d)) / 18)), y: 0.5)) } }
+            for j in 0...V { let e = (Double(j) / Double(V) - 0.5) * .pi; for i in 0...U { let a = Double(i) / Double(U) * 2 * .pi - .pi, x = cos(e) * sin(a), z = cos(e) * cos(a), off = acos(max(-1, min(1, z))), d = Beam.spread(hz, off, cone); pts.append(SCNVector3(x, sin(e), z)); uv.append(CGPoint(x: 0.5 + 0.49 * max(0, min(1, 1 + 20 * log10(max(1e-4, d)) / 18)), y: 0.5)) } }
             for j in 0..<Int32(V) { for i in 0..<Int32(U) { let a = j * Int32(U + 1) + i, b = a + 1, c = a + Int32(U + 1), d = c + 1; idx += [a, c, b, b, c, d] } }
             let g = SCNGeometry(sources: [SCNGeometrySource(vertices: pts), SCNGeometrySource(textureCoordinates: uv)], elements: [SCNGeometryElement(indices: idx, primitiveType: .triangles)]); g.materials = [film()]
             for k in 0..<4 {
@@ -141,7 +127,7 @@ struct SoundPage: View {
         if let t = store.sight?.tones { let n = NoteMap(t, store.tone, from: store.project.ear), v = n.at(store.project.ear) ?? 0, s = NoteMap.state(v), go = store.project.fixSeat(n)
             Section { verdict(s == .good ? "checkmark.circle.fill" : "exclamationmark.circle.fill", s == .good ? .green : s == .boom ? .red : .blue, L("Dove sei, i ") + num(store.tone, 0) + " Hz " + (s == .good ? L("si sentono bene") : s == .boom ? L("rimbombano") : L("spariscono")), go?.say ?? (s == .good ? L("Non serve spostarsi per questa nota.") : L("Nei dintorni non migliora: serve un sub o spostare le casse."))) }
         }
-        Section { SliderRow(label: L("Nota"), text: "\(num(store.tone, 0)) Hz", value: $st.tone, range: 20...200, step: 1); worst; legend } footer: { Text(SightMode.nota.info) }
+        Section { SliderRow(label: L("Nota"), text: "\(num(store.tone, 0)) Hz", value: $st.tone, range: 20...200, step: 1); worst; legend } footer: { Text(SightMode.nota.info).font(.system(size: 14)).foregroundStyle(Theme.soft) }
     }
     private var legend: some View { HStack(spacing: 16) { dot(.blue, L("Sparisce")); dot(.green, L("Giusto")); dot(.red, L("Rimbomba")) }.font(.subheadline) }
     private func dot(_ c: Color, _ t: String) -> some View { HStack(spacing: 6) { Circle().fill(c).frame(width: 10, height: 10); Text(t) } }
@@ -150,10 +136,10 @@ struct SoundPage: View {
     }
     // Voci e alti
     @ViewBuilder private var beam: some View {
-        let a = Sight3D.aim(store.project, store.high), lost: Double = -20 * log10(max(0.01, a.level)), good = lost < 3
+        let a = Beam.aim(store.project, store.high), lost: Double = -20 * log10(max(0.01, a.level)), good = lost < 3
         let tip: String = good ? L("Le casse puntano bene per questa frequenza.") : L("Le casse guardano \(num(a.degrees, 0))° di lato rispetto a te. Girale verso di te di circa \(num(max(5, a.degrees * 0.7 / 5).rounded() * 5, 0))°.")
         Section { verdict(good ? "checkmark.circle.fill" : "exclamationmark.circle.fill", good ? .green : .orange, good ? L("Ti arriva quasi tutto") : L("Ne perdi \(num(lost, 0)) dB"), tip) }
-        Section { slider } footer: { Text(SightMode.alti.info) }
+        Section { slider } footer: { Text(SightMode.alti.info).font(.system(size: 14)).foregroundStyle(Theme.soft) }
     }
     private var slider: some View {
         let f = store.high, name: String = f < 500 ? L("Voce maschile") : f < 1200 ? L("Voce, chitarra") : f < 3500 ? L("Presenza, violini") : f < 8000 ? L("Piatti, S della voce") : L("Aria, brillantezza")
@@ -165,7 +151,7 @@ struct SoundPage: View {
     // Rimbalzi: uno per posto, il più forte
     @ViewBuilder private var echoes: some View {
         let all = store.sight?.echoes ?? [], p = store.project, list = all.reduce(into: [Echo]()) { o, e in if !o.contains(where: { p.placeName($0) == p.placeName(e) }) { o.append(e) } }, bad = list.filter { !$0.fine }
-        Section { verdict(bad.isEmpty ? "checkmark.circle.fill" : "exclamationmark.circle.fill", bad.isEmpty ? .green : .orange, bad.isEmpty ? L("Nessun rimbalzo disturba") : bad.count == 1 ? L("Un rimbalzo da sistemare") : L("\(bad.count) rimbalzi da sistemare"), bad.first.map { L("Comincia da qui: ") + p.placeName($0).lowercased() + "." } ?? L("Voci e strumenti restano puliti.")) } footer: { Text(SightMode.rimbalzi.info) }
+        Section { verdict(bad.isEmpty ? "checkmark.circle.fill" : "exclamationmark.circle.fill", bad.isEmpty ? .green : .orange, bad.isEmpty ? L("Nessun rimbalzo disturba") : bad.count == 1 ? L("Un rimbalzo da sistemare") : L("\(bad.count) rimbalzi da sistemare"), bad.first.map { L("Comincia da qui: ") + p.placeName($0).lowercased() + "." } ?? L("Voci e strumenti restano puliti.")) } footer: { Text(SightMode.rimbalzi.info).font(.system(size: 14)).foregroundStyle(Theme.soft) }
         ForEach(list.prefix(5)) { e in Section { echo(e) } }
     }
     @ViewBuilder private func echo(_ e: Echo) -> some View {
@@ -173,14 +159,14 @@ struct SoundPage: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack { Text(p.placeName(e)).fontWeight(.semibold); Spacer(); Text(ok ? L("A posto") : e.db > -8 ? L("Forte") : L("Si sente")).font(.subheadline.weight(.semibold)).foregroundStyle(tone) }
             if !ok { Text(c.say) }
-            Text(num(e.db, 0) + " dB, " + num(e.ms) + L(" ms dopo il suono diretto")).font(.footnote).foregroundStyle(Color.secondary)
+            Text(num(e.db, 0) + " dB, " + num(e.ms) + L(" ms dopo il suono diretto")).font(.footnote).foregroundStyle(Theme.soft)
         }.padding(.vertical, 2)
-        if e.calm, e.place == L("Pavimento") { Text(L("Il tappeto fa già il suo lavoro.")).font(.subheadline).foregroundStyle(Color.secondary) }
+        if e.calm, e.place == L("Pavimento") { Text(L("Il tappeto fa già il suo lavoro.")).font(.subheadline).foregroundStyle(Theme.soft) }
         if !ok, p.pane(e) != nil { Button(L("Metti una tenda pesante"), systemImage: "curtains.closed") { withAnimation { store.edit { $0.drape(e) } } } }
         if !ok, c.pad { Button(L("Metti un pannello qui"), systemImage: "plus.square.fill") { withAnimation { store.edit { $0.pad(e) } } } }
     }
     private func verdict(_ icon: String, _ c: Color, _ t: String, _ d: String) -> some View {
-        HStack(alignment: .top, spacing: 13) { Image(systemName: icon).font(.title3).foregroundStyle(c); VStack(alignment: .leading, spacing: 3) { Text(t).font(.headline); Text(d).foregroundStyle(Color.secondary).fixedSize(horizontal: false, vertical: true) } }.padding(.vertical, 4)
+        HStack(alignment: .top, spacing: 13) { Image(systemName: icon).font(.title3).foregroundStyle(c); VStack(alignment: .leading, spacing: 3) { Text(t).font(.headline); Text(d).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) } }.padding(.vertical, 4)
     }
 }
 struct ExamPage: View {
@@ -200,7 +186,7 @@ struct ExamPage: View {
     private func row(_ i: Exam.Item) -> some View {
         HStack(alignment: .top, spacing: 13) {
             Image(systemName: i.icon).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white).frame(width: 34, height: 34).background(RoundedRectangle(cornerRadius: 9).fill(i.ok ? Color.green : Color.orange))
-            VStack(alignment: .leading, spacing: 3) { HStack { Text(i.title).fontWeight(.semibold); Spacer(); Text(i.value).font(.subheadline).monospacedDigit().foregroundStyle(Color.secondary) }; Text(i.tip).font(.subheadline).foregroundStyle(Color.secondary).fixedSize(horizontal: false, vertical: true) }
+            VStack(alignment: .leading, spacing: 3) { HStack { Text(i.title).fontWeight(.semibold); Spacer(); Text(i.value).font(.subheadline).monospacedDigit().foregroundStyle(Theme.soft) }; Text(i.tip).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) }
         }.padding(.vertical, 3)
     }
 }

@@ -1441,3 +1441,9 @@ rimbombano	boom
 spariscono	disappear
 sparisce	disappears
 rimbomba	booms
+betulla	birch
+Buona base	Good starting point
+Quasi al meglio	Nearly there
+La prima di {} mosse, poi basta.	The first of {} moves, then you're done.
+Rimonta	Close it
+Più cose spunti, più i consigli sono i tuoi. Sala calcola i bassi tra 20 e 200 Hz: nella stanza vera qualcosa può cambiare, per questo la misura conta più di tutto.	The more you tick, the better the advice fits you. Sala works out the bass from 20 to 200 Hz. A real room can differ, so measuring counts most.

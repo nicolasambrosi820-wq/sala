@@ -6,7 +6,7 @@ struct Score: Equatable {
     var parts: [Part]
     var exact: Double { let w = parts.reduce(0) { $0 + $1.weight }; return w > 0 ? parts.reduce(0) { $0 + Double($1.points) * $1.weight } / w : 0 }
     var total: Int { Int(exact.rounded()) }
-    var name: String { switch total { case ..<45: L("Da sistemare"); case ..<65: L("Può dare molto di più"); case ..<80: L("Suona bene"); case ..<90: L("Suona molto bene"); default: L("Messo al meglio") } }
+    var name: String { switch total { case ..<45: L("Da sistemare"); case ..<65: L("Può dare molto di più"); case ..<80: L("Buona base"); case ..<90: L("Quasi al meglio"); default: L("Messo al meglio") } }
     /// Tra due valori noti si va dritti, fuori ci si ferma.
     static func ramp(_ v: Double, _ p: [(Double, Double)]) -> Int {
         guard let a = p.first, let z = p.last else { return 0 }; if v <= a.0 { return Int(a.1) }; if v >= z.0 { return Int(z.1) }

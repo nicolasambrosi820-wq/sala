@@ -101,12 +101,13 @@ struct TodoPage: View {
                 Button { go(t.id) } label: {
                     HStack(spacing: 13) {
                         Image(systemName: t.done ? "checkmark.circle.fill" : "circle").font(.system(size: 24)).foregroundStyle(t.done ? Theme.good : Theme.soft)
-                        VStack(alignment: .leading, spacing: 1) { Text(t.title).font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.ink); Text(t.say).font(.subheadline).foregroundStyle(Color.secondary).fixedSize(horizontal: false, vertical: true) }
+                        VStack(alignment: .leading, spacing: 1) { Text(t.title).font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.ink); Text(t.say).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) }
                         Spacer(minLength: 0); Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.soft)
                     }.contentShape(.rect).padding(.vertical, 3)
                 }.buttonStyle(.plain).accessibilityElement(children: .combine)
             } } header: { Text(L("\(n) di \(l.count) fatte")) }
-            Section { Button(L("Rifai la configurazione"), systemImage: "arrow.counterclockwise") { close(); store.ask(0) } } footer: { Text(L("Ripassa stanza, casse, sub, ampli e posizioni una alla volta. Quello che hai scelto resta.")) }
+            Section { Text(L("Più cose spunti, più i consigli sono i tuoi. Sala calcola i bassi tra 20 e 200 Hz: nella stanza vera qualcosa può cambiare, per questo la misura conta più di tutto.")).font(.system(size: 15)).foregroundStyle(Theme.soft) }
+            Section { Button(L("Rifai la configurazione"), systemImage: "arrow.counterclockwise") { close(); store.ask(0) } } footer: { Text(L("Ripassa stanza, casse, sub, ampli e posizioni una alla volta. Quello che hai scelto resta.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
         }
     }
     private func go(_ id: String) {
