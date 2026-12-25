@@ -25,7 +25,8 @@ struct PanelView: View {
                 case .pickSurround: CatalogView(title: L("Surround"), list: Catalog.speakers, current: store.project.surround.model) { m in store.edit { $0.surround.model = m }; close() }
                 case .pickAmp: AmpCatalog(done: close)
                 case .templates: TemplatesPage(sub: store.shop == .sub)
-                case .step(let c): let sub = store.shop == .sub; switch c { case .cono: SpeakerStep(sub: sub); case .cassa: BoxStep(sub: sub); case .proposte: ProposalsPage(); case .tipi: KindsPage(sub: sub); case .incrocio: CrossoverForm(); case .tagli: CutPanel(sub: sub); case .suono: ResultStep(sub: sub) }
+                case .pad(let i): PadEditor(id: i)
+                case .step(let c): let sub = store.shop == .sub; switch c { case .cono: SpeakerStep(sub: sub); case .cassa: BoxStep(sub: sub); case .proposte: ProposalsPage(); case .tipi: KindsPage(sub: sub); case .incrocio: CrossoverForm(); case .camera: ChamberPage(); case .tagli: CutPanel(sub: sub); case .suono: ResultStep(sub: sub) }
                 case .wall(let i): WallPanel(index: i)
                 case .furniture(let id): FurniturePage(id: id)
                 case .listen: ListenPage()
@@ -37,7 +38,7 @@ struct PanelView: View {
         }
         .id(panel)
     }
-    private var title: String { switch panel { case .room: auto ? L("Auto") : L("Stanza"); case .system: L("Casse e ampli"); case .improve: auto ? L("Consigli") : L("Correggi"); case .measure: L("Misura"); case .trust: L("Cose da fare"); case .todo: L("Cose da fare"); case .score: L("Il voto"); case .speakers: L("Casse"); case .sub: L("Sub"); case .amp: L("Amplificatore"); case .format: "Surround"; case .pickSpeaker: L("Le tue casse"); case .pickSub: L("Il tuo sub"); case .pickSurround: L("Surround"); case .pickAmp: L("Il tuo ampli"); case .templates: L("Progetti pronti"); case .step(let c): switch c { case .proposte: L("Proposte"); case .tipi: L("Confronta i tipi"); case .cono: L("Altoparlante"); case .cassa: L("Cassa"); case .incrocio: L("Crossover"); case .tagli: L("Tagli e fori"); case .suono: L("Come suona") }; case .wall(let i): L("Parete \(i + 1)"); case .furniture: L("Mobile"); case .listen: L("Prima e dopo"); case .sound: L("Onde in 3D") } }
+    private var title: String { switch panel { case .pad: L("Pannello"); case .room: auto ? L("Auto") : L("Stanza"); case .system: L("Casse e ampli"); case .improve: auto ? L("Consigli") : L("Correggi"); case .measure: L("Misura"); case .trust: L("Cose da fare"); case .todo: L("Cose da fare"); case .score: L("Il voto"); case .speakers: L("Casse"); case .sub: L("Sub"); case .amp: L("Amplificatore"); case .format: "Surround"; case .pickSpeaker: L("Le tue casse"); case .pickSub: L("Il tuo sub"); case .pickSurround: L("Surround"); case .pickAmp: L("Il tuo ampli"); case .templates: L("Progetti pronti"); case .step(let c): switch c { case .proposte: L("Proposte"); case .tipi: L("Confronta i tipi"); case .cono: L("Altoparlante"); case .cassa: L("Cassa"); case .incrocio: L("Crossover"); case .tagli: L("Tagli e fori"); case .suono: L("Come suona"); case .camera: L("Camera anecoica") }; case .wall(let i): L("Parete \(i + 1)"); case .furniture: L("Mobile"); case .listen: L("Prima e dopo"); case .sound: L("Onde in 3D") } }
 }
 
 /// Riga con icona, titolo e riassunto: è il mattone di tutti i pannelli.

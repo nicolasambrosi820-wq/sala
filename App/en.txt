@@ -748,7 +748,6 @@ Abbassa i rimbombi	Tame the boom
 Pannelli acustici	Acoustic panels
 {} in stanza	{} in the room
 Scambia con quella salvata	Swap with the saved one
-Togli il confronto	Remove the comparison
 Salva la disposizione di adesso	Save the current layout
 Confronta due disposizioni	Compare two layouts
 Salvala, sposta qualcosa e guarda le due curve insieme.	Save it, move something and see the two curves together.
@@ -1447,3 +1446,49 @@ Quasi al meglio	Nearly there
 La prima di {} mosse, poi basta.	The first of {} moves, then you're done.
 Rimonta	Close it
 Più cose spunti, più i consigli sono i tuoi. Sala calcola i bassi tra 20 e 200 Hz: nella stanza vera qualcosa può cambiare, per questo la misura conta più di tutto.	The more you tick, the better the advice fits you. Sala works out the bass from 20 to 200 Hz. A real room can differ, so measuring counts most.
+Bass trap piatta	Flat bass trap
+Doghe di legno	Wood slats
+Diffusore	Diffuser
+Bass trap a colonna	Column bass trap
+Pannello {} cm	{} cm panel
+Lana da 20 cm: sulla parete dietro di te arriva fino ai bassi	20 cm of wool: on the wall behind you it reaches down into the bass
+Listelli su feltro: calma le voci e si vede bene, sui bassi non fa niente	Slats on felt: calms voices and looks good, does nothing for bass
+Non assorbe: rompe il rimbalzo in tanti pezzi e la stanza resta viva	Doesn't absorb: it breaks the reflection into many pieces and the room stays lively
+Cilindro di lana nell'angolo, si sposta senza forare i muri	A cylinder of wool in the corner, moves without drilling the walls
+Larghezza su ogni muro	Width on each wall
+Accordato a	Tuned to
+Torna alle misure normali	Back to the standard size
+Quanto assorbe	How much it absorbs
+Calcolato per lana minerale contro il muro. Raddoppiare lo spessore è quello che aiuta di più sui bassi.	Calculated for mineral wool against the wall. Doubling the thickness is what helps bass the most.
+Valori tipici per questo tipo, non di una marca precisa.	Typical values for this type, not a specific brand.
+Camera anecoica	Anechoic chamber
+Davanti, di lato, sopra e sotto	Front, sides, above and below
+Movimento	Movement
+Di lato	Sideways
+Su e giù	Up and down
+Alza il microfono	Raise the mic
+Gira la cassa	Turn the speaker
+Tieni questa curva per confronto	Keep this curve to compare
+, tratteggiata quella di prima	, dashed the previous one
+Nero davanti, arancio dalla posizione scelta{}. Microfono a 2 metri, senza stanza.	Black from the front, orange from the chosen position{}. Mic at 2 metres, no room.
+In numeri	In numbers
+Davanti, 200 Hz – 10 kHz	Front, 200 Hz – 10 kHz
+Scende fino a (−6 dB)	Goes down to (−6 dB)
+Di lato tiene fino a	Holds sideways up to
+Su o giù di 15°, al taglio	15° up or down, at the crossover
+non cala	no drop
+Cosa cambierei	What I'd change
+Dove va il suono	Where the sound goes
+In orizzontale le frequenze, in verticale i gradi di lato. Più è scuro, meno suono arriva: una cassa buona si scurisce piano, senza macchie.	Frequencies across, degrees to the side down. Darker means less sound: a good speaker darkens gradually, without patches.
+Prova a cambiare	Try changing
+Misure di casse vere	Measurements of real speakers
+Su spinorama.org, si apre nel browser	On spinorama.org, opens in the browser
+Le curve della tua cassa sono calcolate, non misurate: altoparlanti ideali, della stessa forza, sul mobile che hai disegnato. Quella vera va misurata con un microfono.	Your speaker's curves are calculated, not measured: ideal drivers, equally loud, on the cabinet you designed. The real one has to be measured with a microphone.
+Il woofer è largo: sopra {} Hz stringe il suono. Taglia più in basso, se il tweeter lo regge.	The woofer is wide: above {} Hz it narrows the sound. Cross lower, if the tweeter can take it.
+Il taglio è troppo basso per il tweeter: resta sopra {} Hz o rischi di rovinarlo.	The crossover is too low for the tweeter: stay above {} Hz or you risk damaging it.
+Tieni il tweeter all'altezza delle orecchie: alzandoti o abbassandoti il suono al taglio cala molto.	Keep the tweeter at ear height: above or below it, the sound at the crossover drops a lot.
+Sotto circa {} Hz il suono gira dietro la cassa e davanti ne arriva meno. Vicino al muro una parte torna, altrimenti si compensa nel crossover.	Below about {} Hz the sound wraps around the speaker and less reaches the front. Near a wall some comes back, otherwise the crossover can compensate.
+Quanto suona la cassa a ogni frequenza	How loud the speaker is at each frequency
+Mappa di quanto suono arriva di lato	Map of how much sound reaches the sides
+Stacco dal muro	Gap from the wall
+Pannello	Panel

@@ -1,0 +1,85 @@
+import Foundation
+
+/// La cassa che hai progettato, misurata senza stanza: microfono a 2 metri, all'altezza del tweeter.
+/// Coni come pistoni ideali, crossover ideale e i bordi del frontale che rimandano il suono.
+struct Chamber: Equatable {
+    /// Metri; il centro è il tweeter. `y` è l'altezza di ogni woofer rispetto a lui.
+    var w: Double, top: Double, bottom: Double
+    var cones: [Double], a: Double, dome: Double, tweeterFs: Double
+    var woofer: Woofer, box: Box, passive: Passive
+    init(box b: Box, woofer d: Woofer, passive p: Passive, dome r: Double = 0.0127, tweeterFs t: Double = 900) {
+        let f = Build.front(b, d, main: true); w = b.w / 100; top = max(0.03, (b.h - f.tweeter) / 100); bottom = max(0.03, f.tweeter / 100)
+        cones = Build.cones(b, d, main: true).map { ($0 - f.tweeter) / 100 }; a = (max(20, d.sd) / 1e4 / Double.pi).squareRoot(); dome = r; tweeterFs = t; woofer = d; box = b; passive = p
+    }
+    static let far = 2.0
+    static let freqs: [Double] = (0...112).map { 25 * pow(800, Double($0) / 112) }
+    /// Una direzione: gradi di lato e in alto.
+    static func ray(_ side: Double, _ up: Double) -> SIMD3<Double> { let s = side * Double.pi / 180, u = up * Double.pi / 180; return SIMD3(sin(s) * cos(u), sin(u), cos(s) * cos(u)) }
+    /// Quanto stringe un cono di raggio r: 1 davanti, sempre meno di lato.
+    private static func piston(_ k: Double, _ r: Double, _ s: Double) -> Double { let x = k * r * s; return x < 0.02 ? 1 : 2 * j1(x) / x }
+    /// I bordi del frontale visti da un altoparlante: dove sono, quanto distano e quanta parte del giro coprono.
+    private func rim(_ y: Double) -> [(SIMD3<Double>, Double, Double)] {
+        let n = 48; return (0..<n).map { i in
+            let t: Double = (Double(i) + 0.5) / Double(n) * 2 * Double.pi, c: Double = cos(t), s: Double = sin(t), ex: Double = abs(c) < 1e-6 ? 9 : w / 2 / abs(c), ey: Double = abs(s) < 1e-6 ? 9 : (s > 0 ? top - y : bottom + y) / abs(s), l: Double = max(0.01, min(ex, ey)); return (SIMD3(c * l, y + s * l, 0), l, 1 / Double(n)) }
+    }
+    /// Un altoparlante sul mobile, sentito dal microfono in quella direzione.
+    private func one(_ y: Double, _ r: Double, _ f: Double, _ u: SIMD3<Double>, _ edge: [(SIMD3<Double>, Double, Double)]) -> Cx {
+        let k: Double = 2 * Double.pi * f / 343, m = u * Chamber.far, v = m - SIMD3(0, y, 0), d: Double = (v * v).sum().squareRoot(), z: Double = v.z / d, off: Double = max(0, 1 - z * z).squareRoot()
+        // Davanti arriva il suono diretto; passato il fianco resta solo quello che gira intorno ai bordi.
+        let g0: Double = min(1, max(0, 0.5 + z / 0.35)), g: Double = g0 * g0 * (3 - 2 * g0), near = Chamber.piston(k, r, 1), shade: Double = z < 0 ? 1 / (1 + k * w * -z * 0.6).squareRoot() : 1
+        var s = Cx(0); for e in edge { let q = m - e.0, l: Double = (q * q).sum().squareRoot(), t: Double = k * (e.1 + l - d); s = s + Cx(cos(t), -sin(t)) * (e.2 * d / l) }
+        let direct: Double = g * Chamber.piston(k, r, off), t: Double = k * (d - Chamber.far), sum = Cx(direct) + s * ((0.5 - g) * near * shade); return sum * Cx(cos(t), -sin(t)) * (Chamber.far / d)
+    }
+    /// Il segnale che arriva a ogni via dopo il crossover, con il calo naturale dell'altoparlante.
+    private func ways(_ f: Double) -> (Cx, Cx) {
+        let low: Cx = Audio.response(woofer, box, f) * Audio.filter(passive.slope, high: false, passive.fc, f), x: Double = f / tweeterFs, own: Cx = Cx(-x * x) / Cx(1 - x * x, x / 0.7)
+        // Con 12 dB per ottava il tweeter va collegato al contrario, come dice la pagina del crossover.
+        let high: Cx = own * Audio.filter(passive.slope, high: true, passive.fc, f), sign: Double = passive.slope == .lr2 ? -1 : 1
+        return (low, high * sign)
+    }
+    /// Livello in dB a tutte le frequenze per ogni direzione, prima di mettere lo zero.
+    func raw(_ rays: [SIMD3<Double>]) -> [[Double]] {
+        let edges = cones.map(rim), high = rim(0), drive = Chamber.freqs.map(ways), n = Double(max(1, cones.count))
+        return rays.map { u in Chamber.freqs.indices.map { i in
+            let f = Chamber.freqs[i]; var p = Cx(0); for (y, e) in zip(cones, edges) { p = p + one(y, a, f, u, e) }; let share: Double = 1 / n
+            return max(-60, dB((p * share * drive[i].0 + one(0, dome, f, u, high) * drive[i].1).abs)) } }
+    }
+    /// Lo zero: la media davanti tra 300 Hz e 3 kHz.
+    var zero: Double { let v = raw([Chamber.ray(0, 0)])[0], s = zip(Chamber.freqs, v).filter { $0.0 >= 300 && $0.0 <= 3000 }.map(\.1); return s.reduce(0, +) / Double(max(1, s.count)) }
+    /// Una curva sola, per quando giri la cassa.
+    func curve(_ side: Double, _ up: Double, zero z: Double) -> [Double] { raw([Chamber.ray(side, up)])[0].map { $0 - z } }
+
+    struct Report {
+        var zero = 0.0, front: [Double] = [], window: [Double] = [], power: [Double] = []
+        /// Di lato da 0 a 90 gradi, ogni 5; in alto e in basso da -30 a 30, ogni 5.
+        var side: [[Double]] = [], tall: [[Double]] = []
+        /// Quanto la cassa punta in avanti, in dB.
+        var focus: [Double] { zip(window, power).map { $0 - $1 } }
+        static func mean(_ v: [Double], _ lo: Double, _ hi: Double) -> Double { let s = zip(Chamber.freqs, v).filter { $0.0 >= lo && $0.0 <= hi }.map(\.1); return s.reduce(0, +) / Double(max(1, s.count)) }
+        /// Più e meno quanto, davanti, da 200 Hz a 10 kHz.
+        var ripple: Double { let s = zip(Chamber.freqs, front).filter { $0.0 >= 200 && $0.0 <= 10000 }.map(\.1); return ((s.max() ?? 0) - (s.min() ?? 0)) / 2 }
+        /// Dove davanti scende di 6 dB sotto lo zero, scendendo.
+        var low: Double { guard let i = front.indices.reversed().first(where: { Chamber.freqs[$0] < 300 && front[$0] < -6 }) else { return Chamber.freqs[0] }; return Chamber.freqs[min(front.count - 1, i + 1)] }
+        /// Fin dove puoi spostarti di lato prima di perdere 6 dB in una delle tre ottave tra 1 e 8 kHz.
+        var wide: Int { ((side.firstIndex { v in [1000.0, 2000, 4000].contains { Report.mean(front, $0, $0 * 2) - Report.mean(v, $0, $0 * 2) > 6 } } ?? side.count) - 1) * 5 }
+        /// Quanto si perde intorno al taglio alzandosi o abbassandosi di 15 gradi: il caso peggiore.
+        func dip(_ fc: Double) -> Double { guard tall.count == 13 else { return 0 }; let a = Report.mean(front, fc * 0.8, fc * 1.25); return max(0, max(a - Report.mean(tall[3], fc * 0.8, fc * 1.25), a - Report.mean(tall[9], fc * 0.8, fc * 1.25))) }
+    }
+    func measure() -> Report {
+        var r = Report(); let z = zero; r.zero = z; func cut(_ v: [[Double]]) -> [[Double]] { v.map { $0.map { $0 - z } } }
+        r.side = cut(raw((0...18).map { Chamber.ray(Double($0) * 5, 0) })); r.tall = cut(raw((-6...6).map { Chamber.ray(0, Double($0) * 5) })); r.front = r.side[0]
+        func power(_ v: [([Double], Double)]) -> [Double] { Chamber.freqs.indices.map { i in let t = v.reduce(0) { $0 + $1.1 }; return 10 * log10(v.reduce(0) { $0 + pow(10, $1.0[i] / 10) * $1.1 } / t) } }
+        // Finestra d'ascolto: davanti, 10 gradi sopra e sotto, 10, 20 e 30 di lato.
+        r.window = power([(r.front, 1), (r.tall[4], 1), (r.tall[8], 1), (r.side[2], 2), (r.side[4], 2), (r.side[6], 2)])
+        // Tutto il suono che esce: due giri completi, ogni direzione pesata per quanta sfera copre.
+        let ring = cut(raw((0...12).map { Chamber.ray(Double($0) * 15, 0) })), wheel = cut(raw((1..<24).filter { $0 != 12 }.map { i in let a = Double(i) * 15 * Double.pi / 180; return SIMD3(0, sin(a), cos(a)) })), at = (1..<24).filter { $0 != 12 }
+        func cap(_ d: Double) -> Double { let h = 7.5 * Double.pi / 180, t = d * Double.pi / 180; return cos(max(0, t - h)) - cos(min(Double.pi, t + h)) }
+        var all: [([Double], Double)] = []; for (i, v) in ring.enumerated() { all.append((v, cap(Double(i) * 15) * (i == 0 || i == 12 ? 1 : 0.5))) }
+        for (i, v) in zip(at, wheel) { let d = Double(i) * 15; all.append((v, cap(d > 180 ? 360 - d : d) * 0.25)) }
+        r.power = power(all); return r
+    }
+    /// Il gradino del mobile: sotto questa frequenza il suono gira dietro invece di venire avanti.
+    var step: Double { 115 / max(0.05, w) }
+    /// Oltre questa il woofer stringe troppo per passare bene la mano al tweeter.
+    var handover: Double { 343 * 2 / (2 * Double.pi * a) }
+}

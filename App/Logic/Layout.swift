@@ -54,7 +54,8 @@ extension Project {
             guard p.indices.allSatisfy({ let q = t.half(.speaker($0)); return t.fits(p[$0].x, p[$0].y, q.0, q.1) && !t.collides(.speaker($0), p[$0].x, p[$0].y) }), t.cover == nil else { continue }
             let angle = 2 * atan2(h, a) * 180 / .pi; o.append((t, t.cramped * 4 + max(0, abs(angle - 58) - 8) * 0.09 + max(0, deep - a - 0.7) * 2 + (tight ? max(0, least - d) * 3 : 0)))
         } }
-        return o
+        // A pochi centimetri dal muro non passano nemmeno i cavi: si propone solo se nella stanza non c'è un altro posto.
+        let free = o.filter { $0.0.airAround.back >= 0.18 }; return free.isEmpty ? o : free
     }
     /// Il posto migliore restando sul mobile dove sono già appoggiate. Vuoto se lì non possono andare bene.
     func shelved(_ s: Solution) -> Project? {

@@ -122,18 +122,61 @@ struct Opening: Codable, Equatable, Identifiable {
 
 /// Trattamento acustico appeso ai muri o messo negli angoli.
 enum PanelKind: String, Codable, CaseIterable, Identifiable {
-    case sottile, spesso, trappola, accordato
+    case sottile, spesso, profondo, doghe, diffusore, trappola, tubo, accordato
     var id: String { rawValue }
-    var name: String { switch self { case .sottile: L("Pannello 5 cm"); case .spesso: L("Pannello 10 cm"); case .trappola: L("Trappola d'angolo"); case .accordato: L("Pannello accordato") } }
-    var info: String { switch self { case .sottile: L("Toglie il rimbombo di voce e acuti"); case .spesso: L("Voce, acuti e un po' di medio-bassi"); case .trappola: L("Lana da 35 cm nell'angolo, per i bassi"); case .accordato: L("Cassa con membrana, tagliata su una risonanza") } }
-    /// Valori tipici: sotto gli 80 Hz e a 500 Hz.
-    var low: Double { switch self { case .sottile: 0.04; case .spesso: 0.12; case .trappola: 0.4; case .accordato: 0.5 } }
-    var mid: Double { switch self { case .sottile: 0.85; case .spesso: 1; case .trappola: 0.95; case .accordato: 0.15 } }
-    /// Larghezza, altezza e spessore in metri.
-    var size: (w: Double, h: Double, d: Double) { switch self { case .sottile: (0.6, 1.2, 0.05); case .spesso: (0.6, 1.2, 0.1); case .trappola: (0.5, 2.4, 0.35); case .accordato: (0.6, 1.2, 0.15) } }
+    /// Sta in un angolo, da terra in su, e tocca due pareti.
+    var corner: Bool { self == .trappola || self == .tubo }
+    /// Lana o schiuma: quanto assorbe dipende solo dallo spessore.
+    var wool: Bool { switch self { case .sottile, .spesso, .profondo, .trappola, .tubo: true; default: false } }
+    var name: String { switch self { case .sottile: L("Pannello 5 cm"); case .spesso: L("Pannello 10 cm"); case .profondo: L("Bass trap piatta"); case .doghe: L("Doghe di legno"); case .diffusore: L("Diffusore"); case .trappola: L("Trappola d'angolo"); case .tubo: L("Bass trap a colonna"); case .accordato: L("Pannello accordato") } }
+    var info: String { switch self {
+        case .sottile: L("Toglie il rimbombo di voce e acuti"); case .spesso: L("Voce, acuti e un po' di medio-bassi"); case .profondo: L("Lana da 20 cm: sulla parete dietro di te arriva fino ai bassi")
+        case .doghe: L("Listelli su feltro: calma le voci e si vede bene, sui bassi non fa niente"); case .diffusore: L("Non assorbe: rompe il rimbalzo in tanti pezzi e la stanza resta viva")
+        case .trappola: L("Lana da 35 cm nell'angolo, per i bassi"); case .tubo: L("Cilindro di lana nell'angolo, si sposta senza forare i muri"); case .accordato: L("Cassa con membrana, tagliata su una risonanza") } }
+    /// Larghezza, altezza e spessore di partenza, in metri.
+    var size: (w: Double, h: Double, d: Double) { switch self { case .sottile: (0.6, 1.2, 0.05); case .spesso: (0.6, 1.2, 0.1); case .profondo: (0.6, 1.2, 0.2); case .doghe: (0.6, 2.4, 0.03); case .diffusore: (0.6, 1.2, 0.14); case .trappola: (0.5, 2.4, 0.35); case .tubo: (0.4, 1.8, 0.4); case .accordato: (0.6, 1.2, 0.15) } }
+    /// Fin dove si può cambiare misura.
+    var widths: ClosedRange<Double> { switch self { case .trappola: 0.25...0.9; case .tubo: 0.25...0.6; default: 0.3...2.4 } }
+    var heights: ClosedRange<Double> { corner ? 0.6...3 : 0.3...2.8 }
+    var depths: ClosedRange<Double>? { switch self { case .sottile, .spesso, .profondo: 0.03...0.4; case .diffusore: 0.07...0.3; case .accordato: 0.08...0.3; default: nil } }
 }
-/// `s` è la distanza del centro dall'inizio della parete; la trappola occupa l'angolo d'inizio.
-struct AcousticPanel: Codable, Equatable, Identifiable { var id = UUID(); var kind: PanelKind; var wall: Int; var s = 0.0; var z = 1.1 }
+/// Lana minerale contro un muro rigido: formule di Miki, resistenza al flusso 10 kPa·s/m², suono che arriva da tutte le direzioni.
+enum Wool {
+    static func alpha(_ f: Double, _ d: Double, gap: Double = 0) -> Double {
+        let x: Double = f / 10000, a: Double = pow(x, -0.632), b: Double = pow(x, -0.618), z = Cx(1 + 0.070 * a, -0.107 * a), w: Double = 2 * Double.pi * f / 343 * d, k = Cx(w * (1 + 0.109 * b), -w * 0.160 * b)
+        // cotangente di un numero complesso
+        let s2: Double = sin(2 * k.re), h2: Double = sinh(2 * k.im), q: Double = cosh(2 * k.im) - cos(2 * k.re), cot = Cx(s2 / q, -h2 / q); var zs = Cx(0, -1) * z * cot, o = 0.0
+        // Staccato dal muro: dietro la lana c'è aria, che la fa lavorare più in basso.
+        if gap > 0.001 { let air = Cx(0, -1 / tan(max(1e-6, 2 * Double.pi * f / 343 * gap))), t = Cx(1) / cot, j = Cx(0, 1); zs = z * (air + j * z * t) / (z + j * air * t) }
+        for i in 0..<24 { let t: Double = (Double(i) + 0.5) / 24 * Double.pi / 2, c: Double = cos(t), r = (zs * c + Cx(-1)) / (zs * c + Cx(1)); o += (1 - r.abs * r.abs) * sin(2 * t) }
+        return o * Double.pi / 48
+    }
+}
+/// `s` è la distanza del centro dall'inizio della parete; quelli d'angolo occupano l'angolo d'inizio.
+struct AcousticPanel: Codable, Equatable, Identifiable {
+    var id = UUID(); var kind: PanelKind; var wall: Int; var s = 0.0; var z = 1.1
+    /// Misure cambiate da te; vuote valgono quelle di partenza. `hz` è la nota di quello accordato.
+    var w: Double?; var h: Double?; var d: Double?; var hz: Double?
+    /// Aria tra il pannello e il muro, in metri.
+    var gap: Double?
+    var size: (w: Double, h: Double, d: Double) { let k = kind.size, W = w ?? k.w; return (W, h ?? k.h, kind == .trappola ? W * 0.7 : kind == .tubo ? W : d ?? k.d) }
+    /// Nell'angolo la lana è profonda in mezzo e sottile ai lati: conta quella media.
+    var depth: Double { switch kind { case .trappola: size.d * 0.57; case .tubo: size.w * 0.6; default: size.d } }
+    var name: String { kind == .sottile || kind == .spesso ? L("Pannello \(Int((size.d * 100).rounded())) cm") : kind.name }
+    func alpha(_ f: Double) -> Double {
+        switch kind {
+        case .doghe: return f < 125 ? 0.03 : min(0.8, 0.03 + 0.38 * log2(f / 125))
+        case .diffusore: return f < 250 ? 0.03 : 0.2
+        case .accordato: let q: Double = log2(f / (hz ?? 60)) / 0.45; return 0.10 + 0.62 * exp(-q * q)
+        default: return Wool.alpha(f, depth, gap: kind.corner ? 0 : gap ?? 0)
+        }
+    }
+    /// Media tra 40 e 80 Hz e valore a 500 Hz. Un pannello piccolo assorbe più della sua superficie, per via dei bordi.
+    var low: Double { kind == .accordato ? 0.5 : [40.0, 50, 63, 80].map(alpha).reduce(0, +) / 4 }
+    var mid: Double { kind == .accordato ? 0.15 : kind.wool ? min(1, alpha(500) * 1.7) : alpha(500) }
+    /// Quanto smorza un rimbalzo verso di te: il diffusore non assorbe ma lo sparpaglia.
+    var hush: Double { kind == .diffusore ? 0.72 : mid }
+}
 
 struct Room: Codable, Equatable {
     var poly = [Pt(x: 0, y: 0), Pt(x: 4, y: 0), Pt(x: 4, y: 3), Pt(x: 0, y: 3)]
@@ -496,8 +539,8 @@ extension Project {
     /// Vero se il pannello entrerebbe in un mobile, nella TV, in una porta o in un altro pannello.
     func taken(_ q: AcousticPanel, _ others: [AcousticPanel]) -> Bool {
         guard room.poly.indices.contains(q.wall) else { return true }
-        let p = room.poly[q.wall], e = room.poly[room.next(q.wall)], l = max(0.01, room.length(q.wall)), ex = (e.x - p.x) / l, ey = (e.y - p.y) / l, w = q.kind.size.w / 2, h = q.kind.size.h / 2, deep = q.kind.size.d
-        if others.contains(where: { $0.wall == q.wall && $0.kind != .trappola && abs($0.s - q.s) < $0.kind.size.w / 2 + w - 0.005 && abs($0.z - q.z) < $0.kind.size.h / 2 + h - 0.005 }) { return true }
+        let p = room.poly[q.wall], e = room.poly[room.next(q.wall)], l = max(0.01, room.length(q.wall)), ex = (e.x - p.x) / l, ey = (e.y - p.y) / l, w = q.size.w / 2, h = q.size.h / 2, deep = q.size.d
+        if others.contains(where: { $0.wall == q.wall && !$0.kind.corner && abs($0.s - q.s) < $0.size.w / 2 + w - 0.005 && abs($0.z - q.z) < $0.size.h / 2 + h - 0.005 }) { return true }
         if room.openings.contains(where: { $0.wall == q.wall && abs($0.s - q.s) < $0.w / 2 + w && $0.z < q.z + h && $0.z + $0.h > q.z - h }) { return true }
         return room.furniture.contains { f in
             if f.kind == .tappeto || f.kind == .lampada || f.z >= q.z + h || f.z + f.h <= q.z - h { return false }; let (a, b) = half(.furniture(f.id)), u = (f.x - p.x) * ex + (f.y - p.y) * ey, d = abs((f.x - p.x) * ey - (f.y - p.y) * ex)
@@ -586,7 +629,7 @@ extension Project {
         for _ in 0..<8 { let was = self; settle(); if self == was { return } }
     }
     private mutating func settle() {
-        room.panels = room.panels.filter { room.poly.indices.contains($0.wall) }.map { q in var p = q; if p.kind != .trappola { let w = p.kind.size.w / 2, l = room.length(p.wall); p.s = min(max(w, l - w), max(w, p.s)); p.z = min(max(0.62, room.ceiling.high - 0.62), max(0.62, p.z)) }; return p }
+        room.panels = room.panels.filter { room.poly.indices.contains($0.wall) }.map { q in var p = q; if !p.kind.corner { let l = room.length(p.wall); if p.size.w > l - 0.02 { p.w = max(0.3, l - 0.02) }; if p.size.h > room.ceiling.high - 0.04 { p.h = max(0.3, room.ceiling.high - 0.04) }; let w = p.size.w / 2, h = p.size.h / 2 + 0.02; p.s = min(max(w, l - w), max(w, p.s)); p.z = min(max(h, room.ceiling.high - h), max(h, p.z)) }; return p }
         room.openings = room.openings.filter { room.poly.indices.contains($0.wall) }.map { q in var o = q; let l = room.length(o.wall); o.w = min(o.w, max(0.3, l - 0.1)); o.s = min(max(o.w / 2, l - o.w / 2), max(o.w / 2, o.s)); let top = [o.s - o.w / 2, o.s, o.s + o.w / 2].map { v -> Double in let q = room.onWall(o.wall, v); return room.height(q.x, q.y) }.min() ?? room.ceiling.high; o.z = min(o.z, max(0, top - 0.35)); o.h = min(o.h, max(0.3, top - o.z - 0.02)); return o }
         room.clouds = room.clouds.compactMap { q in var c = q; let (a, b) = c.half, B = room.bounds; c.x = min(max(B.x0 + a, B.x1 - a), max(B.x0 + a, c.x)); c.y = min(max(B.y0 + b, B.y1 - b), max(B.y0 + b, c.y)); return room.contains(c.x, c.y) ? c : nil }
         rests = rests.filter { k, r in guard let f = room.furniture.first(where: { $0.id == r.on }) else { return false }; let i = item(k); return position(i) != nil && seats(i, on: f).contains { $0.rest == r && $0.fits } }
@@ -612,7 +655,7 @@ extension Project {
         // I pannelli girano intorno a TV, mobili e porte: se non c'è posto lì vicino, si tolgono.
         var hung: [AcousticPanel] = []
         for q in room.panels {
-            if q.kind == .trappola || !taken(q, hung) { hung.append(q); continue }; let w = q.kind.size.w / 2, l = room.length(q.wall); var free: AcousticPanel?
+            if q.kind.corner || !taken(q, hung) { hung.append(q); continue }; let w = q.size.w / 2, l = room.length(q.wall); var free: AcousticPanel?
             for k in 1...24 where free == nil { for s in [1.0, -1] where free == nil { for up in [0.0, 0.3, 0.6] where free == nil { var t = q; t.s += s * Double(k) * 0.05; t.z += up; if t.s >= w, t.s <= l - w, t.z + 0.6 <= room.ceiling.high - 0.02, !taken(t, hung) { free = t } } } }
             if let free { hung.append(free) }
         }

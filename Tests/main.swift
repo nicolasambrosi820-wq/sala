@@ -342,4 +342,19 @@ do { // tweeter all'altezza delle orecchie
     check("casse per terra", p.lift < -0.3 && f != nil && f!.buy && abs(f!.project.lift) < 0.06 && Score(f!).parts.first { $0.id == "scena" }!.points > low.parts.first { $0.id == "scena" }!.points, "\(low.total) \(f.map { Score($0).total } ?? 0) \(low.parts.map { [$0.id, String($0.points)] }) \(f.map { Score($0).parts.map { String($0.points) } } ?? []) \(p.lift) \(f?.act ?? "niente")")
     p.speakerZ = 1.4; p.tidy(); let h = p.level; check("casse troppo alte", p.lift > 0.3 && h != nil && abs(h!.lift) < 0.06 && h!.steps(from: p).contains { $0.id == "altezza" }, "\(p.lift)")
     p = h ?? p; check("a posto non dice niente", p.level == nil, p.steep) }
+do { // pannelli di ogni tipo e misura
+    check("lana più spessa, più bassi", Wool.alpha(63, 0.05) < Wool.alpha(63, 0.1) && Wool.alpha(63, 0.1) < Wool.alpha(63, 0.3), "")
+    check("lana al massimo", (0...60).allSatisfy { let a = Wool.alpha(20 * pow(1000, Double($0) / 60), 0.1), g = Wool.alpha(20 * pow(1000, Double($0) / 60), 0.1, gap: 0.05); return a >= 0 && a <= 1 && g >= 0 && g <= 1 }, "")
+    check("aria dietro aiuta in basso", Wool.alpha(100, 0.1, gap: 0.05) > Wool.alpha(100, 0.1) * 1.3, "")
+    for k in PanelKind.allCases { var p = Project.start, q = AcousticPanel(kind: k, wall: 1, s: 1.5, z: 1.3); let bare = p.room.reverb; p.room.panels = [q]; p.tidy()
+        check("pannello \(k)", p.room.reverb <= bare + 1e-9 && q.low >= 0 && q.low <= 1 && q.mid >= 0 && q.mid <= 1, (p.room.reverb, q.low, q.mid))
+        q.w = 9; q.h = 9; p.room.panels = [q]; p.tidy(); if !k.corner { let r = p.room.panels[0]; check("sta nel muro \(k)", r.size.w <= p.room.length(1) && r.size.h <= p.room.ceiling.high && r.s - r.size.w / 2 >= -1e-6 && r.z - r.size.h / 2 >= 0, r.size) } }
+    let old = #"{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","kind":"spesso","wall":1,"s":1.2,"z":1.1}"#; check("pannelli dei progetti vecchi", (try? JSONDecoder().decode(AcousticPanel.self, from: Data(old.utf8)))?.size.d == 0.1, "")
+}
+do { // camera anecoica: teoria nei casi limite
+    let p = Project.start; for sl in Slope.allCases { var x = p.passive; x.slope = sl; let c = Chamber(box: p.mainBox, woofer: p.mainWoofer, passive: x), r = c.measure(), back = c.curve(180, 0, zero: r.zero)
+        check("in basso suona uguale dietro \(sl)", abs(back[0] - r.front[0]) < 1, back[0] - r.front[0]); check("in alto dietro quasi niente \(sl)", back[100] < r.front[100] - 15, back[100])
+        check("di lato mai più forte sugli acuti \(sl)", r.side[18][108] < r.side[6][108] && r.side[6][108] < r.front[108] + 1, r.side[6][108]); check("numeri veri \(sl)", (r.front + r.window + r.power).allSatisfy(\.isFinite) && r.wide >= 20 && r.low > 20, (r.wide, r.low, r.ripple)) }
+    var x = p.passive; x.slope = .lr4; let c = Chamber(box: p.mainBox, woofer: p.mainWoofer, passive: x), r = c.measure(); check("gradino del mobile, circa 6 dB", { let d = Audio.response(p.mainWoofer, p.mainBox, 150).abs, i = Chamber.freqs.indices.min { abs(Chamber.freqs[$0] - 150) < abs(Chamber.freqs[$1] - 150) }!, s = r.front[i] - dB(d); return s < -2.5 && s > -7 }(), "")
+}
 print(bad == 0 ? "TUTTO BENE" : "\(bad) ERRORI"); exit(bad == 0 ? 0 : 1)

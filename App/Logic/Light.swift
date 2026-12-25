@@ -43,8 +43,8 @@ enum Glow {
         for k in p.subs.indices where want(.sub(k)) { box(.sub(k), Pt(x: p.subs[k].x, y: p.subs[k].y)) }
         // Trappole e pannelli fanno ombra come tutto il resto.
         for q in p.room.panels where want(.ear) && p.room.poly.indices.contains(q.wall) {
-            let r = p.room, a = r.poly[q.wall], b = r.poly[r.next(q.wall)], k = q.kind.size, l = max(0.01, r.length(q.wall)), ex = (b.x - a.x) / l, ey = (b.y - a.y) / l
-            if q.kind == .trappola { continue } // sta nell'angolo: lì l'ombra c'è già
+            let r = p.room, a = r.poly[q.wall], b = r.poly[r.next(q.wall)], k = q.size, l = max(0.01, r.length(q.wall)), ex = (b.x - a.x) / l, ey = (b.y - a.y) / l
+            if q.kind.corner { continue } // sta nell'angolo: lì l'ombra c'è già
             let area = r.poly.indices.reduce(0.0) { let u = r.poly[$1], v = r.poly[r.next($1)]; return $0 + u.x * v.y - v.x * u.y } > 0 ? 1.0 : -1.0, s = min(max(k.w / 2, q.s), max(k.w / 2, l - k.w / 2)), x0 = a.x + ex * (s - k.w / 2), y0 = a.y + ey * (s - k.w / 2), x1 = a.x + ex * (s + k.w / 2) - ey * area * k.d, y1 = a.y + ey * (s + k.w / 2) + ex * area * k.d
             put(min(x0, x1), min(y0, y1), q.z - k.h / 2, max(x0, x1), max(y0, y1), q.z + k.h / 2)
         }

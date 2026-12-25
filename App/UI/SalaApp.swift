@@ -18,7 +18,7 @@ struct ProjectFile: Transferable {
     var body: some Scene { WindowGroup { HomeView().environment(store).onOpenURL { store.receive($0) }.tint(Theme.ink).environment(\.locale, Lingua.locale) } }
 }
 
-enum Panel: Hashable { case room, system, improve, wall(Int), furniture(UUID), listen, measure, score, templates, step(Craft), trust, sound, pickSpeaker, pickSub, pickAmp, pickSurround, speakers, sub, amp, format, todo }
+enum Panel: Hashable { case pad(UUID), room, system, improve, wall(Int), furniture(UUID), listen, measure, score, templates, step(Craft), trust, sound, pickSpeaker, pickSub, pickAmp, pickSurround, speakers, sub, amp, format, todo }
 
 struct HomeView: View {
     @Environment(Store.self) private var store
@@ -57,7 +57,7 @@ struct HomeView: View {
                 if building {
                     Group {
                         if store.board { BoardStage(passive: p.passive, inset: low, side: side) }
-                        else { BoxStage(box: store.shopBox, woofer: store.shopWoofer, finish: store.shop == .sub ? p.subFinish : p.speakerFinish, tweeter: store.shop == .casse, open: store.open ? 1 : 0, step: store.step, air: store.air && !store.open && store.step == nil, inset: low, side: side) }
+                        else { BoxStage(box: store.shopBox, woofer: store.shopWoofer, finish: store.shop == .sub ? p.subFinish : p.speakerFinish, tweeter: store.shop == .casse, open: store.open ? 1 : 0, step: store.step, air: store.air && !store.open && store.step == nil && store.lab == nil, lab: store.lab, inset: low, side: side) }
                     }
                     .ignoresSafeArea().padding(.trailing, wide ? column : 0).transition(.opacity)
                 }
@@ -253,6 +253,10 @@ struct HomeView: View {
             case "torri": store.edit { $0.speaker = Catalog.all.first { $0.name == "RP-8000F" } ?? $0.speaker; $0.speakerZ = 0; $0.speakerFinish = .legno; $0.tidy() }; store.selected = .speaker(0)
             case "todo": store.edit { $0.done = ["stanza", "casse", "sub"] }; store.panel = .todo
             case "ia": store.photo = true
+            case "pannelli", "padedit": store.edit { p in p.resize(5, 4.6, 2.8); p.room.furniture.removeAll { $0.kind == .tv || $0.kind == .mobileTV }; p.room.openings = []; p.room.clouds = [Cloud(x: 2.5, y: 2.2)]
+                p.room.panels = [AcousticPanel(kind: .trappola, wall: 0), AcousticPanel(kind: .doghe, wall: 0, s: 1.6, z: 1.24, w: 1.2), AcousticPanel(kind: .diffusore, wall: 0, s: 2.9, z: 1.4, w: 1.2), AcousticPanel(kind: .accordato, wall: 0, s: 4, z: 1.3), AcousticPanel(kind: .tubo, wall: 1), AcousticPanel(kind: .sottile, wall: 1, s: 1.4, z: 1.4), AcousticPanel(kind: .spesso, wall: 1, s: 2.3, z: 1.4, gap: 0.1), AcousticPanel(kind: .profondo, wall: 1, s: 3.4, z: 1.4, w: 0.9), AcousticPanel(kind: .spesso, wall: 3, s: 2, z: 1.4), AcousticPanel(kind: .diffusore, wall: 3, s: 3.2, z: 1.4)]; p.tidy() }
+                store.go(.room); if CommandLine.arguments[k + 1] == "padedit" { store.panel = store.project.room.panels.first { $0.kind == .spesso }.map { .pad($0.id) } }
+            case "anecoica", "anecoicasera": store.openShop(.casse); DispatchQueue.main.asyncAfter(deadline: .now() + 1) { store.panel = .step(.camera); DispatchQueue.main.asyncAfter(deadline: .now() + 2) { store.lab?.side = 30 } }
             case "tipi": store.openShop(.sub); store.panel = .step(.tipi)
             case "aria", "labirinto": let maze = CommandLine.arguments[k + 1] == "labirinto"; store.edit { $0.phaseSub = 1; $0.box.kind = maze ? .labirinto : .reflex; $0.box = Build.auto($0.box, $0.woofer) }; store.openShop(.sub); DispatchQueue.main.asyncAfter(deadline: .now() + 2) { store.air = true }
             case "build": store.openShop(.sub); DispatchQueue.main.asyncAfter(deadline: .now() + 2) { store.open = true }

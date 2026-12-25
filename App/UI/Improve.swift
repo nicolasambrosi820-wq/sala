@@ -34,14 +34,19 @@ struct PadsPage: View {
             Section { Text(p.room.reverb > 0.6 ? L("La stanza è viva: l'eco copre le voci. Servono materiali morbidi.") : p.room.reverb < 0.25 ? L("La stanza è già molto spenta.") : L("L'eco è giusta per ascoltare musica.")); LabeledContent(L("Durata dell'eco")) { Text(L("\(num(p.room.reverb)) s, bene tra 0,3 e 0,5")).foregroundStyle(p.room.reverb > 0.6 ? Theme.ember : Color.secondary) } }
             Section { MainButton(title: L("Mettili nei punti migliori"), icon: "sparkles") { withAnimation { store.edit { $0.addTraps(); $0.addReflections(); $0.addClouds() } } } }
             Section {
-                ForEach(p.room.panels) { q in NavigationLink { PadEditor(id: q.id) } label: { LabeledContent(q.kind.name) { Text(q.kind == .trappola ? L("Angolo \(q.wall + 1)") : L("Parete \(q.wall + 1)")) } } }.onDelete { s in store.edit { $0.room.panels.remove(atOffsets: s) } }
+                ForEach(p.room.panels) { q in NavigationLink { PadEditor(id: q.id) } label: { LabeledContent(q.name) { Text(q.kind.corner ? L("Angolo \(q.wall + 1)") : L("Parete \(q.wall + 1)")) } } }.onDelete { s in store.edit { $0.room.panels.remove(atOffsets: s) } }
                 ForEach(p.room.clouds) { c in LabeledContent(L("Pannello a soffitto")) { Button(L("Gira"), systemImage: "rotate.right") { withAnimation { store.edit { q in if let k = q.room.clouds.firstIndex(where: { $0.id == c.id }) { q.room.clouds[k].turned.toggle(); q.tidy() } } } }.labelStyle(.iconOnly).buttonStyle(.borderless) } }.onDelete { s in store.edit { $0.room.clouds.remove(atOffsets: s) } }
-                Menu(L("Aggiungi"), systemImage: "plus") { ForEach(PanelKind.allCases) { k in Button(k.name) { add(k) } }; if p.room.ceiling.kind == .flat { Button(L("Pannelli a soffitto")) { withAnimation { store.edit { $0.addClouds() } } } } }
+                Menu(L("Aggiungi"), systemImage: "plus") { Section(L("Voci e alti")) { ForEach([PanelKind.sottile, .spesso, .doghe, .diffusore]) { k in Button(k.name) { add(k) } } }; Section(L("Bassi")) { ForEach([PanelKind.trappola, .tubo, .profondo, .accordato]) { k in Button(k.name) { add(k) } } }; if p.room.ceiling.kind == .flat { Button(L("Pannelli a soffitto")) { withAnimation { store.edit { $0.addClouds() } } } } }
                 if !p.room.panels.isEmpty || !p.room.clouds.isEmpty { Button(L("Togli tutti"), role: .destructive) { store.edit { $0.room.panels = []; $0.room.clouds = [] } } }
             } footer: { Text(L("Assorbimenti tipici, non di una marca precisa.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
         }
     }
-    private func add(_ k: PanelKind) { store.edit { p in if k == .trappola { if let i = p.room.poly.indices.first(where: { p.room.trapFits($0) }) { p.room.panels.append(.init(kind: k, wall: i)) } } else { let i = p.room.poly.indices.max { p.room.length($0) < p.room.length($1) } ?? 0; p.room.panels.append(.init(kind: k, wall: i, s: p.room.length(i) / 2)) } } }
+    private func add(_ k: PanelKind) { store.edit { p in if k.corner { if let i = p.room.poly.indices.first(where: { p.room.trapFits($0) }) { p.room.panels.append(.init(kind: k, wall: i)) } } else { let i = p.room.poly.indices.max { p.room.length($0) < p.room.length($1) } ?? 0; p.room.panels.append(.init(kind: k, wall: i, s: p.room.length(i) / 2)); p.tidy() } } }
+}
+/// Una riga con la parte di suono che resta nel pannello.
+struct Soak: View {
+    var name: String, part: Double
+    var body: some View { HStack(spacing: 12) { Text(name).frame(width: 64, alignment: .leading); ScoreBar(value: Int((part * 100).rounded())).frame(height: 6); Text("\(Int((part * 100).rounded()))%").monospacedDigit().foregroundStyle(Theme.soft).frame(width: 48, alignment: .trailing) }.accessibilityElement(children: .combine) }
 }
 struct PadEditor: View {
     let id: UUID
@@ -50,21 +55,31 @@ struct PadEditor: View {
     var body: some View {
         let r = store.project.room
         if let k = r.panels.firstIndex(where: { $0.id == id }), r.poly.indices.contains(r.panels[k].wall) {
-            let q = r.panels[k], long = r.length(q.wall), w = q.kind.size.w / 2, h = q.kind.size.h / 2
+            let q = r.panels[k], long = r.length(q.wall), w = q.size.w / 2, h = q.size.h / 2 + 0.02, top = r.ceiling.high - 0.04
             PanelForm {
                 Section {
                     Text(q.kind.info).foregroundStyle(.secondary)
-                    Picker(q.kind == .trappola ? L("Angolo") : L("Parete"), selection: bind(k, \.wall)) { ForEach(r.poly.indices, id: \.self) { Text("\($0 + 1)").tag($0) } }
-                    if q.kind != .trappola {
+                    Picker(q.kind.corner ? L("Angolo") : L("Parete"), selection: bind(k, \.wall)) { ForEach(r.poly.indices, id: \.self) { Text("\($0 + 1)").tag($0) } }
+                    if !q.kind.corner {
                         SliderRow(label: L("Lungo la parete"), text: "\(num(q.s, 2)) m", value: bind(k, \.s), range: w...max(w + 0.05, long - w), step: 0.05)
                         SliderRow(label: L("Altezza del centro"), text: "\(num(q.z, 2)) m", value: bind(k, \.z), range: h...max(h + 0.05, r.ceiling.high - h), step: 0.05)
                     }
                 }
-                Section { Button(L("Togli"), role: .destructive) { dismiss(); store.edit { $0.room.panels.removeAll { $0.id == id } } } }
+                Section(L("Misure")) {
+                    SliderRow(label: q.kind == .tubo ? L("Diametro") : q.kind == .trappola ? L("Larghezza su ogni muro") : L("Larghezza"), text: "\(num(q.size.w * 100, 0)) cm", value: size(k, \.w) { $0.size.w }, range: q.kind.widths.lowerBound...min(q.kind.widths.upperBound, max(q.kind.widths.lowerBound + 0.05, long - 0.02)), step: 0.05)
+                    SliderRow(label: L("Altezza"), text: "\(num(q.size.h * 100, 0)) cm", value: size(k, \.h) { $0.size.h }, range: q.kind.heights.lowerBound...min(q.kind.heights.upperBound, top), step: 0.05)
+                    if let d = q.kind.depths { SliderRow(label: L("Spessore"), text: "\(num(q.size.d * 100, 0)) cm", value: size(k, \.d) { $0.size.d }, range: d, step: 0.01) }
+                    if q.kind.wool, !q.kind.corner { SliderRow(label: L("Stacco dal muro"), text: "\(num((q.gap ?? 0) * 100, 0)) cm", value: size(k, \.gap) { $0.gap ?? 0 }, range: 0...0.2, step: 0.01) }
+                    if q.kind == .accordato { SliderRow(label: L("Accordato a"), text: "\(num(q.hz ?? 60, 0)) Hz", value: size(k, \.hz) { $0.hz ?? 60 }, range: 30...150, step: 1) }
+                    if q.w != nil || q.h != nil || q.d != nil || q.hz != nil || q.gap != nil { Button(L("Torna alle misure normali")) { store.edit { $0.room.panels[k].w = nil; $0.room.panels[k].h = nil; $0.room.panels[k].d = nil; $0.room.panels[k].hz = nil; $0.room.panels[k].gap = nil; $0.tidy() } } }
+                }
+                Section { ForEach([(50.0, "50 Hz"), (100, "100 Hz"), (500, "500 Hz"), (2000, "2 kHz")], id: \.0) { f in Soak(name: f.1, part: q.alpha(f.0)) } } header: { Text(L("Quanto assorbe")) } footer: { Text(q.kind.wool ? L("Calcolato per lana minerale contro il muro. Raddoppiare lo spessore è quello che aiuta di più sui bassi.") : L("Valori tipici per questo tipo, non di una marca precisa.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
+                Section { Button(L("Togli"), role: .destructive) { dismiss(); if store.panel == .pad(id) { store.panel = nil }; store.edit { $0.room.panels.removeAll { $0.id == id } } } }
             }
-            .navigationTitle(q.kind.name).navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(q.name).navigationBarTitleDisplayMode(.inline)
         }
     }
+    private func size(_ k: Int, _ p: WritableKeyPath<AcousticPanel, Double?>, _ now: @escaping (AcousticPanel) -> Double) -> Binding<Double> { Binding(get: { let a = store.project.room.panels; return a.indices.contains(k) ? now(a[k]) : 0 }, set: { v in store.edit("pannello") { if $0.room.panels.indices.contains(k) { $0.room.panels[k][keyPath: p] = v } } }) }
     private func bind<V: Equatable>(_ k: Int, _ p: WritableKeyPath<AcousticPanel, V>) -> Binding<V> { Binding(get: { let a = store.project.room.panels; return (a.indices.contains(k) ? a[k] : AcousticPanel(kind: .spesso, wall: 0))[keyPath: p] }, set: { v in store.edit(p) { if $0.room.panels.indices.contains(k) { $0.room.panels[k][keyPath: p] = v } } }) }
 }
 /// Tutto il DSP in un posto: si calcola, si accende, si esporta.

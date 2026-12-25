@@ -57,7 +57,7 @@ enum Wave {
     }
     /// Primi rimbalzi su muri, pavimento e soffitto, con le sorgenti specchiate.
     static func echoes(_ p: Project) -> [Echo] {
-        let r = p.room, ear = SIMD3(p.ear.x, p.ear.y, p.earZ), pads = r.pads(\.mid) + r.veils; var o: [Echo] = []
+        let r = p.room, ear = SIMD3(p.ear.x, p.ear.y, p.earZ), pads = r.pads(\.hush) + r.veils; var o: [Echo] = []
         func len(_ v: SIMD3<Double>) -> Double { (v * v).sum().squareRoot() }
         // Mobili come scatole: riflettono, assorbono e fanno ombra. Di tavoli e scrivanie conta solo il piano.
         struct Block { var k: FurnitureKind; var lo: SIMD3<Double>; var hi: SIMD3<Double> }

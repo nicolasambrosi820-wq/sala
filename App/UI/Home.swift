@@ -276,6 +276,7 @@ struct BuildCard: View {
                         Line(title: sub ? L("Altoparlante") : "Woofer", value: w.name, icon: "circle.circle") { store.panel = .step(.cono) }
                         Line(title: Lingua.italian ? "Cassa" : "Box", value: L("\(b.kind.name), \(num(b.litres, 0)) litri"), icon: "shippingbox") { store.panel = .step(.cassa) }
                         Line(title: L("Confronta i tipi"), value: "", icon: "chart.xyaxis.line") { store.panel = .step(.tipi) }
+                        if !sub { Line(title: L("Camera anecoica"), value: "", icon: "waveform.path.ecg.rectangle") { store.panel = .step(.camera) } }
                         Line(title: store.air ? L("Chiudi la cassa") : L("Guarda l'aria"), value: "", icon: "wind", last: sub) { withAnimation { store.open = false; store.step = nil; store.air.toggle() } }
                         if !sub { Line(title: L("Crossover"), value: "\(num(store.project.passive.fc, 0)) Hz", icon: "point.3.connected.trianglepath.dotted", last: true) { store.panel = .step(.incrocio) } }
                     }
@@ -304,4 +305,4 @@ struct BuildCard: View {
     private func pair(_ t: String, _ f: @escaping () -> Void) -> some View { HStack(spacing: 10) { BigButton(title: t, main: false, action: f); BigButton(title: L("Avanti"), icon: nil) { move(at + 1) } } }
 }
 /// Le pagine di Costruisci che si aprono dalla scheda.
-enum Craft: Hashable { case proposte, tipi, cono, cassa, incrocio, tagli, suono }
+enum Craft: Hashable { case proposte, tipi, cono, cassa, incrocio, tagli, suono, camera }

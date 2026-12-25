@@ -337,6 +337,25 @@ enum Objects3D {
         let g = SCNNode(), s = Gloss.current, oak = s.skin(0xFFFFFF, 0.5, map: Surf.plank), cloth = wood ? s.skin(0xFFFFFF, 0.42, map: Surf.plank) : Dress.image("lino").map { s.skin(0xFFFFFF, 0.96, map: $0, zoom: 2.4, shine: 0.02) } ?? s.skin(0xDDD6CA, 0.96, shine: 0.02), H = (h - Double(parts - 1) * 0.012) / Double(parts)
         for i in 0..<parts { let y = Double(i) * (H + 0.012), a = Mesh.shell(w, H, d, 0.004, [], oak, oak), b = Mesh.shell(w - 0.034, H - 0.034, 0.02, 0.007, [], cloth, cloth); a.position.y = Float(y); b.position = SCNVector3(0, y + 0.017, d / 2 - 0.004); g.add(a, b) }; return g
     }
+    /// Bass trap a colonna: tela tesa tra una base e un tappo di legno.
+    static func column(_ w: Double, _ h: Double) -> SCNNode {
+        let g = SCNNode(), s = Gloss.current, r = w / 2, oak = s.skin(0xFFFFFF, 0.5, map: Surf.plank), cloth = Dress.image("lino").map { s.skin(0xFFFFFF, 0.96, map: $0, zoom: 2.4, shine: 0.02) } ?? s.skin(0xDDD6CA, 0.96, shine: 0.02)
+        g.add(SCNNode(Mesh.lathe([(r * 0.985, 0.03), (r * 0.985, h - 0.03)], cloth)), SCNNode(Mesh.lathe([(0.0001, 0), (r - 0.004, 0), (r, 0.004), (r, 0.028), (r - 0.004, 0.032), (r * 0.98, 0.032)], oak)), SCNNode(Mesh.lathe([(r * 0.98, h - 0.032), (r - 0.004, h - 0.032), (r, h - 0.028), (r, h - 0.004), (r - 0.004, h), (0.0001, h)], oak))); return g
+    }
+    /// Il pannello com'è fatto davvero: tela, doghe sul feltro o pozzetti di profondità diversa.
+    static func pad(_ a: AcousticPanel) -> SCNNode {
+        let k = a.size, s = Gloss.current; switch a.kind {
+        case .doghe:
+            let g = SCNNode(), felt = s.skin(0x1B1B1C, 0.95, shine: 0.02), oak = s.skin(0xFFFFFF, 0.5, map: Surf.plank), n = max(4, Int((k.w / 0.040).rounded())), step = k.w / Double(n); g.addChildNode(.box(k.w, k.h, k.d * 0.35, 0.001, felt, 0, k.h / 2, -k.d * 0.325))
+            for i in 0..<n { g.addChildNode(.box(step * 0.68, k.h, k.d * 0.62, 0.0015, oak, -k.w / 2 + (Double(i) + 0.5) * step, k.h / 2, k.d * 0.16)) }; return g
+        case .diffusore: // residui quadratici di 7: 0 1 4 2 2 4 1
+            let g = SCNNode(), oak = s.skin(0xFFFFFF, 0.5, map: Surf.plank), deep = [0.0, 1, 4, 2, 2, 4, 1], n = max(1, Int((k.w / 0.6).rounded())) * 7, step = k.w / Double(n), room = k.d - 0.03; g.addChildNode(.box(k.w, k.h, 0.012, 0.001, oak, 0, k.h / 2, -k.d / 2 + 0.006))
+            for i in 0...n { g.addChildNode(.box(0.006, k.h, k.d - 0.012, 0.001, oak, -k.w / 2 + Double(i) * step * (k.w - 0.006) / k.w + 0.003, k.h / 2, 0.006)) }
+            for i in 0..<n { let t: Double = room * (1 - deep[i % 7] / 4) + 0.012; g.addChildNode(.box(step - 0.007, k.h - 0.012, t, 0.001, oak, -k.w / 2 + (Double(i) + 0.5) * step, k.h / 2, -k.d / 2 + 0.012 + t / 2)) }
+            for y in [0.006, k.h - 0.006] { g.addChildNode(.box(k.w, 0.012, k.d, 0.001, oak, 0, y, 0)) }; return g
+        default: return panel(k.w, k.h, k.d, parts: k.h > 1.9 ? 2 : 1, wood: a.kind == .accordato)
+        }
+    }
     static func cloud(_ c: Cloud, _ high: Double) -> SCNNode {
         let s = Cloud.size, g = SCNNode(), y = high - s.gap - s.h / 2, wire = Surf.pbr(0x9A9EA6, 0.4, metal: 0.6); g.addChildNode(.box(s.w, s.h, s.d, 0.012, Surf.cloth(0xE4DDD1), 0, y, 0)); for a in [-1.0, 1] { for b in [-1.0, 1] { g.addChildNode(.rod(0.003, s.gap, wire, a * (s.w / 2 - 0.08), high - s.gap / 2, b * (s.d / 2 - 0.08))) } }
         g.position = SCNVector3(c.x, 0, c.y); if c.turned { g.eulerAngles.y = .pi / 2 }; return g

@@ -188,6 +188,8 @@ struct Favorite: Codable, Identifiable {
     var board = false
     /// In Costruisci: il fianco sparisce e si vede l'aria muoversi.
     var air = false
+    /// Nella camera anecoica: di quanto è girata la cassa e alzato il microfono.
+    var lab: Lab?
     var part: String?
     var open = false
     /// Passo del montaggio mostrato in 3D.

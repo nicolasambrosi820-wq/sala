@@ -286,10 +286,10 @@ enum DSP {
 
 extension Room {
     struct Pad { var wall: Int; var s0: Double; var s1: Double; var z0: Double; var z1: Double; var a: Double }
-    func pads(_ a: KeyPath<PanelKind, Double>) -> [Pad] {
+    func pads(_ a: KeyPath<AcousticPanel, Double>) -> [Pad] {
         panels.flatMap { p -> [Pad] in
-            guard poly.indices.contains(p.wall) else { return [] }; let k = p.kind.size, v = p.kind[keyPath: a]
-            if p.kind == .trappola { let q = (p.wall + poly.count - 1) % poly.count; return [Pad(wall: p.wall, s0: 0, s1: k.w, z0: 0, z1: k.h, a: v), Pad(wall: q, s0: length(q) - k.w, s1: length(q), z0: 0, z1: k.h, a: v)] }
+            guard poly.indices.contains(p.wall) else { return [] }; let k = p.size, v = p[keyPath: a]
+            if p.kind.corner { let q = (p.wall + poly.count - 1) % poly.count; return [Pad(wall: p.wall, s0: 0, s1: k.w, z0: 0, z1: k.h, a: v), Pad(wall: q, s0: length(q) - k.w, s1: length(q), z0: 0, z1: k.h, a: v)] }
             return [Pad(wall: p.wall, s0: p.s - k.w / 2, s1: p.s + k.w / 2, z0: p.z - k.h / 2, z1: p.z + k.h / 2, a: v)]
         }
     }
@@ -314,7 +314,7 @@ extension Room {
     func trapFits(_ i: Int) -> Bool {
         let n = poly.count, p = poly[(i + n - 1) % n], a = poly[i], b = poly[next(i)], cr = (a.x - p.x) * (b.y - a.y) - (a.y - p.y) * (b.x - a.x), sg = poly.indices.reduce(0.0) { let q = poly[$1], r = poly[next($1)]; return $0 + q.x * r.y - r.x * q.y }
         let q = (i + n - 1) % n, k = PanelKind.trappola.size.w; guard cr * sg > 0, length(i) > k * 2, length(q) > k * 2 else { return false }
-        return ![i, q].contains { walls.indices.contains($0) && (walls[$0] == .vetro || walls[$0] == .aperto) } && !panels.contains { $0.kind == .trappola && $0.wall == i }
+        return ![i, q].contains { walls.indices.contains($0) && (walls[$0] == .vetro || walls[$0] == .aperto) } && !panels.contains { $0.kind.corner && $0.wall == i }
     }
 }
 extension Project {
@@ -340,8 +340,8 @@ extension Project {
             let a = room.poly[i], b = room.poly[room.next(i)], l: Double = room.length(i), nx: Double = (b.y - a.y) / l, ny: Double = -(b.x - a.x) / l, d: Double = (s.x - a.x) * nx + (s.y - a.y) * ny, e: Double = (ear.x - a.x) * nx + (ear.y - a.y) * ny, m = Pt(x: s.x - 2 * d * nx, y: s.y - 2 * d * ny)
             guard abs(e + d) > 0.01 else { continue }; let t = d / (d + e), hit = Pt(x: m.x + (ear.x - m.x) * t, y: m.y + (ear.y - m.y) * t), v = Sim.along(hit.x, hit.y, a, b), w = kind.size.w / 2
             guard v > w, v < l - w else { continue }; let z = earZ
-            if room.panels.contains(where: { $0.wall == i && $0.kind != .trappola && abs($0.s - v) < w * 2 }) { continue }
-            if room.panels.contains(where: { $0.kind == .trappola && ($0.wall == i && v - w < 0.5 || $0.wall == room.next(i) && v + w > l - 0.5) }) { continue }
+            if room.panels.contains(where: { $0.wall == i && !$0.kind.corner && abs($0.s - v) < w + $0.size.w / 2 }) { continue }
+            if room.panels.contains(where: { $0.kind.corner && ($0.wall == i && v - w < $0.size.w || $0.wall == room.next(i) && v + w > l - $0.size.w) }) { continue }
             if room.openings.contains(where: { $0.wall == i && abs($0.s - v) < $0.w / 2 + w }) { continue }
             let h = room.height(hit.x - nx * 0.05, hit.y - ny * 0.05); if h < 1.3 { continue }
             let q = AcousticPanel(kind: kind, wall: i, s: v, z: min(h - 0.62, max(0.75, z))); if taken(q, room.panels) { continue }; room.panels.append(q)
