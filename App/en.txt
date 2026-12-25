@@ -1492,3 +1492,23 @@ Quanto suona la cassa a ogni frequenza	How loud the speaker is at each frequency
 Mappa di quanto suono arriva di lato	Map of how much sound reaches the sides
 Stacco dal muro	Gap from the wall
 Pannello	Panel
+Compensa il mobile	Compensate the cabinet
+Una bobina da {} mH e una resistenza da {} Ω in parallelo tra loro, in serie al woofer. La cassa suona {} dB più piano.	A {} mH coil and a {} Ω resistor in parallel with each other, in series with the woofer. The speaker plays {} dB quieter.
+Altoparlanti veri	Real drivers
+Molti produttori danno il file .frd con la curva misurata: scaricalo dalla loro pagina e aprilo qui. Senza file, l'altoparlante è considerato perfetto.	Many makers offer an .frd file with the measured curve: download it from their page and open it here. Without a file, the driver is treated as perfect.
+Perfetto	Perfect
+Curva vera	Real curve
+Apri il file .frd	Open the .frd file
+Togli la curva	Remove the curve
+Pagina del produttore	Maker's page
+Non trovo una curva in questo file	I can't find a curve in this file
+Serve un testo con due colonne: frequenza e livello in dB.	It needs a text file with two columns: frequency and level in dB.
+Niente di importante: provala da vicino e di lato.	Nothing important: try it up close and from the side.
+Aggiungi per voci e alti	Add for voices and treble
+Aggiungi per i bassi	Add for bass
+Toccane uno per metterlo in stanza, poi scegli le misure.	Tap one to put it in the room, then choose its size.
+Fermano il rimbalzo dall'alto, tra te e le casse	They stop the reflection from above, between you and the speakers
+, a {} cm dal muro	, {} cm off the wall
+, negli angoli da terra in su	, in the corners from the floor up
+, sul {}	, on the {}
+Woofer e tweeter qui sono perfetti: vedi solo cosa fanno il mobile e il crossover. Per sapere come suona davvero, carica le curve vere più sotto.	Here the woofer and tweeter are perfect: you only see what the cabinet and crossover do. To know how it really sounds, load the real curves below.

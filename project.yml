@@ -6,7 +6,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "15.0"
+    MARKETING_VERSION: "15.1"
     CURRENT_PROJECT_VERSION: "1"
     OTHER_SWIFT_FLAGS: "$(inherited) -Xfrontend -solver-expression-time-threshold=600"
 targets:
@@ -51,6 +51,15 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
+  Tocco:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Tests/UI]
+    dependencies: [{ target: Sala }]
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: com.nicolasambrosi.sala.tocco, TEST_TARGET_NAME: Sala, GENERATE_INFOPLIST_FILE: "YES", TARGETED_DEVICE_FAMILY: "1,2" } }
 schemes:
   Sala:
     build: { targets: { Sala: all } }
+  Tocco:
+    build: { targets: { Sala: [test], Tocco: [test] } }
+    test: { targets: [Tocco], config: Release }

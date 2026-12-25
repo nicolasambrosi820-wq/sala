@@ -311,19 +311,23 @@ extension Room {
     }
     func onWall(_ i: Int, _ s: Double) -> Pt { let a = poly[i], b = poly[next(i)], l = max(1e-9, length(i)); return Pt(x: a.x + (b.x - a.x) * s / l, y: a.y + (b.y - a.y) * s / l) }
     /// L'angolo d'inizio parete è rientrante verso la stanza e non è vetro o aperto.
-    func trapFits(_ i: Int) -> Bool {
+    func trapFits(_ i: Int, _ k: Double = PanelKind.trappola.size.w) -> Bool {
         let n = poly.count, p = poly[(i + n - 1) % n], a = poly[i], b = poly[next(i)], cr = (a.x - p.x) * (b.y - a.y) - (a.y - p.y) * (b.x - a.x), sg = poly.indices.reduce(0.0) { let q = poly[$1], r = poly[next($1)]; return $0 + q.x * r.y - r.x * q.y }
-        let q = (i + n - 1) % n, k = PanelKind.trappola.size.w; guard cr * sg > 0, length(i) > k * 2, length(q) > k * 2 else { return false }
+        let q = (i + n - 1) % n; guard cr * sg > 0, length(i) > k * 2, length(q) > k * 2 else { return false }
         return ![i, q].contains { walls.indices.contains($0) && (walls[$0] == .vetro || walls[$0] == .aperto) } && !panels.contains { $0.kind.corner && $0.wall == i }
     }
 }
 extension Project {
-    /// Una trappola in ogni angolo libero da mobili alti.
+    /// Una trappola in ogni angolo libero, la più grande che ci sta: più è profonda e più scende.
     mutating func addTraps() {
-        for i in room.poly.indices where room.trapFits(i) {
-            let prev = (i + room.poly.count - 1) % room.poly.count; if room.openings.contains(where: { $0.wall == i && $0.s - $0.w / 2 < 0.5 || $0.wall == prev && $0.s + $0.w / 2 > room.length(prev) - 0.5 }) { continue }
-            let c = room.poly[i]; if room.furniture.contains(where: { f in let (a, b) = half(.furniture(f.id)); return f.kind != .tappeto && !f.kind.airy && abs(f.x - c.x) < a + 0.38 && abs(f.y - c.y) < b + 0.38 }) { continue }
-            room.panels.append(AcousticPanel(kind: .trappola, wall: i))
+        let most = room.area < 12 ? 0.5 : room.area < 20 ? 0.6 : 0.7
+        for i in room.poly.indices {
+            let prev = (i + room.poly.count - 1) % room.poly.count, c = room.poly[i], tall = room.furniture.map { f in (f, half(.furniture(f.id))) }.filter { $0.0.kind != .tappeto && !$0.0.kind.airy }
+            for w in [0.7, 0.6, 0.5, 0.4] where w <= most && room.trapFits(i, w) {
+                if room.openings.contains(where: { $0.wall == i && $0.s - $0.w / 2 < w || $0.wall == prev && $0.s + $0.w / 2 > room.length(prev) - w }) || tall.contains(where: { abs($0.0.x - c.x) < $0.1.0 + w * 0.76 && abs($0.0.y - c.y) < $0.1.1 + w * 0.76 }) { continue }
+                let h: Double = min(3, ((room.height(c.x, c.y) - 0.05) * 10).rounded(.down) / 10); if h < 0.8 { break }
+                var q = AcousticPanel(kind: .trappola, wall: i); q.w = w; q.h = h; room.panels.append(q); break
+            }
         }
     }
     /// Pannelli a soffitto dove il suono rimbalza dall'alto.
@@ -333,20 +337,32 @@ extension Project {
         // Per il lungo da te verso le casse: copre meglio il punto se ti sposti.
         let f = front; room.clouds.append(Cloud(x: x, y: y, turned: abs(f.y) > abs(f.x))); tidy()
     }
-    /// Pannelli dove il suono rimbalza verso di te, trovati con le sorgenti specchiate.
-    mutating func addReflections(_ kind: PanelKind = .spesso) {
+    /// Pannelli dove il suono rimbalza verso di te, trovati con le sorgenti specchiate. Tipo e misura vengono dal posto: dietro vicino lana spessa, dietro lontano un diffusore, ai lati 10 cm staccati dal muro.
+    mutating func addReflections() {
+        let old = Set(room.panels.map(\.id)), f = front, shapes: [(Double, Double)] = room.area < 12 ? [(0.6, 1.2)] : room.area < 20 ? [(0.9, 1.5), (0.6, 1.5), (0.6, 1.2)] : [(1.2, 1.8), (0.9, 1.5), (0.6, 1.5), (0.6, 1.2)]
         for s in speakers { for i in room.poly.indices {
             if room.walls.indices.contains(i), [.vetro, .aperto, .tenda, .trappola].contains(room.walls[i]) { continue }
             let a = room.poly[i], b = room.poly[room.next(i)], l: Double = room.length(i), nx: Double = (b.y - a.y) / l, ny: Double = -(b.x - a.x) / l, d: Double = (s.x - a.x) * nx + (s.y - a.y) * ny, e: Double = (ear.x - a.x) * nx + (ear.y - a.y) * ny, m = Pt(x: s.x - 2 * d * nx, y: s.y - 2 * d * ny)
-            guard abs(e + d) > 0.01 else { continue }; let t = d / (d + e), hit = Pt(x: m.x + (ear.x - m.x) * t, y: m.y + (ear.y - m.y) * t), v = Sim.along(hit.x, hit.y, a, b), w = kind.size.w / 2
-            guard v > w, v < l - w else { continue }; let z = earZ
-            if room.panels.contains(where: { $0.wall == i && !$0.kind.corner && abs($0.s - v) < w + $0.size.w / 2 }) { continue }
-            if room.panels.contains(where: { $0.kind.corner && ($0.wall == i && v - w < $0.size.w || $0.wall == room.next(i) && v + w > l - $0.size.w) }) { continue }
-            if room.openings.contains(where: { $0.wall == i && abs($0.s - v) < $0.w / 2 + w }) { continue }
-            let h = room.height(hit.x - nx * 0.05, hit.y - ny * 0.05); if h < 1.3 { continue }
-            let q = AcousticPanel(kind: kind, wall: i, s: v, z: min(h - 0.62, max(0.75, z))); if taken(q, room.panels) { continue }; room.panels.append(q)
+            guard abs(e + d) > 0.01 else { continue }; let t = d / (d + e), hit = Pt(x: m.x + (ear.x - m.x) * t, y: m.y + (ear.y - m.y) * t), v = Sim.along(hit.x, hit.y, a, b), h = room.height(hit.x - nx * 0.05, hit.y - ny * 0.05); if h < 1.3 { continue }
+            let behind = (hit.x - ear.x) * f.x + (hit.y - ear.y) * f.y < -0.2, kind: PanelKind = !behind ? .spesso : abs(e) > 1.8 ? .diffusore : .profondo
+            for (W, H) in shapes where H <= h - 0.1 {
+                let w = W / 2; guard v > w, v < l - w else { continue }
+                if room.panels.contains(where: { $0.wall == i && !$0.kind.corner && abs($0.s - v) < w + $0.size.w / 2 }) { continue }
+                if room.panels.contains(where: { $0.kind.corner && ($0.wall == i && v - w < $0.size.w || $0.wall == room.next(i) && v + w > l - $0.size.w) }) { continue }
+                if room.openings.contains(where: { $0.wall == i && abs($0.s - v) < $0.w / 2 + w }) { continue }
+                var q = AcousticPanel(kind: kind, wall: i, s: v, z: min(h - H / 2 - 0.03, max(H / 2 + 0.1, earZ))); q.w = W; q.h = H; if kind == .spesso { q.gap = 0.05 }; if taken(q, room.panels) { continue }; room.panels.append(q); break
+            }
         } }
+        // Tutti uguali: più facili da comprare e da guardare.
+        let mine = room.panels.indices.filter { !old.contains(room.panels[$0].id) && room.panels[$0].kind == .spesso }; if let w = mine.map({ room.panels[$0].size.w }).min(), let h = mine.map({ room.panels[$0].size.h }).min() { for k in mine { room.panels[k].w = w; room.panels[k].h = h } }
+        // Troppa lana spegne la stanza: se succede si torna alla misura piccola.
+        if room.reverb < 0.28 { for k in room.panels.indices where !old.contains(room.panels[k].id) { room.panels[k].w = 0.6; room.panels[k].h = 1.2 } }
     }
+    /// Cosa si aggiunge, contato per tipo e misura.
+    func added(to old: Project) -> [(n: Int, pad: AcousticPanel)] {
+        var o: [(n: Int, pad: AcousticPanel)] = []; for q in room.panels where !old.room.panels.contains(where: { $0.id == q.id }) { if let k = o.firstIndex(where: { $0.pad.name == q.name && $0.pad.measure == q.measure }) { o[k].n += 1 } else { o.append((1, q)) } }; return o
+    }
+    private func shopping(_ old: Project) -> String { added(to: old).map { "\($0.n) × \($0.pad.name.lowercased()), \($0.pad.measure)" }.joined(separator: "; ") + "." }
     struct Fix: Identifiable { var curve: [Double] = []; var id: String; var name: String; var detail: String; var flat: Double; var reverb: Double; var project: Project
         /// Cosa fare e cosa cambia, in parole.
         var act = ""; var say = ""
@@ -366,8 +382,8 @@ extension Project {
         var two = moved; if two.subs.count < 4 { let b = room.bounds, corners = [Pt(x: b.x0, y: b.y0), Pt(x: b.x1, y: b.y0), Pt(x: b.x1, y: b.y1), Pt(x: b.x0, y: b.y1)], have = two.subs; func near(_ c: Pt) -> Double { have.map { hypot($0.x - c.x, $0.y - c.y) }.min() ?? 0 }; let far = corners.max { near($0) < near($1) } ?? corners[0]; two.subs.append(Sub(x: far.x, y: far.y)); two.tidy(); two = two.optimized(s, moving: two.subs.count - 1); // Si riparte anche dal primo: con due sub il posto migliore di uno può cambiare.
             for k in two.subs.indices.dropLast() { let t = two.optimized(s, moving: k); if t.curve(s).flat < two.curve(s).flat { two = t } }
             if two.curve(s).flat < moved.curve(s).flat - 0.8 { out.append(fix("due", none ? L("Aggiungi due sub") : L("Aggiungi un altro sub"), L("In due si compensano e riempiono anche i buchi."), two, s)) } }
-        var soft = self; soft.addTraps(); if soft.room.panels != room.panels, let q = Sim.solve(soft) { soft.filter = soft.aligned(q); out.append(fix("trappole", L("Trappole negli angoli"), L("\(soft.room.panels.count - room.panels.count) trappole di lana da 35 cm."), soft, q)) }
-        var mid = self; mid.addReflections(); if mid.room.panels != room.panels { out.append(fix("pannelli", L("Pannelli sui rimbalzi"), L("\(mid.room.panels.count - room.panels.count) pannelli da 10 cm: per il rimbombo, non per i bassi."), mid, s)) }
+        var soft = self; soft.addTraps(); if soft.room.panels != room.panels, let q = Sim.solve(soft) { soft.filter = soft.aligned(q); out.append(fix("trappole", L("Trappole negli angoli"), soft.shopping(self), soft, q)) }
+        var mid = self; mid.addReflections(); if mid.room.panels != room.panels { out.append(fix("pannelli", L("Pannelli sui rimbalzi"), mid.shopping(self), mid, s)) }
         var all = moved; all.addTraps(); all.addReflections(); if let q = Sim.solve(all) { all = dsp(all.optimized(q, moving: 0), q); out.append(fix("tutto", L("Tutto insieme"), none ? L("Un sub, trappole, pannelli e DSP.") : L("Posto, trappole, pannelli e DSP."), all, q)) }
         let now = curve(s).sum, sound = Sound(now)
         return out.map { f in

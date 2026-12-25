@@ -21,3 +21,5 @@ run() { d=$1; n=$2; shift 2
 run $P iphone anecoica pannelli padedit c_torre nuovi home cartolina anecoicasera
 xcrun simctl boot $P; xcrun simctl bootstatus $P -b > /dev/null; C=$(xcrun simctl get_app_container $P $B data); cp "$C/Documents/cartolina.png" shots/; xcrun simctl shutdown $P
 run $T ipad anecoica pannelli room pick
+
+xcrun simctl boot $T; xcrun simctl bootstatus $T -b > /dev/null; C=$(xcrun simctl get_app_container $T $B data); cp "$C/Documents/vista.txt" shots/ipad-vista.txt; xcrun simctl shutdown $T

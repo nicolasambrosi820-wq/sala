@@ -131,7 +131,10 @@ class StageView: SCNView {
         spin = .zero; glide(animated) { aim(az: a, el: e, dist: d, target: t) }
     }
     func aim(az a: Double? = nil, el e: Double? = nil, dist d: Double, target t: SIMD3<Double>) { if let a { az = a }; if let e { el = e }; if hull.isEmpty { dist = d } else { zoom = d }; target = t }
-    @discardableResult func setInset(_ v: Double, side s: Double = 0, animated: Bool) -> Bool { guard abs(v - inset) > 1 || abs(s - side) > 1 else { return false }; glide(animated) { inset = v; side = s }; return true }
+    /// Solo nelle prove: scrive dove sta guardando la vista.
+    static let testing = CommandLine.arguments.contains("-demo")
+    private func diary(_ t: String) { guard StageView.testing, let u = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first?.appending(path: "vista.txt") else { return }; let old = (try? String(contentsOf: u, encoding: .utf8)) ?? ""; try? (old + "\(Int(CACurrentMediaTime() * 10) % 100000) \(type(of: self)) \(t) spazio \(Int(inset)) lato \(Int(side)) misure \(bounds.size) zoom \(zoom) lontano \(dist) ora \(now?.far ?? 0) molla \(drift[2]) orologio \(link != nil)\n").write(to: u, atomically: true, encoding: .utf8) }
+    @discardableResult func setInset(_ v: Double, side s: Double = 0, animated: Bool) -> Bool { guard abs(v - inset) > 1 || abs(s - side) > 1 else { return false }; glide(animated) { inset = v; side = s }; diary("nuovo spazio"); return true }
     /// Quello che si vede adesso, senza la parte coperta dal titolo e dalla scheda.
     func portrait() -> UIImage? {
         let i = snapshot(), w = Double(bounds.width) - side, top = max(0, topInset - 12), h = Double(bounds.height) - inset - top + 14; guard w > 80, h > 80, let c = i.cgImage else { return nil }
@@ -142,7 +145,7 @@ class StageView: SCNView {
     private var beat = 0.0
     /// Se l'orologio dello schermo si ferma, l'inquadratura arriva comunque dove deve.
     private func finish() {
-        link?.invalidate(); link = nil; last = 0; inside = seated ? 1 : 0; drift = StageView.still; rush = StageView.still; _ = settle(9); place()
+        link?.invalidate(); link = nil; last = 0; inside = seated ? 1 : 0; drift = StageView.still; rush = StageView.still; _ = settle(9); place(); diary("fermata")
     }
     private func guardian() { DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in guard let self, self.link != nil else { return }; if CACurrentMediaTime() - self.beat > 0.8 { self.finish() } else { self.guardian() } } }
     /// Altre cose che si muovono piano insieme alla vista: vero finché non hanno finito.
@@ -158,7 +161,7 @@ class StageView: SCNView {
         let full = seated ? 1.0 : 0.0; if inside != full { inside += (full > inside ? 1 : -1) * dt / 0.85; inside = max(0, min(1, inside)); busy = true }
         if settle(dt) { busy = true }
         if abs(spin.x) + abs(spin.y) > 0.01 { az += spin.x * dt; el += spin.y * dt; spin *= exp(-dt * 6.5); busy = true }
-        place(); if !busy { link?.invalidate(); link = nil; last = 0 }
+        place(); if !busy { link?.invalidate(); link = nil; last = 0; diary("arrivata") }
     }
     override func layoutSubviews() { super.layoutSubviews(); place() }
     override func didMoveToWindow() { super.didMoveToWindow(); if window == nil { link?.invalidate(); link = nil } }

@@ -34,14 +34,52 @@ struct PadsPage: View {
             Section { Text(p.room.reverb > 0.6 ? L("La stanza è viva: l'eco copre le voci. Servono materiali morbidi.") : p.room.reverb < 0.25 ? L("La stanza è già molto spenta.") : L("L'eco è giusta per ascoltare musica.")); LabeledContent(L("Durata dell'eco")) { Text(L("\(num(p.room.reverb)) s, bene tra 0,3 e 0,5")).foregroundStyle(p.room.reverb > 0.6 ? Theme.ember : Color.secondary) } }
             Section { MainButton(title: L("Mettili nei punti migliori"), icon: "sparkles") { withAnimation { store.edit { $0.addTraps(); $0.addReflections(); $0.addClouds() } } } }
             Section {
-                ForEach(p.room.panels) { q in NavigationLink { PadEditor(id: q.id) } label: { LabeledContent(q.name) { Text(q.kind.corner ? L("Angolo \(q.wall + 1)") : L("Parete \(q.wall + 1)")) } } }.onDelete { s in store.edit { $0.room.panels.remove(atOffsets: s) } }
+                ForEach(p.room.panels) { q in NavigationLink { PadEditor(id: q.id) } label: { VStack(alignment: .leading, spacing: 2) { Text(q.name); Text((q.kind.corner ? L("Angolo \(q.wall + 1)") : L("Parete \(q.wall + 1)")) + ", " + q.measure).font(.system(size: 14)).foregroundStyle(Theme.soft) } } }.onDelete { s in store.edit { $0.room.panels.remove(atOffsets: s) } }
                 ForEach(p.room.clouds) { c in LabeledContent(L("Pannello a soffitto")) { Button(L("Gira"), systemImage: "rotate.right") { withAnimation { store.edit { q in if let k = q.room.clouds.firstIndex(where: { $0.id == c.id }) { q.room.clouds[k].turned.toggle(); q.tidy() } } } }.labelStyle(.iconOnly).buttonStyle(.borderless) } }.onDelete { s in store.edit { $0.room.clouds.remove(atOffsets: s) } }
-                Menu(L("Aggiungi"), systemImage: "plus") { Section(L("Voci e alti")) { ForEach([PanelKind.sottile, .spesso, .doghe, .diffusore]) { k in Button(k.name) { add(k) } } }; Section(L("Bassi")) { ForEach([PanelKind.trappola, .tubo, .profondo, .accordato]) { k in Button(k.name) { add(k) } } }; if p.room.ceiling.kind == .flat { Button(L("Pannelli a soffitto")) { withAnimation { store.edit { $0.addClouds() } } } } }
                 if !p.room.panels.isEmpty || !p.room.clouds.isEmpty { Button(L("Togli tutti"), role: .destructive) { store.edit { $0.room.panels = []; $0.room.clouds = [] } } }
-            } footer: { Text(L("Assorbimenti tipici, non di una marca precisa.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
+            }
+            Section(L("Aggiungi per voci e alti")) { ForEach([PanelKind.spesso, .sottile, .doghe, .diffusore]) { card($0) }; if p.room.ceiling.kind == .flat { Button { withAnimation { store.edit { $0.addClouds() } } } label: { PadCard(kind: nil) }.buttonStyle(.plain) } }
+            Section { ForEach([PanelKind.trappola, .tubo, .profondo, .accordato]) { card($0) } } header: { Text(L("Aggiungi per i bassi")) } footer: { Text(L("Toccane uno per metterlo in stanza, poi scegli le misure.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
         }
     }
-    private func add(_ k: PanelKind) { store.edit { p in if k.corner { if let i = p.room.poly.indices.first(where: { p.room.trapFits($0) }) { p.room.panels.append(.init(kind: k, wall: i)) } } else { let i = p.room.poly.indices.max { p.room.length($0) < p.room.length($1) } ?? 0; p.room.panels.append(.init(kind: k, wall: i, s: p.room.length(i) / 2)); p.tidy() } } }
+    private func card(_ k: PanelKind) -> some View { Button { add(k) } label: { PadCard(kind: k) }.buttonStyle(.plain).disabled(k.corner && !store.project.room.poly.indices.contains { store.project.room.trapFits($0) }) }
+    /// Lo mette in un posto libero e apre subito le sue misure.
+    private func add(_ k: PanelKind) {
+        var new: UUID?
+        store.edit { p in
+            var q = AcousticPanel(kind: k, wall: 0); if k.corner { guard let i = p.room.poly.indices.first(where: { p.room.trapFits($0) }) else { return }; q.wall = i; p.room.panels.append(q); new = q.id; return }
+            q.z = max(q.size.h / 2 + 0.05, p.earZ); let step = 0.2
+            for i in p.room.poly.indices.sorted(by: { p.room.length($0) > p.room.length($1) }) { let l = p.room.length(i), w = q.size.w / 2; q.wall = i; for s in stride(from: 0.0, to: l / 2 - w, by: step) { for v in [l / 2 - s, l / 2 + s] { q.s = v; let shut = p.room.openings.contains { $0.wall == i && abs($0.s - v) < $0.w / 2 + w }; if !shut, !p.taken(q, p.room.panels) { p.room.panels.append(q); new = q.id; p.tidy(); return } } } }
+        }
+        if let new { withAnimation { store.panel = .pad(new) } }
+    }
+}
+/// Un tipo di pannello col suo disegno, a cosa serve e la misura di partenza. Senza tipo è quello a soffitto.
+struct PadCard: View {
+    var kind: PanelKind?
+    var body: some View {
+        HStack(spacing: 14) {
+            Canvas { x, s in draw(x, s) }.frame(width: 46, height: 62).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) { Text(kind?.name ?? L("Pannelli a soffitto")).fontWeight(.semibold); Text(kind?.info ?? L("Fermano il rimbalzo dall'alto, tra te e le casse")).font(.system(size: 14)).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) }
+            Spacer(minLength: 4); Image(systemName: "plus.circle.fill").font(.system(size: 22)).foregroundStyle(Theme.ink)
+        }.padding(.vertical, 4).contentShape(.rect)
+    }
+    private func draw(_ x: GraphicsContext, _ s: CGSize) {
+        let w = Double(s.width), h = Double(s.height), cloth = Color(red: 0.80, green: 0.77, blue: 0.71), oak = Color(red: 0.72, green: 0.54, blue: 0.36), shade = Color(red: 0.55, green: 0.41, blue: 0.27), felt = Color(red: 0.14, green: 0.14, blue: 0.15)
+        func box(_ a: Double, _ b: Double, _ c: Double, _ d: Double, _ k: Color, _ r: Double = 1.5) { x.fill(Path(roundedRect: CGRect(x: a, y: b, width: c, height: d), cornerRadius: r), with: .color(k)) }
+        func slab(_ deep: Double) { var p = Path(); p.move(to: CGPoint(x: w - deep, y: 2)); p.addLine(to: CGPoint(x: w, y: 2 + deep * 0.5)); p.addLine(to: CGPoint(x: w, y: h)); p.addLine(to: CGPoint(x: w - deep, y: h - deep * 0.5)); p.closeSubpath(); x.fill(p, with: .color(shade)); box(2, 2, w - deep - 2, h - 2 - deep * 0.5, oak); box(5, 5, w - deep - 8, h - 8 - deep * 0.5, cloth) }
+        switch kind {
+        case .sottile: slab(4)
+        case .spesso: slab(9)
+        case .profondo: slab(17)
+        case .accordato: slab(12); box(5, 5, w - 20, h - 14, oak); x.stroke(Path(ellipseIn: CGRect(x: w / 2 - 14, y: h / 2 - 11, width: 16, height: 16)), with: .color(shade), lineWidth: 2)
+        case .doghe: box(2, 2, w - 4, h - 4, felt); for i in 0..<7 { box(3.5 + Double(i) * 5.8, 2, 4, h - 4, oak, 0.5) }
+        case .diffusore: box(2, 2, w - 4, h - 4, shade); for (i, d) in [0.0, 1, 4, 2, 2, 4, 1].enumerated() { box(3.5 + Double(i) * 5.8, 4, 5, h - 8, Color(red: 0.78 - d * 0.11, green: 0.60 - d * 0.09, blue: 0.41 - d * 0.065), 0.5) }
+        case .trappola: var p = Path(); p.move(to: CGPoint(x: 3, y: 10)); p.addLine(to: CGPoint(x: w / 2, y: 2)); p.addLine(to: CGPoint(x: w - 3, y: 10)); p.closeSubpath(); x.fill(p, with: .color(shade)); box(3, 9, w - 6, h - 11, oak); box(6, 12, w - 12, h - 17, cloth)
+        case .tubo: box(9, 8, w - 18, h - 14, cloth, 0); x.fill(Path(ellipseIn: CGRect(x: 9, y: h - 12, width: w - 18, height: 10)), with: .color(shade)); x.fill(Path(ellipseIn: CGRect(x: 9, y: 2, width: w - 18, height: 11)), with: .color(oak))
+        case nil: var p = Path(); p.move(to: CGPoint(x: 10, y: 24)); p.addLine(to: CGPoint(x: w - 2, y: 24)); p.addLine(to: CGPoint(x: w - 10, y: 40)); p.addLine(to: CGPoint(x: 2, y: 40)); p.closeSubpath(); x.fill(p, with: .color(cloth)); for a in [12.0, w - 6] { var q = Path(); q.move(to: CGPoint(x: a, y: 4)); q.addLine(to: CGPoint(x: a, y: 25)); x.stroke(q, with: .color(shade), lineWidth: 1.2) }
+        }
+    }
 }
 /// Una riga con la parte di suono che resta nel pannello.
 struct Soak: View {

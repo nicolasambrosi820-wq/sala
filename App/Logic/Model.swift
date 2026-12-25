@@ -162,6 +162,8 @@ struct AcousticPanel: Codable, Equatable, Identifiable {
     var size: (w: Double, h: Double, d: Double) { let k = kind.size, W = w ?? k.w; return (W, h ?? k.h, kind == .trappola ? W * 0.7 : kind == .tubo ? W : d ?? k.d) }
     /// Nell'angolo la lana è profonda in mezzo e sottile ai lati: conta quella media.
     var depth: Double { switch kind { case .trappola: size.d * 0.57; case .tubo: size.w * 0.6; default: size.d } }
+    /// Larghezza per altezza, come la dici al falegname, più lo stacco dal muro.
+    var measure: String { let c = { (x: Double) in Int((x * 100).rounded()) }; return "\(c(size.w)) × \(c(size.h)) cm" + ((gap ?? 0) > 0.004 ? L(", a \(c(gap ?? 0)) cm dal muro") : "") }
     var name: String { kind == .sottile || kind == .spesso ? L("Pannello \(Int((size.d * 100).rounded())) cm") : kind.name }
     func alpha(_ f: Double) -> Double {
         switch kind {
@@ -335,7 +337,39 @@ struct Box: Codable, Equatable {
 }
 enum Slope: String, Codable, CaseIterable, Identifiable { case bw1, lr2, bw3, lr4; var id: String { rawValue }; var name: String { switch self { case .bw1: "6 dB"; case .lr2: "12 dB"; case .bw3: "18 dB"; case .lr4: "24 dB" } } }
 struct SubFilter: Codable, Equatable { var on = true; var slope = Slope.lr4; var fc = 80.0; var gain = 0.0; var delay = 0.0; var invert = false }
-struct Passive: Codable, Equatable { var slope = Slope.lr2; var fc = 2500.0; var ohm = 8.0 }
+/// Curva misurata di un altoparlante su un pannello grande: il file .frd dei produttori, frequenza e livello.
+struct Trace: Codable, Equatable {
+    var driver = ""; var f: [Double]; var db: [Double]
+    /// Legge le colonne separate da spazi, tabulazioni, virgole o punti e virgola; salta titoli e commenti.
+    init?(_ text: String, driver d: String) {
+        var o: [(Double, Double)] = []
+        for l in text.split(whereSeparator: \.isNewline) {
+            let semi = l.contains(";"), p = l.split { $0 == " " || $0 == "\t" || $0 == ";" || (!semi && $0 == ",") }.map { semi ? $0.replacingOccurrences(of: ",", with: ".") : String($0) }
+            guard p.count >= 2, let a = Double(p[0]), let b = Double(p[1]), a >= 5, a <= 60000, b.isFinite, abs(b) < 200 else { continue }; o.append((a, b))
+        }
+        o.sort { $0.0 < $1.0 }; var q: [(Double, Double)] = []; for x in o where x.0 > (q.last?.0 ?? 0) * 1.0001 { q.append(x) }
+        guard q.count >= 12, let lo = q.first?.0, let hi = q.last?.0, hi > lo * 4 else { return nil }; driver = d
+        // Bastano 48 punti per ottava: il resto è rumore e pesa nel progetto.
+        f = []; db = []; var i = 0; while i < q.count { var s = 0.0, m = 0.0, n = 0.0; let end = q[i].0 * pow(2, 1.0 / 48); while i < q.count, q[i].0 < end || n == 0 { s += q[i].1; m += log(q[i].0); n += 1; i += 1 }; f.append(exp(m / n)); db.append(s / n) }
+    }
+    /// Livello a una frequenza; fuori dalla misura cala di 12 dB per ottava.
+    func level(_ x: Double) -> Double {
+        guard let a = f.first, let b = f.last else { return 0 }; if x <= a { return db[0] - 12 * log2(a / x) }; if x >= b { return db[db.count - 1] - 12 * log2(x / b) }
+        var l = 0, h = f.count - 1; while h - l > 1 { let m = (l + h) / 2; if f[m] <= x { l = m } else { h = m } }; return db[l] + (db[h] - db[l]) * log(x / f[l]) / log(f[h] / f[l])
+    }
+    func mean(_ lo: Double, _ hi: Double) -> Double { let n = 24; return (0...n).map { level(lo * pow(hi / lo, Double($0) / Double(n))) }.reduce(0, +) / Double(n + 1) }
+    /// Ampiezza e fase minima, quella che un altoparlante ha davvero, sulle frequenze chieste.
+    static func minimum(_ g: [Double], at fs: [Double], level: (Double) -> Double) -> [Cx] {
+        let n = 700, us = (0..<n).map { 5 * pow(400000, (Double($0) + 0.5) / Double(n)) }, ls = us.map { level($0) * log(10) / 20 }, du = log(400000) / Double(n)
+        return zip(fs, g).map { x, d in let a: Double = d * log(10) / 20; var s = 0.0; for (u, l) in zip(us, ls) where abs(u / x - 1) > 0.012 { s += (l - a) * u / (u * u - x * x) * du }; let ph: Double = 2 * x / Double.pi * s, m: Double = pow(10, d / 20); return Cx(m * cos(ph), m * sin(ph)) }
+    }
+}
+struct Passive: Codable, Equatable { var slope = Slope.lr2; var fc = 2500.0; var ohm = 8.0
+    /// Di quanti dB rialzare i bassi che il mobile fa perdere; vuoto non compensa.
+    var step: Double?
+    /// Bobina (mH) e resistenza (ohm) in parallelo tra loro, in serie al woofer.
+    func baffle(_ hz: Double) -> (mH: Double, ohm: Double)? { guard let d = step, d > 0 else { return nil }; let g: Double = pow(10, d / 20), r: Double = ohm * (g - 1); return (1000 * r / (2 * Double.pi * hz * g.squareRoot()), r) }
+}
 struct Band: Codable, Equatable, Hashable { var f: Double; var g: Double; var q: Double }
 
 enum Wood: String, Codable, CaseIterable, Identifiable {
@@ -363,6 +397,8 @@ struct Project: Codable, Equatable {
     var box = Box()
     var filter = SubFilter()
     var passive = Passive()
+    /// Le curve misurate dal produttore, caricate da te. Valgono solo per l'altoparlante per cui le hai caricate.
+    var lowTrace: Trace?; var highTrace: Trace?
     var eqOn = false
     var eq: [Band] = []
     /// Cassa principale costruita da te.

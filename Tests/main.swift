@@ -357,4 +357,12 @@ do { // camera anecoica: teoria nei casi limite
         check("di lato mai più forte sugli acuti \(sl)", r.side[18][108] < r.side[6][108] && r.side[6][108] < r.front[108] + 1, r.side[6][108]); check("numeri veri \(sl)", (r.front + r.window + r.power).allSatisfy(\.isFinite) && r.wide >= 20 && r.low > 20, (r.wide, r.low, r.ripple)) }
     var x = p.passive; x.slope = .lr4; let c = Chamber(box: p.mainBox, woofer: p.mainWoofer, passive: x), r = c.measure(); check("gradino del mobile, circa 6 dB", { let d = Audio.response(p.mainWoofer, p.mainBox, 150).abs, i = Chamber.freqs.indices.min { abs(Chamber.freqs[$0] - 150) < abs(Chamber.freqs[$1] - 150) }!, s = r.front[i] - dB(d); return s < -2.5 && s > -7 }(), "")
 }
+do { // curve vere dei produttori
+    let txt = "* prova\nHz dB fase\n" + (0...60).map { let f = 100 * pow(200, Double($0) / 60); return "\(f)\t\(88 + 3 * sin(log2(f)))\t-20" }.joined(separator: "\n"), t = Trace(txt, driver: "x")
+    check("legge il file frd", t != nil && t!.f.count > 50 && abs(t!.level(1000) - (88 + 3 * sin(log2(1000)))) < 0.2, t?.f.count as Any); check("rifiuta un testo qualsiasi", Trace("ciao\n12 34\nboh", driver: "x") == nil, "")
+    check("virgole italiane", Trace((1...20).map { "\($0 * 100),5;8\($0 % 10),2" }.joined(separator: "\n"), driver: "x")?.f.count == 20, "")
+    let fs = [500.0, 1000, 2000], lp = { (f: Double) -> Double in -10 * log10(1 + (f / 1000) * (f / 1000)) }, m = Trace.minimum(fs.map(lp), at: fs, level: lp); check("fase minima di un filtro", zip(fs, m).allSatisfy { abs(atan2($1.im, $1.re) + atan($0 / 1000)) < 0.06 }, m.map { atan2($0.im, $0.re) })
+    var p = Project.start; let c0 = Chamber(box: p.mainBox, woofer: p.mainWoofer, passive: p.passive).measure(); p.passive.step = 4.5; let c1 = Chamber(box: p.mainBox, woofer: p.mainWoofer, passive: p.passive).measure(), lo = { (r: Chamber.Report) -> Double in Chamber.Report.mean(r.front, 150, 250) - Chamber.Report.mean(r.front, 3000, 8000) }
+    check("compensazione rialza i bassi", lo(c1) - lo(c0) > 2.5 && lo(c1) - lo(c0) < 4.6, lo(c1) - lo(c0)); let c2 = Chamber(box: p.mainBox, woofer: p.mainWoofer, passive: p.passive, low: t, high: t).measure(); check("con le curve vere", c2.front.allSatisfy(\.isFinite) && c2.front != c1.front, "")
+}
 print(bad == 0 ? "TUTTO BENE" : "\(bad) ERRORI"); exit(bad == 0 ? 0 : 1)

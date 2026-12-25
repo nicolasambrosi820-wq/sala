@@ -190,6 +190,8 @@ struct Favorite: Codable, Identifiable {
     var air = false
     /// Nella camera anecoica: di quanto è girata la cassa e alzato il microfono.
     var lab: Lab?
+    /// Si sta caricando la curva del tweeter, non del woofer.
+    var tracing = false
     var part: String?
     var open = false
     /// Passo del montaggio mostrato in 3D.
