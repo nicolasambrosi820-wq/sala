@@ -26,15 +26,17 @@ extension Project {
         }
         return nil
     }
-    enum Wrong: Equatable { case covered, behind, side, near, narrow, wide, uneven }
+    enum Wrong: Equatable { case covered, behind, side, near, narrow, wide, uneven
+        /// Quanto pesa: prima si sistema il guaio più grosso, anche se ne resta uno piccolo.
+        var weight: Int { switch self { case .behind: 6; case .side: 5; case .covered: 4; case .near, .uneven: 2; case .narrow, .wide: 1 } } }
     /// Quello che non va nella disposizione, dal più grave. Vuoto se è a posto.
     var wrong: Wrong? {
         guard speakers.count == 2, car == nil else { return nil }; let v = look, a = speakers[0], b = speakers[1], mx = (a.x + b.x) / 2 - ear.x, my = (a.y + b.y) / 2 - ear.y, m = hypot(mx, my), d0 = hypot(a.x - ear.x, a.y - ear.y), d1 = hypot(b.x - ear.x, b.y - ear.y), w = hypot(a.x - b.x, a.y - b.y)
         let ahead = [a, b].map { ($0.x - ear.x) * v.x + ($0.y - ear.y) * v.y }; if ahead.min()! < 0.15 { return ahead.max()! < 0.3 || mx * v.x + my * v.y < 0 ? .behind : .side }
         if m > 0.3, (mx * v.x + my * v.y) / m < 0.8 { return .side }
         if cover != nil { return .covered }
-        if min(d0, d1) < least - 0.25 { return .near }; if abs(d0 - d1) > 0.35 { return .uneven }
-        let angle = acos(max(-1, min(1, (d0 * d0 + d1 * d1 - w * w) / (2 * d0 * d1)))) * 180 / .pi; return angle < 30 ? .narrow : angle > 88 ? .wide : nil
+        if min(d0, d1) < least - 0.25 { return .near }; if abs(d0 - d1) > 0.28 { return .uneven }
+        let angle = acos(max(-1, min(1, (d0 * d0 + d1 * d1 - w * w) / (2 * d0 * d1)))) * 180 / .pi; return angle < 32 ? .narrow : angle > 88 ? .wide : nil
     }
     /// Il posto d'ascolto spostato lungo la direzione in cui guardi, col divano o la poltrona dietro. Vuoto se non ci sta.
     func sitting(_ a: Double) -> Project? {

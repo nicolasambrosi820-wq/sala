@@ -55,11 +55,13 @@ struct NoteCurve: View {
 struct ItemCard: View {
     let item: Item
     @Environment(Store.self) private var store
+    @Environment(\.horizontalSizeClass) private var size
+    private var slim: Bool { size == .compact }
     private var sub: Bool { if case .sub = item { true } else { false } }
     var body: some View {
         let p = store.project
-        VStack(alignment: .leading, spacing: 14) {
-            Text(name(p)).font(.system(size: 28, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
+        VStack(alignment: .leading, spacing: slim ? 6 : 14) {
+            Text(name(p)).font(.system(size: slim ? 24 : 28, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
             HStack(spacing: 4) {
                 Text("Dal muro").font(.system(size: 17)); Spacer(); key("minus", -0.05)
                 Text("\(num(store.gap(item) * 100, 0)) cm").font(.system(size: 20, weight: .semibold)).monospacedDigit().contentTransition(.numericText()).frame(width: 82); key("plus", 0.05)
@@ -71,7 +73,7 @@ struct ItemCard: View {
                 Button { store.bestPlace() } label: { HStack(spacing: 10) { Image(systemName: "scope").font(.system(size: 18)); VStack(alignment: .leading, spacing: 1) { Text(store.placing ? "Provo tutta la stanza" : "Trova il posto migliore").font(.system(size: 17, weight: .semibold)); if let t = store.spot { Text(t).font(.system(size: 15)).foregroundStyle(Color.secondary).fixedSize(horizontal: false, vertical: true) } }; Spacer(); if store.placing { ProgressView() } else { Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.secondary) } }.foregroundStyle(Theme.ink).frame(minHeight: 44).contentShape(.rect) }.buttonStyle(.plain).disabled(store.placing)
             }
             HStack(spacing: 10) { wide("Cambia modello", false) { store.panel = model }; wide("Altro", false) { store.panel = more } }
-        }.padding(.horizontal, 24).padding(.top, 20).padding(.bottom, 16)
+        }.padding(.horizontal, slim ? 20 : 24).padding(.top, slim ? 0 : 20).padding(.bottom, slim ? 8 : 16)
     }
     private var model: Panel { switch item { case .sub: .pickSub; case .extra(let c): c == "c" ? .format : .pickSurround; default: .pickSpeaker } }
     private var more: Panel { switch item { case .sub: .sub; case .extra: .format; default: .speakers } }
@@ -103,13 +105,14 @@ struct SeatMenu<L: View>: View {
 }
 /// Come girare le casse: dritte, verso di te o con l'angolo che vuoi.
 struct AimRow: View {
+    @Environment(\.horizontalSizeClass) private var size
     @Environment(Store.self) private var store
     var body: some View {
         let a = store.project.aim ?? .verso
         VStack(alignment: .leading, spacing: 8) {
             Picker("Come sono girate", selection: Binding(get: { a }, set: { v in withAnimation { store.edit { $0.aim = v } } })) { ForEach(Aim.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented)
             if a == .angolo { HStack { Text("Quanto").font(.system(size: 17)); Spacer(); ValuePill(label: "Angolo", text: "\(num(store.project.aimAngle ?? 15, 0))°", step: 5, tick: 1, range: 0...60, value: Binding(get: { store.project.aimAngle ?? 15 }, set: { v in store.edit("angolo") { $0.aimAngle = v } })) } }
-            else { Text(a.info).font(.system(size: 15)).foregroundStyle(Color.secondary) }
+            else if size != .compact { Text(a.info).font(.system(size: 15)).foregroundStyle(Color.secondary) }
         }
     }
 }

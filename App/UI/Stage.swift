@@ -5,21 +5,41 @@ import SwiftUI
 class StageView: SCNView {
     let world = SCNNode(), rig = SCNNode(), sun = SCNNode()
     var az = -0.56, el = 0.62, dist = 9.0, target = SIMD3<Double>(0, 0, 0)
-    /// Dove guarda davvero la vista: due angoli, la distanza (in logaritmo) e il punto al centro.
-    private struct Pose { var v = SIMD8<Double>(repeating: 0); init() {}; init(_ a: Double, _ e: Double, _ d: Double, _ t: SIMD3<Double>) { v = SIMD8(a, e, log(max(1e-6, d)), t.x, t.y, t.z, 0, 0) } }
-    /// L'inquadratura giusta e quanto manca per arrivarci. La distanza che manca si chiude come una molla morbida: parte piano, arriva piano, e se nel mezzo cambi idea non dà strappi.
-    private var rest: Pose?, drift = Pose(), rush = Pose()
-    var flying: Bool { drift.v != SIMD8(repeating: 0) }
-    private func glide(_ animated: Bool, _ change: () -> Void) {
-        let old = rest.map { $0.v + drift.v }; change(); hush = true; place(); hush = false
-        if animated, let old, let new = rest, !UIAccessibility.isReduceMotionEnabled { drift.v = old - new.v; place(); wake() } else { drift = Pose(); rush = Pose(); place() }
+    /// Dove guarda davvero la vista: due angoli, quanto è lontana e il punto al centro.
+    private struct Pose { var az = 0.0, el = 0.0, far = 1.0, t = SIMD3<Double>(0, 0, 0)
+        var right: SIMD3<Double> { SIMD3(cos(az), 0, -sin(az)) }
+        var up: SIMD3<Double> { SIMD3(-sin(el) * sin(az), cos(el), -sin(el) * cos(az)) }
+        var dir: SIMD3<Double> { SIMD3(cos(el) * sin(az), sin(el), cos(el) * cos(az)) }
+        /// La stessa inquadratura detta come la vede l'occhio: dove sta `pin` sullo schermo e quanto è grande. Interpolando questi numeri, e non i metri, la cosa toccata va dritta dal dito al suo posto senza mai uscire.
+        func seen(_ pin: SIMD3<Double>) -> SIMD8<Double> { let d = (pin - t) / max(1e-6, far); return SIMD8(az, el, log(max(1e-6, far)), (d * right).sum(), (d * up).sum(), (d * dir).sum(), 0, 0) }
+        init() {}
+        init(_ a: Double, _ e: Double, _ d: Double, _ p: SIMD3<Double>) { az = a; el = e; far = d; t = p }
+        init(_ v: SIMD8<Double>, _ pin: SIMD3<Double>) { az = v[0]; el = v[1]; far = exp(v[2]); let a = right * v[3], b = up * v[4], c = dir * v[5]; t = pin - (a + b + c) * far }
     }
+    /// L'inquadratura giusta e quanto manca per arrivarci. Quello che manca si chiude come una molla morbida: parte piano, arriva piano, e se nel mezzo cambi idea non dà strappi.
+    private var rest: Pose?, now: Pose?, pin = SIMD3<Double>(0, 0, 0), drift = SIMD8<Double>(repeating: 0), rush = SIMD8<Double>(repeating: 0)
+    private static let still = SIMD8<Double>(repeating: 0)
+    var flying: Bool { drift != StageView.still }
+    /// Da dove si guarda in questo istante, e quanto zoom manca all'arrivo.
+    var eyeNow: (az: Double, el: Double) { (now?.az ?? az, now?.el ?? el) }
+    var toGo: Double { abs(drift[2]) }
+    private static let slow = CommandLine.arguments.contains("lento") ? 0.1 : 1.0
+    private func glide(_ animated: Bool, on p: SIMD3<Double>? = nil, _ change: () -> Void) {
+        let old = now; change(); hush = true; place(); hush = false
+        if animated, let old, let new = rest, !UIAccessibility.isReduceMotionEnabled { if let p { pin = p } else if !flying { pin = middle }; drift = old.seen(pin) - new.seen(pin); place(); wake() } else { drift = StageView.still; rush = StageView.still; place() }
+    }
+    private var middle: SIMD3<Double> { hull.isEmpty ? target : hull.reduce(SIMD3<Double>(0, 0, 0), +) / Double(hull.count) }
     private var hush = false
     private var spin = SIMD2<Double>(0, 0), link: CADisplayLink?, last = 0.0, inset = 0.0, side = 0.0
     var maxEl = 1.5, limits = 2.0...30.0, topInset = 0.0, azLimit = Double.infinity, azMid = 0.0
     /// Se c'è, la vista tiene sempre dentro questi punti: `zoom` è quello scelto da te con le dita.
     var hull: [SIMD3<Double>] = [], zoom = 1.0
-    func reframe(_ h: [SIMD3<Double>], animated: Bool, then: () -> Void = {}) { glide(animated) { target = SIMD3(0, 0, 0); hull = h; then() } }
+    func reframe(_ h: [SIMD3<Double>], animated: Bool, then: () -> Void = {}) { 
+        // Il punto fermo è la cosa più piccola delle due: la cassa, sia quando ci vai sia quando torni indietro.
+        func wide(_ q: [SIMD3<Double>]) -> Double { guard let a = q.first else { return .infinity }; return q.map { let d = $0 - a; return (d * d).sum() }.max() ?? 0 }
+        let small = !hull.isEmpty && wide(hull) < wide(h) ? hull : h, p = small.reduce(SIMD3<Double>(0, 0, 0), +) / Double(max(1, small.count))
+        glide(animated, on: p) { target = SIMD3(0, 0, 0); hull = h; then() }
+    }
 
     // Seduti sul divano: la telecamera entra nella testa di chi ascolta.
     var eye: SIMD3<Double>? { didSet { if eye != nil { seatAt = eye! } } }
@@ -67,8 +87,8 @@ class StageView: SCNView {
         // Il pannello copre la parte bassa: si alza l'inquadratura della metà di quello spazio.
         let unit: Double = dist * tan(fovY / 2) / max(1, Double(bounds.height)), right = SIMD3<Double>(cos(az), 0, -sin(az))
         var t = target + mid; if hull.isEmpty { t += up * (-(inset - topInset) * unit); t += right * (side * unit) } else { t += right * (ox * zoom); t += up * (oy * zoom) }
-        let end = Pose(az, el, dist, t); rest = end; if hush { return }; var far = dist
-        if flying { let p = end.v + drift.v; far = exp(p[2]); t = SIMD3(p[3], p[4], p[5]); dir = SIMD3(cos(p[1]) * sin(p[0]), sin(p[1]), cos(p[1]) * cos(p[0])); up = SIMD3(-sin(p[1]) * sin(p[0]), cos(p[1]), -sin(p[1]) * cos(p[0])) }
+        let end = Pose(az, el, dist, t); rest = end; if hush { return }; var far = dist; now = end
+        if flying { let p = Pose(end.seen(pin) + drift, pin); now = p; far = p.far; t = p.t; dir = p.dir; up = p.up }
         rig.camera?.zNear = max(0.2, far * 0.22); rig.camera?.zFar = far * 3 + 25
         let v = inside * inside * (3 - 2 * inside); let lensNow = tele + (view() - tele) * v, reach = v > 0 ? far * tan(fovY / 2) / tan(lensNow * .pi / 360) : far; rig.camera?.fieldOfView = CGFloat(lensNow)
         var e = t + dir * reach, head = up
@@ -117,7 +137,7 @@ class StageView: SCNView {
     private var beat = 0.0
     /// Se l'orologio dello schermo si ferma, l'inquadratura arriva comunque dove deve.
     private func finish() {
-        link?.invalidate(); link = nil; last = 0; inside = seated ? 1 : 0; drift = Pose(); rush = Pose(); _ = settle(9); place()
+        link?.invalidate(); link = nil; last = 0; inside = seated ? 1 : 0; drift = StageView.still; rush = StageView.still; _ = settle(9); place()
     }
     private func guardian() { DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in guard let self, self.link != nil else { return }; if CACurrentMediaTime() - self.beat > 0.8 { self.finish() } else { self.guardian() } } }
     /// Altre cose che si muovono piano insieme alla vista: vero finché non hanno finito.
@@ -125,10 +145,10 @@ class StageView: SCNView {
     func wake() { if link == nil { guardian()
          let l = CADisplayLink(target: self, selector: #selector(tick)); l.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120); l.add(to: .main, forMode: .common); link = l } }
     @objc private func tick(_ l: CADisplayLink) {
-        beat = CACurrentMediaTime(); let now = l.targetTimestamp, dt = min(0.2, max(0.001, last > 0 ? now - last : 1 / 60)); last = now; var busy = false
+        beat = CACurrentMediaTime(); let now = l.targetTimestamp, dt = min(0.2, max(0.001, last > 0 ? now - last : 1 / 60)) * StageView.slow; last = now; var busy = false
         if flying {
-            let w = 8.5, e = exp(-w * dt), t = (rush.v + drift.v * w) * dt; rush.v = (rush.v - t * w) * e; drift.v = (drift.v + t) * e; var left = 0.0; for i in 0..<6 { left = max(left, (abs(drift.v[i]) + abs(rush.v[i]) * 0.1) * (i < 3 ? 1 : 0.6)) }
-            if left < 0.0006 { drift = Pose(); rush = Pose() } else { busy = true }
+            let w = 8.0, e = exp(-w * dt), t = (rush + drift * w) * dt; rush = (rush - t * w) * e; drift = (drift + t) * e; var left = 0.0; for i in 0..<6 { left = max(left, (abs(drift[i]) + abs(rush[i]) * 0.1) * (i < 3 ? 1 : 20)) }
+            if left < 0.0008 { drift = StageView.still; rush = StageView.still } else { busy = true }
         }
         let full = seated ? 1.0 : 0.0; if inside != full { inside += (full > inside ? 1 : -1) * dt / 0.85; inside = max(0, min(1, inside)); busy = true }
         if settle(dt) { busy = true }

@@ -33,6 +33,9 @@ struct HomeView: View {
     @State private var title = ""
     @State private var cardHeight = 360.0
     @State private var lying = false
+    /// Su iPhone la scheda si abbassa e la stanza prende tutto lo schermo.
+    @State private var fold = false
+    private var folds: Bool { compact && showsCard && !store.arranging && !asking }
     @State private var welcome = !UserDefaults.standard.bool(forKey: "benvenuto") && !CommandLine.arguments.contains("-demo")
     @State private var start: WelcomeView.Start?
     private var compact: Bool { width == .compact }
@@ -45,7 +48,7 @@ struct HomeView: View {
     var body: some View {
         ZStack(alignment: .trailing) {
         GeometryReader { g in
-            let sheet: Double = Double(g.size.height) * 0.48 + 20, side = floats || wide ? 0 : min(70, Double(g.safeAreaInsets.trailing)), low: Double = wide ? 28 : compact && panel != nil ? sheet : !showsCard ? 96 : focus != nil ? 300 : store.selected != nil && store.selected != .ear ? 176 : Double(cardHeight) + 42, p = store.project
+            let sheet: Double = Double(g.size.height) * 0.48 + 20, side = floats || wide ? 0 : min(70, Double(g.safeAreaInsets.trailing)), low: Double = wide ? 28 : compact && panel != nil ? sheet : !showsCard ? 96 : focus != nil && !compact ? 300 : focus == nil && store.selected != nil && store.selected != .ear ? 176 : Double(cardHeight) + 42, p = store.project
             ZStack {
                 Theme.back.ignoresSafeArea()
                 Group { if auto { CarStage(inset: low, side: side) } else { RoomStage(inset: low, side: side) } }.ignoresSafeArea().padding(.trailing, wide ? column : floats ? 396 : 0).opacity(building ? 0 : 1).allowsHitTesting(!building).id(store.current)
@@ -171,12 +174,19 @@ struct HomeView: View {
     /// La parte bassa è piena, dello stesso colore dello sfondo: niente si legge attraverso la stanza.
     private var controls: some View {
         VStack(spacing: 0) {
-            card
+            if folds { grip }
+            if !(fold && folds) { card }
             if !store.arranging, !asking { tabs }
         }
         .background(alignment: .top) { LinearGradient(colors: [Theme.back.opacity(0), Theme.back], startPoint: .top, endPoint: .bottom).frame(height: 34).offset(y: -34).allowsHitTesting(false) }
         .background { GeometryReader { g in Theme.back.ignoresSafeArea().onAppear { cardHeight = Double(g.size.height) }.onChange(of: Double(g.size.height)) { _, n in cardHeight = n } } }
         .animation(.smooth(duration: 0.3), value: store.selected).animation(.smooth(duration: 0.3), value: panel)
+    }
+    private var grip: some View {
+        Button { withAnimation(.smooth(duration: 0.35)) { fold.toggle() } } label: { Capsule().fill(Theme.soft.opacity(0.4)).frame(width: 40, height: 5).frame(maxWidth: .infinity, minHeight: 24).contentShape(.rect) }
+            .buttonStyle(.plain).simultaneousGesture(DragGesture(minimumDistance: 10).onEnded { v in withAnimation(.smooth(duration: 0.35)) { fold = v.translation.height > 0 } })
+            .accessibilityLabel(Text(fold ? "Mostra la scheda" : "Abbassa la scheda"))
+            .onChange(of: store.tab) { _, _ in fold = false }.onChange(of: focus) { _, n in if n != nil { fold = false } }
     }
     private var arrange: some View {
         Sheetlet(title: "Sposta", say: store.top ? "Dall'alto è più facile: tocca una cosa e trascinala. Gira la stanza per tornare in 3D." : "Tocca una cosa e trascinala.") {
@@ -294,6 +304,7 @@ struct HomeView: View {
             case "nuovi", "nuovisera": store.edit { p in p.resize(5.2, 5, 2.7); p.subs = []; p.room.furniture.removeAll { $0.kind == .tappeto || $0.kind == .tv || $0.kind == .mobileTV }; func put(_ k: FurnitureKind, _ x: Double, _ y: Double, _ t: Int, _ f: (inout Furniture) -> Void = { _ in }) { var q = Furniture(kind: k, x: x, y: y, turns: t); f(&q); p.room.furniture.append(q) }
                 put(.camino, 2.6, 0.24, 0); put(.specchio, 2.6, 0.02, 0) { $0.z = 1.4; $0.round = true; $0.w = 0.8; $0.h = 0.8 }; put(.termosifone, 5.14, 3.4, 1); put(.mensola, 1.1, 0.13, 0) { $0.z = 1.5 }; put(.piantana, 0.35, 0.4, 0); put(.applique, 4.3, 0.07, 0); put(.tappeto, 2.6, 2.2, 0) { $0.round = true; $0.w = 2.2; $0.d = 2.2 }; put(.tavolo, 0.9, 2.5, 0) { $0.round = true; $0.w = 0.9; $0.d = 0.9 }
                 p.speakers = [Pt(x: 1.4, y: 0.6), Pt(x: 3.8, y: 0.6)]; p.ear = Pt(x: 2.6, y: 3.9); if let k = p.room.furniture.firstIndex(where: { $0.kind == .divano }) { p.room.furniture[k].x = 2.6; p.room.furniture[k].y = 4.05 }; p.room.openings = [Opening(kind: .finestra, wall: 1, s: 1.7, w: 1.2, h: 1.3, z: 0.9, curtain: .leggera, drawn: true, cloth: 0x7C93B8)]; p.tidy() }; store.go(.room)
+            case "tocca": DispatchQueue.main.asyncAfter(deadline: .now() + 14) { withAnimation { store.selected = .speaker(1) } }; DispatchQueue.main.asyncAfter(deadline: .now() + 34) { withAnimation { store.selected = nil } }
             case "misura": if let f = Bundle.main.url(forResource: "misura", withExtension: "sala") ?? CommandLine.arguments.last.map({ URL(fileURLWithPath: $0) }) { store.receive(f) }; store.go(.room)
             case "travi": store.edit { p in p.room.ceiling = Ceiling(kind: .slope, high: 3.3, low: 2.45, alongX: false, beams: 5); p.room.top = .legno; p.tidy() }; store.go(.room); DispatchQueue.main.asyncAfter(deadline: .now() + 3) { store.sit(true) }
             case "valvole": store.edit { p in if let m = Amps.all.first(where: { $0.name == "EVO 300" }) { p.pick(m) }; if let m = Catalog.speakers.first(where: { $0.name == "Concertino G4" }) { p.speaker = m; p.speakerFinish = Dress.natural(m) }; p.tidy() }; store.go(.room)

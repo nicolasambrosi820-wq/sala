@@ -18,5 +18,7 @@ run() { d=$1; n=$2; shift 2
     xcrun simctl spawn $d launchctl list | grep -q "$B" || echo "$n $s: app chiusa" >> shots/errori.txt
   done
   find ~/Library/Logs/DiagnosticReports -name 'Sala*.ips' -exec cp {} shots/ \; 2>/dev/null; xcrun simctl shutdown $d; }
-run $P iphone home "home giro 90" "home giro 180" "home giro 270" m_ES20 m_NS-10M "misura $PWD/Tests/misura.sala"
-run $T ipad home m_Olympica_Nova_III
+# Il volo verso la cassa, al rallentatore: un fotogramma ogni secondo.
+xcrun simctl boot $P; xcrun simctl bootstatus $P -b > /dev/null; xcrun simctl install $P $APP; xcrun simctl launch $P $B -demo -shot home; sleep 25; xcrun simctl terminate $P $B
+xcrun simctl launch $P $B -demo -shot tocca lento; sleep 9; for k in $(seq -w 1 40); do xcrun simctl io $P screenshot --type=jpeg shots/volo-$k.jpg > /dev/null 2>&1; echo "$k $(date +%s)" >> shots/volo.txt; done
+run $P iphone home m_ES20 room "misura $PWD/Tests/misura.sala"

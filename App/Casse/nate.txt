@@ -314,6 +314,7 @@ Wharfedale_Diamond_12_3 bianco
 Wharfedale_Diamond_12_4 bianco
 Wharfedale_Diamond_220 legno
 Wharfedale_Diamond_225 legno
+Wharfedale_Diamond_9_0 nero
 Wharfedale_Diamond_9_1 legno
 Wharfedale_Evo_4_1 legno
 Wharfedale_Evo_4_2 legno

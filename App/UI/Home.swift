@@ -5,18 +5,20 @@ enum Tab: Hashable { case better, room, build }
 
 /// Il pulsante che dice cosa fare adesso. Uno pieno per schermata, sempre in basso a portata di pollice.
 struct BigButton: View {
+    @Environment(\.horizontalSizeClass) private var size
     var title: String, icon: String? = nil, main = true, busy = false
     let action: () -> Void
     var body: some View {
         Button(action: action) {
             HStack(spacing: 8) { if busy { ProgressView().tint(main ? Theme.onInk : Theme.ink) } else if let icon { Image(systemName: icon) }; Text(title).lineLimit(1).minimumScaleFactor(0.75) }
-                .font(.system(size: 17, weight: .semibold)).foregroundStyle(main ? Theme.onInk : Theme.ink).padding(.horizontal, 12).frame(maxWidth: .infinity, minHeight: 54)
+                .font(.system(size: 17, weight: .semibold)).foregroundStyle(main ? Theme.onInk : Theme.ink).padding(.horizontal, 12).frame(maxWidth: .infinity, minHeight: size == .compact ? 48 : 54)
                 .background(RoundedRectangle(cornerRadius: 14).fill(main ? Theme.ink : Theme.quiet)).contentShape(.rect)
         }.buttonStyle(.plain).disabled(busy)
     }
 }
 /// Riga che porta a una pagina: icona sottile, nome e cosa c'è adesso.
 struct Line: View {
+    @Environment(\.horizontalSizeClass) private var size
     var title: String, value: String, icon: String
     var last = false
     let action: () -> Void
@@ -27,7 +29,7 @@ struct Line: View {
                 Text(title).font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.ink)
                 Spacer(minLength: 8); Text(value).font(.system(size: 16)).foregroundStyle(Theme.soft).lineLimit(1).minimumScaleFactor(0.75)
                 Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.soft)
-            }.frame(minHeight: 54).contentShape(.rect).overlay(alignment: .bottom) { if !last { Theme.line.frame(height: 1).padding(.leading, 42) } }
+            }.frame(minHeight: size == .compact ? 44 : 54).contentShape(.rect).overlay(alignment: .bottom) { if !last { Theme.line.frame(height: 1).padding(.leading, 42) } }
         }.buttonStyle(.plain)
     }
 }
@@ -39,21 +41,23 @@ struct Small: View {
 }
 /// Impaginazione uguale ovunque: titolo grande, una frase, il resto. Sta sullo sfondo, senza riquadro.
 struct Sheetlet<C: View>: View {
+    @Environment(\.horizontalSizeClass) private var size
+    private var slim: Bool { size == .compact }
     var title: String, say: String, back: (() -> Void)? = nil
     @ViewBuilder var content: () -> C
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: slim ? 11 : 16) {
             HStack(alignment: .top, spacing: 10) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(title).font(.system(size: 32, weight: .bold)).tracking(-0.6).foregroundStyle(Theme.ink).lineLimit(2).minimumScaleFactor(0.75).fixedSize(horizontal: false, vertical: true)
-                    if !say.isEmpty { Text(say).font(.system(size: 17)).foregroundStyle(Theme.soft).lineLimit(4).fixedSize(horizontal: false, vertical: true) }
+                VStack(alignment: .leading, spacing: slim ? 3 : 6) {
+                    Text(title).font(.system(size: slim ? 26 : 32, weight: .bold)).tracking(-0.6).foregroundStyle(Theme.ink).lineLimit(2).minimumScaleFactor(0.75).fixedSize(horizontal: false, vertical: true)
+                    if !say.isEmpty { Text(say).font(.system(size: slim ? 15 : 17)).foregroundStyle(Theme.soft).lineLimit(4).fixedSize(horizontal: false, vertical: true) }
                 }
                 Spacer(minLength: 0)
                 if let back { Button(action: back) { Image(systemName: "xmark").font(.system(size: 17, weight: .medium)).foregroundStyle(Theme.soft).frame(width: 44, height: 44).contentShape(.rect) }.buttonStyle(.plain).accessibilityLabel(Text("Torna indietro")).padding(.top, -5).padding(.trailing, -12) }
             }
             content()
         }
-        .padding(.horizontal, 24).padding(.top, 14).padding(.bottom, 14).frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, slim ? 20 : 24).padding(.top, slim ? 2 : 14).padding(.bottom, slim ? 8 : 14).frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -109,8 +113,8 @@ struct RoomCard: View {
             Line(title: "Ampli", value: p.amp.model?.full ?? (p.speaker.active ? "Dentro le casse" : "Da scegliere"), icon: "amplifier") { store.panel = .amp }
             Line(title: "Surround", value: p.format.parts[0] > 2 ? p.formatName : "No, solo stereo", icon: "film") { store.panel = .format }
             Line(title: "Stanza", value: "\(num(b.x1 - b.x0, 2)) × \(num(b.y1 - b.y0, 2)) m", icon: "ruler", last: true) { store.panel = .room }
-            BigButton(title: "Sposta casse e mobili", icon: "hand.draw") { withAnimation(.smooth) { store.arranging = true; store.top = true } }.padding(.top, 12)
-        }.padding(.horizontal, 24).padding(.vertical, 6)
+            BigButton(title: "Sposta casse e mobili", icon: "hand.draw") { withAnimation(.smooth) { store.arranging = true; store.top = true } }.padding(.top, 10)
+        }.padding(.horizontal, 20).padding(.bottom, 6)
     }
 }
 struct CarCard: View {
@@ -127,6 +131,8 @@ struct CarCard: View {
 struct BetterCard: View {
     @Environment(Store.self) private var store
     @State private var open = false
+    @Environment(\.horizontalSizeClass) private var size
+    private var slim: Bool { size == .compact }
     /// Il motivo in parole normali, per chi non ne sa niente.
     private func why(_ id: String) -> String? {
         switch id {
@@ -154,16 +160,16 @@ struct BetterCard: View {
         if let c = store.curve {
             let s = { var s = Sound(c.sum); if store.project.speaker.form == "f", store.project.subs.isEmpty { s.enough = 45 }; return s }(), q = store.best, ready = store.fixes != nil
             let bad = q?.id == "assetto" || store.project.wrong == .covered ? store.project.wrong : nil
-            Sheetlet(title: bad?.title ?? (store.expert ? s.title : s.plain), say: bad?.say ?? (store.expert ? s.meaning : cause(q, s))) {
+            Sheetlet(title: bad?.title ?? (store.expert ? s.title : s.plain), say: slim && !open && bad == nil ? "" : bad?.say ?? (store.expert ? s.meaning : cause(q, s))) {
                 ScoreLine().padding(.vertical, -6)
-                if bad == nil, store.expert || store.ghost != nil { MiniCurve() }
-                VStack(alignment: .leading, spacing: 12) {
+                if bad == nil, !slim || open, store.expert || store.ghost != nil { MiniCurve() }
+                VStack(alignment: .leading, spacing: slim ? 9 : 12) {
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Text(!ready ? "Cerco la mossa migliore" : q.map { trim($0.act.isEmpty ? $0.name : $0.act) } ?? (store.refused ? "Hai scartato le mosse che contano di più" : "Non c'è niente da spostare")).font(.system(size: 18, weight: .semibold)).foregroundStyle(Theme.ink).lineLimit(3).fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 0); if let q { if why(q.id) != nil { Button { withAnimation(.smooth(duration: 0.25)) { open.toggle() } } label: { Image(systemName: open ? "xmark.circle" : "questionmark.circle").font(.system(size: 20)).foregroundStyle(Theme.soft).frame(width: 44, height: 30).contentShape(.rect) }.buttonStyle(.plain).accessibilityLabel(Text("Perché?")) } }
                     }
                     if open, let w = q.flatMap({ why($0.id) }) { Text(w).font(.system(size: 15)).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) }
-                    else if ready, let t = q.map({ ($0.buy ? "Da comprare. " : "") + (store.expert || $0.id == "assetto" ? $0.say : s.plainChange(c.sum, $0.curve)) }) ?? store.spot { Text(t).font(.system(size: 15)).foregroundStyle(Theme.soft).lineLimit(3).fixedSize(horizontal: false, vertical: true) }
+                    else if ready, let t = q.map({ ($0.buy ? "Da comprare. " : "") + (store.expert || $0.id == "assetto" ? $0.say : s.plainChange(c.sum, $0.curve)) }) ?? store.spot { Text(t).font(.system(size: 15)).foregroundStyle(Theme.soft).lineLimit(slim ? 1 : 3).fixedSize(horizontal: false, vertical: true) }
                     if let q { HStack(spacing: 10) { BigButton(title: "Non posso", main: false) { withAnimation { open = false; store.cannot(q) } }; BigButton(title: "Mostrami") { withAnimation { open = false; store.use(q) } } } }
                     else if !ready { BigButton(title: "Un attimo", busy: true) {} }
                     else if store.refused { BigButton(title: "Rivedi le mosse") { withAnimation { store.reconsider() } } }
@@ -202,7 +208,7 @@ struct Trio: View {
         }.padding(.top, 10).overlay(alignment: .top) { Theme.line.frame(height: 1) }
     }
     private func one(_ t: String, _ icon: String, _ p: Panel) -> some View {
-        Button { store.panel = p } label: { VStack(spacing: 5) { Image(systemName: icon).font(.system(size: 20)).frame(height: 24); Text(t).font(.system(size: 13, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8) }.foregroundStyle(Theme.ink).frame(maxWidth: .infinity, minHeight: 52).contentShape(.rect) }.buttonStyle(.plain)
+        Button { store.panel = p } label: { VStack(spacing: 5) { Image(systemName: icon).font(.system(size: 20)).frame(height: 24); Text(t).font(.system(size: 13, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8) }.foregroundStyle(Theme.ink).frame(maxWidth: .infinity, minHeight: 46).contentShape(.rect) }.buttonStyle(.plain)
     }
 }
 /// La curva senza numeri: serve solo a riconoscere a colpo d'occhio gobbe e buchi.

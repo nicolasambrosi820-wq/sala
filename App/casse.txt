@@ -191,6 +191,7 @@ Q Acoustics;3060S;u;456;204;410;30;200;c=satin g=telanera s=smusso;;;
 Q Acoustics;QB12;u;400;340;400;28;300;c=satin g=telanera s=smusso;;;
 Wharfedale;Diamond 220;s;315;174;255;56;t25,130;f=lucido c=noce w=3A1C1C s=curvo a=argento k=2C2D30:trama p=64:anello largo y=.80,.363;v;;
 Wharfedale;Diamond 225;s;355;196;262;45;t25,165;f=lucido c=noce w=4E3626 s=curvo a=argento k=2C2D30:trama p=57:anello largo y=.84,.387;v;;
+Wharfedale;Diamond 9.0;s;236;145;165;60;t25,100;f=nero c=nero p=86 k=2C2D30:trama w=2B2B2D y=.785,.44;;;
 Wharfedale;Diamond 9.1;s;296;194;278;50;t25,130;f=noce c=noce s=curvo p=48 b=due k=2C2D30:trama w=5D4942 y=.82,.40 retina;;;
 Wharfedale;Diamond 10.1;s;296;194;278;48;t25,130;f=lucido c=ciliegio w=B0713C s=curvo p=46:anello a=argento k=2C2D30:trama y=.813,.44 retina;v;;6
 Wharfedale;Diamond 12.0;s;264;157;226;70;t25,100;f=bianco c=rovere w=D8CDB8 p=62:nero k=2C2D30 y=.80,.38 retina;v;;

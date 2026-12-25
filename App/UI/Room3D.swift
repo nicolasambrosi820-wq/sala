@@ -223,13 +223,15 @@ final class RoomView: StageView {
     }
     func focus(_ i: Item?, _ p: Project, animated: Bool) {
         // Se la cassa si sposta, o la appoggi da un'altra parte, l'inquadratura la segue.
-        let key = i.flatMap { k in p.position(k).map { "\(Int($0.x * 50)) \(Int($0.y * 50)) \(Int(shape(k, p).z * 50)) \(shape(k, p).b)" } } ?? ""; guard i != closeUp || key != spotKey && held == nil else { return }; closeUp = i; spotKey = key; clearAt = (9, 9); aside(nil, p); rule.removeFromParentNode(); rule = SCNNode(); tags.forEach { $0.0.removeFromSuperview() }; tags = []
+        let key = i.flatMap { k in p.position(k).map { "\(Int($0.x * 50)) \(Int($0.y * 50)) \(Int(shape(k, p).z * 50)) \(shape(k, p).b)" } } ?? ""; guard i != closeUp || key != spotKey && held == nil else { return }; closeUp = i; spotKey = key; clearAt = (9, 9); if !animated { aside(nil, p) }; rule.removeFromParentNode(); rule = SCNNode(); tags.forEach { $0.0.removeFromSuperview() }; tags = []
         guard let i, let q = p.position(i) else { steady = true; reframe(wide, animated: animated) { limits = 0.5...120; azLimit = .infinity; let a = aimHome; aim(az: a.0, el: a.1, dist: 1, target: SIMD3(0, 0, 0)) }; return }
         let (b, z) = shape(i, p), low = z - max(0.26, b.h * 0.55), high = z + b.h + 0.04, w = max(0.3, max(b.w, b.d) * 0.5 + 0.16), c = wide.reduce(SIMD3<Double>(0, 0, 0), +) / Double(max(1, wide.count))
         let box = wide.map { v in SIMD3(q.x + (v.x > c.x ? w : -w), v.y > c.y ? high : low, q.y + (v.z > c.z ? w : -w)) }
         // Di tre quarti dal lato del frontale, da dove nessun mobile si mette in mezzo.
         let turn = Double(nodes[i]?.node.eulerAngles.y ?? 0), base = atan2(-ahead.x, -ahead.y); var best = (turn + 0.6, 0.3), score = 1e9, hidden = Set<Item>()
         for s in [-1.0, 1] { for a in [0.6, 0.4, 0.8, 1.0, 0.2] { for e in [0.3, 0.45, 0.62] { let h = blocking(i, p, SIMD3(q.x, z + b.h / 2, q.y), b, turn + s * a, e), v = Double(h.count) * 2 + abs(a - 0.6) + (e - 0.3) * 1.5 + abs(near(turn + s * a - base)) * 0.25; if v < score { score = v; best = (turn + s * a, e); hidden = h } } } }
+        // Lungo tutto il volo, niente si mette tra te e quello che hai toccato.
+        if animated { let a = eyeNow, turnBy = near(best.0 - a.az); for k in 0...5 { let t = Double(k) / 5; hidden.formUnion(blocking(i, p, SIMD3(q.x, z + b.h / 2, q.y), b, a.az + turnBy * t, a.el + (best.1 - a.el) * t, reach: 14)) } }
         aside(i, p, hidden); azLimit = .infinity; steady = false; signs = animated ? 0 : 1
         reframe(box, animated: animated) { aim(az: az + near(best.0 - az), el: best.1, dist: 1, target: SIMD3(0, 0, 0)) }; if !animated { _ = settle(9) }; measure(p)
     }
@@ -318,7 +320,7 @@ final class RoomView: StageView {
         for x in [-r, r] { for k in [-r, r] { for y in [z, z + b.h] { let q = projectPoint(SCNVector3(Double(n.x) + x, y, Double(n.z) + k)); guard q.x.isFinite, q.y.isFinite else { continue }; o = o.union(CGRect(x: CGFloat(q.x), y: CGFloat(q.y), width: 1, height: 1)) } } }; return o.insetBy(dx: 8, dy: 0)
     }
     /// Prima che la vista abbia una misura i conti danno numeri impossibili: lì non si scrive niente, se no l'app si chiude.
-    private func label() { for h in hintSigns { let q = projectPoint(SCNVector3(h.2.x, h.2.y, h.2.z)), s = h.1.intrinsicContentSize; guard q.x.isFinite, q.y.isFinite else { h.0.isHidden = true; continue }; h.0.frame = CGRect(x: CGFloat(q.x) - s.width / 2, y: CGFloat(q.y) + 5, width: s.width, height: s.height); h.1.frame = h.0.bounds; h.0.isHidden = seated || bounds.height < 210 }; for t in tags { let q = projectPoint(SCNVector3(t.2.x, t.2.y, t.2.z)); guard q.x.isFinite, q.y.isFinite else { t.0.isHidden = true; continue }; let s = t.1.intrinsicContentSize, w = s.width + 22; t.0.frame = CGRect(x: min(max(4, CGFloat(q.x) - w / 2), max(4, bounds.width - w - 4)), y: CGFloat(q.y) - 40, width: w, height: 30); t.1.frame = t.0.bounds; t.0.isHidden = seated || cover().contains(CGPoint(x: t.0.frame.midX, y: t.0.frame.midY)) } }
+    private func label() { for h in hintSigns { let q = projectPoint(SCNVector3(h.2.x, h.2.y, h.2.z)), s = h.1.intrinsicContentSize; guard q.x.isFinite, q.y.isFinite else { h.0.isHidden = true; continue }; h.0.frame = CGRect(x: CGFloat(q.x) - s.width / 2, y: CGFloat(q.y) + 5, width: s.width, height: s.height); h.1.frame = h.0.bounds; h.0.isHidden = seated || closeUp != nil || bounds.height < 210 }; for t in tags { let q = projectPoint(SCNVector3(t.2.x, t.2.y, t.2.z)); guard q.x.isFinite, q.y.isFinite else { t.0.isHidden = true; continue }; let s = t.1.intrinsicContentSize, w = s.width + 22; t.0.frame = CGRect(x: min(max(4, CGFloat(q.x) - w / 2), max(4, bounds.width - w - 4)), y: CGFloat(q.y) - 40, width: w, height: 30); t.1.frame = t.0.bounds; t.0.isHidden = seated || cover().contains(CGPoint(x: t.0.frame.midX, y: t.0.frame.midY)) } }
 
     /// Le pareti tra te e la stanza spariscono con dolcezza.
     override func moved() {
@@ -329,7 +331,7 @@ final class RoomView: StageView {
             let v = e - w.p, c = (v * w.n).sum() / max(0.01, (v * v).sum().squareRoot()), t = min(1, max(0, (c + 0.01) / 0.11)), o = inside > 0.4 ? 1 : 1 - t * t * (3 - 2 * t); seen.append(o); if abs(Double(w.node.opacity) - o) > 0.001 { w.node.opacity = CGFloat(o) }; w.node.isHidden = o < 0.002
         }
         for q in corners where seen.indices.contains(q.a) && seen.indices.contains(q.b) { let o = min(seen[q.a], seen[q.b]); q.node.opacity = CGFloat(o); q.node.isHidden = o < 0.002 }
-        if closeUp != nil { clear() }; doll(seen); dress()
+        if closeUp != nil { clear() } else if !ghosts.isEmpty, toGo < 0.6, let p = current?() { aside(nil, p) }; doll(seen); dress(); if let g = hintNode, g.isHidden != (closeUp != nil) { g.isHidden = closeUp != nil }
         if !tags.isEmpty || !hintSigns.isEmpty { label() }
     }
     /// Come in una casa delle bambole: quando un muro sparisce, spariscono anche i mobili alti e i quadri che ci stavano appoggiati, se no coprono tutto.
