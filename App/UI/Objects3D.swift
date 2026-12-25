@@ -191,14 +191,14 @@ enum Objects3D {
             if on {
                 let tongues: [(hex: UInt32, r: Double, h: Double)] = [(0xFF7A2E, 0.13, 0.30), (0xFFB54A, 0.09, 0.22), (0xFFE9A8, 0.045, 0.13)]
                 for q in tongues { let m = SCNMaterial(); m.lightingModel = .constant; m.isDoubleSided = true; m.blendMode = .add; m.writesToDepthBuffer = false; m.diffuse.contents = UIColor(hex: q.hex); m.transparency = 0.55; let n = SCNNode(Mesh.lathe([(0.0001, 0), (q.r, q.h * 0.22), (q.r * 0.62, q.h * 0.62), (0.0001, q.h)], m, sides: 20), 0, 0.14, -d * 0.08); n.castsShadow = false; g.addChildNode(n) }
-                let l = glow(0, 0.3, 420); l.position.z = Float(d / 2); g.addChildNode(l)
+                let l = glow(0, 0.3, 45); l.position.z = Float(d / 2); g.addChildNode(l)
             }
         case .piantana:
             let on = Surf.night, cloth = Surf.pbr(f.color ?? 0xF1EBE0, 0.8), iron = Gloss.current.skin(0x1E1D1C, 0.35), r = w / 2; cloth.isDoubleSided = true; if on { cloth.emission.contents = UIColor(hex: 0xB98C58) }
-            let shade = SCNNode(Mesh.lathe([(r, 0), (r * 0.74, 0.26)], cloth), 0, h - 0.26, 0); shade.castsShadow = false; g.add(.rod(0.13, 0.018, iron, 0, 0.009, 0), .rod(0.0095, h - 0.12, iron, 0, (h - 0.12) / 2, 0), shade); if on { g.addChildNode(glow(0, h - 0.2, 520)) }
+            let shade = SCNNode(Mesh.lathe([(r, 0), (r * 0.74, 0.26)], cloth), 0, h - 0.26, 0); shade.castsShadow = false; g.add(.rod(0.13, 0.018, iron, 0, 0.009, 0), .rod(0.0095, h - 0.12, iron, 0, (h - 0.12) / 2, 0), shade); if on { g.addChildNode(glow(0, h - 0.2, 70)) }
         case .applique:
             let on = Surf.night, cloth = Surf.pbr(f.color ?? 0xDCD3C2, 0.8), iron = Gloss.current.skin(0xB79A62, 0.3, metal: 0.9); cloth.isDoubleSided = true; if on { cloth.emission.contents = UIColor(hex: 0xC79A62) }
-            g.add(.box(w * 0.5, h * 0.5, 0.012, 0.004, iron, 0, h / 2, -d / 2 + 0.006), .box(0.012, 0.012, d * 0.5, 0.003, iron, 0, h / 2, -d * 0.2), SCNNode(Mesh.lathe([(w * 0.42, 0), (w * 0.5, h)], cloth), 0, 0, d * 0.05)); if on { let l = glow(0, h, 260); l.position.z = Float(d); g.addChildNode(l) }
+            g.add(.box(w * 0.5, h * 0.5, 0.012, 0.004, iron, 0, h / 2, -d / 2 + 0.006), .box(0.012, 0.012, d * 0.5, 0.003, iron, 0, h / 2, -d * 0.2), SCNNode(Mesh.lathe([(w * 0.42, 0), (w * 0.5, h)], cloth), 0, 0, d * 0.05)); if on { let l = glow(0, h, 40); l.position.z = Float(d); g.addChildNode(l) }
             g.enumerateChildNodes { n, _ in n.castsShadow = false }
         case .scala: // gradini di legno su due cosciali, con la ringhiera verso la stanza
             let n = max(4, Int((h / 0.19).rounded())), up = h / Double(n), run = w / Double(n), iron = Gloss.current.skin(0x202124, 0.4), step = oak(), tilt = Float(atan2(h - up, w - run)), long = hypot(w - run, h - up)
@@ -279,8 +279,8 @@ enum Objects3D {
         let rows: [(k: Double, amp: Double, curl: Double, open: Double)] = [(0, 1.3, 0.08, 1.16), (0.12, 1.22, 0.05, 1.12), (0.45, 1.05, 0.05, 1.03), (0.78, 0.82, 0.16, 0.95), (0.92, 0.6, 0.3, 0.92), (0.985, 0.36, 0.55, 0.9), (1, 0.3, 0.6, 0.9)]
         for s in [-1.0, 1] {
             // Il telo cotto: pieghe morbide e lino che lascia passare la luce verso la finestra.
-            if let n = Stock.piece("tenda") {
-                let span = o.closed ? wide / 2 : min(0.5, wide * 0.27); let k = n.geometry?.materials.first; k?.isDoubleSided = true; if let c = o.cloth { k?.multiply.contents = UIColor(hex: c) } else if heavy { k?.multiply.contents = UIColor(hex: 0x9C948A) }
+            if let n = Stock.piece("tenda", o.cloth ?? (heavy ? 0x8C8478 : nil)) {
+                let span = o.closed ? wide / 2 : min(0.5, wide * 0.27); let k = n.geometry?.materials.first; k?.isDoubleSided = true;
                 n.scale = SCNVector3(-s * span / 0.46, top - floor + 0.02, 1); n.position = SCNVector3(s * (wide / 2 - span / 2), floor, z); g.addChildNode(n); continue
             }
             let span = o.closed ? wide / 2 : min(0.5, wide * 0.27), folds = o.closed ? max(5, (span / 0.075).rounded()) : 8, amp = 0.026, n = Int(folds) * 18, R = rows.count; var v = Mesh()

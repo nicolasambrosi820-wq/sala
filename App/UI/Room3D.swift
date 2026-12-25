@@ -306,7 +306,7 @@ final class RoomView: StageView {
     private func doll(_ seen: [Double]) {
         guard let r = room, inside < 0.4, seen.count == walls.count else { return }
         for f in r.furniture where f.h > 1.05 || f.kind.hung {
-            guard let n = nodes[.furniture(f.id)]?.node, f.kind != .lampada else { continue }; let deep = (f.turns % 2 == 0 ? f.d : f.w) / 2, wide = (f.turns % 2 == 0 ? f.w : f.d) / 2; var o = 1.0
+            guard let n = nodes[.furniture(f.id)]?.node, f.kind != .lampada, f.kind != .piantana else { continue }; let deep = (f.turns % 2 == 0 ? f.d : f.w) / 2, wide = (f.turns % 2 == 0 ? f.w : f.d) / 2; var o = 1.0
             for (k, w) in walls.enumerated() where seen[k] < 0.999 { let d = Sim.segment(f.x, f.y, w.a, w.b), half = abs(w.n.z) > abs(w.n.x) ? deep : wide; if d < half + 0.22 { o = min(o, seen[k]) } }
             if held?.0 == .furniture(f.id) || movable == .furniture(f.id) { o = 1 }; if abs(Double(n.opacity) - o) > 0.004 { n.opacity = CGFloat(o) }; n.isHidden = o < 0.004
         }
