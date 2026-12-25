@@ -3,7 +3,7 @@ on:
   push: { branches: [main] }
   workflow_dispatch:
 permissions: { contents: write }
-concurrency: { group: tocco-${{ github.ref }}, cancel-in-progress: true }
+concurrency: { group: tocco, cancel-in-progress: true }
 jobs:
   tocca:
     strategy:
