@@ -191,14 +191,14 @@ enum Objects3D {
             if on {
                 let tongues: [(hex: UInt32, r: Double, h: Double)] = [(0xFF7A2E, 0.13, 0.30), (0xFFB54A, 0.09, 0.22), (0xFFE9A8, 0.045, 0.13)]
                 for q in tongues { let m = SCNMaterial(); m.lightingModel = .constant; m.isDoubleSided = true; m.blendMode = .add; m.writesToDepthBuffer = false; m.diffuse.contents = UIColor(hex: q.hex); m.transparency = 0.55; let n = SCNNode(Mesh.lathe([(0.0001, 0), (q.r, q.h * 0.22), (q.r * 0.62, q.h * 0.62), (0.0001, q.h)], m, sides: 20), 0, 0.14, -d * 0.08); n.castsShadow = false; g.addChildNode(n) }
-                let l = glow(0, 0.3, 45); l.position.z = Float(d / 2); g.addChildNode(l)
+                let l = glow(0, 0.35, 1.1); l.position.z = Float(d / 2 + 0.1); g.addChildNode(l)
             }
         case .piantana:
-            let on = Surf.night, cloth = Surf.pbr(f.color ?? 0xF1EBE0, 0.8), iron = Gloss.current.skin(0x1E1D1C, 0.35), r = w / 2; cloth.isDoubleSided = true; if on { cloth.emission.contents = UIColor(hex: 0xB98C58) }
-            let shade = SCNNode(Mesh.lathe([(r, 0), (r * 0.74, 0.26)], cloth), 0, h - 0.26, 0); shade.castsShadow = false; g.add(.rod(0.13, 0.018, iron, 0, 0.009, 0), .rod(0.0095, h - 0.12, iron, 0, (h - 0.12) / 2, 0), shade); if on { g.addChildNode(glow(0, h - 0.2, 70)) }
+            let on = Surf.night, cloth = Surf.pbr(f.color ?? 0xF1EBE0, 0.8, lamp: false), iron = Gloss.current.skin(0x1E1D1C, 0.35), r = w / 2; cloth.isDoubleSided = true; if on { cloth.emission.contents = UIColor(hex: 0xB98C58) }
+            let shade = SCNNode(Mesh.lathe([(r, 0), (r * 0.74, 0.26)], cloth), 0, h - 0.26, 0); shade.castsShadow = false; g.add(.rod(0.13, 0.018, iron, 0, 0.009, 0), .rod(0.0095, h - 0.12, iron, 0, (h - 0.12) / 2, 0), shade); if on { g.addChildNode(glow(0, h - 0.12, 2.6)) }
         case .applique:
-            let on = Surf.night, cloth = Surf.pbr(f.color ?? 0xDCD3C2, 0.8), iron = Gloss.current.skin(0xB79A62, 0.3, metal: 0.9); cloth.isDoubleSided = true; if on { cloth.emission.contents = UIColor(hex: 0xC79A62) }
-            g.add(.box(w * 0.5, h * 0.5, 0.012, 0.004, iron, 0, h / 2, -d / 2 + 0.006), .box(0.012, 0.012, d * 0.5, 0.003, iron, 0, h / 2, -d * 0.2), SCNNode(Mesh.lathe([(w * 0.42, 0), (w * 0.5, h)], cloth), 0, 0, d * 0.05)); if on { let l = glow(0, h, 40); l.position.z = Float(d); g.addChildNode(l) }
+            let on = Surf.night, cloth = Surf.pbr(f.color ?? 0xDCD3C2, 0.8, lamp: false), iron = Gloss.current.skin(0xB79A62, 0.3, metal: 0.9); cloth.isDoubleSided = true; if on { cloth.emission.contents = UIColor(hex: 0xC79A62) }
+            g.add(.box(w * 0.5, h * 0.5, 0.012, 0.004, iron, 0, h / 2, -d / 2 + 0.006), .box(0.012, 0.012, d * 0.5, 0.003, iron, 0, h / 2, -d * 0.2), SCNNode(Mesh.lathe([(w * 0.42, 0), (w * 0.5, h)], cloth), 0, 0, d * 0.05)); if on { let l = glow(0, h + 0.05, 0.9); l.position.z = Float(d + 0.05); g.addChildNode(l) }
             g.enumerateChildNodes { n, _ in n.castsShadow = false }
         case .scala: // gradini di legno su due cosciali, con la ringhiera verso la stanza
             let n = max(4, Int((h / 0.19).rounded())), up = h / Double(n), run = w / Double(n), iron = Gloss.current.skin(0x202124, 0.4), step = oak(), tilt = Float(atan2(h - up, w - run)), long = hypot(w - run, h - up)
@@ -218,9 +218,9 @@ enum Objects3D {
         case .pouf: g.addChildNode(.box(w, h - 0.12, d, 0.06, Surf.cloth(f.color ?? 0xB9A58E), 0, h / 2 + 0.06, 0)); legs(0.09, 0.09, 0.12, 0.013)
         case .stufa: g.add(.rod(min(w, d) / 2, 1.15, Surf.pbr(f.color ?? 0xE9E8E4, 0.3), 0, 0.575, 0), .rod(0.075, max(0.02, h - 1.15), Surf.pbr(0x2B2C2E, 0.5), 0, 1.15 + (h - 1.15) / 2, -0.08))
         case .lampada: // filo, rosone e paralume; di sera si accende
-            let hex = f.color ?? 0xF4EFE6, on = Surf.night, tall = min(0.3, h * 0.55), r = w / 2, cloth = Surf.pbr(hex, 0.8), black = Surf.pbr(0x26272A, 0.4, metal: 0.4); cloth.isDoubleSided = true; if on { cloth.emission.contents = UIColor(hex: 0xB98C58) }
+            let hex = f.color ?? 0xF4EFE6, on = Surf.night, tall = min(0.3, h * 0.55), r = w / 2, cloth = Surf.pbr(hex, 0.8, lamp: false), black = Surf.pbr(0x26272A, 0.4, metal: 0.4); cloth.isDoubleSided = true; if on { cloth.emission.contents = UIColor(hex: 0xB98C58) }
             g.add(.rod(0.05, 0.025, black, 0, h - 0.0125, 0), .rod(0.0035, max(0.02, h - tall), black, 0, tall + (h - tall) / 2, 0), SCNNode(Mesh.lathe([(r, 0), (r * 0.72, tall)], cloth)))
-            let b = SCNSphere(radius: 0.045), bulb = SCNMaterial(); b.segmentCount = 24; bulb.lightingModel = .constant; bulb.diffuse.contents = UIColor(hex: on ? 0xFFF1D6 : 0xF7F7F5); b.materials = [bulb]; g.addChildNode(SCNNode(b, 0, tall * 0.45, 0)); if on { g.addChildNode(glow(0.0, tall * 0.3, 620)) }
+            let b = SCNSphere(radius: 0.045), bulb = SCNMaterial(); b.segmentCount = 24; bulb.lightingModel = .constant; bulb.diffuse.contents = UIColor(hex: on ? 0xFFF1D6 : 0xF7F7F5); b.materials = [bulb]; g.addChildNode(SCNNode(b, 0, tall * 0.45, 0)); if on { g.addChildNode(glow(0.0, tall * 0.1, 4.5)) }
             g.enumerateChildNodes { n, _ in n.castsShadow = false }
         }
         return g
@@ -252,7 +252,9 @@ enum Objects3D {
         }
         if !all.p.isEmpty { g.addChildNode(SCNNode(all.geometry(ink))) }
     }
-    static func glow(_ x: Double, _ y: Double, _ power: Double) -> SCNNode { let l = SCNLight(), n = SCNNode(); l.type = .omni; l.color = UIColor(hex: 0xFFD3A0); l.intensity = power; l.castsShadow = false; l.attenuationStartDistance = 0.4; l.attenuationEndDistance = 8; l.attenuationFalloffExponent = 2; n.light = l; n.position = SCNVector3(x, y, 0); return n }
+    /// Una lampada accesa: la luce la calcolano i materiali della stanza, vedi Gloss.
+    final class Lume: SCNNode { var power = 0.0 }
+    static func glow(_ x: Double, _ y: Double, _ power: Double) -> SCNNode { let n = Lume(); n.power = power; n.position = SCNVector3(x, y, 0); return n }
     static func shade(_ hex: UInt32, _ k: Double) -> UInt32 { func c(_ s: UInt32) -> UInt32 { UInt32(Double((hex >> s) & 255) * k) << s }; return c(16) | c(8) | c(0) }
     /// Disegno astratto inventato qui: forme semplici, diverso per ogni quadro.
     static func art(_ f: Furniture) -> UIImage {

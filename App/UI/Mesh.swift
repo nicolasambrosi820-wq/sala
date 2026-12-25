@@ -140,7 +140,7 @@ enum Surf {
         let f = UIGraphicsImageRendererFormat(); f.scale = 1
         return UIGraphicsImageRenderer(size: CGSize(width: 128, height: 128), format: f).image { c in for y in 0..<4 { for x in 0..<4 { let a = (x + y) % 2 == 0; UIColor(hex: a ? 0xE0C547 : 0xB3942A).setFill(); c.fill(CGRect(x: x * 32, y: y * 32, width: 32, height: 32)); UIColor(white: 1, alpha: 0.2).setFill(); c.fill(CGRect(x: x * 32, y: y * 32, width: a ? 32 : 9, height: a ? 9 : 32)) } } }
     }()
-    static func pbr(_ hex: UInt32, _ rough: Double, metal: Double = 0) -> SCNMaterial { let m = SCNMaterial(); m.lightingModel = .physicallyBased; m.diffuse.contents = UIColor(hex: hex); m.roughness.contents = rough as NSNumber; m.metalness.contents = metal as NSNumber; return m }
+    static func pbr(_ hex: UInt32, _ rough: Double, metal: Double = 0, lamp: Bool = true) -> SCNMaterial { let m = SCNMaterial(); m.lightingModel = .physicallyBased; m.diffuse.contents = UIColor(hex: hex); m.roughness.contents = rough as NSNumber; m.metalness.contents = metal as NSNumber; if lamp { Gloss.current.warm(m) }; return m }
     static func textured(_ look: Look, _ hex: UInt32, _ rough: Double, scale: Double = 1) -> SCNMaterial {
         let m = pbr(hex, rough); m.diffuse.contents = image(look, hex); m.diffuse.wrapS = .repeat; m.diffuse.wrapT = .repeat; m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 8; m.diffuse.contentsTransform = SCNMatrix4MakeScale(Float(scale), Float(scale), 1)
         switch look { case .cloth: relief(m, look, 0.5, scale: scale * 5); case .wood: relief(m, look, 0.3, scale: scale); case .brick: relief(m, look, 0.9, scale: scale); case .tile: relief(m, look, 0.5, scale: scale); default: break }; return m
@@ -197,7 +197,7 @@ enum Surf {
     static func lit(_ a: Mat, _ own: UInt32?, floor: Bool) -> SCNMaterial {
         let hex = own ?? a.hex, m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = UIColor(hex: hex); func tile(_ i: UIImage?, _ x: Double, _ y: Double) { guard let i else { return }; m.diffuse.contents = i; m.diffuse.wrapS = .repeat; m.diffuse.wrapT = .repeat; m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 16; m.diffuse.contentsTransform = SCNMatrix4MakeScale(Float(x), Float(y), 1) }
         switch a.look { case .wood: tile(planks(hex), 1 / (2.4 * 0.62), 1 / (2.4 * 0.62)); case .tile, .brick, .cloth: tile(image(a.look, hex), 1, 1); case .glass: m.diffuse.contents = UIColor(hex: 0xDCEBF6); case .open: m.diffuse.contents = UIColor(hex: 0x9CC4EE); m.transparency = 0.1; default: break }
-        for q in [m.multiply] { q.mappingChannel = 1; q.wrapS = .clamp; q.wrapT = .clamp }; m.multiply.contents = UIColor.white; m.diffuse.intensity = night ? 0.3 : 1; return m
+        for q in [m.multiply] { q.mappingChannel = 1; q.wrapS = .clamp; q.wrapT = .clamp }; m.multiply.contents = UIColor.white; m.diffuse.intensity = night ? 0.3 : 1; return Gloss.current.warm(m)
     }
     /// Da quanta luce arriva al colore dell'ombra: calda e mai nera.
     static func shade(_ s: Shade, _ low: Double = 0.4, gain: Double = 1) -> CGImage? {

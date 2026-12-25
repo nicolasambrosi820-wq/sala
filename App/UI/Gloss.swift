@@ -9,13 +9,48 @@ final class Gloss {
     static let studio = Gloss()
     private(set) var lo = SCNVector3(-4.0, -1.25, -4.0), hi = SCNVector3(4.0, 4.0, 4.0), heart = SCNVector3(0.0, 0.6, 0.0), lamp = SCNVector3(1.4, 4.4, 3.8), day = 1.0
     private var atlas: Any = Gloss.still(false)
-    private let all = NSHashTable<SCNMaterial>.weakObjects()
+    private let all = NSHashTable<SCNMaterial>.weakObjects(), near = NSHashTable<SCNMaterial>.weakObjects()
+    /// Le lampade accese: dove stanno e quanto fanno luce. Al massimo quattro, le altre non si notano.
+    private var lamps: [SCNVector4] = []
+    func light(_ l: [SCNVector4]) {
+        let l = Array(l.sorted { $0.w > $1.w }.prefix(4))
+        func same(_ a: SCNVector4, _ b: SCNVector4) -> Bool { a.x == b.x && a.y == b.y && a.z == b.z && a.w == b.w }
+        if l.count == lamps.count, zip(l, lamps).allSatisfy({ same($0, $1) }) { return }
+        lamps = l; for m in all.allObjects + near.allObjects { shine(m) }
+    }
+    private func shine(_ m: SCNMaterial) { for i in 0..<4 { m.setValue(NSValue(scnVector4: i < lamps.count ? lamps[i] : SCNVector4(0, 0, 0, 0)), forKey: "lume\(i)") } }
+    /// Anche muri, pavimento e oggetti con un altro materiale prendono la luce delle lampade.
+    @discardableResult func warm(_ m: SCNMaterial) -> SCNMaterial {
+        guard self !== Gloss.studio else { return m }
+        m.shaderModifiers = [.fragment: "#pragma arguments\n" + Gloss.lampArgs + "#pragma body\n" + """
+        float3 gP = (scn_frame.inverseViewTransform * float4(_surface.position, 1.0)).xyz;
+        float3 gN = normalize((scn_frame.inverseViewTransform * float4(_surface.normal, 0.0)).xyz);
+        if (dot(gN, (scn_frame.inverseViewTransform * float4(0.0, 0.0, 0.0, 1.0)).xyz - gP) < 0.0) { gN = -gN; }
+
+        """ + Gloss.lampBody + "_output.color.rgb *= 1.0 + gWarm;\n"]
+        near.add(m); shine(m); return m
+    }
+    private static let lampArgs = "float4 lume0;\nfloat4 lume1;\nfloat4 lume2;\nfloat4 lume3;\n"
+    /// Quanta luce calda arriva nel punto: cala col quadrato della distanza e con l'inclinazione della superficie.
+    private static let lampBody = """
+    float3 gWarm = float3(0.0);
+    if (lume0.w > 0.0) {
+        float4 gLumi[4] = { lume0, lume1, lume2, lume3 };
+        float gSum = 0.0;
+        for (int k = 0; k < 4; k++) {
+            float3 gTo = gLumi[k].xyz - gP; float gFar = dot(gTo, gTo);
+            gSum += gLumi[k].w * max(0.0, dot(gN, gTo / sqrt(gFar + 0.0001)) * 0.85 + 0.15) / (gFar + 0.3);
+        }
+        gWarm = float3(1.0, 0.8, 0.56) * gSum / (1.0 + gSum / 2.2);
+    }
+
+    """
 
     func skin(_ hex: UInt32, _ rough: Double, metal: Double = 0, map: UIImage? = nil, zoom: Double = 1, baked: Bool = false, shine: Double = 0.04, cloth: Double = 0) -> SCNMaterial {
         let m = SCNMaterial(); m.lightingModel = .constant; m.isDoubleSided = true; m.diffuse.contents = UIColor(hex: hex)
         if let map { m.diffuse.contents = map; m.diffuse.wrapS = .mirror; m.diffuse.wrapT = .mirror; m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 8; if zoom != 1 { m.diffuse.contentsTransform = SCNMatrix4MakeScale(Float(zoom), Float(zoom), 1) } }
         m.shaderModifiers = [.fragment: Gloss.code]; for (k, v) in [("ruvido", rough), ("metallo", metal), ("cotto", baked ? 1.0 : 0), ("lucido", shine), ("filo", cloth)] { m.setValue(NSNumber(value: Float(v)), forKey: k) }
-        all.add(m); push(m); return m
+        all.add(m); push(m); shine(m); return m
     }
     private func push(_ m: SCNMaterial) {
         for (k, v) in [("sMin", lo), ("sMax", hi), ("cuore", heart), ("lampada", lamp)] { m.setValue(NSValue(scnVector3: v), forKey: k) }
@@ -24,8 +59,7 @@ final class Gloss {
     }
     func set(_ a: SCNVector3, _ b: SCNVector3, _ c: SCNVector3, _ l: SCNVector3, day d: Double) { lo = a; hi = b; heart = c; lamp = l; if d != day { atlas = Gloss.still(d < 1) }; day = d; for m in all.allObjects { push(m) } }
 
-    private static let code = """
-    #pragma arguments
+    private static let code = "#pragma arguments\n" + lampArgs + """
     texture2d<float, access::sample> specchio;
     float ruvido;
     float metallo;
@@ -39,6 +73,9 @@ final class Gloss {
     float3 cuore;
     float3 lampada;
     #pragma body
+
+    """ + body
+    private static let body = """
     constexpr sampler gSam(filter::linear, mip_filter::linear, address::clamp_to_edge);
     float3 gP = (scn_frame.inverseViewTransform * float4(_surface.position, 1.0)).xyz;
     float3 gN = normalize((scn_frame.inverseViewTransform * float4(_surface.normal, 0.0)).xyz);
@@ -69,6 +106,7 @@ final class Gloss {
     float gEdge = max(0.0, min(min(gP.x - sMin.x, sMax.x - gP.x), min(gP.z - sMin.z, sMax.z - gP.z)) + 0.02);
     float gAo = (1.0 - 0.45 * exp(-max(0.0, gP.y - sMin.y) / 0.16)) * (1.0 - 0.3 * exp(-gEdge / 0.22));
     float3 gIrr = (float3(1.12, 1.06, 0.98) * gWrap * potenza / (gD + 2.0) + mix(float3(0.2, 0.165, 0.13), float3(0.33, 0.36, 0.4), gSky)) * gAo * giorno;
+    """ + lampBody + """
     float gNV = max(0.001, dot(gN, gV));
     float3 gF0 = mix(float3(lucido), gBase, metallo);
     float3 gF = gF0 + (max(float3(1.0 - ruvido), gF0) - gF0) * pow(1.0 - gNV, 5.0);
@@ -99,7 +137,7 @@ final class Gloss {
         float gWd = 0.006 + ruvido * ruvido * 0.45;
         gEnv += giorno * 1.5 * (exp((dot(gR, normalize(gBk * 0.55 - gRt * 0.62 + gUp * 0.56)) - 1.0) / gWd) + 0.5 * exp((dot(gR, normalize(gBk * 0.45 + gRt * 0.85 + gUp * 0.18)) - 1.0) / gWd));
     }
-    float3 gCol = mix(gBase * (1.0 - metallo) * gIrr, gBase * giorno, cotto) + gEnv * gF * mix(gAo, 1.0, cotto);
+    float3 gCol = mix(gBase * (1.0 - metallo) * gIrr, gBase * giorno, cotto) + gBase * (1.0 - metallo) * 0.3 * gWarm + gEnv * gF * mix(gAo, 1.0, cotto);
     _output.color = float4(gCol, 1.0);
     """
 

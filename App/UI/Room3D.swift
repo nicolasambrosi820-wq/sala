@@ -58,7 +58,7 @@ final class RoomView: StageView {
             func P(_ s: Double, _ y: Double, _ o: Double) -> SCNVector3 { let s = s < 1e-6 ? s + m0 * o : s > L - 1e-6 ? s + m1 * o : s; return SCNVector3(p.x + ex * s + nx * o, y, p.y + ey * s + ny * o) }
             func H(_ s: Double) -> Double { let t = min(L - 0.001, max(0.001, s)); return r.height(p.x + ex * t, p.y + ey * t) }
             // Anche il battiscopa sta nell'ombra della sua parete: bianco pieno sembrava appiccicato.
-            let away = (nx * ahead.y - ny * ahead.x) * hand > 0.3, skirt = flat(away ? 0xA69E93 : 0xC6C0B6, away ? 0x3E3B36 : 0x4C4943)
+            let away = (nx * ahead.y - ny * ahead.x) * hand > 0.3, skirt = gloss.warm(flat(away ? 0xA69E93 : 0xC6C0B6, away ? 0x3E3B36 : 0x4C4943))
             var face = Mesh(), rear = Mesh(), rim = Mesh(), ends = Mesh()
             // I buchi delle aperture sono veri: il muro si taglia a strisce intorno a porte e finestre.
             let gaps = mat.look == .open ? [] : r.openings.filter { $0.wall == i }.map { o in (max(0.01, o.s - o.w / 2), min(L - 0.01, o.s + o.w / 2), o.z < 0.02 ? 0 : o.z, o.z + o.h) }
@@ -96,17 +96,21 @@ final class RoomView: StageView {
         for c in r.clouds { let n = Objects3D.cloud(c, r.height(c.x, c.y)); n.name = "lastra"; n.childNodes.forEach { $0.castsShadow = false }; world.addChildNode(n); clouds.append(n) }
         // Il soffitto si vede solo da seduti: da fuori coprirebbe la stanza.
         let lid = SCNMaterial(); lid.lightingModel = .constant; lid.diffuse.contents = UIColor(hex: Surf.night ? 0x3A3D44 : r.top == .muro ? 0xFBFBFC : r.top.hex); lid.isDoubleSided = true; let g: SCNGeometry
-        if r.ceiling.kind == .flat { g = Mesh.floor(r.poly, y: r.ceiling.high, lid, scale: 0.62) } else {
+        // Soffitto di legno: assi vere, non una tinta piatta.
+        let boards = r.top.look == .wood ? Dress.wood(r.top == .legno ? "B27C4A" : "A8794C", from: "assi") : nil, flatTop = r.ceiling.kind == .flat
+        if let i = boards { lid.diffuse.contents = i; lid.diffuse.wrapS = .repeat; lid.diffuse.wrapT = .repeat; lid.diffuse.mipFilter = .linear; lid.diffuse.maxAnisotropy = 8; if !flatTop { lid.diffuse.contentsTransform = SCNMatrix4MakeScale(0.42, 0.42, 1) }; lid.multiply.contents = UIColor(hex: Surf.night ? 0x5A5650 : 0xF2EEE8) }
+        gloss.warm(lid)
+        if r.ceiling.kind == .flat { g = Mesh.floor(r.poly, y: r.ceiling.high, lid, scale: boards == nil ? 0.62 : 0.42) } else {
             var m = Mesh(); let N = 48, dx = (b.x1 - b.x0) / Double(N), dy = (b.y1 - b.y0) / Double(N); func at(_ x: Double, _ y: Double) -> SCNVector3 { SCNVector3(x, r.height(x, y), y) }
             for i in 0..<N { for j in 0..<N { let x = b.x0 + Double(i) * dx, y = b.y0 + Double(j) * dy; if r.contains(x + dx / 2, y + dy / 2) { m.quad(at(x, y), at(x + dx, y), at(x + dx, y + dy), at(x, y + dy), SCNVector3(0, -1, 0), [CGPoint(x: x, y: y), CGPoint(x: x + dx, y: y), CGPoint(x: x + dx, y: y + dy), CGPoint(x: x, y: y + dy)]) } } }; g = m.geometry(lid)
         }
         let n = SCNNode(g); n.name = "lastra"; n.castsShadow = false; world.addChildNode(n); roof = n
         if let k = r.ceiling.beams, k > 0 { // le travi stanno col soffitto: si vedono da seduti
-            let along = r.ceiling.kind == .flat ? b.x1 - b.x0 <= b.y1 - b.y0 : r.ceiling.alongX, len = along ? b.x1 - b.x0 : b.y1 - b.y0, across = along ? b.y1 - b.y0 : b.x1 - b.x0, tone = SCNMaterial(), under = SCNMaterial(), hex = r.ceiling.beamColor ?? 0x8A6242; for (m, v) in [(tone, 0.82), (under, 0.62)] { m.lightingModel = .constant; m.diffuse.contents = UIColor(hex: Objects3D.shade(hex, Surf.night ? v * 0.4 : v)); m.isDoubleSided = true }
-            var side = Mesh(), low = Mesh(); let parts = r.ceiling.kind == .gable ? 24 : r.ceiling.kind == .slope ? 1 : 1, wide = 0.055, deep = 0.17
+            let along = r.ceiling.kind == .flat ? b.x1 - b.x0 <= b.y1 - b.y0 : r.ceiling.alongX, len = along ? b.x1 - b.x0 : b.y1 - b.y0, across = along ? b.y1 - b.y0 : b.x1 - b.x0, tone = SCNMaterial(), under = SCNMaterial(), hex = r.ceiling.beamColor ?? 0x8A6242; for (m, v) in [(tone, 0.82), (under, 0.62)] { m.lightingModel = .constant; let k = UInt32(255 * (Surf.night ? v * 0.4 : v)), grey = k << 16 | k << 8 | k; m.isDoubleSided = true; if let i = Dress.wood(String(hex, radix: 16)) { m.diffuse.contents = i; m.diffuse.wrapS = .mirror; m.diffuse.wrapT = .mirror; m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 8; m.multiply.contents = UIColor(hex: grey) } else { m.diffuse.contents = UIColor(hex: Objects3D.shade(hex, Surf.night ? v * 0.4 : v)) } }
+            gloss.warm(tone); gloss.warm(under); var side = Mesh(), low = Mesh(); let parts = r.ceiling.kind == .gable ? 24 : r.ceiling.kind == .slope ? 1 : 1, wide = 0.055, deep = 0.17
             for i in 0..<k { let c = (Double(i) + 0.5) / Double(k) * across; for j in 0..<parts {
                 func at(_ t: Double, _ o: Double, _ down: Double) -> SCNVector3 { let q = t * len, x = along ? b.x0 + q : b.x0 + c + o, y = along ? b.y0 + c + o : b.y0 + q, e = min(max(t, 0.0005), 0.9995) * len; return SCNVector3(x, r.height(along ? b.x0 + e : x, along ? y : b.y0 + e) - down, y) }
-                let t0 = Double(j) / Double(parts), t1 = Double(j + 1) / Double(parts), mid = at((t0 + t1) / 2, 0, 0); guard r.contains(Double(mid.x), Double(mid.z)) else { continue }; let z = [CGPoint](repeating: .zero, count: 4)
+                let t0 = Double(j) / Double(parts), t1 = Double(j + 1) / Double(parts), mid = at((t0 + t1) / 2, 0, 0); guard r.contains(Double(mid.x), Double(mid.z)) else { continue }; let u = 0.13 * Double(i), z = [CGPoint(x: u, y: t0 * len * 0.8), CGPoint(x: u, y: t1 * len * 0.8), CGPoint(x: u + 0.14, y: t1 * len * 0.8), CGPoint(x: u + 0.14, y: t0 * len * 0.8)]
                 low.quad(at(t0, -wide, deep), at(t1, -wide, deep), at(t1, wide, deep), at(t0, wide, deep), SCNVector3(0, -1, 0), z); for s in [-1.0, 1] { side.quad(at(t0, s * wide, 0), at(t1, s * wide, 0), at(t1, s * wide, deep), at(t0, s * wide, deep), along ? SCNVector3(0, 0, s) : SCNVector3(s, 0, 0), z) }
             } }
             for (m, t) in [(side, tone), (low, under)] { let q = SCNNode(m.geometry(t)); q.castsShadow = false; n.addChildNode(q) }
@@ -121,7 +125,13 @@ final class RoomView: StageView {
         for (k, r) in p.rests where r.on == id { o.insert(p.item(k)) }; return o
     }
     /// Ricalcola le ombre. Mentre trascini si muove solo quella dell'oggetto sotto il dito: tutte le altre restano ferme, già calcolate bene.
+    /// Le lampade accese della stanza, dove stanno adesso.
+    private func lamps(_ p: Project) {
+        var l: [SCNVector4] = []; if Surf.night { for f in p.room.furniture where [.lampada, .piantana, .applique, .camino].contains(f.kind) { guard let n = nodes[.furniture(f.id)]?.node else { continue }; n.enumerateChildNodes { c, _ in if let u = c as? Objects3D.Lume { let q = u.worldPosition; l.append(SCNVector4(q.x, q.y, q.z, Float(u.power))) } } } }
+        gloss.light(l)
+    }
     private func relight(_ p: Project, fast: Bool) {
+        lamps(p)
         let box = Glow.blocks(p), r = p.room, key = "\(box)\(r.poly)\(r.ceiling)\(r.openings)\(fast)"; guard key != lightKey else { return }; if lightBusy { waiting = (p, fast); return }
         let go = fast ? carried(p) : [], rest = fast ? Glow.blocks(p) { !go.contains($0) } : box, move = fast ? Glow.blocks(p) { go.contains($0) } : [], stay = "\(rest)\(r.poly)\(r.ceiling)\(r.openings)\(Surf.night)", ready = still?.key == stay ? still : nil
         lightKey = key; lightBusy = true; let b = r.bounds, w = b.x1 - b.x0, l = b.y1 - b.y0, tall = r.ceiling.high, f = ahead, turn = hand, toward = (x: -f.x * 0.55 + f.y * hand, y: -f.y * 0.55 - f.x * hand), lamp = Glow.lamp(r, toward), shell = Glow.walls(r, toward), stamp = walls.count, sides = walls.map { ($0.a, $0.b, $0.n) }, sun = Surf.night ? nil : Glow.sun(r), fill = Surf.night ? nil : Glow.fill(r, (f.x, f.y)), holes = walls.indices.map { i in r.openings.filter { $0.wall == i } }
