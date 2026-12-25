@@ -603,9 +603,9 @@ struct CatalogView: View {
                     Image(systemName: "magnifyingglass").foregroundStyle(Theme.soft); TextField("Marca o modello", text: $query).font(.system(size: 17)).autocorrectionDisabled()
                     if !query.isEmpty { Button { query = "" } label: { Image(systemName: "xmark").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.soft).frame(width: 36, height: 36).contentShape(.rect) }.buttonStyle(.plain).accessibilityLabel(Text("Cancella")) }
                 }.padding(.horizontal, 14).frame(height: 50).overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.soft.opacity(0.6), lineWidth: 1) }
-                HStack {
-                    Menu { Button("Tutte le marche") { brand = nil }; ForEach(brands, id: \.self) { b in Button(b) { brand = b } } } label: { HStack(spacing: 6) { Text(brand ?? "Tutte le marche").font(.system(size: 15, weight: .semibold)); Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold)) }.foregroundStyle(Theme.ink).frame(minHeight: 36).contentShape(.rect) }.buttonStyle(.plain)
-                    Spacer(); Text("\(shown.count)").font(.system(size: 15)).monospacedDigit().foregroundStyle(Theme.soft)
+                ScrollViewReader { q in
+                    ScrollView(.horizontal) { HStack(spacing: 8) { chip("Tutte", nil); ForEach(brands, id: \.self) { chip($0, $0) } }.padding(.horizontal, 24) }.scrollIndicators(.hidden).padding(.horizontal, -24)
+                        .onAppear { if let b = brand { q.scrollTo(b, anchor: .center) } }
                 }
                 if query.isEmpty, brand == nil, let r = role { mine(r) }
                 if shown.isEmpty { Text("Non c'è. Scegline una simile, poi correggi le misure nella sua pagina.").foregroundStyle(Theme.soft) }
@@ -627,11 +627,18 @@ struct CatalogView: View {
             }.frame(maxWidth: .infinity).contentShape(.rect)
         }.buttonStyle(.plain)
     }
-    private var brands: [String] { Array(Set(list.map(\.brand))).filter { $0 != "Generica" }.sorted { $0.lowercased() < $1.lowercased() } + (list.contains { $0.brand == "Generica" } ? ["Generica"] : []) }
+    private func chip(_ t: String, _ b: String?) -> some View {
+        let on = brand == b
+        return Button { withAnimation(.snappy) { brand = b } } label: { Text(t).font(.system(size: 15, weight: .semibold)).foregroundStyle(on ? Theme.onInk : Theme.ink).padding(.horizontal, 15).frame(height: 38).background(Capsule().fill(on ? Theme.ink : Theme.quiet)).contentShape(.capsule) }.buttonStyle(.plain).id(t).accessibilityAddTraits(on ? .isSelected : [])
+    }
+    /// Prima le marche di cui abbiamo più modelli.
+    private var brands: [String] { let n = Dictionary(grouping: list, by: \.brand).mapValues(\.count); return n.keys.filter { $0 != "Generica" }.sorted { n[$0]! != n[$1]! ? n[$0]! > n[$1]! : $0.lowercased() < $1.lowercased() } + (n["Generica"] == nil ? [] : ["Generica"]) }
     /// Basta che ci siano tutte le parole, in qualsiasi ordine. Quella di adesso sta davanti.
     private var found: [SpeakerModel] {
         let w = query.split(separator: " ").map(String.init), r = list.filter { m in (brand == nil || m.brand == brand) && w.allSatisfy { m.full.localizedCaseInsensitiveContains($0) } }
-        guard query.isEmpty, brand == nil, let c = current, let k = r.firstIndex(where: { $0.id == c.id }) else { return r }; var o = r; o.insert(o.remove(at: k), at: 0); return o
+        guard query.isEmpty, brand == nil else { return r }
+        // Senza cercare niente si parte dai modelli più comuni, quelli già dentro l'app.
+        let near = r.filter { Cotta.common($0) }, ids = Set(near.map(\.id)); var o = near + r.filter { !ids.contains($0.id) }; guard let c = current, let k = o.firstIndex(where: { $0.id == c.id }) else { return o }; o.insert(o.remove(at: k), at: 0); return o
     }
     @ViewBuilder private func mine(_ r: Favorite.Role) -> some View {
         let list = store.saved.filter { $0.role == r }

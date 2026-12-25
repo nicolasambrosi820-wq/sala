@@ -10,7 +10,7 @@ extension Project {
         return front
     }
     /// Quanto stare lontani: sotto questa distanza woofer e tweeter si sentono separati.
-    var least: Double { speaker.form == "m" || speaker.h < 260 ? 0.8 : speaker.form == "f" || speaker.h > 700 ? 1.9 : 1.4 }
+    var least: Double { speaker.form == "m" || speaker.h < 260 ? 0.8 : speaker.h <= 420 && support(.speaker(0))?.kind == .scrivania ? 1.0 : speaker.form == "f" || speaker.h > 700 ? 1.9 : 1.4 }
     /// Il mobile che sta tra le tue orecchie e una delle due casse, all'altezza del tweeter.
     var cover: Furniture? {
         guard car == nil else { return nil }
@@ -78,6 +78,14 @@ extension Project {
         // Se il posto trovato lascia ancora le casse troppo larghe o strette, prima di accontentarsi si prova a spostare anche te.
         var spare: (p: Project, s: Solution, tight: Bool)?; if let p = pick(self, s, false) { if p.wrong == nil { return (p, s, false) }; spare = (p, s, false) }
         for a in [-0.2, -0.4, -0.6, -0.8, 0.3, 0.6, -1.1, -1.4] { if let t = sitting(a), t.places().contains(where: { $0.p.wrong == nil }), let q = Sim.solve(t), let p = pick(t, q, false), p.wrong == nil { return (p, q, false) } }
+        // Stanza molto lunga: il divano può venire avanti di parecchio.
+        let v = look, deep = room.poly.map { ($0.x - ear.x) * v.x + ($0.y - ear.y) * v.y }.max() ?? 3
+        if deep > 4.5 { for a in [1.0, 1.6, 2.4, 3.2, 4.0] where deep - a > 2.4 { if let t = sitting(a), t.places().contains(where: { $0.p.wrong == nil }), let q = Sim.solve(t), let p = pick(t, q, false), p.wrong == nil { return (p, q, false) } } }
+        // Alla scrivania le casse piccole stanno bene anche sopra, ai due lati.
+        if speaker.form != "f", speaker.h <= 420, let d = room.furniture.first(where: { $0.kind == .scrivania && hypot($0.x - ear.x, $0.y - ear.y) < 1.4 }) {
+            var t = self; for n in 0...1 { if let r = t.bestSeat(.speaker(n), on: d) { t.rests["cassa\(n)"] = r } }; let side = Pt(x: -v.y, y: v.x), k = (speakers[1].x - speakers[0].x) * side.x + (speakers[1].y - speakers[0].y) * side.y >= 0 ? 1.0 : -1.0
+            if t.support(.speaker(0))?.id == d.id, t.support(.speaker(1))?.id == d.id { for n in 0...1 { let u = (n == 0 ? -0.4 : 0.4) * k; t.speakers[n] = Pt(x: d.x + side.x * u, y: d.y + side.y * u) }; if let p = t.shelved(s) { return (p, s, false) } }
+        }
         if let q = spare { return q }
         let back = [-0.8, -0.6, -0.4, -0.2].lazy.compactMap { self.sitting($0) }.first; if let t = back, let q = Sim.solve(t), let p = pick(t, q, true) { return (p, q, true) }
         return pick(self, s, true).map { ($0, s, true) }

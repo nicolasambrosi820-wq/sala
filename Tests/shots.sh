@@ -21,4 +21,6 @@ run() { d=$1; n=$2; shift 2
 # Il volo verso la cassa, al rallentatore: un fotogramma ogni secondo.
 xcrun simctl boot $P; xcrun simctl bootstatus $P -b > /dev/null; xcrun simctl install $P $APP; xcrun simctl launch $P $B -demo -shot home; sleep 25; xcrun simctl terminate $P $B
 xcrun simctl launch $P $B -demo -shot tocca lento; sleep 9; for k in $(seq -w 1 40); do xcrun simctl io $P screenshot --type=jpeg shots/volo-$k.jpg > /dev/null 2>&1; echo "$k $(date +%s)" >> shots/volo.txt; done
-run $P iphone home m_Olympica_Nova_III m_ES20 pick room "misura $PWD/Tests/misura.sala"
+run $P iphone home m_R700 pick voto cartolina steps measure listen sub pickamp g_film build b1 b3 onda welcome ask1 nuovi homesera
+xcrun simctl boot $P; xcrun simctl bootstatus $P -b > /dev/null; C=$(xcrun simctl get_app_container $P $B data); cp "$C/Documents/cartolina.png" shots/; xcrun simctl shutdown $P
+run $T ipad home m_R700 pick room build onda

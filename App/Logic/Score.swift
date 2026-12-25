@@ -29,7 +29,7 @@ struct Score: Equatable {
         let s = Sound(sum); parts = []
         // Dove stanno le casse e dove stai tu.
         let bad = p.wrong; var place = 100
-        if let bad { place = switch bad { case .covered: 8; case .behind: 5; case .side: 20; case .near: 45; case .narrow: 50; case .wide: 55; case .uneven: 50 } }
+        if let bad { place = switch bad { case .covered: 8; case .behind: 5; case .side: 20; case .near: 32; case .narrow: 45; case .wide: 45; case .uneven: 30 } }
         else if p.speakers.count == 2 {
             let d = p.speakers.map { hypot($0.x - p.ear.x, $0.y - p.ear.y) }, w = hypot(p.speakers[0].x - p.speakers[1].x, p.speakers[0].y - p.speakers[1].y), a = acos(max(-1, min(1, (d[0] * d[0] + d[1] * d[1] - w * w) / max(0.01, 2 * d[0] * d[1])))) * 180 / .pi
             place = Self.ramp(abs(a - 58), [(6, 100), (14, 88), (30, 62)]) - Int(min(25, abs(d[0] - d[1]) * 70))

@@ -63,7 +63,7 @@ struct ItemCard: View {
         VStack(alignment: .leading, spacing: slim ? 6 : 14) {
             Text(name(p)).font(.system(size: slim ? 24 : 28, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
             HStack(spacing: 4) {
-                Text("Dal muro").font(.system(size: 17)); Spacer(); key("minus", -0.05)
+                Text("Dal muro dietro").font(.system(size: 17)); Spacer(); key("minus", -0.05)
                 Text("\(num(store.gap(item) * 100, 0)) cm").font(.system(size: 20, weight: .semibold)).monospacedDigit().contentTransition(.numericText()).frame(width: 82); key("plus", 0.05)
             }
             SeatMenu(item: item) { HStack { Text("Dove sta").font(.system(size: 17)); Spacer(); Text(SeatMenu<EmptyView>.now(item, p)).font(.system(size: 17, weight: .semibold)); Image(systemName: "chevron.up.chevron.down").font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.secondary) }.foregroundStyle(Color.primary).frame(minHeight: 44).contentShape(.rect) }

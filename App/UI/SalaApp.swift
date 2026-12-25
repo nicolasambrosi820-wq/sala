@@ -60,7 +60,7 @@ struct HomeView: View {
                     .ignoresSafeArea().padding(.trailing, wide ? column : floats ? 396 : 0).transition(.opacity)
                 }
                 // Da vicino la cassa può finire sotto il titolo: un velo dello sfondo lo tiene leggibile.
-                if focus != nil || panel != nil { LinearGradient(colors: [Theme.back, Theme.back.opacity(0.92), Theme.back.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 132).frame(maxHeight: .infinity, alignment: .top).padding(.trailing, wide ? column : 0).ignoresSafeArea().allowsHitTesting(false).transition(.opacity) }
+                if focus != nil || panel != nil { LinearGradient(colors: [Theme.back, Theme.back.opacity(0.92), Theme.back.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: panel == nil ? 74 : 132).frame(maxHeight: .infinity, alignment: .top).padding(.trailing, wide ? column : 0).ignoresSafeArea().allowsHitTesting(false).transition(.opacity) }
                 VStack(spacing: 0) {
                     bar; if !Rete.shared.going.isEmpty, !building { HStack(spacing: 9) { ProgressView().controlSize(.small); Text("Scarico il modello 3D").font(.system(size: 14, weight: .semibold)) }.foregroundStyle(Theme.ink).padding(.horizontal, 14).frame(height: 36).background(Theme.form, in: .capsule).padding(.top, 6).transition(.opacity) }; Spacer(minLength: 0)
                     if !wide, !(compact && panel != nil) { controls.transition(.move(edge: .bottom).combined(with: .opacity)) }
@@ -143,7 +143,7 @@ struct HomeView: View {
         }.buttonStyle(.plain).disabled(asking)
     }
     @ViewBuilder private var files: some View {
-            Section { Button("Rinomina", systemImage: "pencil") { title = store.name; naming = true }; Button("Duplica", systemImage: "plus.square.on.square") { store.duplicate() }; ShareLink("Condividi", item: ProjectFile(), preview: SharePreview(store.name)); Button("Apri un file", systemImage: "folder") { importing = true } }
+            Section { Button("Rinomina", systemImage: "pencil") { title = store.name; naming = true }; Button("Duplica", systemImage: "plus.square.on.square") { store.duplicate() }; if !auto { ShareLink("Condividi un'immagine", item: Postcard(), preview: SharePreview(store.name)) }; ShareLink("Condividi il progetto", item: ProjectFile(), preview: SharePreview(store.name)); Button("Apri un file", systemImage: "folder") { importing = true } }
             Section { Toggle("Modo esperto", systemImage: "function", isOn: Binding(get: { store.expert }, set: { v in withAnimation { store.expert = v } })) }
             if store.entries.count > 1 { Button("Elimina", systemImage: "trash", role: .destructive) { deleting = true } }
     }
@@ -306,6 +306,8 @@ struct HomeView: View {
                 p.speakers = [Pt(x: 1.4, y: 0.6), Pt(x: 3.8, y: 0.6)]; p.ear = Pt(x: 2.6, y: 3.9); if let k = p.room.furniture.firstIndex(where: { $0.kind == .divano }) { p.room.furniture[k].x = 2.6; p.room.furniture[k].y = 4.05 }; p.room.openings = [Opening(kind: .finestra, wall: 1, s: 1.7, w: 1.2, h: 1.3, z: 0.9, curtain: .leggera, drawn: true, cloth: 0x7C93B8)]; p.tidy() }; store.go(.room)
             case "tocca": DispatchQueue.main.asyncAfter(deadline: .now() + 14) { withAnimation { store.selected = .speaker(1) } }; DispatchQueue.main.asyncAfter(deadline: .now() + 34) { withAnimation { store.selected = nil } }
             case "misura": if let f = Bundle.main.url(forResource: "misura", withExtension: "sala") ?? CommandLine.arguments.last.map({ URL(fileURLWithPath: $0) }) { store.receive(f) }; store.go(.room)
+            case "voto": DispatchQueue.main.asyncAfter(deadline: .now() + 8) { store.panel = .score }
+            case "cartolina": DispatchQueue.main.asyncAfter(deadline: .now() + 14) { try? Postcard.draw(store)?.pngData()?.write(to: URL.documentsDirectory.appending(path: "cartolina.png")) }
             case "travi": store.edit { p in p.room.ceiling = Ceiling(kind: .slope, high: 3.3, low: 2.45, alongX: false, beams: 5); p.room.top = .legno; p.tidy() }; store.go(.room); DispatchQueue.main.asyncAfter(deadline: .now() + 3) { store.sit(true) }
             case "valvole": store.edit { p in if let m = Amps.all.first(where: { $0.name == "EVO 300" }) { p.pick(m) }; if let m = Catalog.speakers.first(where: { $0.name == "Concertino G4" }) { p.speaker = m; p.speakerFinish = Dress.natural(m) }; p.tidy() }; store.go(.room)
             case let q where q.hasPrefix("m_"): // un modello qualsiasi in primo piano
@@ -325,6 +327,7 @@ struct RoomStage: UIViewRepresentable {
     func makeUIView(context: Context) -> RoomView {
         let v = RoomView(), s = store; v.topInset = 100
         v.onGrab = { s.beginDrag($0) }; v.onDrag = { s.dragging($0, to: $1) }; v.onDrop = { s.endDrag() }; v.onLeaveTop = { s.top = false }; v.current = { s.project }
+        s.portrait = { [weak v] in v?.portrait() }
         v.onHold = { i in s.panel = nil; s.arranging = true; s.selected = i }
         v.onTapHit = { h in
             // Mentre guardi il suono o il film un tocco per sbaglio non deve chiudere tutto.

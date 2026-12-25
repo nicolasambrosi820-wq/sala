@@ -8,6 +8,8 @@ struct Favorite: Codable, Identifiable {
 }
 
 @Observable final class Store {
+    /// La stanza com'è adesso sullo schermo, per farne un'immagine.
+    @ObservationIgnored var portrait: (() -> UIImage?)?
     static let shared = Store()
     private(set) var project = Project.start
     private(set) var solution: Solution?

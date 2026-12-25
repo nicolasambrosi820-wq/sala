@@ -132,6 +132,11 @@ class StageView: SCNView {
     }
     func aim(az a: Double? = nil, el e: Double? = nil, dist d: Double, target t: SIMD3<Double>) { if let a { az = a }; if let e { el = e }; if hull.isEmpty { dist = d } else { zoom = d }; target = t }
     @discardableResult func setInset(_ v: Double, side s: Double = 0, animated: Bool) -> Bool { guard abs(v - inset) > 1 || abs(s - side) > 1 else { return false }; glide(animated) { inset = v; side = s }; return true }
+    /// Quello che si vede adesso, senza la parte coperta dal titolo e dalla scheda.
+    func portrait() -> UIImage? {
+        let i = snapshot(), w = Double(bounds.width) - side, top = max(0, topInset - 12), h = Double(bounds.height) - inset - top + 14; guard w > 80, h > 80, let c = i.cgImage else { return nil }
+        let k = Double(c.width) / max(1, Double(bounds.width)); return c.cropping(to: CGRect(x: 0, y: top * k, width: w * k, height: min(Double(bounds.height) - top, h) * k)).map { UIImage(cgImage: $0) }
+    }
     /// Distanza che fa stare una sfera di raggio R nella parte libera della vista.
     func fit(_ R: Double) -> Double { let h = max(1, Double(bounds.height)), w = max(1, Double(bounds.width)), free = max(80, min(w - side, h - inset - topInset)); return R / (tan(fovY / 2) * free / h) }
     private var beat = 0.0

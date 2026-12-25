@@ -52,6 +52,7 @@ struct ScorePage: View {
                             }.accessibilityElement(children: .combine)
                         }
                     }
+                    ShareLink(item: Postcard(), preview: SharePreview(store.name)) { HStack(spacing: 8) { Image(systemName: "square.and.arrow.up"); Text("Condividi un'immagine") }.font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.ink).frame(maxWidth: .infinity, minHeight: 54).background(RoundedRectangle(cornerRadius: 14).fill(Theme.quiet)).contentShape(.rect) }.buttonStyle(.plain)
                     if store.project.amp.model == nil, !store.project.speaker.active { Text("Scegli il tuo ampli per contare anche la potenza.").font(.system(size: 14)).foregroundStyle(Theme.soft) }
                     Button { store.panel = .trust } label: { HStack(spacing: 10) { Image(systemName: store.trust.measured ? "checkmark.seal" : "scope").font(.system(size: 18)); Text("Quanto fidarti").font(.system(size: 17, weight: .medium)); Spacer(); Text(store.trust.name).font(.system(size: 15)).foregroundStyle(Theme.soft); Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.soft) }.foregroundStyle(Theme.ink).frame(minHeight: 50).contentShape(.rect) }.buttonStyle(.plain)
                 }.padding(.horizontal, 24).padding(.top, 8).padding(.bottom, 32).frame(maxWidth: .infinity, alignment: .leading)

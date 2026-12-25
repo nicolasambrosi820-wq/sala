@@ -37,6 +37,7 @@ enum Cotta {
         // I mobili sono piu' alti delle casse: nel file sono a meta' misura.
         let n = SCNNode(geometry: g), o = SCNNode(); n.scale = SCNVector3(2, 2, 2); o.addChildNode(n); return o
     }
+    static func common(_ m: SpeakerModel) -> Bool { let n = slug(m); return born[n] != nil && Rete.list[n] == nil }
     static func ready(_ m: SpeakerModel) -> Bool { Rete.here(slug(m)) }
     static func ready(_ m: AmpModel) -> Bool { Rete.here(slug(m.full)) }
     static func slug(_ m: SpeakerModel) -> String { slug(m.brand + " " + m.name) }
