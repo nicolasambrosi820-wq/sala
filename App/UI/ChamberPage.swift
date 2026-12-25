@@ -11,7 +11,7 @@ struct ChamberPage: View {
     @State private var kept: [Double]?
     private var chamber: Chamber {
         let p = store.project, t = Drivers.all.first { $0.name == p.tweeter }, r = t?.sd.map { max(0.006, min(0.03, ($0 / 1e4 / Double.pi).squareRoot())) }
-        return Chamber(box: p.mainBox, woofer: p.mainWoofer, passive: p.passive, dome: r ?? 0.0127, tweeterFs: max(300, min(2500, t?.fs ?? 900)))
+        return Chamber(box: p.mainBox, woofer: p.mainWoofer, passive: p.passive, dome: r ?? 0.0152, tweeterFs: max(300, min(2500, t?.fs ?? 900)))
     }
     var body: some View {
         let c = chamber, a = store.lab ?? Lab(), r = report

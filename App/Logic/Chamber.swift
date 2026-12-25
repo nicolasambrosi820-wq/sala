@@ -7,7 +7,7 @@ struct Chamber: Equatable {
     var w: Double, top: Double, bottom: Double
     var cones: [Double], a: Double, dome: Double, tweeterFs: Double
     var woofer: Woofer, box: Box, passive: Passive
-    init(box b: Box, woofer d: Woofer, passive p: Passive, dome r: Double = 0.0127, tweeterFs t: Double = 900) {
+    init(box b: Box, woofer d: Woofer, passive p: Passive, dome r: Double = 0.0152, tweeterFs t: Double = 900) {
         let f = Build.front(b, d, main: true); w = b.w / 100; top = max(0.03, (b.h - f.tweeter) / 100); bottom = max(0.03, f.tweeter / 100)
         cones = Build.cones(b, d, main: true).map { ($0 - f.tweeter) / 100 }; a = (max(20, d.sd) / 1e4 / Double.pi).squareRoot(); dome = r; tweeterFs = t; woofer = d; box = b; passive = p
     }
@@ -21,10 +21,11 @@ struct Chamber: Equatable {
     private struct Ball {
         var c: [Cx] = []
         init(_ f: Double, _ ra: Double, _ cone: Double) {
-            let k: Double = 2 * Double.pi * f / 343, x = k * ra, y = k * Chamber.far, n = Int(x + 10), al: Double = asin(min(0.99, cone / ra))
+            let k: Double = 2 * Double.pi * f / 343, x = k * ra, n = Int(x + 10), al: Double = asin(min(0.99, cone / ra))
             func hankel(_ z: Double, _ m: Int) -> [Cx] { var h = [Cx(sin(z) / z, cos(z) / z)]; h.append(Cx(sin(z) / (z * z) - cos(z) / z, cos(z) / (z * z) + sin(z) / z)); for i in 1..<max(2, m) { h.append(h[i] * (Double(2 * i + 1) / z) + h[i - 1] * -1) }; return h }
-            let hx = hankel(x, n + 1), hy = hankel(y, n + 1), p = Ball.legendre(cos(al), n + 1)
-            for m in 0..<n { let slope: Cx = m == 0 ? hx[1] * -1 : hx[m - 1] + hx[m] * (-Double(m + 1) / x), u: Double = m == 0 ? (1 - cos(al)) / 2 : (p[m - 1] - p[m + 1]) / 2; c.append(hy[m] / slope * u) }
+            let hx = hankel(x, n + 1), p = Ball.legendre(cos(al), n + 1)
+            // Da lontano, come si misura: la distanza non pesa, conta solo la direzione.
+            for m in 0..<n { let slope: Cx = m == 0 ? hx[1] * -1 : hx[m - 1] + hx[m] * (-Double(m + 1) / x), u: Double = m == 0 ? (1 - cos(al)) / 2 : (p[m - 1] - p[m + 1]) / 2; c.append([Cx(0, 1), Cx(-1), Cx(0, -1), Cx(1)][m % 4] / slope * u) }
         }
         static func legendre(_ x: Double, _ n: Int) -> [Double] { var p = [1.0, x]; for m in 1..<max(2, n) { p.append((Double(2 * m + 1) * x * p[m] - Double(m) * p[m - 1]) / Double(m + 1)) }; return p }
         func level(_ z: Double) -> Double { let p = Ball.legendre(max(-1, min(1, z)), c.count); var o = Cx(0); for m in c.indices { o = o + c[m] * p[m] }; return o.abs }
