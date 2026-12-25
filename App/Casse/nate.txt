@@ -296,6 +296,7 @@ Sonus_faber_Olympica_Nova_III legno
 Sonus_faber_Sonetto_I legno
 Sonus_faber_Sonetto_II legno
 Sonus_faber_Sonetto_III legno
+Sonus_faber_Toy_Tower legno
 Tannoy_Arden legno
 Tannoy_Autograph_Mini legno
 Tannoy_Eaton legno

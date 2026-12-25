@@ -508,3 +508,4 @@ Generica;Sub da 10 pollici;u;380;340;380;30;250;f=satin c=rovere;;;
 Generica;Sub da 12 pollici;u;430;390;430;25;300;f=satin c=rovere;;;
 Amazon;Echo Studio;s;206;175;175;50;130;g=tela c=grigio s=cilindro;v;;
 Google;Nest Audio;s;175;124;78;75;t19,75;g=tela c=grigio s=capsula;v;;
+Sonus faber;Toy Tower;f;950;270;295;45;t25,110,180;f=noce c=noce w=74502F p=62 y=.918,.822,.468;v;89;8

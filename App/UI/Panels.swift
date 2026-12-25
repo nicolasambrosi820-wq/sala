@@ -546,7 +546,7 @@ struct AmpCatalog: View {
                 HStack(spacing: 10) { Image(systemName: "magnifyingglass").foregroundStyle(Theme.soft); TextField(L("Marca o modello"), text: $query).font(.system(size: 17)).autocorrectionDisabled() }.padding(.horizontal, 14).frame(height: 50).overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.soft.opacity(0.6), lineWidth: 1) }
                 Toggle(L("Solo quelli che ti bastano"), isOn: $fit).font(.system(size: 15, weight: .semibold)).tint(Theme.ink)
                 if list.isEmpty { Text(L("Non c'è. Scrivi i watt a mano nella pagina dell'ampli.")).foregroundStyle(Theme.soft) }
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 16), GridItem(.flexible())], spacing: 26) { ForEach(list) { m in cell(m, m.id == on) } }
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 16)], spacing: 26) { ForEach(list) { m in cell(m, m.id == on) } }
                 Text(L("Watt e misure indicativi. Il segno indica quelli ricontrollati sulla scheda. Le immagini sono disegni.")).font(.system(size: 14)).foregroundStyle(Theme.soft)
             }.padding(.horizontal, 24).padding(.top, 8).padding(.bottom, 20)
         }
@@ -610,7 +610,7 @@ struct CatalogView: View {
                 }
                 if query.isEmpty, brand == nil, let r = role { mine(r) }
                 if shown.isEmpty { Text(L("Non c'è. Scegline una simile, poi correggi le misure nella sua pagina.")).foregroundStyle(Theme.soft) }
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 16), GridItem(.flexible())], spacing: 26) { ForEach(shown) { m in cell(m, m.id == on) } }
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 16)], spacing: 26) { ForEach(shown) { m in cell(m, m.id == on) } }
                 Text(L("Il segno indica le misure ricontrollate sulla scheda. Le immagini sono disegni, non foto del prodotto.")).font(.system(size: 14)).foregroundStyle(Theme.soft)
                 Shelf()
             }.padding(.horizontal, 24).padding(.top, 8).padding(.bottom, 20)

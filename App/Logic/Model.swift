@@ -583,7 +583,7 @@ extension Project {
     }
     mutating func tidy() {
         // Un mobile spostato può liberare o prendere il posto di un altro: si ripete finché non si muove più niente.
-        for _ in 0..<4 { let was = self; settle(); if self == was { return } }
+        for _ in 0..<8 { let was = self; settle(); if self == was { return } }
     }
     private mutating func settle() {
         room.panels = room.panels.filter { room.poly.indices.contains($0.wall) }.map { q in var p = q; if p.kind != .trappola { let w = p.kind.size.w / 2, l = room.length(p.wall); p.s = min(max(w, l - w), max(w, p.s)); p.z = min(max(0.62, room.ceiling.high - 0.62), max(0.62, p.z)) }; return p }

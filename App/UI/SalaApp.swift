@@ -33,6 +33,7 @@ struct HomeView: View {
     @State private var title = ""
     @State private var cardHeight = 360.0
     @State private var lying = false
+    @State private var high = 1000.0
     /// Su iPhone la scheda si abbassa e la stanza prende tutto lo schermo.
     @State private var fold = false
     private var folds: Bool { compact && showsCard && !store.arranging && !asking }
@@ -49,24 +50,24 @@ struct HomeView: View {
     var body: some View {
         ZStack(alignment: .trailing) {
         GeometryReader { g in
-            let sheet: Double = Double(g.size.height) * 0.48 + 20, side = floats || wide ? 0 : min(70, Double(g.safeAreaInsets.trailing)), low: Double = wide ? 28 : compact && panel != nil ? sheet : !showsCard ? 96 : focus != nil && !compact ? 300 : focus == nil && store.selected != nil && store.selected != .ear ? 176 : Double(cardHeight) + 42, p = store.project
+            let sheet: Double = Double(g.size.height) * 0.48 + 20, side = wide ? 0 : min(70, Double(g.safeAreaInsets.trailing)), low: Double = wide ? 28 : floats ? dock + 24 : compact && panel != nil ? sheet : !showsCard ? 96 : focus != nil && !compact ? 300 : focus == nil && store.selected != nil && store.selected != .ear ? 176 : Double(cardHeight) + 42, p = store.project
             ZStack {
                 Theme.back.ignoresSafeArea()
-                Group { if auto { CarStage(inset: low, side: side) } else { RoomStage(inset: low, side: side) } }.ignoresSafeArea().padding(.trailing, wide ? column : floats ? 396 : 0).opacity(building ? 0 : 1).allowsHitTesting(!building).id(store.current)
+                Group { if auto { CarStage(inset: low, side: side) } else { RoomStage(inset: low, side: side) } }.ignoresSafeArea().padding(.trailing, wide ? column : 0).opacity(building ? 0 : 1).allowsHitTesting(!building).id(store.current)
                 if building {
                     Group {
                         if store.board { BoardStage(passive: p.passive, inset: low, side: side) }
                         else { BoxStage(box: store.shopBox, woofer: store.shopWoofer, finish: store.shop == .sub ? p.subFinish : p.speakerFinish, tweeter: store.shop == .casse, open: store.open ? 1 : 0, step: store.step, air: store.air && !store.open && store.step == nil, inset: low, side: side) }
                     }
-                    .ignoresSafeArea().padding(.trailing, wide ? column : floats ? 396 : 0).transition(.opacity)
+                    .ignoresSafeArea().padding(.trailing, wide ? column : 0).transition(.opacity)
                 }
                 // Da vicino la cassa può finire sotto il titolo: un velo dello sfondo lo tiene leggibile.
                 if focus != nil || panel != nil { LinearGradient(colors: [Theme.back, Theme.back.opacity(0.92), Theme.back.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: panel == nil ? 74 : 132).frame(maxHeight: .infinity, alignment: .top).padding(.trailing, wide ? column : 0).ignoresSafeArea().allowsHitTesting(false).transition(.opacity) }
                 VStack(spacing: 0) {
                     bar; if !Rete.shared.going.isEmpty, !building { HStack(spacing: 9) { ProgressView().controlSize(.small); Text(L("Scarico il modello 3D")).font(.system(size: 14, weight: .semibold)) }.foregroundStyle(Theme.ink).padding(.horizontal, 14).frame(height: 36).background(Theme.form, in: .capsule).padding(.top, 6).transition(.opacity) }; Spacer(minLength: 0)
-                    if !wide, !(compact && panel != nil) { controls.transition(.move(edge: .bottom).combined(with: .opacity)) }
+                    if !wide, panel == nil { controls.transition(.move(edge: .bottom).combined(with: .opacity)) }
                 }
-                .padding(.trailing, wide ? column : floats ? 396 : 0)
+                .padding(.trailing, wide ? column : 0)
                 if wide { rail.frame(width: column).frame(maxWidth: .infinity, alignment: .trailing).transition(.opacity) }
             }
             .animation(.smooth(duration: 0.35), value: panel).animation(.smooth(duration: 0.25), value: Rete.shared.going.isEmpty).animation(.smooth(duration: 0.3), value: store.board)
@@ -74,7 +75,7 @@ struct HomeView: View {
         }
         .ignoresSafeArea(.keyboard)
             // Su iPad il pannello galleggia sopra la stanza, che resta a tutto schermo.
-            if floats, let p = panel { PanelView(panel: p, close: close).frame(width: 384).background(Theme.form).clipShape(.rect(cornerRadius: 22)).overlay { RoundedRectangle(cornerRadius: 22).strokeBorder(Theme.line, lineWidth: 1) }.padding(.trailing, 12).padding(.vertical, 8).transition(.move(edge: .trailing).combined(with: .opacity)) }
+            if floats, let p = panel { PanelView(panel: p, close: close).frame(height: dock).frame(maxWidth: .infinity).background(Theme.form).clipShape(.rect(cornerRadius: 26)).overlay { RoundedRectangle(cornerRadius: 26).strokeBorder(Theme.line, lineWidth: 1) }.padding(.horizontal, 10).padding(.bottom, 6).frame(maxHeight: .infinity, alignment: .bottom).transition(.move(edge: .bottom).combined(with: .opacity)) }
         }
         .animation(.smooth(duration: 0.35), value: panel)
         .inspector(isPresented: Binding(get: { compact && panel != nil }, set: { if !$0 { close() } })) {
@@ -99,8 +100,10 @@ struct HomeView: View {
     /// Con il pannello aperto restano solo i nomi: la curva è già lì.
     /// Gli elenchi con le foto si aprono grandi.
     private var tall: Bool { switch panel ?? shown { case .pickSpeaker, .pickSub, .pickAmp, .pickSurround: true; default: false } }
+    /// Su iPad in verticale il pannello sta in basso, largo quanto lo schermo: di fianco lasciava la stanza piccola in mezzo al vuoto.
+    private var dock: Double { high * (tall ? 0.62 : 0.50) }
     private var floats: Bool { !compact && !wide && panel != nil }
-    private func flip(_ s: CGSize) { lying = s.width > s.height * 1.05; store.wide = wide }
+    private func flip(_ s: CGSize) { high = Double(s.height); lying = s.width > s.height * 1.05; store.wide = wide }
     /// La cassa in primo piano.
     private var focus: Item? { if store.arranging || asking { return nil }; switch store.selected { case .speaker, .sub, .extra: return store.selected; default: return nil } }
     private var asking: Bool { store.project.ask != nil && !auto }

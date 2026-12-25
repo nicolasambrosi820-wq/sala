@@ -33,6 +33,7 @@ struct Score: Equatable {
         else if p.speakers.count == 2 {
             let d = p.speakers.map { hypot($0.x - p.ear.x, $0.y - p.ear.y) }, w = hypot(p.speakers[0].x - p.speakers[1].x, p.speakers[0].y - p.speakers[1].y), a = acos(max(-1, min(1, (d[0] * d[0] + d[1] * d[1] - w * w) / max(0.01, 2 * d[0] * d[1])))) * 180 / .pi
             place = Self.ramp(abs(a - 58), [(6, 100), (14, 88), (30, 62)]) - Int(min(25, abs(d[0] - d[1]) * 70)) - Int(tight * 30)
+            if a < 48 || a > 66 || abs(d[0] - d[1]) >= 0.08 { place = min(place, 86) } // stessi limiti del controllo completo
         }
         parts.append(Part(id: "posto", name: L("Posizione"), say: bad?.title ?? (place > 87 ? L("Tu e le casse siete messi bene.") : L("Quasi un triangolo: si può affinare.")), points: place, weight: 20))
         // Quanto i primi rimbalzi si mescolano al suono diretto: attaccate al muro o in mezzo ai mobili arrivano subito e forti.
@@ -50,7 +51,7 @@ struct Score: Equatable {
         if p.amp.model != nil {
             let top = p.level(p.farthest), k = p.amp.channels < p.channelsNeeded ? 15 : Self.ramp(top - p.goal, [(-14, 10), (-6, 50), (-3, 74), (0, 90), (4, 100)]); parts.append(Part(id: "potenza", name: L("Potenza"), say: p.ampSay, points: k, weight: 15))
         }
-        let r = p.room.reverb; parts.append(Part(id: "stanza", name: L("Stanza"), say: r > 0.95 ? L("Rimbomba: servono tende, tappeti o pannelli.") : r < 0.2 ? L("Un po' troppo spenta.") : r > 0.65 ? L("Un po' viva: qualcosa di morbido aiuta.") : L("Né vuota né spenta."), points: Self.ramp(r, [(0.12, 60), (0.22, 100), (0.55, 100), (0.8, 78), (1.1, 56), (1.6, 28), (2.4, 8)]), weight: 15))
+        let r = p.room.reverb; parts.append(Part(id: "stanza", name: L("Stanza"), say: r > 0.95 ? L("Rimbomba: servono tende, tappeti o pannelli.") : r < 0.2 ? L("Un po' troppo spenta.") : r > 0.65 ? L("Un po' viva: qualcosa di morbido aiuta.") : L("Né vuota né spenta."), points: Self.ramp(r, [(0.12, 60), (0.25, 100), (0.55, 100), (0.8, 78), (1.1, 56), (1.6, 28), (2.4, 8)]), weight: 15))
     }
     init(_ p: Project, _ c: Curve) { self.init(p, sum: c.sum, flat: c.flat) }
     init(_ f: Project.Fix) { self.init(f.project, sum: f.curve, flat: f.flat) }

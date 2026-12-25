@@ -11,6 +11,18 @@ enum Objects3D {
         guard let g = Surf.bitmap(px, N, N) else { return nil }; let i = UIImage(cgImage: g); woven[hex] = i; return i
     }
     private static var woven: [UInt32: UIImage] = [:]
+    private static var mirrors: [Bool: UIImage] = [:]
+    /// Quello che si vede in uno specchio: parete chiara in alto, pavimento caldo in basso, tutto sfocato, e due strisce di luce.
+    static func silver(_ night: Bool) -> UIImage? {
+        if let i = mirrors[night] { return i }; let N = 128, k: Double = night ? 0.30 : 1; var px = [UInt8](repeating: 255, count: N * N * 4)
+        let up: [Double] = [214, 217, 216], mid: [Double] = [232, 230, 225], low: [Double] = [196, 178, 156]
+        for y in 0..<N { for x in 0..<N {
+            let v = Double(y) / Double(N - 1), u = Double(x) / Double(N - 1), t: Double = min(1, max(0, (v - 0.58) / 0.42)), e: Double = t * t * (3 - 2 * t), q: Double = u + v * 0.75
+            let a: Double = exp(-pow((q - 0.62) / 0.085, 2)), c: Double = exp(-pow((q - 0.86) / 0.030, 2)), shine: Double = 1 + 0.085 * a + 0.055 * c, side: Double = 0.94 + 0.06 * u
+            for j in 0..<3 { let top: Double = up[j] + (mid[j] - up[j]) * min(1, v / 0.58), z: Double = (top + (low[j] - top) * e) * shine * side * k; px[(y * N + x) * 4 + j] = UInt8(max(0, min(255, z))) }
+        } }
+        guard let g = Surf.bitmap(px, N, N) else { return nil }; let i = UIImage(cgImage: g); mirrors[night] = i; return i
+    }
     /// Un altoparlante. Il piano zero è il frontale: anello a filo, cono che scende dentro.
     static func driver(_ dia: Double, _ kind: Cone.Kind?, _ b: Brand, plate wide: Double? = nil, mouth: (w: Double, h: Double)? = nil) -> SCNNode {
         let R = dia / 2, g = SCNNode(), s = Gloss.current, plate = s.skin(0x1B1C1F, 0.52), silver = s.skin(0xA9ACB1, 0.46, metal: 0.72); func add(_ p: [(Double, Double)], _ m: SCNMaterial, _ flat: Double = 0) { g.addChildNode(Mesh.turn(p, m, flat: flat)) }
@@ -164,7 +176,11 @@ enum Objects3D {
             for x in [-1.0, 1] { for z in [-1.0, 1] { g.addChildNode(.rod(0.013, t, iron, x * (w / 2 - 0.14), t / 2, z * (d / 2 - 0.07))) } }
         case .comodino:
             g.add(.box(w, h - 0.1, d, 0.012, wood, 0, 0.1 + (h - 0.1) / 2, 0)); for i in [0.0, 1] { let H = (h - 0.13) / 2; g.add(.box(w - 0.03, H - 0.008, 0.014, 0.005, white, 0, 0.115 + H * (i + 0.5), d / 2 + 0.005), .box(0.1, 0.012, 0.016, 0.005, Surf.pbr(0xB0B3B8, 0.25, metal: 0.9), 0, 0.115 + H * (i + 0.5), d / 2 + 0.018)) }; legs(0.06, 0.06, 0.1, 0.014)
-        case .tavolo where f.round == true: let wood = oak(), top = SCNNode.rod(0.5, 0.035, wood, 0, h - 0.018, 0); top.scale = SCNVector3(w, 1, d); let face = SCNNode(Mesh.floor((0..<56).map { let a = 2 * Double.pi * Double($0) / 56; return Pt(x: cos(a) * w * 0.499, y: sin(a) * d * 0.499) }, y: h + 0.0002, wood, scale: 1)); g.add(top, face, .rod(0.035, h - 0.05, wood, 0, (h - 0.05) / 2, 0), SCNNode(Mesh.lathe([(0.0001, 0.05), (0.05, 0.05), (min(w, d) * 0.3, 0.02), (min(w, d) * 0.3, 0)], wood)))
+        case .tavolo where f.round == true: // piano sottile col bordo tondo, piede a calice
+            let wood = oak(), foot = f.color == nil ? Gloss.current.skin(0x26241F, 0.5) : wood, top = SCNNode(Mesh.lathe([(0.0001, 0), (0.455, 0), (0.488, 0.010), (0.4985, 0.021), (0.5, 0.026), (0.497, 0.0305), (0.49, 0.033)], wood), 0, h - 0.033, 0); top.scale = SCNVector3(w, 1, d)
+            let face = SCNNode(Mesh.floor((0..<72).map { let a = 2 * Double.pi * Double($0) / 72; return Pt(x: cos(a) * w * 0.4915, y: sin(a) * d * 0.4915) }, y: h + 0.0002, wood, scale: 1)), base = min(w, d) * 0.29, tall = h - 0.033
+            let stem: [(Double, Double)] = (0...26).map { i -> (Double, Double) in let t = Double(i) / 26, low = pow(1 - t, 5.0), high = pow(t, 7.0); return (0.030 + (base - 0.030) * low + 0.075 * high, 0.012 + (tall - 0.012) * t) }
+            g.add(top, face, SCNNode(Mesh.lathe([(0.0001, 0), (base * 0.985, 0), (base, 0.006)] + stem, foot)))
         case .tavolo: g.addChildNode(.box(w, 0.04, d, 0.014, wood, 0, h - 0.02, 0)); legs(0.09, 0.09, h - 0.04, 0.028)
         case .poltrona:
             let c = Surf.cloth(f.color ?? 0xB9A58E), pad = Surf.cloth(f.color.map { shade($0, 1.1) } ?? 0xC9B8A4); g.add(.box(w - 0.02, 0.2, d - 0.02, 0.06, c, 0, 0.23, 0), .box(w - 0.3, 0.17, d - 0.2, 0.075, pad, 0, 0.4, 0.07), .box(0.16, 0.44, d, 0.076, c, w / 2 - 0.08, 0.35, 0), .box(0.16, 0.44, d, 0.076, c, -w / 2 + 0.08, 0.35, 0)); let b = SCNNode.box(w - 0.05, h - 0.18, 0.21, 0.1, c, 0, h / 2 + 0.09, -d / 2 + 0.12); b.eulerAngles.x = -0.1; g.addChildNode(b); legs(0.12, 0.12, 0.13, 0.016)
@@ -180,13 +196,27 @@ enum Objects3D {
             for y in [0.07, h - 0.07] { let r = SCNNode.rod(0.016, w - 0.03, m, 0, y, 0); r.eulerAngles.z = .pi / 2; g.addChildNode(r) }
             g.add(.rod(0.018, 0.05, m, w / 2 + 0.035, 0.09, 0), .rod(0.008, 0.1 + max(0, f.z), steel, w / 2 + 0.035, 0.05 - max(0, f.z) / 2, 0))
         case .specchio:
-            let rim = own ?? Surf.pbr(0x23211F, 0.4, metal: 0.3), glass = Gloss.current.skin(0xB9C4CA, 0.02, metal: 1)
-            if f.round == true { let r = SCNNode(Mesh.lathe([(0.0001, 0), (0.5, 0), (0.5, 1), (0.484, 1)], rim)), p = SCNNode(Mesh.lathe([(0.486, 0.8), (0.0001, 0.8)], glass)); for q in [r, p] { q.eulerAngles.x = .pi / 2; q.scale = SCNVector3(w, d, h); q.position = SCNVector3(0, h / 2, -d / 2); g.addChildNode(q) } }
-            else { g.add(.box(w, h, d, 0.004, rim, 0, h / 2, 0)); let p = SCNPlane(width: w - 0.04, height: h - 0.04); p.materials = [glass]; let n = SCNNode(p, 0, h / 2, d / 2 + 0.0015); n.castsShadow = false; g.addChildNode(n) }
-        case .mensola: let m = oak(); g.addChildNode(Mesh.shell(w, h, d, 0.003, [], m, m))
+            // Il vetro mostra una stanza chiara e sfocata con due riflessi in diagonale: quello dell'ambiente finto era metà grigio e metà marrone.
+            let rim = own ?? Surf.pbr(0x23211F, 0.4, metal: 0.3), glass = SCNMaterial(); glass.lightingModel = .constant; glass.diffuse.contents = silver(Surf.night)
+            if f.round == true {
+                let r = SCNNode(Mesh.lathe([(0.0001, 0), (0.5, 0), (0.5, 0.86), (0.494, 1), (0.484, 1), (0.480, 0.8)], rim)); r.eulerAngles.x = .pi / 2; r.scale = SCNVector3(w, d, h); r.position = SCNVector3(0, h / 2, -d / 2); g.addChildNode(r)
+                let c = SCNPlane(width: w * 0.966, height: h * 0.966); c.cornerRadius = min(w, h) * 0.483; c.cornerSegmentCount = 40; c.materials = [glass]; let n = SCNNode(c, 0, h / 2, d * 0.3 + 0.001); n.castsShadow = false; g.addChildNode(n)
+            } else { g.add(.box(w, h, d, 0.004, rim, 0, h / 2, 0)); let p = SCNPlane(width: w - 0.04, height: h - 0.04); p.materials = [glass]; let n = SCNNode(p, 0, h / 2, d / 2 + 0.0015); n.castsShadow = false; g.addChildNode(n) }
+        case .mensola: // spigoli tondi e due reggimensola sottili
+            let m = oak(), iron = Gloss.current.skin(0x26241F, 0.45); g.addChildNode(.box(w, h, d, min(0.006, h * 0.3), m, 0, h / 2, 0)); for x in [-0.34, 0.34] { g.add(.box(0.018, 0.10, 0.004, 0.001, iron, x * w, -0.05, -d / 2 + 0.002), .box(0.018, 0.004, d * 0.8, 0.001, iron, x * w, -0.002, -d * 0.1)) }
         case .camino:
-            let wall = Gloss.current.skin(f.color ?? 0xDEDAD2, 0.8), dark = Gloss.current.skin(0x141210, 0.9), mantel = Dress.wood("B98A5B").map { Gloss.current.skin(0xFFFFFF, 0.45, map: $0) } ?? wood, H = h - 0.06, a = min(w * 0.62, w - 0.3), b = min(0.62, H * 0.62), on = Surf.night, side = (w * 0.94 - a) / 2
-            for x in [-1.0, 1] { g.addChildNode(.box(side, H, d * 0.93, 0.004, wall, x * (a + side) / 2, H / 2, -d * 0.035)) }; g.add(.box(a, H - b - 0.08, d * 0.93, 0.002, wall, 0, b + 0.08 + (H - b - 0.08) / 2, -d * 0.035), .box(a, 0.08, d * 0.93, 0.002, wall, 0, 0.04, -d * 0.035), .box(a, b, 0.02, 0.001, dark, 0, 0.08 + b / 2, -d / 2 + 0.02), .box(a, 0.006, d * 0.86, 0.001, dark, 0, 0.083, -d * 0.05), .box(w, 0.06, d, 0.006, mantel, 0, h - 0.03, 0))
+            let wall = Gloss.current.skin(f.color ?? 0xDEDAD2, 0.8), dark = Gloss.current.skin(0x141210, 0.9), mantel = Dress.wood("B98A5B").map { Gloss.current.skin(0xFFFFFF, 0.45, map: $0) } ?? wood, H = h - 0.045, a = min(w * 0.62, w - 0.3), b = min(0.62, H * 0.62), on = Surf.night, side = (w * 0.94 - a) / 2
+            let D = d * 0.86, z0 = -(d - D) / 2, brick = Gloss.current.skin(0x4A3A30, 0.95), slab = Gloss.current.skin(0x3A3937, 0.55)
+            for x in [-1.0, 1] {
+                g.add(.box(side, H, D, 0.004, wall, x * (a + side) / 2, H / 2, z0), .box(side * 0.62, H - 0.26, 0.022, 0.006, wall, x * (a + side) / 2, 0.13 + (H - 0.26) / 2, z0 + D / 2 + 0.009))
+                g.add(.box(side + 0.024, 0.11, 0.034, 0.006, wall, x * (a + side) / 2, 0.055, z0 + D / 2 + 0.012), .box(side + 0.018, 0.030, 0.030, 0.008, wall, x * (a + side) / 2, H - 0.10, z0 + D / 2 + 0.010))
+                g.addChildNode(.box(0.012, b, D * 0.9, 0.001, brick, x * (a / 2 - 0.006), 0.08 + b / 2, z0))
+            }
+            g.add(.box(a, H - b - 0.08, D, 0.003, wall, 0, b + 0.08 + (H - b - 0.08) / 2, z0), .box(a, 0.08, D, 0.003, wall, 0, 0.04, z0), .box(a, 0.006, D, 0.001, dark, 0, 0.083, z0))
+            // cornice a gradini sotto il ripiano, lastra per terra, corsi di mattoni sul fondo
+            g.add(.box(w * 0.955, 0.028, d * 0.93, 0.008, wall, 0, H - 0.014, 0), .box(w * 0.925, 0.026, d * 0.89, 0.008, wall, 0, H - 0.040, -d * 0.01), .box(w, 0.045, d, 0.008, mantel, 0, h - 0.0225, 0), .box(w * 0.98, 0.016, d * 1.02, 0.005, slab, 0, 0.008, d * 0.06), .box(a, b, 0.02, 0.001, dark, 0, 0.08 + b / 2, -d / 2 + 0.02))
+            let rows = max(4, Int(b / 0.075)), high = b / Double(rows), many = max(3, Int(a / 0.2)), wide = a / Double(many)
+            for j in 0..<rows { for i in 0...many { let x0 = max(-a / 2, -a / 2 + (Double(i) - (j % 2 == 0 ? 0 : 0.5)) * wide), x1 = min(a / 2, x0 + wide - (x0 == -a / 2 && j % 2 == 1 ? wide / 2 : 0)); if x1 - x0 > 0.03 { g.addChildNode(.box(x1 - x0 - 0.007, high - 0.007, 0.012, 0.002, brick, (x0 + x1) / 2, 0.08 + (Double(j) + 0.5) * high, -d / 2 + 0.034)) } } }
             for (i, q) in [(-0.11, 0.0, 0.25), (0.09, 0.03, -0.3), (0.0, 0.085, 0.1)].enumerated() { let l = SCNNode.rod(0.035, a * 0.62, Gloss.current.skin(i == 2 ? 0x6B4A32 : 0x4A3324, 0.9), q.0 * a, 0.125 + q.1, -d * 0.08); l.eulerAngles = SCNVector3(0, q.2, Double.pi / 2); g.addChildNode(l) }
             if on {
                 for (z, x, e, turn) in [(-0.14, -0.02, 1.0, 0.0), (-0.02, 0.05, 0.72, 0.5)] { // due veli di fiamma tra i ceppi
