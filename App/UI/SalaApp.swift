@@ -62,13 +62,13 @@ struct HomeView: View {
                 // Da vicino la cassa può finire sotto il titolo: un velo dello sfondo lo tiene leggibile.
                 if focus != nil || panel != nil { LinearGradient(colors: [Theme.back, Theme.back.opacity(0.92), Theme.back.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 132).frame(maxHeight: .infinity, alignment: .top).padding(.trailing, wide ? column : 0).ignoresSafeArea().allowsHitTesting(false).transition(.opacity) }
                 VStack(spacing: 0) {
-                    bar; Spacer(minLength: 0)
+                    bar; if !Rete.shared.going.isEmpty, !building { HStack(spacing: 9) { ProgressView().controlSize(.small); Text("Scarico il modello 3D").font(.system(size: 14, weight: .semibold)) }.foregroundStyle(Theme.ink).padding(.horizontal, 14).frame(height: 36).background(Theme.form, in: .capsule).padding(.top, 6).transition(.opacity) }; Spacer(minLength: 0)
                     if !wide, !(compact && panel != nil) { controls.transition(.move(edge: .bottom).combined(with: .opacity)) }
                 }
                 .padding(.trailing, wide ? column : floats ? 396 : 0)
                 if wide { rail.frame(width: column).frame(maxWidth: .infinity, alignment: .trailing).transition(.opacity) }
             }
-            .animation(.smooth(duration: 0.35), value: panel).animation(.smooth(duration: 0.3), value: store.board)
+            .animation(.smooth(duration: 0.35), value: panel).animation(.smooth(duration: 0.25), value: Rete.shared.going.isEmpty).animation(.smooth(duration: 0.3), value: store.board)
             .onAppear { flip(g.size) }.onChange(of: g.size) { _, n in flip(n) }
         }
         .ignoresSafeArea(.keyboard)
@@ -340,7 +340,7 @@ struct RoomStage: UIViewRepresentable {
         v.setInset(inset, side: side, animated: false); return v
     }
     func updateUIView(_ v: RoomView, context c: Context) {
-        let m = c.coordinator; v.setInset(inset, side: side, animated: m.ready)
+        _ = Rete.shared.fresh; let m = c.coordinator; v.setInset(inset, side: side, animated: m.ready)
         v.show(store.project, selected: store.selected, top: store.top, night: scheme == .dark, animated: m.ready); v.seat(store.project, store.seat, animated: m.ready); m.ready = true
         v.film(store.film.show, store.project)
         v.arranging = store.arranging

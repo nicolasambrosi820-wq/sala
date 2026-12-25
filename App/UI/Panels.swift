@@ -553,7 +553,7 @@ struct AmpCatalog: View {
         .safeAreaInset(edge: .bottom, spacing: 0) { if let m = Amps.all.first(where: { $0.id == on }) { VStack(spacing: 0) { Theme.line.frame(height: 1); BigButton(title: "È questo") { store.edit { $0.pick(m) }; store.mark("ampli"); if let done { done() } else { dismiss() } }.padding(.horizontal, 24).padding(.vertical, 12) }.background(Theme.form) } }
     }
     private func cell(_ m: AmpModel, _ on: Bool) -> some View {
-        Button { chosen = m.id } label: {
+        Button { chosen = m.id; Rete.shared.want(Cotta.slug(m.full)) } label: {
             VStack(spacing: 4) {
                 Group { if let i = Portrait.photo(m.full) { Image(uiImage: i).resizable().scaledToFit() } else { Image(systemName: "amplifier").font(.system(size: 40)).foregroundStyle(Theme.soft) } }.frame(height: 100).accessibilityHidden(true)
                 HStack(spacing: 7) { if on { Circle().fill(Theme.ember).frame(width: 9, height: 9) }; Text(m.name).font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.7) }
@@ -611,13 +611,14 @@ struct CatalogView: View {
                 if shown.isEmpty { Text("Non c'è. Scegline una simile, poi correggi le misure nella sua pagina.").foregroundStyle(Theme.soft) }
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 16), GridItem(.flexible())], spacing: 26) { ForEach(shown) { m in cell(m, m.id == on) } }
                 Text("Il segno indica le misure ricontrollate sulla scheda. Le immagini sono disegni, non foto del prodotto.").font(.system(size: 13)).foregroundStyle(Theme.soft)
+                Shelf()
             }.padding(.horizontal, 24).padding(.top, 8).padding(.bottom, 20)
         }
         .background(Theme.form).navigationTitle(title).navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom, spacing: 0) { if let m = list.first(where: { $0.id == on }) { VStack(spacing: 0) { Theme.line.frame(height: 1); BigButton(title: role == .sub ? "È questo" : "Sono queste") { pick(m); dismiss() }.padding(.horizontal, 24).padding(.vertical, 12) }.background(Theme.form) } }
     }
     private func cell(_ m: SpeakerModel, _ on: Bool) -> some View {
-        Button { chosen = m.id } label: {
+        Button { chosen = m.id; Rete.shared.want(Cotta.slug(m)) } label: {
             VStack(spacing: 4) {
                 Portrait(m: m).frame(height: 150)
                 HStack(spacing: 7) { if on { Circle().fill(Theme.ember).frame(width: 9, height: 9) }; Text(m.name).font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.7) }
@@ -635,6 +636,18 @@ struct CatalogView: View {
     @ViewBuilder private func mine(_ r: Favorite.Role) -> some View {
         let list = store.saved.filter { $0.role == r }
         if !list.isEmpty { VStack(alignment: .leading, spacing: 0) { Text("I tuoi preferiti").font(.system(size: 15, weight: .semibold)); ForEach(list) { f in Button { store.place(f); dismiss() } label: { HStack { Label(f.name, systemImage: "star"); Spacer() }.frame(minHeight: 44).contentShape(.rect) }.buttonStyle(.plain) } } }
+    }
+}
+/// I modelli 3D che non stanno nell'app: arrivano da soli quando li scegli, oppure tutti insieme.
+struct Shelf: View {
+    private var r: Rete { .shared }
+    var body: some View {
+        if r.missing > 0 {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(r.stuck ? "Non riesco a scaricare i modelli 3D. Controlla la connessione." : "I modelli 3D meno comuni si scaricano quando li scegli e poi restano sul telefono.").font(.system(size: 13)).foregroundStyle(Theme.soft)
+                Button { r.all() } label: { Text(r.left.map { "Ne mancano \($0). Ferma" } ?? "Scarica tutti (\(num(r.weight, 0)) MB)").font(.system(size: 15, weight: .semibold)).monospacedDigit().foregroundStyle(Theme.ink).frame(minHeight: 40).contentShape(.rect) }.buttonStyle(.plain)
+            }
+        }
     }
 }
 /// L'immagine calcolata del modello. Se manca resta il disegno dalle misure.

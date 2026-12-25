@@ -94,7 +94,7 @@ struct CarStage: UIViewRepresentable {
     @Environment(Store.self) private var store
     @Environment(\.colorScheme) private var scheme
     func makeUIView(context: Context) -> CarView { let v = CarView(), s = store; v.topInset = 100; v.setInset(inset, side: side, animated: false); v.onPart = { _ in s.panel = .system }; return v }
-    func updateUIView(_ v: CarView, context: Context) { v.setInset(inset, side: side, animated: true); v.night(scheme == .dark); v.show(store.project); v.wave(store.cabin, store.project.car) }
+    func updateUIView(_ v: CarView, context: Context) { _ = Rete.shared.fresh; v.setInset(inset, side: side, animated: true); v.night(scheme == .dark); v.show(store.project); v.wave(store.cabin, store.project.car) }
 }
 
 /// Curva dell'auto, seduti davanti.

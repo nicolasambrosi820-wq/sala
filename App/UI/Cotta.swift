@@ -22,7 +22,7 @@ enum Cotta {
     /// I mobili su misura arrivano dentro il file della stanza e restano nei documenti dell'app.
     struct Piece: Codable { var mesh: Data; var skin: Data }
     private static let folder = URL.documentsDirectory.appending(path: "misura")
-    private static func where_(_ n: String, _ e: String = "cassa") -> URL? { guard n.hasPrefix("su_") else { return nil }; let u = folder.appending(path: n + "." + e); return FileManager.default.fileExists(atPath: u.path(percentEncoded: false)) ? u : nil }
+    private static func where_(_ n: String, _ e: String = "cassa") -> URL? { guard n.hasPrefix("su_") else { return Rete.file(n, e) }; let u = folder.appending(path: n + "." + e); return FileManager.default.fileExists(atPath: u.path(percentEncoded: false)) ? u : nil }
     static func keep(_ all: [String: Piece]) {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         for (n, p) in all where n.hasPrefix("su_") && slug(n) == n && n.count < 80 { try? p.mesh.write(to: folder.appending(path: n + ".cassa"), options: .atomic); try? p.skin.write(to: folder.appending(path: n + ".webp"), options: .atomic); parts[n] = nil; none.remove(n); looks[n] = nil }
@@ -37,14 +37,18 @@ enum Cotta {
         // I mobili sono piu' alti delle casse: nel file sono a meta' misura.
         let n = SCNNode(geometry: g), o = SCNNode(); n.scale = SCNVector3(2, 2, 2); o.addChildNode(n); return o
     }
+    static func ready(_ m: SpeakerModel) -> Bool { Rete.here(slug(m)) }
+    static func ready(_ m: AmpModel) -> Bool { Rete.here(slug(m.full)) }
     static func slug(_ m: SpeakerModel) -> String { slug(m.brand + " " + m.name) }
     static func slug(_ t: String) -> String {
         var o = "", gap = true; for c in t.unicodeScalars { if (48...57).contains(c.value) || (65...90).contains(c.value) || (97...122).contains(c.value) { o.unicodeScalars.append(c); gap = false } else if !gap { o += "_"; gap = true } }
         return o.hasSuffix("_") ? String(o.dropLast()) : o
     }
-    static func natural(_ m: SpeakerModel) -> Finish? { let n = slug(m); return load(n) == nil ? nil : born[n] ?? .legno }
+    static func natural(_ m: SpeakerModel) -> Finish? { let n = slug(m); return Rete.list[n] != nil ? born[n] ?? .legno : load(n) == nil ? nil : born[n] ?? .legno }
+    /// È arrivato dalla rete: si può riprovare a leggerlo.
+    static func arrived(_ n: String) { none.remove(n); parts[n] = nil; looks = looks.filter { !$0.key.hasPrefix(n) }; shapes = [:] }
     private static func load(_ name: String) -> Part? {
-        if let q = parts[name] { return q }; if none.contains(name) { return nil }
+        if let q = parts[name] { return q }; if none.contains(name) || !Rete.here(name) { none.insert(name); Task { @MainActor in Rete.shared.want(name) }; return nil }
         guard let u = where_(name) ?? Bundle.main.url(forResource: name, withExtension: "cassa"), let raw = try? Data(contentsOf: u), let d = open(raw), d.count > 16 else { none.insert(name); return nil }
         let q: Part? = d.withUnsafeBytes { (b: UnsafeRawBufferPointer) -> Part? in
             func w(_ o: Int) -> Int { Int(b.loadUnaligned(fromByteOffset: o, as: UInt32.self)) }; let short = w(0) >> 31 == 1, nv = w(0) & 0x7FFF_FFFF, c = [w(4), w(8), w(12)], step = short ? 2 : 4, o1 = 16, o2 = o1 + nv * 6, o3 = o2 + nv * 4, o4 = o3 + nv * 4; guard d.count == o4 + (c[0] + c[1] + c[2]) * step else { return nil }
