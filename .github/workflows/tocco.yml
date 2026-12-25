@@ -8,7 +8,7 @@ jobs:
   tocca:
     strategy:
       fail-fast: false
-      matrix: { device: [iPhone, iPad] }
+      matrix: { include: [{ device: iPhone, prova: testSuono }, { device: iPhone, prova: testStanza }, { device: iPhone, prova: testCostruisci }, { device: iPad, prova: testStanza }] }
     runs-on: macos-26
     timeout-minutes: 90
     env: { GH_TOKEN: "${{ github.token }}" }
@@ -26,11 +26,11 @@ jobs:
           w='${{ matrix.device }}'; p=[d['udid'] for k,d in reversed(o) if ('iPhone 16e' if w=='iPhone' else 'iPad Air 11') in d['name']] or [d['udid'] for k,d in reversed(o) if w in d['name']]
           print(p[0])")
           mkdir -p /tmp/tocco
-          xcodebuild test -project Sala.xcodeproj -scheme Tocco -destination "id=$D" -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO > /tmp/tocco/${{ matrix.device }}-xcode.txt 2>&1 || true
+          xcodebuild test -project Sala.xcodeproj -scheme Tocco -destination "id=$D" -derivedDataPath /tmp/dd "-only-testing:Tocco/Crawl/${{ matrix.prova }}" CODE_SIGNING_ALLOWED=NO > /tmp/tocco/${{ matrix.device }}-xcode.txt 2>&1 || true
           grep -E "error:|Test Case|FAILED|SUCCEEDED" /tmp/tocco/${{ matrix.device }}-xcode.txt | tail -30; tail -150 /tmp/tocco/${{ matrix.device }}-xcode.txt > /tmp/t.txt; mv /tmp/t.txt /tmp/tocco/${{ matrix.device }}-xcode.txt
           find ~/Library/Logs/DiagnosticReports -name 'Sala*.ips' -exec cp {} /tmp/tocco/ \; 2>/dev/null || true
       - name: Salva
         if: always()
         run: |
-          cd /tmp/tocco; git init -q -b tocco-${{ matrix.device }}; git add -A; git -c user.name=Sala -c user.email=sala@users.noreply.github.com commit -qm "Tocco ${{ github.run_number }}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" tocco-${{ matrix.device }}
+          cd /tmp/tocco; git init -q -b tocco-${{ matrix.device }}-${{ matrix.prova }}; git add -A; git -c user.name=Sala -c user.email=sala@users.noreply.github.com commit -qm "Tocco ${{ github.run_number }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" tocco-${{ matrix.device }}-${{ matrix.prova }}
