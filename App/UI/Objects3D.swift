@@ -193,14 +193,14 @@ enum Objects3D {
                     let m = SCNMaterial(); m.lightingModel = .constant; m.isDoubleSided = true; m.blendMode = .add; m.writesToDepthBuffer = false; m.diffuse.contents = flames
                     let big = min(a * 0.95, b * 1.05) * e, q = SCNPlane(width: big, height: big); q.materials = [m]; let n = SCNNode(q, x * a, 0.1 + big * 0.42, z * d); n.eulerAngles.y = Float(turn); n.castsShadow = false; n.renderingOrder = 3; g.addChildNode(n)
                 }
-                let l = glow(0, 0.35, 1.1); l.position.z = Float(d / 2 + 0.1); g.addChildNode(l)
+                let l = glow(0, 0.35, 2.0); l.position.z = Float(d / 2 + 0.1); g.addChildNode(l)
             }
         case .piantana:
             let on = Surf.night, cloth = Surf.pbr(f.color ?? 0xF1EBE0, 0.8, lamp: false), iron = Gloss.current.skin(0x1E1D1C, 0.35), r = w / 2; cloth.isDoubleSided = true; if on { cloth.emission.contents = UIColor(hex: 0xB98C58) }
-            let shade = SCNNode(Mesh.lathe([(r, 0), (r * 0.74, 0.26)], cloth), 0, h - 0.26, 0); shade.castsShadow = false; g.add(.rod(0.13, 0.018, iron, 0, 0.009, 0), .rod(0.0095, h - 0.12, iron, 0, (h - 0.12) / 2, 0), shade); if on { g.addChildNode(glow(0, h - 0.12, 2.6)) }
+            let shade = SCNNode(Mesh.lathe([(r, 0), (r * 0.74, 0.26)], cloth), 0, h - 0.26, 0); shade.castsShadow = false; g.add(.rod(0.13, 0.018, iron, 0, 0.009, 0), .rod(0.0095, h - 0.12, iron, 0, (h - 0.12) / 2, 0), shade); if on { g.addChildNode(glow(0, h - 0.12, 4.2)) }
         case .applique:
             let on = Surf.night, cloth = Surf.pbr(f.color ?? 0xDCD3C2, 0.8, lamp: false), iron = Gloss.current.skin(0xB79A62, 0.3, metal: 0.9); cloth.isDoubleSided = true; if on { cloth.emission.contents = UIColor(hex: 0xC79A62) }
-            g.add(.box(w * 0.5, h * 0.5, 0.012, 0.004, iron, 0, h / 2, -d / 2 + 0.006), .box(0.012, 0.012, d * 0.5, 0.003, iron, 0, h / 2, -d * 0.2), SCNNode(Mesh.lathe([(w * 0.42, 0), (w * 0.5, h)], cloth), 0, 0, d * 0.05)); if on { let l = glow(0, h + 0.05, 0.9); l.position.z = Float(d + 0.05); g.addChildNode(l) }
+            g.add(.box(w * 0.5, h * 0.5, 0.012, 0.004, iron, 0, h / 2, -d / 2 + 0.006), .box(0.012, 0.012, d * 0.5, 0.003, iron, 0, h / 2, -d * 0.2), SCNNode(Mesh.lathe([(w * 0.42, 0), (w * 0.5, h)], cloth), 0, 0, d * 0.05)); if on { let l = glow(0, h + 0.05, 1.5); l.position.z = Float(d + 0.05); g.addChildNode(l) }
             g.enumerateChildNodes { n, _ in n.castsShadow = false }
         case .scala: // gradini di legno su due cosciali, con la ringhiera verso la stanza
             let n = max(4, Int((h / 0.19).rounded())), up = h / Double(n), run = w / Double(n), iron = Gloss.current.skin(0x202124, 0.4), step = oak(), tilt = Float(atan2(h - up, w - run)), long = hypot(w - run, h - up)
@@ -222,7 +222,7 @@ enum Objects3D {
         case .lampada: // filo, rosone e paralume; di sera si accende
             let hex = f.color ?? 0xF4EFE6, on = Surf.night, tall = min(0.3, h * 0.55), r = w / 2, cloth = Surf.pbr(hex, 0.8, lamp: false), black = Surf.pbr(0x26272A, 0.4, metal: 0.4); cloth.isDoubleSided = true; if on { cloth.emission.contents = UIColor(hex: 0xB98C58) }
             g.add(.rod(0.05, 0.025, black, 0, h - 0.0125, 0), .rod(0.0035, max(0.02, h - tall), black, 0, tall + (h - tall) / 2, 0), SCNNode(Mesh.lathe([(r, 0), (r * 0.72, tall)], cloth)))
-            let b = SCNSphere(radius: 0.045), bulb = SCNMaterial(); b.segmentCount = 24; bulb.lightingModel = .constant; bulb.diffuse.contents = UIColor(hex: on ? 0xFFF1D6 : 0xF7F7F5); b.materials = [bulb]; g.addChildNode(SCNNode(b, 0, tall * 0.45, 0)); if on { g.addChildNode(glow(0.0, tall * 0.1, 4.5)) }
+            let b = SCNSphere(radius: 0.045), bulb = SCNMaterial(); b.segmentCount = 24; bulb.lightingModel = .constant; bulb.diffuse.contents = UIColor(hex: on ? 0xFFF1D6 : 0xF7F7F5); b.materials = [bulb]; g.addChildNode(SCNNode(b, 0, tall * 0.45, 0)); if on { g.addChildNode(glow(0.0, tall * 0.1, 6.0)) }
             g.enumerateChildNodes { n, _ in n.castsShadow = false }
         }
         return g

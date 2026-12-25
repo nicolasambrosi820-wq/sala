@@ -19,4 +19,4 @@ run() { d=$1; n=$2; shift 2
   done
   find ~/Library/Logs/DiagnosticReports -name 'Sala*.ips' -exec cp {} shots/ \; 2>/dev/null; xcrun simctl shutdown $d; }
 run $T ipad nuovi nuovisera travi
-run $P iphone home homesera g_rimedi
+run $P iphone home valvole

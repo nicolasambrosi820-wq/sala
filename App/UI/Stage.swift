@@ -21,7 +21,7 @@ class StageView: SCNView {
     private var seatAt = SIMD3<Double>(0, 1, 0), lens = 66.0, fill = SCNLight()
     var seated: Bool { eye != nil }
     func sit(_ e: SIMD3<Double>?, facing a: Double, animated: Bool) {
-        if e != nil, eye == nil { yaw = a; pitch = -0.04; turned = (0, 0); lens = 66 }; let change = (e != nil) != (eye != nil); eye = e; guard change else { place(); return }; goal = nil; spin = .zero
+        if e != nil, eye == nil { yaw = a; pitch = CommandLine.arguments.contains("travi") ? 0.5 : -0.04; turned = (0, 0); lens = 66 }; let change = (e != nil) != (eye != nil); eye = e; guard change else { place(); return }; goal = nil; spin = .zero
         if animated, !UIAccessibility.isReduceMotionEnabled { wake() } else { inside = e == nil ? 0 : 1; place() }
     }
     func look(_ a: Double, _ b: Double) { guard seated else { return }; turned = (a, b); if link == nil { place() } }
