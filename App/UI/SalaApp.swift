@@ -195,9 +195,9 @@ struct HomeView: View {
             VStack(alignment: .leading, spacing: 2) { Text(name(i)).font(.headline).lineLimit(1).minimumScaleFactor(0.75); Text(place(i)).font(.subheadline).foregroundStyle(.secondary).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8) }
             Spacer(minLength: 6)
             if case .furniture(let id) = i {
-                tool("Ruota", "rotate.right") { store.edit { p in if let k = p.room.furniture.firstIndex(where: { $0.id == id }) { p.room.furniture[k].turns = (p.room.furniture[k].turns + 1) % 4; p.tidy() } } }
+                tool("Ruota", "rotate.right") { store.edit { $0.spin(id); $0.tidy() } }
                 tool("Modifica", "slider.horizontal.3") { store.furnitureOpen = id; store.panel = .furniture(id) }
-                tool("Elimina", "trash") { store.selected = nil; store.edit { $0.room.furniture.removeAll { $0.id == id } } }
+                tool("Elimina", "trash") { store.selected = nil; store.edit { $0.drop(furniture: id) } }
             } else if case .sub(let n) = i {
                 SeatMenu(item: i) { Image(systemName: "square.stack.3d.down.right").font(.system(size: 18, weight: .medium)).frame(width: 44, height: 44).contentShape(.rect) }; tool("Ruota", "rotate.right") { store.edit { p in guard p.subs.indices.contains(n) else { return }; p.subs[n].turns = (p.subs[n].turns + 1) % 4; p.tidy() } }
                 tool("Modifica", "slider.horizontal.3") { store.panel = .sub }
@@ -294,6 +294,7 @@ struct HomeView: View {
             case "nuovi", "nuovisera": store.edit { p in p.resize(5.2, 5, 2.7); p.subs = []; p.room.furniture.removeAll { $0.kind == .tappeto || $0.kind == .tv || $0.kind == .mobileTV }; func put(_ k: FurnitureKind, _ x: Double, _ y: Double, _ t: Int, _ f: (inout Furniture) -> Void = { _ in }) { var q = Furniture(kind: k, x: x, y: y, turns: t); f(&q); p.room.furniture.append(q) }
                 put(.camino, 2.6, 0.24, 0); put(.specchio, 2.6, 0.02, 0) { $0.z = 1.4; $0.round = true; $0.w = 0.8; $0.h = 0.8 }; put(.termosifone, 5.14, 3.4, 1); put(.mensola, 1.1, 0.13, 0) { $0.z = 1.5 }; put(.piantana, 0.35, 0.4, 0); put(.applique, 4.3, 0.07, 0); put(.tappeto, 2.6, 2.2, 0) { $0.round = true; $0.w = 2.2; $0.d = 2.2 }; put(.tavolo, 0.9, 2.5, 0) { $0.round = true; $0.w = 0.9; $0.d = 0.9 }
                 p.speakers = [Pt(x: 1.4, y: 0.6), Pt(x: 3.8, y: 0.6)]; p.ear = Pt(x: 2.6, y: 3.9); if let k = p.room.furniture.firstIndex(where: { $0.kind == .divano }) { p.room.furniture[k].x = 2.6; p.room.furniture[k].y = 4.05 }; p.room.openings = [Opening(kind: .finestra, wall: 1, s: 1.7, w: 1.2, h: 1.3, z: 0.9, curtain: .leggera, drawn: true, cloth: 0x7C93B8)]; p.tidy() }; store.go(.room)
+            case "misura": if let f = Bundle.main.url(forResource: "misura", withExtension: "sala") ?? CommandLine.arguments.last.map({ URL(fileURLWithPath: $0) }) { store.receive(f) }; store.go(.room)
             case "travi": store.edit { p in p.room.ceiling = Ceiling(kind: .slope, high: 3.3, low: 2.45, alongX: false, beams: 5); p.room.top = .legno; p.tidy() }; store.go(.room); DispatchQueue.main.asyncAfter(deadline: .now() + 3) { store.sit(true) }
             case "valvole": store.edit { p in if let m = Amps.all.first(where: { $0.name == "EVO 300" }) { p.pick(m) }; if let m = Catalog.speakers.first(where: { $0.name == "Concertino G4" }) { p.speaker = m; p.speakerFinish = Dress.natural(m) }; p.tidy() }; store.go(.room)
             case let q where q.hasPrefix("m_"): // un modello qualsiasi in primo piano

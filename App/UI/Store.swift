@@ -115,7 +115,7 @@ struct Favorite: Codable, Identifiable {
     @ObservationIgnored private var solvedKey: Key?
     @ObservationIgnored private var saveTask: DispatchWorkItem?
     @ObservationIgnored private let stop = UnsafeMutablePointer<Int32>.allocate(capacity: 1)
-    private struct Saved: Codable { var name: String? = nil; var project: Project; var measured: [Double]? = nil; var reference: Project? = nil; var takes: [Take]? = nil }
+    private struct Saved: Codable { var name: String? = nil; var project: Project; var measured: [Double]? = nil; var reference: Project? = nil; var takes: [Take]? = nil; var pieces: [String: Cotta.Piece]? = nil }
     private struct Key: Equatable { var poly: [Pt]; var ceiling: Ceiling; var mats: [Mat]; var solid: [Furniture]; var pads: [AcousticPanel]; var ear: Pt; var z: [Double]; var holes: [Opening]; var damp: Double }
     struct Entry: Identifiable, Equatable { var id: String; var name: String; var car = false }
     private static let folder = URL.documentsDirectory.appending(path: "progetti")
@@ -156,13 +156,13 @@ struct Favorite: Codable, Identifiable {
     /// File da mandare a un amico.
     func export() -> URL? {
         let safe = name.map { $0.isLetter || $0.isNumber || $0 == " " ? $0 : "-" }, u = URL.temporaryDirectory.appending(path: String(safe) + ".sala")
-        guard let d = try? JSONEncoder().encode(Saved(name: name, project: project, reference: reference, takes: takes)) else { return nil }; do { try d.write(to: u, options: .atomic); return u } catch { return nil }
+        guard let d = try? JSONEncoder().encode(Saved(name: name, project: project, reference: reference, takes: takes, pieces: Cotta.pieces(project.room))) else { return nil }; do { try d.write(to: u, options: .atomic); return u } catch { return nil }
     }
     var problem: String?
     func receive(_ u: URL) {
         let ok = u.startAccessingSecurityScopedResource(); defer { if ok { u.stopAccessingSecurityScopedResource() } }
-        guard let d = try? Data(contentsOf: u), d.count < 5_000_000, let s = Self.read(d), Room.valid(s.project.room.poly) else { problem = "Questo file non è un progetto di Sala."; return }
-        var q = s; q.name = free(s.name ?? "Progetto ricevuto"); panel = nil; add(q)
+        guard let d = try? Data(contentsOf: u), d.count < 60_000_000, let s = Self.read(d), Room.valid(s.project.room.poly) else { problem = "Questo file non è un progetto di Sala."; return }
+        var q = s; if let m = s.pieces { Cotta.keep(m); q.pieces = nil }; q.name = free(s.name ?? "Progetto ricevuto"); panel = nil; add(q)
     }
     /// I progetti salvati da versioni vecchie non hanno i campi nuovi: si riempiono con quelli di partenza.
     private static func read(_ d: Data) -> Saved? {

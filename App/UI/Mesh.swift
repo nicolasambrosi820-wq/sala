@@ -204,13 +204,20 @@ enum Surf {
         // Un filo di grana toglie le strisce che si vedevano sui muri sfumati.
         var r = RNG(s: 77)
         var px = [UInt8](repeating: 255, count: s.w * s.h * 4); let lo: [Double] = [low, low * 0.955, low * 0.9], g: [Double] = [gain, pow(gain, 1.12), pow(gain, 1.3)]
-        for i in 0..<(s.w * s.h) { let t: Double = min(1, max(0, Double(s.v[i]) * 1.03)), k: Double = pow(t, 0.85), grain: Double = r.next(); for j in 0..<3 { let c: Double = lo[j] + (1 - lo[j]) * k; px[i * 4 + j] = UInt8(max(0, min(255, 255 * c * g[j] + grain))) } }
+        // La curva si prepara una volta per 2049 valori: stesso colore, molti meno conti mentre trascini.
+        var tone = [Float](repeating: 0, count: 2049 * 3); for n in 0...2048 { let k: Double = pow(Double(n) / 2048, 0.85); for j in 0..<3 { let c: Double = lo[j] + (1 - lo[j]) * k; tone[n * 3 + j] = Float(255 * c * g[j]) } }
+        s.v.withUnsafeBufferPointer { v in tone.withUnsafeBufferPointer { q in px.withUnsafeMutableBufferPointer { o in
+            for i in 0..<(s.w * s.h) { let n = Int(min(1, max(0, v[i] * 1.03)) * 2048 + 0.5) * 3, grain = Float(r.next()); for j in 0..<3 { o[i * 4 + j] = UInt8(max(0, min(255, q[n + j] + grain))) } }
+        } } }
         return bitmap(px, s.w, s.h)
     }
     /// Luce dalla finestra, da sommare al pavimento: il sole è caldo, il riflesso del cielo è quasi bianco e schiarisce il legno.
     static func sun(_ s: Shade, _ sky: Shade) -> CGImage? {
         var px = [UInt8](repeating: 255, count: s.w * s.h * 4); let a = [0.055, 0.045, 0.027], b = [0.115, 0.118, 0.125]
-        for i in 0..<(s.w * s.h) { let k = Double(min(1, max(0, s.v[i]))), c = i < sky.v.count ? Double(min(1, max(0, sky.v[i]))) : 0; for j in 0..<3 { px[i * 4 + j] = UInt8(255 * min(1, pow(a[j] * k + b[j] * c, 1 / 2.2))) } }; return bitmap(px, s.w, s.h)
+        let light: [UInt8] = (0...4096).map { UInt8(255 * min(1, pow(Double($0) / 16384, 1 / 2.2))) }, fa = a.map { Float($0 * 16384) }, fb = b.map { Float($0 * 16384) }, some = sky.v.count
+        s.v.withUnsafeBufferPointer { v in sky.v.withUnsafeBufferPointer { y in px.withUnsafeMutableBufferPointer { o in
+            for i in 0..<(s.w * s.h) { let k = min(1, max(0, v[i])), c = i < some ? min(1, max(0, y[i])) : 0; for j in 0..<3 { o[i * 4 + j] = light[min(4096, Int(fa[j] * k + fb[j] * c + 0.5))] } }
+        } } }; return bitmap(px, s.w, s.h)
     }
     static func cloth(_ h: UInt32) -> SCNMaterial { let m = pbr(h, 0.95); relief(m, .cloth, 0.35, scale: 7); return m }
     /// Quello che si specchia nelle superfici lucide: di giorno finestre chiare, di sera lampade calde nel buio.

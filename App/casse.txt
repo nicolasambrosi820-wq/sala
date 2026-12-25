@@ -308,6 +308,7 @@ Indiana Line;Nano.2;s;240;143;205;60;t26,120;f=vinile c=vinile b=tondo g=forata;
 Indiana Line;Tesi 243;s;275;160;215;55;t26,130;f=bianco c=bianco b=tondo p=50 k=2A2B2D;;;
 Indiana Line;Tesi 261;s;358;180;271;45;t26,165;f=bianco c=bianco b=tondo p=50 k=2A2B2D y=.923,.593 viti;v;;
 Indiana Line;Tesi 561;f;925;180;314;37;t26,165,165;f=bianco c=bianco b=tondo p=50 k=2A2B2D;;;
+Indiana Line;Tesi 6;f;942;180;300;35;t26,165,165,165;f=noce c=noce w=5A4034 p=50;;;
 Indiana Line;Diva 262;s;400;200;310;44;t26,165;f=lucido c=lucido s=tagliato p=40:argento a=argento b=tondo y=.85,.513;v;;
 Sonus faber;Lumina I;s;280;148;213;65;t29,120;f=noce c=pelle w=8A6240 b=fessura p=52 y=.74,.31;v;;
 Sonus faber;Lumina II;s;304;180;263;55;t29,150;f=noce c=pelle p=50 w=896C51 y=.80,.373;v;;
@@ -315,6 +316,7 @@ Sonus faber;Lumina III;f;984;228;277;50;t29,150,130,130;f=noce c=noce w=9A6A3E p
 Sonus faber;Sonetto I;s;359;219;305;45;t29,150;f=bianco c=bianco s=curvo p=46 a=argento y=.80,.407;v;;
 Sonus faber;Sonetto II;s;370;250;334;42;t29,165;f=bianco c=bianco s=curvo p=46 a=argento y=.80,.407;v;;
 Sonus faber;Sonetto III;f;1018;219;305;42;t29,150,150,150;f=bianco c=bianco s=curvo p=46 a=argento y=.933,.783,.56,.323;v;;
+Sonus faber;Olympica Nova III;f;1105;376;460;35;t28,150,180,180;f=noce c=noce w=8E5E3E p=50;;;
 Sonus faber;Minima Amator II;s;325;200;275;40;t28,150;f=pelle c=palissandro w=6A3826 p=52 s=smusso y=.747,.357;v;;
 Sonus faber;Electa Amator III;s;375;239;359;40;t28,180;f=pelle c=noce w=8A5C3A p=52 s=smusso y=.747,.357;v;;
 Sonus faber;Concertino;s;325;210;275;50;t20,140;f=pelle c=ciliegio w=A05A2C guance;v;;
@@ -365,6 +367,7 @@ PMC;twenty5.21;s;340;155;285;46;t27,140;f=rovere c=rovere w=BE9A6A p=50 a=argent
 PMC;twenty5.22;s;410;192;373;39;t27,170;f=ciliegio c=ciliegio w=7A2E1C p=50 a=argento y=.876,.527 retina base=48;v;;
 PMC;twenty5.23;f;907;162;330;28;t27,140;f=noce c=noce w=5A4032 p=50 a=argento b=fessura y=.94,.82 retina;v;;
 ProAc;Response D2;s;430;203;260;30;t25,165;f=ciliegio c=ciliegio w=D0905A p=50 b=tondo viti;v;;
+ProAc;Response D15;f;984;190;254;30;t19,165;f=ciliegio c=ciliegio w=985A38 p=50 b=tondo;;;
 ProAc;Tablette 10;s;270;155;230;38;t25,130;f=ciliegio c=ciliegio w=C07A40 p=50 viti;;;
 Totem;The One;s;320;167;228;50;t25,130;f=noce c=noce w=2E1E1A p=54;;;
 Totem;Arro;f;850;130;178;40;t25,115;f=ciliegio c=ciliegio p=56 y=.944,.824 w=6C2D07;v;;

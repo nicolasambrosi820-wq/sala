@@ -14,9 +14,9 @@ run() { d=$1; n=$2; shift 2
   for s in "$@"; do
     case $s in *sera) xcrun simctl ui $d appearance dark; sleep 6;; *) xcrun simctl ui $d appearance light;; esac
     xcrun simctl terminate $d $B 2>/dev/null; xcrun simctl launch $d $B -demo -shot $s; sleep 28
-    xcrun simctl io $d screenshot --type=jpeg shots/$n-$s.jpg
+    xcrun simctl io $d screenshot --type=jpeg shots/$n-$(echo $s | tr ' /.' ___ | cut -c1-24).jpg
     xcrun simctl spawn $d launchctl list | grep -q "$B" || echo "$n $s: app chiusa" >> shots/errori.txt
   done
   find ~/Library/Logs/DiagnosticReports -name 'Sala*.ips' -exec cp {} shots/ \; 2>/dev/null; xcrun simctl shutdown $d; }
-run $T ipad travi
-run $P iphone valvole m_Concertino_G4 valvole home
+run $P iphone home "home giro 90" "home giro 180" "home giro 270" m_ES20 m_NS-10M "misura $PWD/Tests/misura.sala"
+run $T ipad home m_Olympica_Nova_III

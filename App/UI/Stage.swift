@@ -5,14 +5,21 @@ import SwiftUI
 class StageView: SCNView {
     let world = SCNNode(), rig = SCNNode(), sun = SCNNode()
     var az = -0.56, el = 0.62, dist = 9.0, target = SIMD3<Double>(0, 0, 0)
-    private var goal: (az: Double, el: Double, dist: Double, target: SIMD3<Double>)?
-    private var spin = SIMD2<Double>(0, 0), link: CADisplayLink?, last = 0.0, inset = 0.0, insetGoal = 0.0, side = 0.0, sideGoal = 0.0
+    /// Dove guarda davvero la vista: due angoli, la distanza (in logaritmo) e il punto al centro.
+    private struct Pose { var v = SIMD8<Double>(repeating: 0); init() {}; init(_ a: Double, _ e: Double, _ d: Double, _ t: SIMD3<Double>) { v = SIMD8(a, e, log(max(1e-6, d)), t.x, t.y, t.z, 0, 0) } }
+    /// L'inquadratura giusta e quanto manca per arrivarci. La distanza che manca si chiude come una molla morbida: parte piano, arriva piano, e se nel mezzo cambi idea non dà strappi.
+    private var rest: Pose?, drift = Pose(), rush = Pose()
+    var flying: Bool { drift.v != SIMD8(repeating: 0) }
+    private func glide(_ animated: Bool, _ change: () -> Void) {
+        let old = rest.map { $0.v + drift.v }; change(); hush = true; place(); hush = false
+        if animated, let old, let new = rest, !UIAccessibility.isReduceMotionEnabled { drift.v = old - new.v; place(); wake() } else { drift = Pose(); rush = Pose(); place() }
+    }
+    private var hush = false
+    private var spin = SIMD2<Double>(0, 0), link: CADisplayLink?, last = 0.0, inset = 0.0, side = 0.0
     var maxEl = 1.5, limits = 2.0...30.0, topInset = 0.0, azLimit = Double.infinity, azMid = 0.0
     /// Se c'è, la vista tiene sempre dentro questi punti: `zoom` è quello scelto da te con le dita.
     var hull: [SIMD3<Double>] = [], zoom = 1.0
-    /// Verso dove sta andando l'inquadratura: i punti scivolano dai vecchi ai nuovi.
-    private var hullGoal: [SIMD3<Double>]?
-    func reframe(_ h: [SIMD3<Double>], animated: Bool) { target = SIMD3(0, 0, 0); if animated, h.count == hull.count, !UIAccessibility.isReduceMotionEnabled { hullGoal = h; wake() } else { hullGoal = nil; hull = h; place() } }
+    func reframe(_ h: [SIMD3<Double>], animated: Bool, then: () -> Void = {}) { glide(animated) { target = SIMD3(0, 0, 0); hull = h; then() } }
 
     // Seduti sul divano: la telecamera entra nella testa di chi ascolta.
     var eye: SIMD3<Double>? { didSet { if eye != nil { seatAt = eye! } } }
@@ -21,7 +28,7 @@ class StageView: SCNView {
     private var seatAt = SIMD3<Double>(0, 1, 0), lens = 66.0, fill = SCNLight()
     var seated: Bool { eye != nil }
     func sit(_ e: SIMD3<Double>?, facing a: Double, animated: Bool) {
-        if e != nil, eye == nil { yaw = a; pitch = CommandLine.arguments.contains("travi") ? 0.5 : -0.04; turned = (0, 0); lens = 66 }; let change = (e != nil) != (eye != nil); eye = e; guard change else { place(); return }; goal = nil; spin = .zero
+        if e != nil, eye == nil { yaw = a; pitch = CommandLine.arguments.contains("travi") ? 0.5 : -0.04; turned = (0, 0); lens = 66 }; let change = (e != nil) != (eye != nil); eye = e; guard change else { place(); return }; spin = .zero
         if animated, !UIAccessibility.isReduceMotionEnabled { wake() } else { inside = e == nil ? 0 : 1; place() }
     }
     func look(_ a: Double, _ b: Double) { guard seated else { return }; turned = (a, b); if link == nil { place() } }
@@ -56,12 +63,15 @@ class StageView: SCNView {
     func place() {
         el = max(steady ? 0.2 : 0.08, min(maxEl, el)); az = max(azMid - azLimit, min(azMid + azLimit, az)); dist = max(limits.lowerBound, min(limits.upperBound, dist)); var ox = 0.0, oy = 0.0, mid = SIMD3<Double>(0, 0, 0)
         if !hull.isEmpty { zoom = max(0.12, min(2.2, zoom)); let n = need(); calm(); mid = hull.reduce(SIMD3<Double>(0, 0, 0), +) / Double(hull.count); dist = n.0 * zoom; ox = n.1; oy = n.2 }
-        rig.camera?.zNear = max(0.2, dist * 0.22); rig.camera?.zFar = dist * 3 + 25
-        let dir = SIMD3(cos(el) * sin(az), sin(el), cos(el) * cos(az)), up = SIMD3(-sin(el) * sin(az), cos(el), -sin(el) * cos(az))
+        var dir = SIMD3(cos(el) * sin(az), sin(el), cos(el) * cos(az)), up = SIMD3(-sin(el) * sin(az), cos(el), -sin(el) * cos(az))
         // Il pannello copre la parte bassa: si alza l'inquadratura della metà di quello spazio.
         let unit: Double = dist * tan(fovY / 2) / max(1, Double(bounds.height)), right = SIMD3<Double>(cos(az), 0, -sin(az))
-        let v = inside * inside * (3 - 2 * inside); let lensNow = tele + (view() - tele) * v, reach = v > 0 ? dist * tan(fovY / 2) / tan(lensNow * .pi / 360) : dist; rig.camera?.fieldOfView = CGFloat(lensNow)
-        var t = target + mid; if hull.isEmpty { t += up * (-(inset - topInset) * unit); t += right * (side * unit) } else { t += right * (ox * zoom); t += up * (oy * zoom) }; var e = t + dir * reach, head = up
+        var t = target + mid; if hull.isEmpty { t += up * (-(inset - topInset) * unit); t += right * (side * unit) } else { t += right * (ox * zoom); t += up * (oy * zoom) }
+        let end = Pose(az, el, dist, t); rest = end; if hush { return }; var far = dist
+        if flying { let p = end.v + drift.v; far = exp(p[2]); t = SIMD3(p[3], p[4], p[5]); dir = SIMD3(cos(p[1]) * sin(p[0]), sin(p[1]), cos(p[1]) * cos(p[0])); up = SIMD3(-sin(p[1]) * sin(p[0]), cos(p[1]), -sin(p[1]) * cos(p[0])) }
+        rig.camera?.zNear = max(0.2, far * 0.22); rig.camera?.zFar = far * 3 + 25
+        let v = inside * inside * (3 - 2 * inside); let lensNow = tele + (view() - tele) * v, reach = v > 0 ? far * tan(fovY / 2) / tan(lensNow * .pi / 360) : far; rig.camera?.fieldOfView = CGFloat(lensNow)
+        var e = t + dir * reach, head = up
         if v > 0 { // tra fuori e dentro la testa si passa volando, senza salti
             let h: Double = max(1, Double(bounds.height)), half: Double = tan(view() * .pi / 360), a: Double = yaw + turned.0 - atan(side / h * half), b: Double = max(-1.2, min(1.2, pitch + turned.1)) - atan((inset - topInset * 0.5) / h * half), see = SIMD3(cos(b) * sin(a), sin(b), cos(b) * cos(a))
             e += (seatAt - e) * v; t += (seatAt + see * 2 - t) * v; head += (SIMD3(0, 1, 0) - head) * v; rig.camera?.zNear = 0.06 + max(0.14, reach * 0.22) * (1 - v)
@@ -98,29 +108,31 @@ class StageView: SCNView {
         return (d, ox, oy)
     }
     func go(az a: Double? = nil, el e: Double? = nil, dist d: Double, target t: SIMD3<Double>, animated: Bool) {
-        spin = .zero
-        if animated, !UIAccessibility.isReduceMotionEnabled { goal = (a ?? az, e ?? el, d, t); wake() } else { goal = nil; if let a { az = a }; if let e { el = e }; if hull.isEmpty { dist = d } else { zoom = d }; target = t; place() }
+        spin = .zero; glide(animated) { aim(az: a, el: e, dist: d, target: t) }
     }
-    @discardableResult func setInset(_ v: Double, side s: Double = 0, animated: Bool) -> Bool { guard abs(v - insetGoal) > 1 || abs(s - sideGoal) > 1 else { return false }; insetGoal = v; sideGoal = s; if animated { wake() } else { inset = v; side = s; place() }; return true }
+    func aim(az a: Double? = nil, el e: Double? = nil, dist d: Double, target t: SIMD3<Double>) { if let a { az = a }; if let e { el = e }; if hull.isEmpty { dist = d } else { zoom = d }; target = t }
+    @discardableResult func setInset(_ v: Double, side s: Double = 0, animated: Bool) -> Bool { guard abs(v - inset) > 1 || abs(s - side) > 1 else { return false }; glide(animated) { inset = v; side = s }; return true }
     /// Distanza che fa stare una sfera di raggio R nella parte libera della vista.
-    func fit(_ R: Double) -> Double { let h = max(1, Double(bounds.height)), w = max(1, Double(bounds.width)), free = max(80, min(w - sideGoal, h - insetGoal - topInset)); return R / (tan(fovY / 2) * free / h) }
+    func fit(_ R: Double) -> Double { let h = max(1, Double(bounds.height)), w = max(1, Double(bounds.width)), free = max(80, min(w - side, h - inset - topInset)); return R / (tan(fovY / 2) * free / h) }
     private var beat = 0.0
     /// Se l'orologio dello schermo si ferma, l'inquadratura arriva comunque dove deve.
     private func finish() {
-        link?.invalidate(); link = nil; last = 0; inset = insetGoal; side = sideGoal; inside = seated ? 1 : 0; if let h = hullGoal { hull = h; hullGoal = nil }
-        if let g = goal { az = g.az; el = g.el; target = g.target; if hull.isEmpty { dist = g.dist } else { zoom = g.dist }; goal = nil }; place()
+        link?.invalidate(); link = nil; last = 0; inside = seated ? 1 : 0; drift = Pose(); rush = Pose(); _ = settle(9); place()
     }
     private func guardian() { DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in guard let self, self.link != nil else { return }; if CACurrentMediaTime() - self.beat > 0.8 { self.finish() } else { self.guardian() } } }
-    private func wake() { if link == nil { guardian()
+    /// Altre cose che si muovono piano insieme alla vista: vero finché non hanno finito.
+    func settle(_ dt: Double) -> Bool { false }
+    func wake() { if link == nil { guardian()
          let l = CADisplayLink(target: self, selector: #selector(tick)); l.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120); l.add(to: .main, forMode: .common); link = l } }
     @objc private func tick(_ l: CADisplayLink) {
-        beat = CACurrentMediaTime(); let now = l.targetTimestamp, dt = min(0.2, max(0.001, last > 0 ? now - last : 1 / 60)); last = now; let k = 1 - exp(-dt * 7.5); var busy = false
-        if let g = goal { az += (g.az - az) * k; el += (g.el - el) * k; if hull.isEmpty { dist += (g.dist - dist) * k } else { zoom += (g.dist - zoom) * k }; let far = abs(g.dist - (hull.isEmpty ? dist : zoom)); target += (g.target - target) * k; let r = g.target - target; if abs(g.az - az) + abs(g.el - el) + far / 10 + (r * r).sum().squareRoot() < 0.003 { goal = nil } else { busy = true } }
+        beat = CACurrentMediaTime(); let now = l.targetTimestamp, dt = min(0.2, max(0.001, last > 0 ? now - last : 1 / 60)); last = now; var busy = false
+        if flying {
+            let w = 8.5, e = exp(-w * dt), t = (rush.v + drift.v * w) * dt; rush.v = (rush.v - t * w) * e; drift.v = (drift.v + t) * e; var left = 0.0; for i in 0..<6 { left = max(left, (abs(drift.v[i]) + abs(rush.v[i]) * 0.1) * (i < 3 ? 1 : 0.6)) }
+            if left < 0.0006 { drift = Pose(); rush = Pose() } else { busy = true }
+        }
         let full = seated ? 1.0 : 0.0; if inside != full { inside += (full > inside ? 1 : -1) * dt / 0.85; inside = max(0, min(1, inside)); busy = true }
-        if let h = hullGoal, h.count == hull.count { var far = 0.0; for i in hull.indices { let d = h[i] - hull[i]; hull[i] += d * k; far = max(far, abs(d.x) + abs(d.y) + abs(d.z)) }; if far < 0.004 { hullGoal = nil; hull = h }; busy = true }
-        if abs(insetGoal - inset) > 0.5 { inset += (insetGoal - inset) * k; busy = true } else { inset = insetGoal }
-        if abs(sideGoal - side) > 0.5 { side += (sideGoal - side) * k; busy = true } else { side = sideGoal }
-        if goal == nil, abs(spin.x) + abs(spin.y) > 0.01 { az += spin.x * dt; el += spin.y * dt; spin *= exp(-dt * 6.5); busy = true }
+        if settle(dt) { busy = true }
+        if abs(spin.x) + abs(spin.y) > 0.01 { az += spin.x * dt; el += spin.y * dt; spin *= exp(-dt * 6.5); busy = true }
         place(); if !busy { link?.invalidate(); link = nil; last = 0 }
     }
     override func layoutSubviews() { super.layoutSubviews(); place() }
@@ -136,16 +148,16 @@ class StageView: SCNView {
     @objc private func onPan(_ g: UIPanGestureRecognizer) {
         let p = g.location(in: self)
         switch g.state {
-        case .began: goal = nil; spin = .zero; let t = g.translation(in: self); holding = !seated && grab(CGPoint(x: p.x - t.x, y: p.y - t.y)); g.setTranslation(.zero, in: self); if holding { drag(p) }
+        case .began: spin = .zero; let t = g.translation(in: self); holding = !seated && grab(CGPoint(x: p.x - t.x, y: p.y - t.y)); g.setTranslation(.zero, in: self); if holding { drag(p) }
         case .changed: if holding { drag(p) } else if seated { let t = g.translation(in: self), k = view() * .pi / 180 / max(1, Double(bounds.height)); yaw += Double(t.x) * k; pitch = max(-1.1, min(1.1, pitch + Double(t.y) * k)); g.setTranslation(.zero, in: self); place() } else { let t = g.translation(in: self); let across = abs(t.x) > abs(t.y) * 1.3; az -= t.x * 0.0044; el += t.y * 0.0036 * (across ? 0.25 : 1); g.setTranslation(.zero, in: self); place(); orbited() }
         case .ended, .cancelled: if holding { drop() } else if !seated { let v = g.velocity(in: self); spin = SIMD2(max(-5, min(5, -v.x * 0.0036)), max(-3, min(3, v.y * 0.0026))); wake() }; holding = false
         default: break
         }
     }
-    @objc private func onSlide(_ g: UIPanGestureRecognizer) { guard !seated else { return }; goal = nil; let t = g.translation(in: self); g.setTranslation(.zero, in: self)
+    @objc private func onSlide(_ g: UIPanGestureRecognizer) { guard !seated else { return }; let t = g.translation(in: self); g.setTranslation(.zero, in: self)
         let h: Double = max(1, Double(bounds.height)), k: Double = dist * tan(fovY / 2) * 2 / h, dx: Double = Double(t.x) * k, dy: Double = Double(t.y) * k / max(0.4, sin(el))
         let c: Double = cos(az), s: Double = sin(az); target.x -= c * dx + s * dy; target.z += s * dx - c * dy; place() }
-    @objc private func onPinch(_ g: UIPinchGestureRecognizer) { if seated { lens = max(35, min(85, lens / Double(g.scale))); g.scale = 1; place(); return }; goal = nil; if hull.isEmpty { dist /= g.scale } else { toward(g.location(in: self), Double(g.scale)); zoom /= g.scale }; g.scale = 1; place()
+    @objc private func onPinch(_ g: UIPinchGestureRecognizer) { if seated { lens = max(35, min(85, lens / Double(g.scale))); g.scale = 1; place(); return }; if hull.isEmpty { dist /= g.scale } else { toward(g.location(in: self), Double(g.scale)); zoom /= g.scale }; g.scale = 1; place()
         // Quasi intera? Torna intera: niente stanze tagliate per un soffio.
         if g.state == .ended, !hull.isEmpty, zoom > 0.8, zoom < 1.3 { go(dist: 1, target: target, animated: true) } }
     /// Lo zoom va dove sono le dita, non sempre in mezzo.
@@ -156,7 +168,7 @@ class StageView: SCNView {
     /// Tieni premuto e trascini: la cosa sotto il dito si stacca e ti segue, senza entrare in nessun menu.
     func lift(_ p: CGPoint) -> Bool { false }
     @objc private func onHold(_ g: UILongPressGestureRecognizer) {
-        let p = g.location(in: self); switch g.state { case .began: goal = nil; spin = .zero; holding = !seated && lift(p); if holding { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }; case .changed: if holding { drag(p) }; case .ended, .cancelled: if holding { drop() }; holding = false; default: break }
+        let p = g.location(in: self); switch g.state { case .began: spin = .zero; holding = !seated && lift(p); if holding { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }; case .changed: if holding { drag(p) }; case .ended, .cancelled: if holding { drop() }; holding = false; default: break }
     }
     @objc private func onTap(_ g: UITapGestureRecognizer) { tap(g.location(in: self)) }
 }

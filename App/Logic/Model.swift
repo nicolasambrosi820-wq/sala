@@ -75,12 +75,14 @@ struct Furniture: Codable, Equatable, Identifiable {
     /// Tappeto, tavolo o specchio tondo.
     var round: Bool?
     var gear: [Gear]?
+    /// Modellato apposta dalle foto: il nome del pezzo. Se un pezzo unico vale per piu' mobili (una parete attrezzata), uno solo si disegna e gli altri, `quiet`, contano per il suono e le ombre.
+    var made: String?; var quiet: Bool?
     /// Ripiani del rack pieni come li hai scelti tu.
     var racks: [Gear] { guard kind == .rack else { return [] }; let g = gear ?? Gear.start; return (0..<4).map { g.indices.contains($0) ? g[$0] : .vuoto } }
     init(id: UUID = UUID(), kind: FurnitureKind, x: Double, y: Double, turns: Int = 0) { self.id = id; self.kind = kind; self.x = x; self.y = y; self.turns = turns; let s = kind.size; w = s.w; d = s.d; h = s.h; z = kind == .tv ? 0.95 : kind == .quadro ? 1.3 : kind == .lampada ? 2 : kind == .termosifone ? 0.12 : kind == .specchio ? 0.75 : kind == .mensola ? 1.2 : kind == .applique ? 1.65 : 0 }
     init(from c: Decoder) throws {
         let k = try c.container(keyedBy: CodingKeys.self); self.init(id: try k.decode(UUID.self, forKey: .id), kind: try k.decode(FurnitureKind.self, forKey: .kind), x: try k.decode(Double.self, forKey: .x), y: try k.decode(Double.self, forKey: .y), turns: try k.decodeIfPresent(Int.self, forKey: .turns) ?? 0)
-        w = try k.decodeIfPresent(Double.self, forKey: .w) ?? w; d = try k.decodeIfPresent(Double.self, forKey: .d) ?? d; h = try k.decodeIfPresent(Double.self, forKey: .h) ?? h; z = try k.decodeIfPresent(Double.self, forKey: .z) ?? z; shelves = try k.decodeIfPresent(Int.self, forKey: .shelves) ?? shelves; low = try k.decodeIfPresent(Double.self, forKey: .low) ?? low; color = try k.decodeIfPresent(UInt32.self, forKey: .color); gear = try k.decodeIfPresent([Gear].self, forKey: .gear); round = try k.decodeIfPresent(Bool.self, forKey: .round)
+        w = try k.decodeIfPresent(Double.self, forKey: .w) ?? w; d = try k.decodeIfPresent(Double.self, forKey: .d) ?? d; h = try k.decodeIfPresent(Double.self, forKey: .h) ?? h; z = try k.decodeIfPresent(Double.self, forKey: .z) ?? z; shelves = try k.decodeIfPresent(Int.self, forKey: .shelves) ?? shelves; low = try k.decodeIfPresent(Double.self, forKey: .low) ?? low; color = try k.decodeIfPresent(UInt32.self, forKey: .color); gear = try k.decodeIfPresent([Gear].self, forKey: .gear); round = try k.decodeIfPresent(Bool.self, forKey: .round); made = try k.decodeIfPresent(String.self, forKey: .made); quiet = try k.decodeIfPresent(Bool.self, forKey: .quiet)
     }
     /// Vani della libreria dal basso: quota del ripiano e spazio libero sopra.
     var bays: [(y: Double, free: Double)] {
@@ -384,11 +386,23 @@ extension Project {
         case .sub(let n): if subs.indices.contains(n) { subs[n].x = p.x; subs[n].y = p.y }
         case .furniture(let id):
             guard let k = room.furniture.firstIndex(where: { $0.id == id }) else { return }; let dx = p.x - room.furniture[k].x, dy = p.y - room.furniture[k].y; room.furniture[k].x = p.x; room.furniture[k].y = p.y
+            // Un pezzo unico si sposta tutto insieme, con quello che ci sta sopra.
+            if room.furniture[k].quiet != true { for m in mates(id) { if let q = position(.furniture(m)) { move(.furniture(m), to: Pt(x: q.x + dx, y: q.y + dy)) } } }
             for n in speakers.indices where rests["cassa\(n)"]?.on == id { speakers[n].x += dx; speakers[n].y += dy }
             for n in subs.indices where rests["sub\(n)"]?.on == id { subs[n].x += dx; subs[n].y += dy }
             for n in extras.indices where rests["altra-\(extras[n].id)"]?.on == id { extras[n].x += dx; extras[n].y += dy }
         }
     }
+    /// Gli altri mobili dello stesso pezzo su misura.
+    func mates(_ id: UUID) -> [UUID] { guard let f = room.furniture.first(where: { $0.id == id }), let m = f.made else { return [] }; return room.furniture.filter { $0.made == m && $0.id != id }.map(\.id) }
+    /// Fin dove arriva in alto, tutto il pezzo compreso.
+    func top(_ f: Furniture) -> Double { mates(f.id).reduce(f.z + f.h) { t, m in max(t, room.furniture.first { $0.id == m }.map { $0.z + $0.h } ?? 0) } }
+    /// Un quarto di giro: il pezzo su misura gira intero attorno al mobile principale.
+    mutating func spin(_ id: UUID) {
+        guard let k = room.furniture.firstIndex(where: { $0.id == id }) else { return }; let c = room.furniture[k]; room.furniture[k].turns = (c.turns + 1) % 4
+        for m in mates(id) { if let n = room.furniture.firstIndex(where: { $0.id == m }) { let dx = room.furniture[n].x - c.x, dy = room.furniture[n].y - c.y; room.furniture[n].x = c.x - dy; room.furniture[n].y = c.y + dx; room.furniture[n].turns = (room.furniture[n].turns + 1) % 4 } }
+    }
+    mutating func drop(furniture id: UUID) { let m = Set(mates(id) + [id]); room.furniture.removeAll { m.contains($0.id) } }
     /// Metà ingombro in pianta.
     func half(_ i: Item) -> (Double, Double) {
         switch i {
@@ -492,9 +506,10 @@ extension Project {
     /// Vero se in quel punto entrerebbe dentro un altro oggetto.
     func collides(_ i: Item, _ x: Double, _ y: Double, against: [Item]? = nil) -> Bool {
         guard let s = span(i) else { return false }; let (a, b) = half(i)
-        if jams(i, x, y, a, b) { return true }
+        if jams(i, x, y, a, b) { return true }; var own: Set<UUID> = []; if case .furniture(let id) = i { own = Set(mates(id)) }
         return (against ?? items).contains { o in
             guard o != i, let t = span(o), let q = position(o) else { return false }; let (c, d) = half(o)
+            if case .furniture(let id) = o, own.contains(id) { return false }
             // Quello che è appoggiato su un mobile non si scontra col mobile stesso.
             if case .furniture(let id) = o, support(i)?.id == id { return false }
             if case .furniture(let id) = i, support(o)?.id == id { return false }
@@ -558,7 +573,7 @@ extension Project {
         room.openings = room.openings.filter { room.poly.indices.contains($0.wall) }.map { q in var o = q; let l = room.length(o.wall); o.w = min(o.w, max(0.3, l - 0.1)); o.s = min(max(o.w / 2, l - o.w / 2), max(o.w / 2, o.s)); let top = [o.s - o.w / 2, o.s, o.s + o.w / 2].map { v -> Double in let q = room.onWall(o.wall, v); return room.height(q.x, q.y) }.min() ?? room.ceiling.high; o.z = min(o.z, max(0, top - 0.35)); o.h = min(o.h, max(0.3, top - o.z - 0.02)); return o }
         room.clouds = room.clouds.compactMap { q in var c = q; let (a, b) = c.half, B = room.bounds; c.x = min(max(B.x0 + a, B.x1 - a), max(B.x0 + a, c.x)); c.y = min(max(B.y0 + b, B.y1 - b), max(B.y0 + b, c.y)); return room.contains(c.x, c.y) ? c : nil }
         rests = rests.filter { k, r in guard let f = room.furniture.first(where: { $0.id == r.on }) else { return false }; let i = item(k); return position(i) != nil && seats(i, on: f).contains { $0.rest == r && $0.fits } }
-        for k in room.furniture.indices {
+        for k in room.furniture.indices where room.furniture[k].quiet != true {
             room.furniture[k].z = min(room.furniture[k].z, max(0, room.ceiling.high - room.furniture[k].h))
             let done = room.furniture[..<k].map { Item.furniture($0.id) }, i = Item.furniture(room.furniture[k].id), p = Pt(x: room.furniture[k].x, y: room.furniture[k].y); var q = placed(i, p, against: done); let h = half(i)
             if !fits(q.x, q.y, h.0, h.1) { room.furniture[k].turns += 1; q = placed(i, p, against: done); let n = half(i); if !fits(q.x, q.y, n.0, n.1) { room.furniture[k].turns -= 1 } }

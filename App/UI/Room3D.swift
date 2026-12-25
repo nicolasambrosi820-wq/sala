@@ -20,12 +20,15 @@ final class RoomView: StageView {
     func show(_ p: Project, selected: Item?, top: Bool, night n: Bool, animated: Bool) {
         let relit = night(n), was = room; if was == nil { ahead = p.front; hand = RoomView.hand(p.room, ahead) }
         let same = !relit && was.map { $0.poly == p.room.poly && $0.ceiling == p.room.ceiling && $0.walls == p.room.walls && $0.floor == p.room.floor && $0.tints == p.room.tints && $0.panels == p.room.panels && $0.openings == p.room.openings && $0.clouds == p.room.clouds && $0.top == p.room.top && $0.wallColor == p.room.wallColor && $0.floorColor == p.room.floorColor } ?? false
-        if !same { let shape = was.map { $0.poly != p.room.poly || $0.ceiling != p.room.ceiling } ?? true; build(p.room); if shape { if framed { reframe(wide, animated: false); frame(animated: animated) } else { hull = wide } } else if closeUp == nil { hull = wide } }
-        room = p.room; objects(p); mark(selected, p); if top != self.top { self.top = top; frame(animated: animated) }
+        if !same { let shape = was.map { $0.poly != p.room.poly || $0.ceiling != p.room.ceiling } ?? true; build(p.room); if shape { if framed { reframe(wide, animated: animated) { steady = true; let a = aimHome; aim(az: a.0, el: a.1, dist: 1, target: SIMD3(0, 0, 0)) } } else { hull = wide } } else if closeUp == nil { hull = wide } }
+        room = p.room; if let h = held?.0, case .furniture = h, same { follow(p, h) } else { objects(p) }; mark(selected, p); if top != self.top { self.top = top; frame(animated: animated) }
         if held == nil { relight(p, fast: false) }; if closeUp != nil { measure(p) }
     }
-    /// Di tre quarti, con le casse in fondo: la vista del disegno.
-    func frame(animated: Bool) { steady = true; limits = 0.5...120; azMid = atan2(-ahead.x, -ahead.y); azLimit = 1.5; go(az: top ? 0 : atan2(-ahead.x, -ahead.y) + 0.78 * hand, el: top ? 1.5 : 0.48, dist: 1, target: SIMD3(0, 0, 0), animated: animated) }
+    /// Solo per le foto di controllo: la stanza girata di tanti gradi.
+    private static let spun: Double = { let a = CommandLine.arguments; return a.firstIndex(of: "giro").flatMap { a.indices.contains($0 + 1) ? Double(a[$0 + 1]) : nil }.map { $0 * .pi / 180 } ?? 0 }()
+    /// Di tre quarti, con le casse in fondo: la vista del disegno. Da qui si gira tutto intorno, a 360 gradi.
+    func frame(animated: Bool) { steady = true; limits = 0.5...120; azLimit = .infinity; let a = aimHome; go(az: a.0, el: a.1, dist: 1, target: SIMD3(0, 0, 0), animated: animated) }
+    private var aimHome: (Double, Double) { (az + near((top ? 0 : atan2(-ahead.x, -ahead.y) + 0.78 * hand + RoomView.spun) - az), top ? 1.5 : 0.48) }
     private var lastSize = CGSize.zero
     override func layoutSubviews() {
         super.layoutSubviews(); guard bounds.height > 100, room != nil, bounds.size != lastSize else { return }
@@ -39,7 +42,7 @@ final class RoomView: StageView {
     }
     private func build(_ r: Room) {
         Gloss.current = gloss; defer { Gloss.current = .studio }
-        walls.forEach { $0.node.removeFromParentNode() }; walls = []; corners.forEach { $0.node.removeFromParentNode() }; corners = []; clouds = []; roof = nil; world.childNodes.filter { $0.name == "floor" || $0.name == "lastra" }.forEach { $0.removeFromParentNode() }; lightKey = ""
+        walls.forEach { $0.node.removeFromParentNode() }; walls = []; corners.forEach { $0.node.removeFromParentNode() }; corners = []; clouds = []; roof = nil; world.childNodes.filter { $0.name == "floor" || $0.name == "lastra" }.forEach { $0.removeFromParentNode() }; lightKey = nil
         let b = r.bounds; func high(_ q: Pt) -> Double { r.height(min(b.x1 - 0.001, max(b.x0 + 0.001, q.x)), min(b.y1 - 0.001, max(b.y0 + 0.001, q.y))) }
         wide = r.poly.flatMap { q in [SIMD3(q.x, -0.2, q.y), SIMD3(q.x, high(q), q.y)] }; aimSun(SIMD3((b.x0 + b.x1) / 2, 0, (b.y0 + b.y1) / 2), 6); scene?.rootNode.childNode(withName: "terra", recursively: false)?.isHidden = true
         let skin = Surf.lit(r.floor, r.floorColor, floor: true), f = SCNNode(Mesh.floor(r.poly, y: 0, skin, scale: r.floor.look == .wood ? 0.4167 : 0.62)); soil = skin; f.name = "floor"; world.addChildNode(f)
@@ -118,7 +121,9 @@ final class RoomView: StageView {
     }
 
     // Luce
-    private var lightKey = "", lightBusy = false, waiting: (Project, Bool)?, still: (key: String, floor: Shade, walls: [Shade])?, sunNode: SCNNode?
+    private var lightKey: Lit?, lightBusy = false, waiting: (Project, Bool)?, still: (key: Lit, floor: Shade, walls: [Shade], sky: Shade?)?, sunNode: SCNNode?
+    /// Da cosa dipendono le ombre. Si confrontano i numeri: scriverli in una riga di testo a ogni tocco costava piu' della luce stessa.
+    private struct Lit: Equatable { var box: [Float]; var poly: [Pt]; var ceiling: Ceiling; var holes: [Opening]; var mode: Int }
     /// Quello che il dito si porta dietro: l'oggetto e le cose che ci stanno sopra.
     private func carried(_ p: Project) -> Set<Item> {
         guard let h = held?.0 else { return [] }; var o: Set<Item> = [h]; guard case .furniture(let id) = h else { return o }
@@ -132,8 +137,8 @@ final class RoomView: StageView {
     }
     private func relight(_ p: Project, fast: Bool) {
         lamps(p)
-        let box = Glow.blocks(p), r = p.room, key = "\(box)\(r.poly)\(r.ceiling)\(r.openings)\(fast)"; guard key != lightKey else { return }; if lightBusy { waiting = (p, fast); return }
-        let go = fast ? carried(p) : [], rest = fast ? Glow.blocks(p) { !go.contains($0) } : box, move = fast ? Glow.blocks(p) { go.contains($0) } : [], stay = "\(rest)\(r.poly)\(r.ceiling)\(r.openings)\(Surf.night)", ready = still?.key == stay ? still : nil
+        let box = Glow.blocks(p), r = p.room, key = Lit(box: box, poly: r.poly, ceiling: r.ceiling, holes: r.openings, mode: fast ? 1 : 0); guard key != lightKey else { return }; if lightBusy { waiting = (p, fast); return }
+        let go = fast ? carried(p) : [], rest = fast ? Glow.blocks(p) { !go.contains($0) } : box, move = fast ? Glow.blocks(p) { go.contains($0) } : [], stay = Lit(box: rest, poly: r.poly, ceiling: r.ceiling, holes: r.openings, mode: Surf.night ? 3 : 2), ready = still?.key == stay ? still : nil
         lightKey = key; lightBusy = true; let b = r.bounds, w = b.x1 - b.x0, l = b.y1 - b.y0, tall = r.ceiling.high, f = ahead, turn = hand, toward = (x: -f.x * 0.55 + f.y * hand, y: -f.y * 0.55 - f.x * hand), lamp = Glow.lamp(r, toward), shell = Glow.walls(r, toward), stamp = walls.count, sides = walls.map { ($0.a, $0.b, $0.n) }, sun = Surf.night ? nil : Glow.sun(r), fill = Surf.night ? nil : Glow.fill(r, (f.x, f.y)), holes = walls.indices.map { i in r.openings.filter { $0.wall == i } }
         // Le pareti tolgono aria agli angoli, ma non fermano la lampada: davanti sono aperte.
         DispatchQueue.global(qos: .userInteractive).async {
@@ -148,9 +153,11 @@ final class RoomView: StageView {
                     return Glow.wall(k, L, tall, i < holes.count ? holes[i] : [], dim: (s.2.x * f.y - s.2.z * f.x) * turn > 0.3)
                 }
             }
-            let kept = (key: stay, floor: floor, walls: skins)
+            // Il chiarore del cielo non dipende dai mobili: si calcola una volta sola. Il sole ha sempre la stessa finezza, cosi' non scatta quando appoggi o lasci.
+            let nu = max(16, min(260, Int(w / 0.02))), nv = max(16, min(260, Int(l / 0.02))), sky = sun == nil ? nil : ready?.sky ?? Glow.sky(r, b, nu, nv)
+            let kept = (key: stay, floor: floor, walls: skins, sky: sky)
             if fast, !move.isEmpty { floor = Glow.over(floor, ground(move, 0.045, 120, 14)); skins = zip(sides, skins).map { Glow.over($1, side($0, move, 0.06, 90, 12, lamp)) } }
-            let ground = Surf.shade(floor, 0.6), faces = skins.map { Surf.shade($0, 0.65) }, beam = sun.flatMap { s -> CGImage? in let n = fast ? 150 : 260; let nu = max(16, min(n, Int(w / 0.02))), nv = max(16, min(n, Int(l / 0.02))); return Surf.sun(Glow.rays(b, nu, nv, box, s), Glow.over(Glow.sky(r, b, nu, nv), floor)) }
+            let ground = Surf.shade(floor, 0.6), faces = skins.map { Surf.shade($0, 0.65) }, beam = sun.flatMap { s -> CGImage? in sky.flatMap { Surf.sun(Glow.rays(b, nu, nv, box, s), Glow.over($0, floor)) } }
             DispatchQueue.main.async {
                 self.lightBusy = false; if self.walls.count == stamp { self.still = kept; SCNTransaction.begin(); SCNTransaction.disableActions = true; if let ground { self.soil?.multiply.contents = ground }; for (i, k) in faces.enumerated() where i < self.walls.count { if let k { self.walls[i].skin.multiply.contents = k } }; self.shine(beam, r); SCNTransaction.commit(); self.setNeedsDisplay(); if !fast { self.mirrorSoon() } }
                 if let w = self.waiting { self.waiting = nil; self.relight(w.0, fast: w.1) }
@@ -211,19 +218,20 @@ final class RoomView: StageView {
     private var spotKey = "", clearAt = (9.0, 9.0), ghosts = Set<Item>()
     /// Mentre giri intorno a una cassa, quello che si mette in mezzo sparisce e quello che non serve più nascondere torna.
     private func clear() {
-        guard let i = closeUp, let p = current?(), let q = p.position(i), abs(clearAt.0 - az) + abs(clearAt.1 - el) > 0.03 else { return }; clearAt = (az, el); let (b, z) = shape(i, p), c = SIMD3(q.x, z + b.h / 2, q.y), e = SIMD3(Double(rig.position.x), Double(rig.position.y), Double(rig.position.z)), h = blocking(i, p, c, b, az, el, reach: ((e - c) * (e - c)).sum().squareRoot() + 0.4)
+        guard !flying, let i = closeUp, let p = current?(), let q = p.position(i), abs(clearAt.0 - az) + abs(clearAt.1 - el) > 0.03 else { return }; clearAt = (az, el); let (b, z) = shape(i, p), c = SIMD3(q.x, z + b.h / 2, q.y), e = SIMD3(Double(rig.position.x), Double(rig.position.y), Double(rig.position.z)), h = blocking(i, p, c, b, az, el, reach: ((e - c) * (e - c)).sum().squareRoot() + 0.4)
         if h != ghosts { aside(i, p, h) }
     }
     func focus(_ i: Item?, _ p: Project, animated: Bool) {
         // Se la cassa si sposta, o la appoggi da un'altra parte, l'inquadratura la segue.
-        let key = i.flatMap { k in p.position(k).map { "\(Int($0.x * 50)) \(Int($0.y * 50)) \(Int(shape(k, p).z * 50)) \(shape(k, p).b)" } } ?? ""; guard i != closeUp || key != spotKey && held == nil else { return }; closeUp = i; spotKey = key; clearAt = (9, 9); aside(nil, p); rule.removeFromParentNode(); tags.forEach { $0.0.removeFromSuperview() }; tags = []
-        guard let i, let q = p.position(i) else { reframe(wide, animated: animated); frame(animated: animated); return }
+        let key = i.flatMap { k in p.position(k).map { "\(Int($0.x * 50)) \(Int($0.y * 50)) \(Int(shape(k, p).z * 50)) \(shape(k, p).b)" } } ?? ""; guard i != closeUp || key != spotKey && held == nil else { return }; closeUp = i; spotKey = key; clearAt = (9, 9); aside(nil, p); rule.removeFromParentNode(); rule = SCNNode(); tags.forEach { $0.0.removeFromSuperview() }; tags = []
+        guard let i, let q = p.position(i) else { steady = true; reframe(wide, animated: animated) { limits = 0.5...120; azLimit = .infinity; let a = aimHome; aim(az: a.0, el: a.1, dist: 1, target: SIMD3(0, 0, 0)) }; return }
         let (b, z) = shape(i, p), low = z - max(0.26, b.h * 0.55), high = z + b.h + 0.04, w = max(0.3, max(b.w, b.d) * 0.5 + 0.16), c = wide.reduce(SIMD3<Double>(0, 0, 0), +) / Double(max(1, wide.count))
-        steady = false; reframe(wide.map { v in SIMD3(q.x + (v.x > c.x ? w : -w), v.y > c.y ? high : low, q.y + (v.z > c.z ? w : -w)) }, animated: animated)
+        let box = wide.map { v in SIMD3(q.x + (v.x > c.x ? w : -w), v.y > c.y ? high : low, q.y + (v.z > c.z ? w : -w)) }
         // Di tre quarti dal lato del frontale, da dove nessun mobile si mette in mezzo.
         let turn = Double(nodes[i]?.node.eulerAngles.y ?? 0), base = atan2(-ahead.x, -ahead.y); var best = (turn + 0.6, 0.3), score = 1e9, hidden = Set<Item>()
         for s in [-1.0, 1] { for a in [0.6, 0.4, 0.8, 1.0, 0.2] { for e in [0.3, 0.45, 0.62] { let h = blocking(i, p, SIMD3(q.x, z + b.h / 2, q.y), b, turn + s * a, e), v = Double(h.count) * 2 + abs(a - 0.6) + (e - 0.3) * 1.5 + abs(near(turn + s * a - base)) * 0.25; if v < score { score = v; best = (turn + s * a, e); hidden = h } } } }
-        aside(i, p, hidden); azMid = turn; azLimit = 1.5; go(az: az + near(best.0 - az), el: best.1, dist: 1, target: SIMD3(0, 0, 0), animated: animated); measure(p)
+        aside(i, p, hidden); azLimit = .infinity; steady = false; signs = animated ? 0 : 1
+        reframe(box, animated: animated) { aim(az: az + near(best.0 - az), el: best.1, dist: 1, target: SIMD3(0, 0, 0)) }; if !animated { _ = settle(9) }; measure(p)
     }
     /// Misure e altezza da terra di quello che stai guardando, surround e centrale compresi.
     private func shape(_ i: Item, _ p: Project) -> (b: (w: Double, h: Double, d: Double), z: Double) {
@@ -246,9 +254,21 @@ final class RoomView: StageView {
         return o
     }
     private func aside(_ i: Item?, _ p: Project, _ hidden: Set<Item> = []) {
-        ghosts = hidden; SCNTransaction.begin(); SCNTransaction.animationDuration = 0.25; ampNode?.opacity = 1
-        for (k, n) in nodes where k != .ear { n.node.isHidden = false; n.node.opacity = hidden.contains(k) ? 0 : 1 }
-        SCNTransaction.commit()
+        ghosts = hidden; ampNode?.opacity = 1; wake()
+    }
+    /// Quanto si vede ogni cosa: scende e risale piano, mai di colpo. `home` vale 1 quando guardi tutta la stanza e 0 da vicino.
+    private var veil: [Item: Double] = [:], home = 1.0, gone: [UUID: Double] = [:], signs = 0.0
+    override func settle(_ dt: Double) -> Bool {
+        var busy = false; func step(_ v: Double, _ to: Double, _ time: Double) -> Double { let d = dt / time; if abs(to - v) <= d { return to }; busy = true; return v + (to > v ? d : -d) }
+        for k in nodes.keys where k != .ear { let v = step(veil[k] ?? 1, ghosts.contains(k) ? 0 : 1, 0.26); veil[k] = v == 1 ? nil : v }
+        home = step(home, closeUp == nil && inside < 0.4 ? 1 : 0, 0.4); signs = step(signs, flying ? 0 : 1, 0.18); return busy
+    }
+    private func dress() {
+        for (k, n) in nodes where k != .ear {
+            var o = veil[k].map { $0 * $0 * (3 - 2 * $0) } ?? 1; if home > 0, case .furniture(let id) = k, let g = gone[id] { o *= 1 - home * (1 - g) }
+            if abs(Double(n.node.opacity) - o) > 0.004 || o == 1 && n.node.opacity != 1 { n.node.opacity = CGFloat(o) }; let off = o < 0.004; if n.node.isHidden != off { n.node.isHidden = off }
+        }
+        for t in tags { t.0.alpha = CGFloat(signs) }; if rule.parent != nil, abs(Double(rule.opacity) - signs) > 0.004 { rule.opacity = CGFloat(signs) }
     }
     private func near(_ a: Double) -> Double { atan2(sin(a), cos(a)) }
     /// Linee a terra fino ai due muri più vicini, con i centimetri.
@@ -261,7 +281,7 @@ final class RoomView: StageView {
             if tags.count <= k { let (v, t) = RoomView.sign(); addSubview(v); tags.append((v, t, SIMD3(0, 0, 0))) }
             tags[k].1.text = "\(Int((max(0, o.0 - (k == 0 ? own.d : own.w) / 2) * 100).rounded())) cm"; if case .sub = i { tags[k].2 = SIMD3(o.1.x, own.h + 0.16, o.1.y) } else { let far = max(0.0001, o.0), t = min(1, max(k == 0 ? 0.5 : 0.62, (max(own.w, own.d) / 2 + 0.05) / far)); tags[k].2 = SIMD3(x + (o.1.x - x) * t, y0, y + (o.1.y - y) * t) }
         }
-        while tags.count > near.count { tags.removeLast().0.removeFromSuperview() }; world.addChildNode(rule); label()
+        while tags.count > near.count { tags.removeLast().0.removeFromSuperview() }; rule.opacity = CGFloat(signs); tags.forEach { $0.0.alpha = CGFloat(signs) }; world.addChildNode(rule); label()
     }
     /// Centimetri scritti sulla scena: solo testo arancione, con un filo di chiaro dietro per leggerlo sempre.
     private static func sign() -> (UIView, UILabel) { let v = UIView(frame: .zero), t = UILabel(); t.font = .systemFont(ofSize: 17, weight: .semibold); t.textAlignment = .center; t.textColor = UIColor(hex: 0xCB4A17); t.layer.shadowColor = Theme.stage(Surf.night).cgColor; t.layer.shadowRadius = 3; t.layer.shadowOpacity = 1; t.layer.shadowOffset = .zero; v.addSubview(t); v.isUserInteractionEnabled = false; return (v, t) }
@@ -309,18 +329,20 @@ final class RoomView: StageView {
             let v = e - w.p, c = (v * w.n).sum() / max(0.01, (v * v).sum().squareRoot()), t = min(1, max(0, (c + 0.01) / 0.11)), o = inside > 0.4 ? 1 : 1 - t * t * (3 - 2 * t); seen.append(o); if abs(Double(w.node.opacity) - o) > 0.001 { w.node.opacity = CGFloat(o) }; w.node.isHidden = o < 0.002
         }
         for q in corners where seen.indices.contains(q.a) && seen.indices.contains(q.b) { let o = min(seen[q.a], seen[q.b]); q.node.opacity = CGFloat(o); q.node.isHidden = o < 0.002 }
-        if closeUp != nil { clear() } else { doll(seen) }
+        if closeUp != nil { clear() }; doll(seen); dress()
         if !tags.isEmpty || !hintSigns.isEmpty { label() }
     }
     /// Come in una casa delle bambole: quando un muro sparisce, spariscono anche i mobili alti e i quadri che ci stavano appoggiati, se no coprono tutto.
     private func doll(_ seen: [Double]) {
-        guard let r = room, inside < 0.4, seen.count == walls.count else { return }
-        for f in r.furniture where f.h > 1.05 || f.kind.hung {
-            guard let n = nodes[.furniture(f.id)]?.node, f.kind != .lampada, f.kind != .piantana else { continue }; let deep = (f.turns % 2 == 0 ? f.d : f.w) / 2, wide = (f.turns % 2 == 0 ? f.w : f.d) / 2; var o = 1.0
+        guard let r = room, inside < 0.4, seen.count == walls.count else { return }; gone = [:]
+        for f in r.furniture where f.h > 1.05 || f.kind.hung || f.made != nil && f.quiet != true && (current?().top(f) ?? 0) > 1.05 {
+            guard f.kind != .lampada, f.kind != .piantana else { continue }; let deep = (f.turns % 2 == 0 ? f.d : f.w) / 2, wide = (f.turns % 2 == 0 ? f.w : f.d) / 2; var o = 1.0
             for (k, w) in walls.enumerated() where seen[k] < 0.999 { let d = Sim.segment(f.x, f.y, w.a, w.b), half = abs(w.n.z) > abs(w.n.x) ? deep : wide; if d < half + 0.22 { o = min(o, seen[k]) } }
-            if held?.0 == .furniture(f.id) || movable == .furniture(f.id) { o = 1 }; if abs(Double(n.opacity) - o) > 0.004 { n.opacity = CGFloat(o) }; n.isHidden = o < 0.004
+            if held?.0 == .furniture(f.id) || movable == .furniture(f.id) { o = 1 }; if o < 1 { gone[f.id] = o }
         }
     }
+    /// Mentre trascini un mobile cambia solo dove stanno lui e le cose appoggiate sopra: il resto non si ricontrolla.
+    private func follow(_ p: Project, _ h: Item) { SCNTransaction.begin(); SCNTransaction.disableActions = true; for i in carried(p) where i != h { if let q = p.position(i), let n = nodes[i]?.node { n.position = SCNVector3(q.x, Double(n.position.y), q.y) } }; SCNTransaction.commit() }
     private let gloss = Gloss()
     private var ampNode: SCNNode?, ampSig = ""
     private func objects(_ p: Project) {
@@ -344,7 +366,7 @@ final class RoomView: StageView {
         let spot = p.ampSpot, host = spot?.on, slot = spot?.u ?? 0
         for f in p.room.furniture {
             var busy = Set(p.rests.values.filter { $0.on == f.id && $0.level >= 0 }.map(\.level)); if let q = spot, q.on == f.id, q.level >= 0 { busy.insert(q.level) }
-            put(.furniture(f.id), "\(f.kind)\(f.w)\(f.d)\(f.h)\(f.z)\(f.shelves)\(f.low)\(f.color ?? 0)\(f.round == true)\([.camino, .piantana, .applique].contains(f.kind) && Surf.night)\(f.racks)\(f.id == p.racked?.id ? p.amp.model?.id ?? "" : "")\(busy.sorted())\(f.kind == .lampada && Surf.night)\(f.id == host ? "\(p.amp.model?.id ?? "")\(slot)\(spot?.level ?? -1)" : "")", Pt(x: f.x, y: f.y), -Double(f.turns) * .pi / 2) { let g = SCNNode(), n = Objects3D.furniture(f, busy: busy); n.position.y = Float(f.z); g.addChildNode(n); if f.kind == .rack { Objects3D.fill(f, f.id == p.racked?.id ? p.amp.model : nil, p.ampLevel(f), g) }; if f.id == host, let m = p.amp.model { let a = Objects3D.amp(m); a.position = SCNVector3(slot, spot?.y ?? f.z + f.h, max(0, min(0, (f.d - m.d / 1000) / 2))); g.addChildNode(a) }; return g }
+            put(.furniture(f.id), "\(f.kind)\(f.w)\(f.d)\(f.h)\(f.z)\(f.shelves)\(f.low)\(f.color ?? 0)\(f.round == true)\(f.made ?? "")\(f.quiet == true)\([.camino, .piantana, .applique].contains(f.kind) && Surf.night)\(f.racks)\(f.id == p.racked?.id ? p.amp.model?.id ?? "" : "")\(busy.sorted())\(f.kind == .lampada && Surf.night)\(f.id == host ? "\(p.amp.model?.id ?? "")\(slot)\(spot?.level ?? -1)" : "")", Pt(x: f.x, y: f.y), -Double(f.turns) * .pi / 2) { let g = SCNNode(), own = f.made.flatMap(Cotta.piece), n = own.map { f.quiet == true ? SCNNode() : $0 } ?? Objects3D.furniture(f, busy: busy); n.position.y = Float(f.z); g.addChildNode(n); if f.kind == .rack { Objects3D.fill(f, f.id == p.racked?.id ? p.amp.model : nil, p.ampLevel(f), g) }; if f.id == host, let m = p.amp.model { let a = Objects3D.amp(m); a.position = SCNVector3(slot, spot?.y ?? f.z + f.h, max(0, min(0, (f.d - m.d / 1000) / 2))); g.addChildNode(a) }; return g }
         }
         let down = p.ampFloor, sig = down.map { "\(p.amp.model?.id ?? "")\($0.p)\($0.turns)" } ?? ""
         if sig != ampSig { ampSig = sig; ampNode?.removeFromParentNode(); ampNode = nil; fresh = true; if let f = down, let m = p.amp.model { let g = Objects3D.amp(m); g.position = SCNVector3(f.p.x, 0, f.p.y); g.eulerAngles.y = Float(-Double(f.turns) * .pi / 2); world.addChildNode(g); ampNode = g } }
