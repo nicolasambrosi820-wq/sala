@@ -189,8 +189,10 @@ enum Objects3D {
             for x in [-1.0, 1] { g.addChildNode(.box(side, H, d * 0.93, 0.004, wall, x * (a + side) / 2, H / 2, -d * 0.035)) }; g.add(.box(a, H - b - 0.08, d * 0.93, 0.002, wall, 0, b + 0.08 + (H - b - 0.08) / 2, -d * 0.035), .box(a, 0.08, d * 0.93, 0.002, wall, 0, 0.04, -d * 0.035), .box(a, b, 0.02, 0.001, dark, 0, 0.08 + b / 2, -d / 2 + 0.02), .box(a, 0.006, d * 0.86, 0.001, dark, 0, 0.083, -d * 0.05), .box(w, 0.06, d, 0.006, mantel, 0, h - 0.03, 0))
             for (i, q) in [(-0.11, 0.0, 0.25), (0.09, 0.03, -0.3), (0.0, 0.085, 0.1)].enumerated() { let l = SCNNode.rod(0.035, a * 0.62, Gloss.current.skin(i == 2 ? 0x6B4A32 : 0x4A3324, 0.9), q.0 * a, 0.125 + q.1, -d * 0.08); l.eulerAngles = SCNVector3(0, q.2, Double.pi / 2); g.addChildNode(l) }
             if on {
-                let tongues: [(hex: UInt32, r: Double, h: Double)] = [(0xFF7A2E, 0.13, 0.30), (0xFFB54A, 0.09, 0.22), (0xFFE9A8, 0.045, 0.13)]
-                for q in tongues { let m = SCNMaterial(); m.lightingModel = .constant; m.isDoubleSided = true; m.blendMode = .add; m.writesToDepthBuffer = false; m.diffuse.contents = UIColor(hex: q.hex); m.transparency = 0.55; let n = SCNNode(Mesh.lathe([(0.0001, 0), (q.r, q.h * 0.22), (q.r * 0.62, q.h * 0.62), (0.0001, q.h)], m, sides: 20), 0, 0.14, -d * 0.08); n.castsShadow = false; g.addChildNode(n) }
+                for (z, x, e, turn) in [(-0.14, -0.02, 1.0, 0.0), (-0.02, 0.05, 0.72, 0.5)] { // due veli di fiamma tra i ceppi
+                    let m = SCNMaterial(); m.lightingModel = .constant; m.isDoubleSided = true; m.blendMode = .add; m.writesToDepthBuffer = false; m.diffuse.contents = flames
+                    let big = min(a * 0.95, b * 1.05) * e, q = SCNPlane(width: big, height: big); q.materials = [m]; let n = SCNNode(q, x * a, 0.1 + big * 0.42, z * d); n.eulerAngles.y = Float(turn); n.castsShadow = false; n.renderingOrder = 3; g.addChildNode(n)
+                }
                 let l = glow(0, 0.35, 1.1); l.position.z = Float(d / 2 + 0.1); g.addChildNode(l)
             }
         case .piantana:
@@ -330,6 +332,22 @@ enum Objects3D {
         let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = opaque
         return UIGraphicsImageRenderer(size: CGSize(width: 8, height: 64), format: f).image { x in x.cgContext.drawLinearGradient(CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: c.map(\.cgColor) as CFArray, locations: at)!, start: .zero, end: CGPoint(x: 0, y: 64), options: []) }
     }
+    /// Fiamme: ogni lingua è una pila di gocce sempre più piccole e chiare, sommate tra loro.
+    private static let flames: UIImage = {
+        let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = true; let S = 256.0
+        let tongues: [(x: Double, h: Double, w: Double, lean: Double)] = [(128, 150, 34, 0), (92, 100, 26, -10), (164, 112, 27, 9), (62, 58, 19, -6), (196, 66, 19, 7), (112, 122, 22, 6), (146, 86, 20, -5)]
+        return UIGraphicsImageRenderer(size: CGSize(width: S, height: S), format: f).image { c in
+            let g = c.cgContext; g.setFillColor(red: 0, green: 0, blue: 0, alpha: 1); g.fill(CGRect(x: 0, y: 0, width: S, height: S)); g.setBlendMode(.plusLighter)
+            for t in tongues { for i in 0..<16 {
+                let u = Double(i) / 16, k = 1 - u, H = t.h * (0.25 + 0.75 * k), W = t.w * k, y = 236.0, x = t.x, tip = CGPoint(x: x + t.lean * k, y: y - H), b = UIBezierPath()
+                func p(_ dx: Double, _ dy: Double) -> CGPoint { CGPoint(x: x + dx, y: y + dy) }
+                b.move(to: tip); b.addCurve(to: p(W * 0.8, -H * 0.12), controlPoint1: p(W * 0.35 + t.lean * 0.3, -H * 0.62), controlPoint2: p(W * 1.05, -H * 0.42))
+                b.addCurve(to: p(-W * 0.8, -H * 0.12), controlPoint1: p(W * 0.5, 4), controlPoint2: p(-W * 0.5, 4))
+                b.addCurve(to: tip, controlPoint1: p(-W * 1.05, -H * 0.42), controlPoint2: p(-W * 0.35 + t.lean * 0.3, -H * 0.55)); b.close()
+                g.setFillColor(red: 1, green: 0.22 + 0.62 * u, blue: 0.03 + 0.5 * u * u, alpha: 0.075); g.addPath(b.cgPath); g.fillPath()
+            } }
+        }
+    }()
     /// Il riflesso della finestra sullo schermo spento: una fascia larga, di traverso, che sfuma ai lati.
     private static let haze: UIImage = {
         let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = true; let c = [0x1B1B1C, 0x262625, 0x45423D, 0x3A3733, 0x242322, 0x181819].map { UIColor(hex: UInt32($0)).cgColor } as CFArray

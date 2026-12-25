@@ -50,7 +50,7 @@ final class Gloss {
         let m = SCNMaterial(); m.lightingModel = .constant; m.isDoubleSided = true; m.diffuse.contents = UIColor(hex: hex)
         if let map { m.diffuse.contents = map; m.diffuse.wrapS = .mirror; m.diffuse.wrapT = .mirror; m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 8; if zoom != 1 { m.diffuse.contentsTransform = SCNMatrix4MakeScale(Float(zoom), Float(zoom), 1) } }
         m.shaderModifiers = [.fragment: Gloss.code]; for (k, v) in [("ruvido", rough), ("metallo", metal), ("cotto", baked ? 1.0 : 0), ("lucido", shine), ("filo", cloth)] { m.setValue(NSNumber(value: Float(v)), forKey: k) }
-        all.add(m); push(m); shine(m); return m
+        all.add(m); push(m); self.shine(m); return m
     }
     private func push(_ m: SCNMaterial) {
         for (k, v) in [("sMin", lo), ("sMax", hi), ("cuore", heart), ("lampada", lamp)] { m.setValue(NSValue(scnVector3: v), forKey: k) }
