@@ -17,6 +17,22 @@ struct Chamber: Equatable {
     static func ray(_ side: Double, _ up: Double) -> SIMD3<Double> { let s = side * Double.pi / 180, u = up * Double.pi / 180; return SIMD3(sin(s) * cos(u), sin(u), cos(s) * cos(u)) }
     /// Quanto stringe un cono di raggio r: 1 davanti, sempre meno di lato.
     private static func piston(_ k: Double, _ r: Double, _ s: Double) -> Double { let x = k * r * s; return x < 0.02 ? 1 : 2 * j1(x) / x }
+    /// La cassa come una sfera rigida dello stesso volume, con un cono sopra: la soluzione esatta dice quanto suono gira di lato e dietro finché l'onda è più grande del mobile.
+    private struct Ball {
+        var c: [Cx] = []
+        init(_ f: Double, _ ra: Double, _ cone: Double) {
+            let k: Double = 2 * Double.pi * f / 343, x = k * ra, y = k * Chamber.far, n = Int(x + 10), al: Double = asin(min(0.99, cone / ra))
+            func hankel(_ z: Double, _ m: Int) -> [Cx] { var h = [Cx(sin(z) / z, cos(z) / z)]; h.append(Cx(sin(z) / (z * z) - cos(z) / z, cos(z) / (z * z) + sin(z) / z)); for i in 1..<max(2, m) { h.append(h[i] * (Double(2 * i + 1) / z) + h[i - 1] * -1) }; return h }
+            let hx = hankel(x, n + 1), hy = hankel(y, n + 1), p = Ball.legendre(cos(al), n + 1)
+            for m in 0..<n { let slope: Cx = m == 0 ? hx[1] * -1 : hx[m - 1] + hx[m] * (-Double(m + 1) / x), u: Double = m == 0 ? (1 - cos(al)) / 2 : (p[m - 1] - p[m + 1]) / 2; c.append(hy[m] / slope * u) }
+        }
+        static func legendre(_ x: Double, _ n: Int) -> [Double] { var p = [1.0, x]; for m in 1..<max(2, n) { p.append((Double(2 * m + 1) * x * p[m] - Double(m) * p[m - 1]) / Double(m + 1)) }; return p }
+        func level(_ z: Double) -> Double { let p = Ball.legendre(max(-1, min(1, z)), c.count); var o = Cx(0); for m in c.indices { o = o + c[m] * p[m] }; return o.abs }
+    }
+    /// Raggio della sfera: di una torre conta il pezzo intorno all'altoparlante, non tutta l'altezza.
+    private var ball: Double { let h: Double = min(top + bottom, 1.6 * w), v: Double = w * h * box.d / 100; return pow(3 * v / 4 / Double.pi, 1 / 3) }
+    /// Vicino a 1 vale la sfera, vicino a 0 valgono i bordi e il cono piatto.
+    private func round(_ f: Double) -> Double { let x: Double = 2 * Double.pi * f / 343 * ball, t: Double = max(0, min(1, log2(8 / x))); return t * t * (3 - 2 * t) }
     /// I bordi del frontale visti da un altoparlante: dove sono, quanto distano e quanta parte del giro coprono.
     private func rim(_ y: Double) -> [(SIMD3<Double>, Double, Double)] {
         let n = 48; return (0..<n).map { i in
@@ -39,10 +55,16 @@ struct Chamber: Equatable {
     }
     /// Livello in dB a tutte le frequenze per ogni direzione, prima di mettere lo zero.
     func raw(_ rays: [SIMD3<Double>]) -> [[Double]] {
-        let edges = cones.map(rim), high = rim(0), drive = Chamber.freqs.map(ways), n = Double(max(1, cones.count))
+        let edges = cones.map(rim), high = rim(0), ahead = Chamber.ray(0, 0), mixes = Chamber.freqs.map(round), big = Chamber.freqs.indices.map { mixes[$0] > 0 ? Ball(Chamber.freqs[$0], ball, a) : nil }, small = Chamber.freqs.indices.map { mixes[$0] > 0 ? Ball(Chamber.freqs[$0], ball, dome) : nil }
+        /// Di quanto correggere: il davanti resta quello dei bordi, di lato si segue la sfera.
+        func fix(_ y: Double, _ r: Double, _ i: Int, _ u: SIMD3<Double>, _ e: [(SIMD3<Double>, Double, Double)], _ b: Ball?) -> Cx {
+            let f = Chamber.freqs[i], p = one(y, r, f, u, e); guard let b else { return p }; let v = u * Chamber.far - SIMD3(0, y, 0), z: Double = v.z / (v * v).sum().squareRoot(); if z > 0.9999 { return p }
+            let want: Double = b.level(z) / b.level(1) * one(y, r, f, ahead, e).abs; return p * pow(want / max(1e-6, p.abs), mixes[i])
+        }
+        let drive = Chamber.freqs.map(ways), n = Double(max(1, cones.count))
         return rays.map { u in Chamber.freqs.indices.map { i in
-            let f = Chamber.freqs[i]; var p = Cx(0); for (y, e) in zip(cones, edges) { p = p + one(y, a, f, u, e) }; let share: Double = 1 / n
-            return max(-60, dB((p * share * drive[i].0 + one(0, dome, f, u, high) * drive[i].1).abs)) } }
+            var p = Cx(0); for (y, e) in zip(cones, edges) { p = p + fix(y, a, i, u, e, big[i]) }; let share: Double = 1 / n
+            return max(-60, dB((p * share * drive[i].0 + fix(0, dome, i, u, high, small[i]) * drive[i].1).abs)) } }
     }
     /// Lo zero: la media davanti tra 300 Hz e 3 kHz.
     var zero: Double { let v = raw([Chamber.ray(0, 0)])[0], s = zip(Chamber.freqs, v).filter { $0.0 >= 300 && $0.0 <= 3000 }.map(\.1); return s.reduce(0, +) / Double(max(1, s.count)) }

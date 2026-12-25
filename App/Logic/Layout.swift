@@ -55,7 +55,8 @@ extension Project {
             let angle = 2 * atan2(h, a) * 180 / .pi; o.append((t, t.cramped * 4 + max(0, abs(angle - 58) - 8) * 0.09 + max(0, deep - a - 0.7) * 2 + (tight ? max(0, least - d) * 3 : 0)))
         } }
         // A pochi centimetri dal muro non passano nemmeno i cavi: si propone solo se nella stanza non c'è un altro posto.
-        let free = o.filter { $0.0.airAround.back >= 0.18 }; return free.isEmpty ? o : free
+        // Se così il triangolo viene troppo largo o storto, meglio vicino al muro.
+        let free = o.filter { $0.0.airAround.back >= 0.18 }; return free.contains { $0.0.wrong == nil } ? free : o
     }
     /// Il posto migliore restando sul mobile dove sono già appoggiate. Vuoto se lì non possono andare bene.
     func shelved(_ s: Solution) -> Project? {
