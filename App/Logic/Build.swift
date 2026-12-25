@@ -375,14 +375,14 @@ extension Project {
         let v = look, deep = room.poly.map { ($0.x - ear.x) * v.x + ($0.y - ear.y) * v.y }.max() ?? 3, mx = (speakers[0].x + speakers[1].x) / 2 - ear.x, my = (speakers[0].y + speakers[1].y) / 2 - ear.y, a = mx * v.x + my * v.y, h = hypot(speakers[0].x - speakers[1].x, speakers[0].y - speakers[1].y) / 2
         return max(0, abs(2 * atan2(h, max(0.1, a)) * 180 / .pi - 58) - 8) * 0.09 + max(0, deep - a - 0.7) * 2
     }
-    /// Le casse un po' più avanti, indietro, larghe o strette: mai più di 60 cm, e solo dove ci stanno.
+    /// Le casse un po' più avanti, indietro, larghe o strette: di solito pochi centimetri; oltre 60 solo se il voto sale molto, e mai dove non ci stanno.
     private func pushed(_ s: Solution) -> Project? {
         guard speakers.count == 2, support(.speaker(0)) == nil, support(.speaker(1)) == nil else { return nil }
         let v = front, l = max(0.01, hypot(v.x, v.y)), fx = v.x / l, fy = v.y / l, sx = speakers[1].x - speakers[0].x, sy = speakers[1].y - speakers[0].y, w = max(0.01, hypot(sx, sy)), ux = sx / w, uy = sy / w; var best: Project?, bf = -Score(self, curve(s)).exact - 0.7
-        for a in [-0.6, -0.45, -0.3, -0.15, 0, 0.15, 0.3] { for e in [-0.15, 0, 0.15, 0.3] where (a != 0 || e != 0) && w + 2 * e > 1.1 {
+        for a in [-1.2, -0.9, -0.6, -0.45, -0.3, -0.15, 0, 0.15, 0.3] { for e in [-1.05, -0.75, -0.45, -0.3, -0.15, 0, 0.15, 0.3] where (a != 0 || e != 0) && w + 2 * e > 1.1 {
             var t = self; let p = [Pt(x: speakers[0].x + fx * a - ux * e, y: speakers[0].y + fy * a - uy * e), Pt(x: speakers[1].x + fx * a + ux * e, y: speakers[1].y + fy * a + uy * e)]; t.speakers = p
             guard p.indices.allSatisfy({ let h = t.half(.speaker($0)); return t.fits(p[$0].x, p[$0].y, h.0, h.1) && !t.collides(.speaker($0), p[$0].x, p[$0].y) && hypot(p[$0].x - ear.x, p[$0].y - ear.y) > least }), t.wrong == nil else { continue }
-            if !t.subs.isEmpty { t.filter = t.aligned(s) }; let c = 1.0 * abs(a) + (e < 0 ? 4 : 1.5) * abs(e) - Score(t, t.curve(s)).exact; if c < bf { bf = c; best = t }
+            if !t.subs.isEmpty { t.filter = t.aligned(s) }; let far = max(0, abs(a) - 0.6) + max(0, abs(e) - 0.3), c = 1.0 * abs(a) + (e < 0 ? 2.5 : 1.5) * abs(e) + 3 * far - Score(t, t.curve(s)).exact; if c < bf { bf = c; best = t }
         } }
         return best
     }

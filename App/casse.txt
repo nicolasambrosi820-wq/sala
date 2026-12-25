@@ -57,6 +57,7 @@ KEF;R7 Meta;f;1062;200;384;48;165,x125,165;f=grigio c=grigio k=5E6063:metal cost
 KEF;R6 Meta;c;200;625;339;65;165,x125,165;f=bianco c=bianco k=C4C4C4:metal coste;v;;
 KEF;R2 Meta;c;175;550;309;70;130,x125,130;f=noce c=noce k=AF8D6F:metal y=.245,.562,.856 coste w=7E5338;v;;
 KEF;Reference 5 Meta;f;1350;205;462;40;165,165,x125,165,165;f=allu c=noce k=C4C4C4:metal coste y=.894,.739,.589,.46,.314;v;;
+KEF;105/3;f;1104;280;405;49;165,x165,165;f=satin c=palissandro w=562619 p=50 y=.892,.713,.533;;;
 Klipsch;R-41M;s;287;146;200;68;h25,100;f=satin c=ebano k=C07844:metal p=72 y=.79,.307 h=.74,.74 viti a=nero;v;;
 Klipsch;R-51M;s;339;178;216;62;h25,130;f=satin c=ebano k=C07844:metal p=72 y=.79,.307 h=.74,.74 viti a=nero;v;;
 Klipsch;R-61M;s;364;197;295;50;h25,165;f=satin c=ebano k=C07844:metal p=72 h=.74,.74 viti a=nero;;;
