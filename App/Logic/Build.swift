@@ -276,8 +276,6 @@ extension Room {
         for f in furniture { switch f.kind { case .letto: A += 1.6; case .lettoDoppio: A += 2.8; case .divano: A += 2.2; case .tappeto: A += 0.5; case .libreria: A += 0.6; case .poltrona: A += 1; case .pouf: A += 0.6; case .sedia: A += 0.1; case .quadro, .lampada: break; default: A += 0.15 } }
         return 0.161 * volume / max(0.1, A)
     }
-    /// Metri quadri di assorbimento dei mobili attorno ai 63 Hz: materassi e divani cedono, le ante dei mobili vibrano.
-    var softLow: Double { furniture.reduce(0.0) { o, f in switch f.kind { case .lettoDoppio: o + 1.3; case .letto: o + 0.8; case .divano: o + 1; case .poltrona: o + 0.5; case .armadio: o + min(1.6, 0.5 * f.w * f.h); case .libreria: o + min(1, 0.35 * f.w * f.h); case .mobileTV, .scrivania, .tavolo: o + 0.25; case .pouf: o + 0.2; default: o + 0.03 } } }
     func onWall(_ i: Int, _ s: Double) -> Pt { let a = poly[i], b = poly[next(i)], l = max(1e-9, length(i)); return Pt(x: a.x + (b.x - a.x) * s / l, y: a.y + (b.y - a.y) * s / l) }
     /// L'angolo d'inizio parete è rientrante verso la stanza e non è vetro o aperto.
     func trapFits(_ i: Int) -> Bool {

@@ -48,25 +48,29 @@ enum Sim {
         var g = Grid(); g.dx = dx; g.nx = max(2, Int((W / dx).rounded())); g.ny = max(2, Int((D / dx).rounded())); g.nz = max(2, Int((H / dx).rounded())); g.x0 = b.x0; g.y0 = b.y0
         g.sx = W / Double(g.nx); g.sy = D / Double(g.ny); g.sz = H / Double(g.nz)
         let X = g.nx + 2, Y = g.ny + 2, Z = g.nz + 2
-        let solids = r.furniture.filter { $0.kind.solid }.map { f -> (Double, Double, Double, Double, Double, Double) in return f.turns % 2 == 1 ? (f.x, f.y, f.d / 2, f.w / 2, f.z, f.z + f.h) : (f.x, f.y, f.w / 2, f.d / 2, f.z, f.z + f.h) }
+        // Ogni mobile al suo posto e col suo materiale: pannelli, imbottiture, piani.
+        let things = r.things, shells = things.filter { if case .shell = $0.stuff { true } else { false } }, foams = things.compactMap { t -> (Thing, Double)? in if case .foam(let v) = t.stuff { (t, v) } else { nil } }, plates = things.filter { $0.stuff == .plate }
+        var shut = [Int32](repeating: -1, count: X * Y * Z)
         g.index = [Int32](repeating: -1, count: X * Y * Z)
         for k in 1...g.nz { for j in 1...g.ny { for i in 1...g.nx {
             let p = g.pos(i, j, k); guard r.contains(p.0, p.1), p.2 <= r.height(p.0, p.1) else { continue }
-            if solids.contains(where: { abs(p.0 - $0.0) < $0.2 && abs(p.1 - $0.1) < $0.3 && p.2 > $0.4 && p.2 < $0.5 }) { continue }
+            if let t = shells.firstIndex(where: { $0.holds(p.0, p.1, p.2) }) { shut[g.id(i, j, k)] = Int32(t); continue }
             g.index[g.id(i, j, k)] = Int32(g.cells.count); g.cells.append(g.id(i, j, k))
         } } }
         let M = g.cells.count, L = 1 / 3.0.squareRoot(), step = [1, -1, X, -X, X * Y, -X * Y]
-        // I manuali danno il muro nudo. Una casa arredata sotto i 100 Hz si spegne prima: cedono porte, mobili, materassi e la struttura stessa.
-        let more = 0.03 + r.softLow / max(10, 2 * r.area + r.poly.indices.reduce(0) { $0 + r.length($1) } * H)
-        func soak(_ a: Double) -> Double { admittance(a >= 0.6 ? a : min(0.6, (a + more) * r.damp)) }
+        func soak(_ a: Double) -> Double { admittance(a >= 0.6 ? a : min(0.6, a * r.damp)) }
+        let skins = shells.map { t -> Double in if case .shell(let a) = t.stuff { admittance(a) } else { 0.03 } }, rugs = r.furniture.contains { $0.kind == .tappeto }, dt = g.dx * L / 343
         let wall = r.poly.indices.map { soak((r.walls.indices.contains($0) ? r.walls[$0] : .muro).alpha) }, pads = (r.pads(\.low) + r.holes).map { ($0.wall, $0.s0, $0.s1, $0.z0, $0.z1, admittance($0.a)) }, bf = soak(r.floor.alpha), bc = soak(r.top.alpha)
         g.nb = [Int32](repeating: Int32(M), count: M * 6); g.K = [Float](repeating: 0, count: M); g.loss = [Float](repeating: 0, count: M)
         for m in 0..<M {
             let q = g.cells[m], k = q / (X * Y), j = (q / X) % Y, i = q % X, p = g.pos(i, j, k); var n = 0, l = 0.0
             for s in 0..<6 {
-                let o = g.index[q + step[s]]; if o >= 0 { g.nb[m * 6 + s] = o; n += 1; continue }
-                var be = 0.03
-                if s == 5, k == 1 { be = bf } else if s == 4 { be = bc } else if s < 4 {
+                let o = g.index[q + step[s]]
+                // Tra questa cella e quella sopra o sotto c'è un piano: l'onda non passa.
+                if o >= 0, s >= 4, plates.contains(where: { t in let z = (t.z0 + t.z1) / 2; return p.0 > t.x0 && p.0 < t.x1 && p.1 > t.y0 && p.1 < t.y1 && (s == 4 ? z > p.2 && z <= p.2 + g.sz : z <= p.2 && z > p.2 - g.sz) }) { l += L * 0.03 / 2; continue }
+                if o >= 0 { g.nb[m * 6 + s] = o; n += 1; continue }
+                var be = 0.03; let t = shut[q + step[s]]
+                if t >= 0 { be = skins[Int(t)] } else if s == 5, k == 1 { be = rugs && r.rug(p.0, p.1) ? bf + 0.015 : bf } else if s == 4 { be = bc } else if s < 4 {
                     let ni = i + (s == 0 ? 1 : s == 1 ? -1 : 0), nj = j + (s == 2 ? 1 : s == 3 ? -1 : 0), c = g.pos(ni, nj, k)
                     if r.contains(c.0, c.1) { be = p.2 > r.height(c.0, c.1) ? bc : 0.03 } else {
                         var best = Double.infinity
@@ -75,6 +79,8 @@ enum Sim {
                 }
                 l += L * be / 2
             }
+            // Dentro l'imbottitura l'aria sfrega nei pori: resistenza diviso densità, per la parte di cella che occupa.
+            for (t, v) in foams { let f = t.share(p.0, p.1, p.2, g.sx, g.sy, g.sz); if f > 0 { l += f * v / Thing.air * dt / 2 } }
             g.K[m] = Float(n); g.loss[m] = Float(l)
         }
         return g

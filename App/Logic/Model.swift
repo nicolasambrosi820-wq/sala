@@ -115,7 +115,7 @@ struct Opening: Codable, Equatable, Identifiable {
     /// Quanto trattiene a 500 Hz, tenda compresa.
     var mid: Double { let base = open || kind == .varco ? 0.95 : 0.05; guard kind == .finestra, let c = curtain, closed else { return base }; return 1 - (1 - base) * (1 - c.mid) }
     var name: String { kind.name + (open && kind != .varco ? " aperta" : "") }
-    var alpha: Double { open || kind == .varco ? 0.99 : kind == .porta ? 0.15 : 0.2 }
+    var alpha: Double { open || kind == .varco ? 0.99 : kind == .porta ? 0.15 : min(0.35, 0.2 + (closed ? curtain.map { $0 == .pesante ? 0.1 : 0.03 } ?? 0 : 0)) }
 }
 
 /// Trattamento acustico appeso ai muri o messo negli angoli.

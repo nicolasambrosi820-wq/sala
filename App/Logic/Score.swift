@@ -41,6 +41,9 @@ struct Score: Equatable {
         let even = min(flat, s.low > 26 ? Self.even(sum, from: s.low) : flat)
         parts.append(Part(id: "regolari", name: "Bassi regolari", say: s.plainRough, points: min(Self.ramp(even, [(1.8, 100), (3, 86), (4.5, 66), (6.5, 42), (10, 12)]), (s.peak?.db ?? 0) > 6 ? 55 : s.dip != nil ? 60 : 100), weight: 22))
         parts.append(Part(id: "profondi", name: "Bassi profondi", say: "Scendono fino a \(Int(s.low.rounded())) Hz.", points: Self.ramp(s.low, [(24, 100), (34, 86), (45, 68), (60, 44), (90, 12)]), weight: 13))
+        // Quanto valgono le casse in sé, da come sono fatte: né marca né prezzo.
+        let breath = p.speakerPeak - p.goal, own = Double(Self.ramp(breath, [(-16, 20), (-8, 50), (-2, 74), (4, 90), (10, 100)])) * 0.65 + Double(p.speaker.waysPoints) * 0.35
+        parts.append(Part(id: "casse", name: "Casse", say: breath < -8 ? "I woofer sono piccoli per questa distanza: ad alto volume faticano." : breath < 0 ? "Bene a volume normale, sui picchi forti sono al limite." : p.speaker.waysPoints > 95 ? "Reggono i picchi senza sforzo e hanno un altoparlante apposta per le voci." : "Reggono i picchi senza sforzo.", points: Int(own.rounded()), weight: 12))
         // La potenza conta solo se si sa quale ampli c'è.
         if p.amp.model != nil {
             let top = p.level(p.farthest), k = p.amp.channels < p.channelsNeeded ? 15 : Self.ramp(top - p.goal, [(-14, 10), (-6, 50), (-3, 74), (0, 90), (4, 100)]); parts.append(Part(id: "potenza", name: "Potenza", say: p.ampSay, points: k, weight: 15))
@@ -58,5 +61,23 @@ extension Project {
     func stronger(_ now: Score) -> (watt: Int, gain: Int)? {
         guard amp.model != nil, let i = now.parts.firstIndex(where: { $0.id == "potenza" }), amp.channels >= channelsNeeded, level(farthest) < goal else { return nil }
         var s = now; s.parts[i].points = 90; let w = amp.watt * pow(10, (goal - level(farthest)) / 10), g = s.total - now.total; return g > 0 && w < 400 ? (Int((w / 10).rounded(.up) * 10), g) : nil
+    }
+}
+extension SpeakerModel {
+    /// I coni che fanno i bassi: i più grandi, tutti quelli della stessa misura.
+    var bassCones: [Double] { let c = cones.filter { $0.kind == nil && $0.mm > 60 || $0.kind == .coax }.map(\.mm), m = c.max() ?? 0; return c.filter { $0 > m * 0.9 } }
+    /// Aria che spostano, in metri cubi: superficie vera del cono per la corsa tipica di quella misura.
+    var moved: Double { bassCones.reduce(0) { let d = $1 * 0.8 / 1000, x = $1 < 90 ? 2.0 : $1 < 118 ? 3 : $1 < 145 ? 4 : $1 < 185 ? 5.5 : $1 < 230 ? 7 : 9; return $0 + Double.pi * d * d / 4 * x / 1000 } }
+    /// Come si dividono il lavoro: un medio tutto per le voci è il meglio, un cono grande che sale fino al tweeter è il peggio.
+    var waysPoints: Int {
+        let c = cones.filter { $0.kind == nil && $0.mm > 60 || $0.kind == .coax }, m = c.map(\.mm).max() ?? 0, guide = cones.contains { $0.kind == .horn || $0.kind == .guide }
+        if c.contains(where: { $0.mm < m * 0.9 }) || c.contains(where: { $0.kind == .coax }) && c.contains(where: { $0.kind == nil }) { return 100 }
+        if c.contains(where: { $0.kind == .coax }) { return 86 }; return min(100, (m <= 170 ? 76 : m <= 215 ? 64 : 54) + (guide ? 12 : 0))
+    }
+}
+extension Project {
+    /// Il volume pulito che i woofer riescono a fare dove ascolti, a 60 Hz: 80 se i bassi li fa il sub. Due casse insieme, appoggiate al pavimento.
+    var speakerPeak: Double {
+        let f = subs.isEmpty ? 60.0 : max(60, filter.fc), w = 2 * Double.pi * f, one = 20 * log10(max(1e-9, Thing.air * w * w * speaker.moved / (4 * Double.pi) / 2.0.squareRoot() / 2e-5)); return one + (speakers.count > 1 ? 6 : 0) + 6 - 20 * log10(max(0.8, farthest))
     }
 }

@@ -33,7 +33,7 @@ struct ScorePage: View {
                 VStack(alignment: .leading, spacing: 26) {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack(alignment: .firstTextBaseline, spacing: 6) { Text("\(s.total)").font(.system(size: 76, weight: .bold)).tracking(-2).monospacedDigit().contentTransition(.numericText()); Text("su 100").font(.system(size: 20)).foregroundStyle(Theme.soft) }
-                        ScoreBar(value: s.total).frame(height: 8); Text(s.name).font(.system(size: 20, weight: .semibold)).padding(.top, 4); Text("Conta bassi, posizione e stanza, non la marca. Una cassa piccola scende meno e prende meno punti.").font(.system(size: 15)).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
+                        ScoreBar(value: s.total).frame(height: 8); Text(s.name).font(.system(size: 20, weight: .semibold)).padding(.top, 4); Text("Conta la stanza, dove stanno le casse, i bassi e quanto le casse reggono il volume. Marca e prezzo no.").font(.system(size: 15)).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
                     }.foregroundStyle(Theme.ink).animation(.smooth, value: s.total)
                     VStack(alignment: .leading, spacing: 0) {
                         Text("Come salire").font(.system(size: 22, weight: .bold)).foregroundStyle(Theme.ink).padding(.bottom, 4)
