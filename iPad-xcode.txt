@@ -1,0 +1,150 @@
+    t =  1526.42s Checking existence of `Button (Element at index 47)`
+    t =  1526.59s Find the Button (Element at index 47)
+    t =  1526.75s Checking existence of `Button (Element at index 48)`
+    t =  1526.88s Find the Button (Element at index 48)
+    t =  1527.05s Checking existence of `Button (Element at index 49)`
+    t =  1527.19s Find the Button (Element at index 49)
+    t =  1527.34s Checking existence of `Button (Element at index 50)`
+    t =  1527.47s Find the Button (Element at index 50)
+    t =  1527.62s Checking existence of `Button (Element at index 51)`
+    t =  1527.75s Find the Button (Element at index 51)
+    t =  1527.91s Checking existence of `Button (Element at index 52)`
+    t =  1528.07s Find the Button (Element at index 52)
+    t =  1528.23s Checking existence of `Button (Element at index 53)`
+    t =  1528.40s Find the Button (Element at index 53)
+    t =  1528.56s Checking existence of `Button (Element at index 54)`
+    t =  1528.70s Find the Button (Element at index 54)
+    t =  1528.88s Checking existence of `Button (Element at index 55)`
+    t =  1529.03s Find the Button (Element at index 55)
+    t =  1529.18s Checking existence of `Button (Element at index 56)`
+    t =  1529.34s Find the Button (Element at index 56)
+    t =  1529.69s Checking existence of `Button (Element at index 57)`
+    t =  1529.91s Find the Button (Element at index 57)
+    t =  1530.08s Checking existence of `Button (Element at index 58)`
+    t =  1530.23s Find the Button (Element at index 58)
+    t =  1530.39s Checking existence of `Button (Element at index 59)`
+    t =  1530.54s Find the Button (Element at index 59)
+    t =  1530.70s Checking existence of `Button (Element at index 60)`
+    t =  1530.84s Find the Button (Element at index 60)
+    t =  1531.00s Checking existence of `Button (Element at index 61)`
+    t =  1531.15s Find the Button (Element at index 61)
+    t =  1531.31s Checking existence of `Button (Element at index 62)`
+    t =  1531.46s Find the Button (Element at index 62)
+    t =  1531.62s Checking existence of `Button (Element at index 63)`
+    t =  1531.77s Find the Button (Element at index 63)
+    t =  1531.94s Checking existence of `Button (Element at index 64)`
+    t =  1532.08s Find the Button (Element at index 64)
+    t =  1532.25s Checking existence of `Button (Element at index 65)`
+    t =  1532.41s Find the Button (Element at index 65)
+    t =  1532.58s Checking existence of `Button (Element at index 66)`
+    t =  1532.73s Find the Button (Element at index 66)
+    t =  1532.92s Checking existence of `Button (Element at index 67)`
+    t =  1533.07s Find the Button (Element at index 67)
+    t =  1533.25s Checking existence of `Button (Element at index 68)`
+    t =  1533.40s Find the Button (Element at index 68)
+    t =  1533.58s Checking existence of `Button (Element at index 69)`
+    t =  1533.74s Find the Button (Element at index 69)
+    t =  1533.91s Get all elements bound by index for: Descendants matching type Switch
+    t =  1534.01s Get all elements bound by index for: Descendants matching type Button
+    t =  1534.13s Tap "BackButton" Button
+    t =  1534.13s     Wait for com.nicolasambrosi.sala to idle
+    t =  1534.14s     Find the "BackButton" Button
+    t =  1534.24s     Check for interrupting elements affecting "BackButton" Button
+    t =  1534.36s         Wait for com.apple.springboard to idle
+    t =  1534.40s     Synthesize event
+    t =  1534.70s     Wait for com.nicolasambrosi.sala to idle
+    t =  1536.30s Get all elements bound by index for: Descendants matching type Button
+    t =  1536.38s Checking existence of `Button (Element at index 0)`
+    t =  1536.44s Find the Button (Element at index 0)
+    t =  1536.52s Find the "My room, 3.9 × 4 m" Button
+    t =  1536.58s Checking existence of `Button (Element at index 1)`
+    t =  1536.66s Find the Button (Element at index 1)
+    t =  1536.75s Find the "View" Button
+    t =  1536.82s Checking existence of `Button (Element at index 2)`
+    t =  1536.89s Find the Button (Element at index 2)
+    t =  1536.99s Checking existence of `Button (Element at index 3)`
+    t =  1537.05s Find the Button (Element at index 3)
+    t =  1537.15s Checking existence of `Button (Element at index 4)`
+    t =  1537.21s Find the Button (Element at index 4)
+    t =  1537.31s Find the "Close" Button
+    t =  1537.37s Checking existence of `Button (Element at index 5)`
+    t =  1537.46s Find the Button (Element at index 5)
+    t =  1537.54s Find the "Model, B&W 685 S2" Button
+    t =  1537.62s Checking existence of `Button (Element at index 6)`
+    t =  1537.69s Find the Button (Element at index 6)
+    t =  1537.78s Find the "Sit at the right distance" Button
+    t =  1537.85s Checking existence of `Button (Element at index 7)`
+    t =  1537.93s Find the Button (Element at index 7)
+    t =  1538.01s Checking existence of `Button (Element at index 8)`
+    t =  1538.10s Find the Button (Element at index 8)
+    t =  1538.18s Find the "Black" Button
+    t =  1538.25s Checking existence of `Button (Element at index 9)`
+    t =  1538.33s Find the Button (Element at index 9)
+    t =  1538.42s Find the "White" Button
+    t =  1538.49s Checking existence of `Button (Element at index 10)`
+    t =  1538.57s Find the Button (Element at index 10)
+    t =  1538.65s Find the "Wood" Button
+    t =  1538.73s Checking existence of `Button (Element at index 11)`
+    t =  1538.80s Find the Button (Element at index 11)
+    t =  1538.90s Find the "Straight" Button
+    t =  1538.97s Checking existence of `Button (Element at index 12)`
+    t =  1539.05s Find the Button (Element at index 12)
+    t =  1539.14s Find the "Towards you" Button
+    t =  1539.21s Checking existence of `Button (Element at index 13)`
+    t =  1539.28s Find the Button (Element at index 13)
+    t =  1539.38s Find the "Angle" Button
+    t =  1539.45s Checking existence of `Button (Element at index 14)`
+    t =  1539.54s Find the Button (Element at index 14)
+    t =  1539.63s Find the "minus" Button
+    t =  1539.71s Checking existence of `Button (Element at index 15)`
+    t =  1539.78s Find the Button (Element at index 15)
+    t =  1539.87s Find the "plus" Button
+    t =  1539.94s Checking existence of `Button (Element at index 16)`
+    t =  1540.03s Find the Button (Element at index 16)
+    t =  1540.12s Find the "minus" Button
+    t =  1540.20s Checking existence of `Button (Element at index 17)`
+    t =  1540.27s Find the Button (Element at index 17)
+    t =  1540.36s Find the "plus" Button
+    t =  1540.43s Checking existence of `Button (Element at index 18)`
+    t =  1540.50s Find the Button (Element at index 18)
+    t =  1540.59s Get all elements bound by index for: Descendants matching type Switch
+    t =  1540.65s Get all elements bound by index for: Descendants matching type Button
+    t =  1540.72s Checking existence of `Button (Element at index 0)`
+    t =  1540.78s Find the Button (Element at index 0)
+    t =  1540.86s Find the "Black" Button
+    t =  1540.92s Checking existence of `Button (Element at index 1)`
+    t =  1540.99s Find the Button (Element at index 1)
+    t =  1541.07s Find the "White" Button
+    t =  1541.14s Checking existence of `Button (Element at index 2)`
+    t =  1541.20s Find the Button (Element at index 2)
+    t =  1541.28s Find the "Wood" Button
+    t =  1541.35s Checking existence of `Button (Element at index 3)`
+    t =  1541.41s Find the Button (Element at index 3)
+    t =  1541.49s Find the "Straight" Button
+    t =  1541.56s Checking existence of `Button (Element at index 4)`
+    t =  1541.63s Find the Button (Element at index 4)
+    t =  1541.71s Find the "Towards you" Button
+    t =  1541.79s Checking existence of `Button (Element at index 5)`
+    t =  1541.85s Find the Button (Element at index 5)
+    t =  1541.94s Find the "Angle" Button
+    t =  1542.57s Tear Down
+Test Case '-[Tocco.Crawl testOgniPagina]' passed (1544.709 seconds).
+Test Suite 'Crawl' failed at 2026-12-25 21:10:45.779.
+	 Executed 2 tests, with 1 failure (0 unexpected) in 1811.813 (1811.816) seconds
+Test Suite 'Tocco.xctest' failed at 2026-12-25 21:10:45.781.
+	 Executed 2 tests, with 1 failure (0 unexpected) in 1811.813 (1811.819) seconds
+Test Suite 'All tests' failed at 2026-12-25 21:10:45.781.
+	 Executed 2 tests, with 1 failure (0 unexpected) in 1811.813 (1811.820) seconds
+2026-12-25 21:11:10.191 xcodebuild[1309:7206] [MT] IDETestOperationsObserverDebug: 1964.417 elapsed -- Testing started completed.
+2026-12-25 21:11:10.191 xcodebuild[1309:7206] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-25 21:11:10.191 xcodebuild[1309:7206] [MT] IDETestOperationsObserverDebug: 1964.417 sec, +1964.417 sec -- end
+
+Test session results, code coverage, and logs:
+	/tmp/dd/Logs/Test/Test-Tocco-2026.12.25_20-35-50-+0000.xcresult
+
+Failing tests:
+	Crawl.testACaso()
+
+** TEST FAILED **
+
+Testing started

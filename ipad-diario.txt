@@ -1,0 +1,21 @@
+== Sound: ["My room, 3.9 × 4 m", "View", "Score 70 out of 100, Good starting point", "Why?", "I can\'t", "Show me", "Listen", "Measure", "3D waves", "Correct", "Sound", "Room", "Build"]
+  My room, 3.9 × 4 m: ["My room", "New room", "New room from a photo", "New car", "Rename", "Duplicate", "Share an image", "Share the project", "Open a file", "To do", "Expert mode"]
+  View: ["In 3D", "From above", "From the sofa"]
+  Score 70 out of 100, Good starting point: ["+19, Move the speakers 45 cm towards you and closer together by 15 cm each and sit 30 cm further forward, Free", "+14, Bring the speakers 45 cm towards you, Free", "+9, Put the sub against the wall, in front on the right, Free", "+8, Sit 60 cm further forward, Free"]
+  Why?: []
+  I can't: ["Cancel"]
+  Show me: ["Cancel", "Done"]
+  Listen: ["Choose your own track", "Original", "Now", "After"]
+SENZA NOME: pulsante a (759.5, 892.0, 10.5, 14.0)
+  Measure: ["Full check, Stage, voice and reflections, no microphone", "Cable doesn\'t reach?"]
+TESTO ROTTO: Measure > Full check, Stage, voice and reflections, no microphone: Room resonances
+SENZA NOME: pulsante a (759.5, 892.0, 10.5, 14.0)
+SENZA NOME: pulsante a (759.5, 892.0, 10.5, 14.0)
+SENZA NOME: pulsante a (759.5, 892.0, 10.5, 14.0)
+  3D waves: ["Wave", "Bass", "Voices and treble", "Reflections"]
+  Correct: ["Equaliser, Tame the boom", "Acoustic panels, None", "Save the current layout"]
+== Room: ["My room, 3.9 × 4 m", "View", "Speakers, B&W 685 S2", "Sub, Built by you", "Amp, Not chosen", "Surround, No, just stereo", "Room, 3.9 × 4 m", "To do, 1 of 7", "Move speakers and furniture", "Sound", "Room", "Build"]
+  My room, 3.9 × 4 m: ["My room", "New room", "New room from a photo", "New car", "Rename", "Duplicate", "Share an image", "Share the project", "Open a file", "To do", "Expert mode"]
+  View: ["In 3D", "From above", "From the sofa"]
+  Speakers, B&W 685 S2: ["Model, B&W 685 S2", "Sit at the right distance", "Black", "White", "Wood", "Straight", "Towards you", "Angle", "Remove", "Add"]
+tempo finito
