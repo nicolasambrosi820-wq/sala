@@ -181,7 +181,7 @@ struct Exam {
         }
         let head = p.behindHead; o.append(Item(id: "testa", icon: "person.and.background.dotted", title: L("Muro dietro di te"), value: cm(head), ok: head > 0.5, tip: head > 0.5 ? L("Sei abbastanza lontano dal muro alle spalle.") : L("Con la testa vicino al muro i bassi si gonfiano e l'eco arriva subito. Vieni avanti di almeno \(cm(0.6 - head)) o metti un pannello dietro di te.")))
         if p.room.poly.count == 4 {
-            let m = p.modes, near = m.first { $0.here > 0.93 && $0.hz < 90 }, lost = m.first { $0.here < 0.12 && $0.hz < 90 }, list = m.prefix(4).map { n0($0.hz) }.joined(separator: ", ")
+            let m = p.modes, near = m.prefix(4).first { $0.here > 0.93 && $0.hz < 90 }, lost = m.prefix(4).first { $0.here < 0.12 && $0.hz < 90 }, list = m.prefix(4).map { n0($0.hz) }.joined(separator: ", ")
             o.append(Item(id: "risonanze", icon: "ruler", title: L("Risonanze della stanza"), value: m.first.map { n0($0.hz) + " Hz" } ?? "", ok: near == nil && lost == nil, tip: L("Dalle misure della stanza le note più rinforzate sono a \(list) Hz.") + " " + (near.map { L("Dove siedi quella a \(n0($0.hz)) Hz arriva al massimo.") } ?? lost.map { L("Dove siedi quella a \(n0($0.hz)) Hz quasi sparisce.") } ?? L("Dove siedi nessuna è al massimo e nessuna sparisce."))))
         }
         // Rimbalzi

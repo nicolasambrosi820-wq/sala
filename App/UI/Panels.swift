@@ -48,7 +48,7 @@ struct IconRow: View {
     var body: some View {
         HStack(spacing: 13) {
             Image(systemName: icon).font(.system(size: 19)).foregroundStyle(Theme.ink).frame(width: 28)
-            VStack(alignment: .leading, spacing: 1) { Text(title).foregroundStyle(Color.primary); if !detail.isEmpty { Text(detail).font(.subheadline).foregroundStyle(Theme.soft).lineLimit(1) } }
+            VStack(alignment: .leading, spacing: 1) { Text(title).foregroundStyle(Color.primary); if !detail.isEmpty { Text(detail).font(.subheadline).foregroundStyle(Theme.soft).lineLimit(2).fixedSize(horizontal: false, vertical: true) } }
         }
         .padding(.vertical, 3)
     }

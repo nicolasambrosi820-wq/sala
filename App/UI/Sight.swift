@@ -5,7 +5,7 @@ import SwiftUI
 enum SightMode: String, CaseIterable, Identifiable {
     case colpo, nota, alti, rimbalzi
     var id: String { rawValue }
-    var name: String { switch self { case .colpo: L("Onda"); case .nota: L("Bassi"); case .alti: L("Voci e alti"); case .rimbalzi: L("Rimbalzi") } }
+    var name: String { switch self { case .colpo: L("Onda"); case .nota: L("Bassi"); case .alti: L("Voci"); case .rimbalzi: L("Rimbalzi") } }
     var info: String {
         switch self {
         case .colpo: L("Un colpo parte dalle casse, ti raggiunge e poi torna indietro dai muri. Tutto quello che vedi dopo il primo passaggio è la stanza che suona insieme alla musica. Per sapere cosa fare guarda Bassi e Rimbalzi.")

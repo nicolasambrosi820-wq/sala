@@ -20,6 +20,6 @@ run() { d=$1; n=$2; shift 2
   find ~/Library/Logs/DiagnosticReports -name 'Sala*.ips' -exec cp {} shots/ \; 2>/dev/null; xcrun simctl shutdown $d; }
 run $P iphone anecoica pannelli padedit c_torre nuovi home cartolina anecoicasera
 xcrun simctl boot $P; xcrun simctl bootstatus $P -b > /dev/null; C=$(xcrun simctl get_app_container $P $B data); cp "$C/Documents/cartolina.png" shots/; xcrun simctl shutdown $P
-run $T ipad anecoica pannelli room pick
+run $T ipad room anecoica pannelli pick
 
 xcrun simctl boot $T; xcrun simctl bootstatus $T -b > /dev/null; C=$(xcrun simctl get_app_container $T $B data); cp "$C/Documents/vista.txt" shots/ipad-vista.txt; xcrun simctl shutdown $T

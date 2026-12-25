@@ -86,5 +86,5 @@ struct ListenPage: View {
     }
     private var best: Project.Fix? { store.fixes?.min { $0.flat < $1.flat } }
     private var curves: [[Double]] { ([store.curve.map { c in c.sum.map { $0 - c.mean } }, best?.curve] as [[Double]?]).compactMap { $0 } }
-    private var what: String { switch player.pick { case 0: L("Il brano com'è, senza stanza."); case 1: L("Come lo sentono le tue orecchie nella stanza di adesso."); default: L("Con il rimedio migliore: \(best?.name.lowercased() ?? "").") } }
+    private var what: String { switch player.pick { case 0: L("Il brano com'è, senza stanza."); case 1: L("Come lo sentono le tue orecchie nella stanza di adesso."); default: L("Con il rimedio migliore: \(best.map { $0.name.prefix(1).lowercased() + $0.name.dropFirst() } ?? "").") } }
 }

@@ -6,8 +6,8 @@ final class Crawl: XCTestCase {
     let limit = 1500.0
     override func setUp() { continueAfterFailure = true; try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true) }
     var pad: String { UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone" }
-    func note(_ s: String) { log += s + "\n"; try? log.write(to: out.appendingPathComponent("\(pad)-diario.txt"), atomically: true, encoding: .utf8) }
-    func shot(_ s: String) { n += 1; let c = String(s.map { $0.isLetter || $0.isNumber ? $0 : "_" }.prefix(46)), i = XCUIScreen.main.screenshot().image; try? i.jpegData(compressionQuality: 0.6)?.write(to: out.appendingPathComponent(String(format: "%@-%03d-%@.jpg", pad, n, c))) }
+    func note(_ s: String) { log += s + "\n"; try? log.write(to: out.appendingPathComponent("\(pad)-\(name.filter { $0.isLetter })-diario.txt"), atomically: true, encoding: .utf8) }
+    func shot(_ s: String) { n += 1; let c = String(s.map { $0.isLetter || $0.isNumber ? $0 : "_" }.prefix(46)), i = XCUIScreen.main.screenshot().image; try? i.jpegData(compressionQuality: 0.6)?.write(to: out.appendingPathComponent(String(format: "%@-%@-%03d-%@.jpg", pad, String(name.filter { $0.isLetter }.suffix(5)), n, c))) }
     func open(_ args: [String]) { app.terminate(); app.launchArguments = ["-demo"] + args; app.launch(); _ = app.buttons.firstMatch.waitForExistence(timeout: 20); sleep(3) }
     var alive: Bool { app.state == .runningForeground }
     /// Quello che si può toccare adesso, senza doppioni.
@@ -19,11 +19,14 @@ final class Crawl: XCTestCase {
     func tap(_ l: String) -> Bool { for q in [app.buttons, app.switches] { let e = q.matching(NSPredicate(format: "label == %@", l)).allElementsBoundByIndex.first { $0.exists && $0.isHittable }; if let e { e.tap(); return true } }; return false }
     /// Scritte tagliate o uscite dallo schermo.
     func look(_ at: String) {
-        let w = app.windows.firstMatch.frame; for t in app.staticTexts.allElementsBoundByIndex.prefix(90) where t.exists { let f = t.frame; if f.width > 2, f.minX < -2 || f.maxX > w.maxX + 2, f.minY >= 0, f.maxY <= w.maxY { note("FUORI: \(at): \"\(t.label.prefix(60))\" \(f)") }; if t.label.contains("nan") || t.label.contains("inf ") || t.label.contains("Optional(") { note("TESTO ROTTO: \(at): \(t.label)") } }
+        let w = app.windows.firstMatch.frame; for t in app.staticTexts.allElementsBoundByIndex.prefix(90) where t.exists { let f = t.frame; if f.width > 2, f.minX < -2 || f.maxX > w.maxX + 2, f.minY >= 0, f.maxY <= w.maxY { note("FUORI: \(at): \"\(t.label.prefix(60))\" \(f)") }; if t.label.contains(" nan") || t.label.contains("inf ") || t.label.contains("Optional(") { note("TESTO ROTTO: \(at): \(t.label)") } }
     }
-    func testOgniPagina() {
+    func testSuono() { ogniPagina(["Sound"]) }
+    func testStanza() { ogniPagina(["Room"]) }
+    func testCostruisci() { ogniPagina(["Build"]) }
+    private func ogniPagina(_ tabs: [String]) {
         start = Date(); let skip = ["Delete", "Reset", "Start measuring", "Listen for 20", "Start over"]
-        for tab in ["Sound", "Room", "Build"] {
+        for tab in tabs {
             open([]); guard tap(tab) else { note("MANCA la scheda \(tab)"); continue }; sleep(2); shot(tab); let first = targets(); note("== \(tab): \(first)")
             for l in first where !["Sound", "Room", "Build"].contains(l) && !skip.contains(where: l.contains) {
                 if Date().timeIntervalSince(start) > limit { note("tempo finito"); return }

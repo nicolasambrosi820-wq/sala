@@ -26,7 +26,7 @@ class StageView: SCNView {
     private static let slow = CommandLine.arguments.contains("lento") ? 0.1 : 1.0
     private func glide(_ animated: Bool, on p: SIMD3<Double>? = nil, _ change: () -> Void) {
         let old = now; change(); hush = true; place(); hush = false
-        if animated, let old, let new = rest, !UIAccessibility.isReduceMotionEnabled { if let p { pin = p } else if !flying { pin = middle }; drift = old.seen(pin) - new.seen(pin); place(); wake() } else { drift = StageView.still; rush = StageView.still; place() }
+        if animated, let old, old.far < 1e4, let new = rest, new.far < 1e4, !UIAccessibility.isReduceMotionEnabled { if let p { pin = p } else if !flying { pin = middle }; drift = old.seen(pin) - new.seen(pin); place(); wake() } else { drift = StageView.still; rush = StageView.still; place() }
     }
     private var middle: SIMD3<Double> { hull.isEmpty ? target : hull.reduce(SIMD3<Double>(0, 0, 0), +) / Double(hull.count) }
     private var hush = false
@@ -106,7 +106,7 @@ class StageView: SCNView {
         if l > most { let k = l > 1e-9 ? most / l : 0; target.x *= k; target.z *= k }
     }
     /// In verticale serve più campo per vedere tutte e due le casse.
-    private func view() -> Double { let wide = Double(bounds.width) / max(1, Double(bounds.height)); return max(30, min(96, lens + (wide < 0.8 ? 14 : 0))) }
+    private func view() -> Double { let wide = Double(bounds.width) / max(1, Double(bounds.height)); return max(30, min(100, lens + (wide < 0.8 ? 34 : 0))) }
     /// La stanza vista come un tamburo tondo: girandola non cambia mai grandezza e non si sposta.
     private func drum(_ c: SIMD3<Double>) -> [SIMD3<Double>] {
         let R = (hull.map { hypot($0.x - c.x, $0.z - c.z) }.max() ?? 1) * 0.985, lo = hull.map(\.y).min() ?? 0, hi = hull.map(\.y).max() ?? 1; var o: [SIMD3<Double>] = []
@@ -147,7 +147,7 @@ class StageView: SCNView {
     private func finish() {
         link?.invalidate(); link = nil; last = 0; inside = seated ? 1 : 0; drift = StageView.still; rush = StageView.still; _ = settle(9); place(); diary("fermata")
     }
-    private func guardian() { DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in guard let self, self.link != nil else { return }; if CACurrentMediaTime() - self.beat > 0.8 { self.finish() } else { self.guardian() } } }
+    private func guardian() { DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in guard let self, self.link != nil || self.flying else { return }; if CACurrentMediaTime() - self.beat > 0.8 { self.finish() } else { self.guardian() } } }
     /// Altre cose che si muovono piano insieme alla vista: vero finché non hanno finito.
     func settle(_ dt: Double) -> Bool { false }
     func wake() { if link == nil { guardian()
@@ -164,7 +164,7 @@ class StageView: SCNView {
         place(); if !busy { link?.invalidate(); link = nil; last = 0; diary("arrivata") }
     }
     override func layoutSubviews() { super.layoutSubviews(); place() }
-    override func didMoveToWindow() { super.didMoveToWindow(); if window == nil { link?.invalidate(); link = nil } }
+    override func didMoveToWindow() { super.didMoveToWindow(); if window == nil { link?.invalidate(); link = nil; last = 0; diary("fuori dalla finestra") } else { diary("nella finestra"); if flying { wake() } } }
 
     // Gesti: le sottoclassi possono prendersi il dito
     func grab(_ p: CGPoint) -> Bool { false }

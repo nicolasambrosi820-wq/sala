@@ -126,7 +126,7 @@ struct BetterCard: View {
     /// Il motivo in parole normali, per chi non ne sa niente.
     private func why(_ id: String) -> String? {
         switch id {
-        case "insieme": L("Casse, altezza, sub e divano si influenzano a vicenda: spostarne uno alla volta vuol dire rifare tutto ogni volta. Qui li ho provati insieme nella tua stanza e questa è la combinazione che suona meglio.")
+        case "insieme": L("Casse, sub e divano si influenzano a vicenda. Li ho provati insieme nella tua stanza: questa è la combinazione che suona meglio.")
         case "assetto": L("Tu e le due casse dovete formare un triangolo. Solo così la voce di chi canta sta in mezzo, come se fosse lì davanti.")
         case "posto": L("Nell'angolo i muri spingono sempre le stesse note: suonano più forti, durano di più e coprono le altre. Spostando il sub quelle note si calmano.")
         case "siediti": L("In ogni stanza ci sono punti dove una nota si raddoppia e altri dove sparisce. Spostarti di poco basta per uscirne, senza comprare niente.")

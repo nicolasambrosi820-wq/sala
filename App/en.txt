@@ -1512,3 +1512,5 @@ Fermano il rimbalzo dall'alto, tra te e le casse	They stop the reflection from a
 , negli angoli da terra in su	, in the corners from the floor up
 , sul {}	, on the {}
 Woofer e tweeter qui sono perfetti: vedi solo cosa fanno il mobile e il crossover. Per sapere come suona davvero, carica le curve vere più sotto.	Here the woofer and tweeter are perfect: you only see what the cabinet and crossover do. To know how it really sounds, load the real curves below.
+Casse, sub e divano si influenzano a vicenda. Li ho provati insieme nella tua stanza: questa è la combinazione che suona meglio.	Speakers, sub and sofa affect each other. I tried them together in your room: this is the combination that sounds best.
+Voci	Voices
