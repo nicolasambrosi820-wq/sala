@@ -269,8 +269,10 @@ struct SpeakerModel: Codable, Equatable, Hashable, Identifiable {
     var seen: Bool? = nil
     /// Sensibilità e impedenza, solo quando due fonti concordano.
     var db: Double? = nil; var ohm: Double? = nil
+    /// Il limite in basso è quello a -3 dB in camera anecoica, dichiarato dal produttore (nel file ha un = davanti).
+    var sure: Bool? = nil
     /// Il limite in basso dichiarato di solito è già 6 dB sotto il resto, non 3: confrontando 117 casse misurate cade circa il 18% più in alto. KEF dichiara quello vero.
-    var knee: Double { f3 * (order == 4 && ["s", "f", "m"].contains(form ?? "") && !["", "KEF", "Generica"].contains(brand) ? 1.18 : 1) }
+    var knee: Double { f3 * (sure != true && order == 4 && ["s", "f", "m"].contains(form ?? "") && !["", "KEF", "Generica"].contains(brand) ? 1.18 : 1) }
     var id: String { brand + name }
     var full: String { brand.isEmpty ? name : brand + " " + name }
     /// Come si legge a schermo: marche e modelli veri restano uguali, i nomi generici seguono la lingua.
@@ -760,12 +762,12 @@ enum Catalog {
     static let speakers: [SpeakerModel] = { let v = all.filter { $0.form != "u" && $0.form != "c" }; return v.isEmpty ? base : v }()
     static let centres: [SpeakerModel] = all.filter { $0.form == "c" }
     static let subs: [SpeakerModel] = { let v = all.filter { $0.form == "u" }; return v.isEmpty ? baseSubs : v }()
-    private static let sealed = ["LS3/5a", "P3ESR", "NS-10M", "MixCubes", "5C", "SCM7", "SCM19", "SCM11"], vented = ["PB", "R-1", "SPL-", "PSW", "VTF", "SUB-1", "HS8S", "NS-SW", "LSR", "7040A", "7050C", "KH 750", "T10S", "S10", "Monolith", "SA-CS9", "3060S", "17.8"]
+    private static let sealed = ["LS3/5a", "P3ESR", "NS-10M", "MixCubes", "5C", "SCM7", "SCM19", "SCM11", "1961"], vented = ["PB", "R-1", "SPL-", "PSW", "VTF", "SUB-1", "HS8S", "NS-SW", "LSR", "7040A", "7050C", "KH 750", "T10S", "S10", "Monolith", "SA-CS9", "3060S", "17.8"]
     static func parse(_ t: String) -> [SpeakerModel] {
         t.split(separator: "\n").compactMap { l in
-            let p = l.split(separator: ";", omittingEmptySubsequences: false).map(String.init); guard p.count >= 8, let h = Double(p[3]), let w = Double(p[4]), let d = Double(p[5]), let f = Double(p[6]) else { return nil }
+            let p = l.split(separator: ";", omittingEmptySubsequences: false).map(String.init); guard p.count >= 8, let h = Double(p[3]), let w = Double(p[4]), let d = Double(p[5]), let f = Double(p[6].replacingOccurrences(of: "=", with: "")) else { return nil }
             let sub = p[2] == "u", open = sub ? vented.contains { p[1].hasPrefix($0) } : !sealed.contains { p[1].hasPrefix($0) }
-            return SpeakerModel(brand: p[0], name: p[1], h: h, w: w, d: d, f3: f, order: open ? 4 : 2, cones: arranged(p, h, w), form: p[2], look: p.count > 8 && !p[8].isEmpty ? p[8] : nil, seen: p.count > 9 && p[9] == "v" ? true : nil, db: p.count > 10 ? Double(p[10]) : nil, ohm: p.count > 11 ? Double(p[11].prefix { $0.isNumber }) : nil)
+            return SpeakerModel(brand: p[0], name: p[1], h: h, w: w, d: d, f3: f, order: open ? 4 : 2, cones: arranged(p, h, w), form: p[2], look: p.count > 8 && !p[8].isEmpty ? p[8] : nil, seen: p.count > 9 && p[9] == "v" ? true : nil, db: p.count > 10 ? Double(p[10]) : nil, ohm: p.count > 11 ? Double(p[11].prefix { $0.isNumber }) : nil, sure: p[6].hasPrefix("=") ? true : nil)
         }
     }
     /// Mette gli altoparlanti in fila sul frontale, dall'alto in basso o da sinistra a destra, con lo spazio che hanno davvero.
