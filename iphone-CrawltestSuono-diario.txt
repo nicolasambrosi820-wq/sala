@@ -1,0 +1,16 @@
+== Sound: ["My room, 3.9 × 4 m", "View", "Lower the card", "Score 70 out of 100, Good starting point", "Why?", "I can\'t", "Show me", "Listen", "Measure", "3D waves", "Sound", "Room", "Build"]
+  My room, 3.9 × 4 m: ["My room", "New room", "New room from a photo", "New car", "Rename", "Duplicate", "Share an image", "Share the project", "Open a file", "To do"]
+  View: ["In 3D", "From above", "From the sofa"]
+SENZA NOME: pulsante a (24.0, 53.0, 230.0, 51.66666666666667)
+  Lower the card: ["Show the card"]
+  Score 70 out of 100, Good starting point: ["Sheet Grabber", "+18, Move the speakers 45 cm towards you and closer together by 15 cm each and sit 30 cm further forward, Free"]
+  Why?: []
+  I can't: ["Cancel"]
+  Show me: ["Cancel", "Done"]
+  Listen: ["Sheet Grabber", "Choose your own track", "Original", "Now", "After"]
+SENZA NOME: pulsante a (341.40341880341884, 782.617094017094, 9.909401709401664, 13.42564102564097)
+  Measure: ["Sheet Grabber", "Full check, Stage, voice and reflections, no microphone", "Cable doesn\'t reach?"]
+SENZA NOME: pulsante a (347.6666666666667, 391.6666666666667, 10.333333333333258, 14.0)
+SENZA NOME: pulsante a (347.6666666666667, 391.6666666666667, 10.333333333333258, 14.0)
+SENZA NOME: pulsante a (347.6666666666667, 391.6666666666667, 10.333333333333258, 14.0)
+SENZA NOME: pulsante a (347.6666666666667, 391.6666666666667, 10.333333333333258, 14.0)
