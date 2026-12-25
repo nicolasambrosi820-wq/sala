@@ -348,7 +348,7 @@ do { // pannelli di ogni tipo e misura
     check("aria dietro aiuta in basso", Wool.alpha(100, 0.1, gap: 0.05) > Wool.alpha(100, 0.1) * 1.3, "")
     for k in PanelKind.allCases { var p = Project.start, q = AcousticPanel(kind: k, wall: 1, s: 1.5, z: 1.3); let bare = p.room.reverb; p.room.panels = [q]; p.tidy()
         check("pannello \(k)", p.room.reverb <= bare + 1e-9 && q.low >= 0 && q.low <= 1 && q.mid >= 0 && q.mid <= 1, (p.room.reverb, q.low, q.mid))
-        q.w = 9; q.h = 9; p.room.panels = [q]; p.tidy(); if !k.corner { let r = p.room.panels[0]; check("sta nel muro \(k)", r.size.w <= p.room.length(1) && r.size.h <= p.room.ceiling.high && r.s - r.size.w / 2 >= -1e-6 && r.z - r.size.h / 2 >= 0, r.size) } }
+        q.w = 9; q.h = 9; p.room.panels = [q]; p.tidy(); if !k.corner, let r = p.room.panels.first { check("sta nel muro \(k)", r.size.w <= p.room.length(1) && r.size.h <= p.room.ceiling.high && r.s - r.size.w / 2 >= -1e-6 && r.z - r.size.h / 2 >= 0, r.size) } }
     let old = #"{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","kind":"spesso","wall":1,"s":1.2,"z":1.1}"#; check("pannelli dei progetti vecchi", (try? JSONDecoder().decode(AcousticPanel.self, from: Data(old.utf8)))?.size.d == 0.1, "")
 }
 do { // camera anecoica: teoria nei casi limite
