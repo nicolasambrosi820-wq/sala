@@ -300,6 +300,8 @@ struct HomeView: View {
     private func shot() {
         // Il simulatore è lentissimo: per le foto basta il calcolo a maglie larghe.
         if CommandLine.arguments.contains("svelta") { Sim.detail = 0.5 }
+        // Solo per le foto di controllo: l'iPad girato.
+        if CommandLine.arguments.contains("orizzontale") { for case let w as UIWindowScene in UIApplication.shared.connectedScenes { w.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) } }
         guard let k = CommandLine.arguments.firstIndex(of: "-shot"), CommandLine.arguments.count > k + 1 else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
             switch CommandLine.arguments[k + 1] {

@@ -123,7 +123,7 @@ struct Todos: View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: icon(s)).font(.body.weight(.medium)).foregroundStyle(Theme.blue).frame(width: side, height: side * 0.85)
             VStack(alignment: .leading, spacing: 6) {
-                VStack(alignment: .leading, spacing: 1) { Text(s.what).font(.body.weight(.semibold)).foregroundStyle(Theme.ink); Text(s.knobs == nil ? s.how : s.id == "eq" ? s.how : L("Sono le manopole dietro al sub. Se una manca, saltala.")).font(.subheadline).foregroundStyle(Theme.soft) }.fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: 1) { Text(s.what).font(.body.weight(.semibold)).foregroundStyle(Theme.ink); Text(s.knobs == nil ? s.how : s.id == "eq" ? s.how : L("Dietro al sub. Se manca, saltala.")).font(.subheadline).foregroundStyle(Theme.soft) }.fixedSize(horizontal: false, vertical: true)
                 if let k = s.knobs {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 92), spacing: 8)], spacing: 8) { ForEach(k.indices, id: \.self) { n in knob(k[n], both: s.id == "eq" || Lingua.italian) } }
                     if s.id == "eq" { ShareLink(item: k.map { "\($0.name)  \($0.value)  \($0.mark)" }.joined(separator: "\n")) { Label(L("Copia o manda i filtri"), systemImage: "square.and.arrow.up").font(.subheadline.weight(.medium)).foregroundStyle(Theme.blue).frame(minHeight: 32) }.buttonStyle(.plain) }
@@ -132,7 +132,7 @@ struct Todos: View {
         }.accessibilityElement(children: s.id == "eq" ? .contain : .combine)
     }
     private func knob(_ k: Knob, both: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 1) { Text(k.name).font(.footnote).foregroundStyle(Theme.soft); Text(k.value).font(.body.weight(.bold)).monospacedDigit().foregroundStyle(Theme.ink); if both, k.mark != k.name { Text(k.mark).font(.caption2).foregroundStyle(Theme.soft) } }
+        VStack(alignment: .leading, spacing: 1) { HStack(alignment: .firstTextBaseline, spacing: 4) { Text(k.name).font(.footnote); if both, k.mark != k.name { Text(k.mark).font(.caption2) } }.foregroundStyle(Theme.soft); Text(k.value).font(.body.weight(.bold)).monospacedDigit().foregroundStyle(Theme.ink) }
             .lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 10).padding(.vertical, 7).background(Theme.ink.opacity(0.05), in: .rect(cornerRadius: 12))
     }
 }
