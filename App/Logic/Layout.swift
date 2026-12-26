@@ -169,7 +169,7 @@ extension Project {
 extension Project {
     /// Porta le due casse a filo della parete che hanno alle spalle, o le lascia libere.
     mutating func embed(_ on: Bool) {
-        guard on, speakers.count == 2 else { flush = nil; tidy(); return }
+        guard on, speakers.count == 2 else { flush = nil; tuned = nil; tidy(); return }
         let m = Pt(x: (speakers[0].x + speakers[1].x) / 2, y: (speakers[0].y + speakers[1].y) / 2), b = room.bounds, v = Pt(x: m.x - ear.x, y: m.y - ear.y), gap = speaker.d / 2000 + 0.01
         for i in 0...1 { if abs(v.y) >= abs(v.x) { speakers[i].y = v.y < 0 ? b.y0 + gap : b.y1 - gap } else { speakers[i].x = v.x < 0 ? b.x0 + gap : b.x1 - gap } }
         flush = true

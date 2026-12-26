@@ -22,14 +22,16 @@ enum Famous: String, CaseIterable, Identifiable {
         var p = Project(), r = Room(); r.furniture = []; r.openings = []; p.subs = []; p.filter.on = false
         switch self {
         case .angeles, .lago:
-            // Pianta che si allarga, monitor a filo sopra il vetro, controsoffitto di stoffa e legno che scende, fondo assorbente.
+            // Pianta che si allarga, monitor a filo sopra il vetro, soffitto duro che scende fino a 2,13 m, fondo assorbente.
             let area = self == .angeles ? 47.0 : 38.0, k = (area / 45.85).squareRoot(), wf = 5.4 * k, wr = 7.0 * k, len = 7.2 * k, sv = 2.6 * k, o = (wr - wf) / 2, cx = wr / 2, ey = 3.05 * k
             r.poly = [Pt(x: o, y: 0), Pt(x: o + wf, y: 0), Pt(x: wr, y: sv), Pt(x: wr, y: len), Pt(x: 0, y: len), Pt(x: 0, y: sv)]
-            r.walls = [self == .angeles ? .legno : .mattone, .legno, .trappola, .fonda, .trappola, .legno]; r.floor = .moquette; r.top = .tenda; r.ceiling = Ceiling(kind: .press, high: self == .angeles ? 3.0 : 2.9, low: 2.13)
+            r.walls = [self == .angeles ? .legno : .mattone, .legno, .trappola, .fonda, .trappola, .legno]; r.floor = .moquette; r.top = .legno; r.ceiling = Ceiling(kind: .press, high: self == .angeles ? 3.1 : 2.7, low: 2.13)
             r.openings = [Opening(kind: .finestra, wall: 0, s: wf / 2, w: 2.4, h: 0.75, z: 0.9)]
             var desk = f(.tavolo, cx, ey - 0.78, 0, self == .angeles ? 3.6 : 3.0, 0.95, 0.85); desk.raked = true; desk.color = 0x2C2F35
             r.furniture = [desk, f(.divano, cx, len - 0.75, 2, 2.6, 0.95, 0.8), f(.sedia, cx, ey + 0.05, 2, 0.6, 0.6, 1.0)]
             p.room = r; p.speaker = Self.wall; p.speakerZ = 1.45; let half = 1.68 * k; p.speakers = [Pt(x: cx - half, y: 0.27), Pt(x: cx + half, y: 0.27)]; p.ear = Pt(x: cx, y: ey); p.earZ = 1.2; p.flush = true; p.speakerFinish = .legno
+            // In quelle regie l'equalizzatore era parte dell'impianto.
+            p.tuned = true; p.eqOn = true; p.eq = self == .angeles ? [Band(f: 46.3, g: -6, q: 2.1), Band(f: 120.7, g: -5, q: 6.1)] : [Band(f: 50.2, g: -6.5, q: 1.6)]
         case .londra:
             let w = 5.2, len = 4.9, cx = w / 2, ey = 2.3
             r.poly = [Pt(x: 0, y: 0), Pt(x: w, y: 0), Pt(x: w, y: len), Pt(x: 0, y: len)]; r.walls = [.gesso, .gesso, .tenda, .gesso]; r.floor = .parquet; r.top = .tenda; r.ceiling.high = 2.9

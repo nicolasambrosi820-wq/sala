@@ -454,6 +454,8 @@ struct Project: Codable, Equatable {
     /// Senza centrale: le voci le fanno sinistra e destra.
     /// Casse incassate nella parete dietro, a filo e inclinate verso chi ascolta, come nelle regie.
     var flush: Bool?
+    /// Impianto da studio tarato con un equalizzatore a terzi d'ottava su tutta la gamma.
+    var tuned: Bool?
     var phantom = false
     var surround = Surround()
     var sens = 87.0
