@@ -105,7 +105,7 @@ final class Gloss {
     float gSky = 0.5 + 0.5 * gN.y;
     float gEdge = max(0.0, min(min(gP.x - sMin.x, sMax.x - gP.x), min(gP.z - sMin.z, sMax.z - gP.z)) + 0.02);
     float gAo = (1.0 - 0.45 * exp(-max(0.0, gP.y - sMin.y) / 0.16)) * (1.0 - 0.3 * exp(-gEdge / 0.22));
-    float3 gIrr = (float3(1.12, 1.06, 0.98) * gWrap * potenza / (gD + 2.0) + mix(float3(0.2, 0.165, 0.13), float3(0.33, 0.36, 0.4), gSky)) * gAo * giorno;
+    float3 gIrr = (float3(1.12, 1.09, 1.05) * gWrap * potenza / (gD + 2.0) + mix(float3(0.2, 0.18, 0.16), float3(0.34, 0.36, 0.385), gSky)) * gAo * giorno;
     """ + lampBody + """
     float gNV = max(0.001, dot(gN, gV));
     float3 gF0 = mix(float3(lucido), gBase, metallo);
@@ -133,6 +133,9 @@ final class Gloss {
         // I neri di una cassa vera non sono mai spenti del tutto, e la forma si legge dai riflessi: due luci morbide che seguono chi guarda.
         float gLu = dot(gBase, float3(0.3, 0.59, 0.11));
         gBase += 0.006 * exp(-gLu / 0.045) * clamp(gLu / 0.0035, 0.0, 1.0);
+        // Il bianco laccato arriva dalla cottura un po' grigio: i toni chiari senza colore tornano bianchi, i lati in ombra restano in ombra.
+        float gHi = max(gBase.r, max(gBase.g, gBase.b)); float gTinta = (gHi - min(gBase.r, min(gBase.g, gBase.b))) / max(0.02, gHi);
+        gBase *= 1.0 + 0.26 * smoothstep(0.42, 0.72, gLu) * (1.0 - smoothstep(0.12, 0.3, gTinta));
         float3 gRt = scn_frame.inverseViewTransform[0].xyz; float3 gUp = scn_frame.inverseViewTransform[1].xyz; float3 gBk = scn_frame.inverseViewTransform[2].xyz;
         float gWd = 0.006 + ruvido * ruvido * 0.45;
         gEnv += giorno * 1.5 * (exp((dot(gR, normalize(gBk * 0.55 - gRt * 0.62 + gUp * 0.56)) - 1.0) / gWd) + 0.5 * exp((dot(gR, normalize(gBk * 0.45 + gRt * 0.85 + gUp * 0.18)) - 1.0) / gWd));

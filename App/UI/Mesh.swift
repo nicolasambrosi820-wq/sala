@@ -199,11 +199,11 @@ enum Surf {
         switch a.look { case .wood: tile(planks(hex), 1 / (2.4 * 0.62), 1 / (2.4 * 0.62)); case .tile, .brick, .cloth: tile(image(a.look, hex), 1, 1); case .glass: m.diffuse.contents = UIColor(hex: 0xDCEBF6); case .open: m.diffuse.contents = UIColor(hex: 0x9CC4EE); m.transparency = 0.1; default: break }
         for q in [m.multiply] { q.mappingChannel = 1; q.wrapS = .clamp; q.wrapT = .clamp }; m.multiply.contents = UIColor.white; m.diffuse.intensity = night ? 0.3 : 1; return Gloss.current.warm(m)
     }
-    /// Da quanta luce arriva al colore dell'ombra: calda e mai nera.
+    /// Da quanta luce arriva al colore dell'ombra: quasi neutra e mai nera. Troppo calda faceva sembrare sporchi i muri bianchi.
     static func shade(_ s: Shade, _ low: Double = 0.4, gain: Double = 1) -> CGImage? {
         // Un filo di grana toglie le strisce che si vedevano sui muri sfumati.
         var r = RNG(s: 77)
-        var px = [UInt8](repeating: 255, count: s.w * s.h * 4); let lo: [Double] = [low, low * 0.955, low * 0.9], g: [Double] = [gain, pow(gain, 1.12), pow(gain, 1.3)]
+        var px = [UInt8](repeating: 255, count: s.w * s.h * 4); let lo: [Double] = [low, low * 0.985, low * 0.97], g: [Double] = [gain, pow(gain, 1.12), pow(gain, 1.3)]
         // La curva si prepara una volta per 2049 valori: stesso colore, molti meno conti mentre trascini.
         var tone = [Float](repeating: 0, count: 2049 * 3); for n in 0...2048 { let k: Double = pow(Double(n) / 2048, 0.85); for j in 0..<3 { let c: Double = lo[j] + (1 - lo[j]) * k; tone[n * 3 + j] = Float(255 * c * g[j]) } }
         s.v.withUnsafeBufferPointer { v in tone.withUnsafeBufferPointer { q in px.withUnsafeMutableBufferPointer { o in

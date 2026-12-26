@@ -29,7 +29,7 @@ enum Mat: String, Codable, CaseIterable, Identifiable {
     /// Assorbimento a 500 Hz: serve per il rimbombo.
     var mid: Double { switch self { case .muro: 0.03; case .mattone: 0.03; case .gesso: 0.05; case .vetro: 0.06; case .legno: 0.1; case .parquet: 0.07; case .piastrelle: 0.015; case .moquette: 0.2; case .tenda: 0.5; case .trappola: 0.9; case .aperto: 1; case .fonda: 0.95 } }
     var hex: UInt32 {
-        switch self { case .muro: 0xE7E4DD; case .mattone: 0xC98F74; case .gesso: 0xEFEBE5; case .vetro: 0xCFE6F2; case .legno: 0xC79C6B; case .parquet: 0xC29C72; case .piastrelle: 0xE9EAE9; case .moquette: 0xCFD2D6; case .tenda: 0xB9C0CC; case .trappola: 0x7D848E; case .aperto: 0xFFFFFF; case .fonda: 0x5E5148 }
+        switch self { case .muro: 0xF3F2EF; case .mattone: 0xC98F74; case .gesso: 0xEFEBE5; case .vetro: 0xCFE6F2; case .legno: 0xC79C6B; case .parquet: 0xC29C72; case .piastrelle: 0xE9EAE9; case .moquette: 0xCFD2D6; case .tenda: 0xB9C0CC; case .trappola: 0x7D848E; case .aperto: 0xFFFFFF; case .fonda: 0x5E5148 }
     }
     var look: Look {
         switch self { case .muro, .gesso: .plain; case .mattone: .brick; case .vetro: .glass; case .legno, .parquet: .wood; case .piastrelle: .tile; case .moquette, .tenda, .trappola, .fonda: .cloth; case .aperto: .open }

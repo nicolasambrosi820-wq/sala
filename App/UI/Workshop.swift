@@ -88,12 +88,24 @@ final class BoxView: StageView {
     /// Le pareti tra te e la cassa spariscono, come nella stanza.
     override func moved() { super.moved(); guard lab != nil else { return }; let e = SIMD3(Double(rig.position.x), Double(rig.position.y), Double(rig.position.z)); for w in sides { w.0.isHidden = ((e - w.1) * w.2).sum() < 0 } }
     // MARK: aria
-    private var airy = false, seen: Bool?, dots: [(node: SCNNode, path: Int, at: Double, off: SIMD3<Double>)] = [], ways: [(p: [SIMD3<Double>], a: Double, b: Double)] = [], clock = 0.0
+    private var airy = false, seen: Bool?, grains: [Grain] = [], ways: [(p: [SIMD3<Double>], a: Double, b: Double)] = [], clock = 0.0
+    /// Un granello d'aria: dove sta a riposo, da che parte si muove, quanto, quanto è grande e quanto si vede.
+    private struct Grain { var at: SIMD3<Float>, way: SIMD3<Float>, move: Float, phase: Float, size: Float, seen: Float }
+    /// Dodici puntini sfumati, dall'aria ferma, chiara e quasi trasparente, a quella che corre.
+    private static let mist: UIImage = {
+        let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = false
+        return UIGraphicsImageRenderer(size: CGSize(width: 32 * 12, height: 32), format: f).image { x in
+            for i in 0..<12 { let t = CGFloat(i) / 11, a = 0.34 + 0.6 * t, c = UIColor(red: 0.36 + 0.55 * t, green: 0.55 - 0.18 * t, blue: 0.66 - 0.5 * t, alpha: 1), at = CGPoint(x: 32 * i + 16, y: 16)
+                if let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: [c.withAlphaComponent(a).cgColor, c.withAlphaComponent(a * 0.75).cgColor, c.withAlphaComponent(0).cgColor] as CFArray, locations: [0, 0.42, 1]) { x.cgContext.drawRadialGradient(g, startCenter: at, startRadius: 0, endCenter: at, endRadius: 14, options: []) } }
+        }
+    }()
+    private let fog: SCNMaterial = { let m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = BoxView.mist; m.isDoubleSided = true; m.writesToDepthBuffer = false; m.blendMode = .alpha; return m }()
+    private var fogMesh: SCNGeometryElement?
     private static func far(_ a: SIMD3<Double>, _ b: SIMD3<Double>) -> Double { let d = b - a; return (d * d).sum().squareRoot() }
     private let breath = SCNNode()
     /// Toglie il fianco destro e fa vedere l'aria: avanti e indietro, tanto più quanto più si muove in quel punto alla nota di accordo.
     private func breathe(_ on: Bool, _ b: Box, _ w: Woofer, _ tw: Bool) {
-        guard seen != on else { return }; let was = seen; seen = on; breath.childNodes.forEach { $0.removeFromParentNode() }; dots = []; ways = []
+        guard seen != on else { return }; let was = seen; seen = on; breath.childNodes.forEach { $0.removeFromParentNode() }; grains = []; ways = []; breath.geometry = nil
         world.childNodes.filter { $0.name == "fianco" }.forEach { $0.isHidden = on }; if was != nil, framed { frame(animated: true) }; guard on else { return }
         if breath.parent !== world { breath.removeFromParentNode(); world.addChildNode(breath) }
         let k = 2 / max(b.w, max(b.h, b.d)), H = b.h * k, D = b.d * k, t = b.t * k, iw = (b.w - 2 * b.t) * k, plan = Build.drawings(b, w, main: tw), y0: Double = ((plan[0].cuts.first { $0.id == "cono" }?.y ?? b.h / 2) - b.h / 2) * k, R = min(H, (w.sd / .pi).squareRoot() * k)
@@ -116,11 +128,26 @@ final class BoxView: StageView {
             p.append(SIMD3(0, p.last!.y, -front - D * 0.3)); ways.append((p, 0.15, 1))
         case .tromba: let e = b.horn * 100 * k, o = -e / 2; ways.append(([SIMD3(0, y0, front + o), SIMD3(0, y0, front + e + o)], 1, 0.35))
         }
-        let ball = SCNSphere(radius: 0.014); ball.segmentCount = 10; let m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = UIColor(hex: 0xE8602C); ball.firstMaterial = m
-        for (i, q) in ways.enumerated() {
-            let l = zip(q.p, q.p.dropFirst()).map { BoxView.far($0, $1) }.reduce(0, +), n = max(6, min(70, Int(l / 0.075))), wide = b.kind == .labirinto ? iw * 0.36 : q.a == 1 && q.b == 1 && !b.slotted ? b.port * k * 0.3 : iw * 0.3
-            for j in 0..<n { for x in [-1.0, 0, 1] { let d = SCNNode(geometry: ball); d.castsShadow = false; breath.addChildNode(d); dots.append((d, i, (Double(j) + 0.5 + x * 0.17) / Double(n), SIMD3(x * wide, sin(Double(j) * 2.4 + x) * 0.02, 0))) } }
+        // Quanto è larga la corrente all'inizio e alla fine di ogni strada, di lato e in altezza.
+        let hole = b.slotted ? iw * 0.42 : b.port * k * 0.4, thin = b.slotted ? b.slot * k * 0.36 : b.port * k * 0.4, fat = iw * 0.42; var dice = RNG(s: 41); func roll() -> Double { Double(dice.next()) }
+        func reach(_ q: (p: [SIMD3<Double>], a: Double, b: Double), _ u: Double) -> (Double, Double) {
+            if q.a == 1, q.b == 1 { let open = 1 + max(0, u - 0.3) * 0.5; return (hole * open, thin * open) }; func mix(_ a: Double, _ b: Double) -> Double { a + (b - a) * u }
+            switch b.kind { case .chiusa: return (mix(min(fat, R * 0.85), fat), mix(R * 0.28, slot * 0.32)); case .reflex: let belly = sin(u * .pi) * iw * 0.14; return (mix(min(fat, R * 0.85), hole) + belly, mix(R * 0.7, thin) + belly); case .passabanda: return q.b < 0.1 ? (fat, R * 0.45) : (mix(min(fat, R * 0.85), hole), mix(R * 0.7, thin)); case .labirinto: return (fat, b.maze.deep * k * 0.38); case .tromba: return (mix(R * 0.4, fat), mix(R * 0.4, H * 0.32)) }
         }
+        let share = max(60, 1000 / max(1, ways.count)), back = -front + t + 0.02
+        for q in ways {
+            let l = max(0.05, zip(q.p, q.p.dropFirst()).map { BoxView.far($0, $1) }.reduce(0, +)), port_ = q.a == 1 && q.b == 1
+            for n in 0..<share {
+                let u = (Double(n) + 0.5) / Double(share), c = spot(q.p, u), e = spot(q.p, min(1, u + 0.02)) - spot(q.p, max(0, u - 0.02)), len = max(1e-6, (e * e).sum().squareRoot()), d = e / len, up = SIMD3(0, -d.z, d.y), (rx, ry) = reach(q, u)
+                // Un punto a caso nel tondo, più fitto al centro della corrente.
+                let a = roll() * 2 * .pi, m = roll().squareRoot(); var v = c + SIMD3(1, 0, 0) * (cos(a) * m * rx) + up * (sin(a) * m * ry); let out = v.z > front - 0.01 || v.z < -front
+                if !out, b.kind != .tromba { v.x = min(iw / 2 - 0.02, max(-iw / 2 + 0.02, v.x)); v.y = safe(v.y); v.z = max(back, v.z) }
+                let move = (q.a + (q.b - q.a) * sin(u * .pi / 2)) * (1 - 0.35 * m * m), far = port_ ? min(1, (1 - u) * 2.2) : 1
+                grains.append(Grain(at: SIMD3(Float(v.x), Float(v.y), Float(v.z)), way: SIMD3(Float(d.x), Float(d.y), Float(d.z)), move: Float(0.12 * move * min(1, l)), phase: Float(u * l * 1.1 + roll() * 0.25), size: Float(0.012 + 0.012 * roll()), seen: Float(far)))
+            }
+        }
+        var idx: [Int32] = []; idx.reserveCapacity(grains.count * 6); for n in 0..<Int32(grains.count) { let a = n * 4; idx += [a, a + 1, a + 2, a + 2, a + 1, a + 3] }; fogMesh = SCNGeometryElement(indices: idx, primitiveType: .triangles)
+        breath.castsShadow = false; breath.renderingOrder = 20
         clock = 0; _ = settle(0); wake()
     }
     private func spot(_ p: [SIMD3<Double>], _ u: Double) -> SIMD3<Double> {
@@ -128,10 +155,16 @@ final class BoxView: StageView {
         for i in l.indices { if s <= l[i] || i == l.count - 1 { return p[i] + (p[i + 1] - p[i]) * (l[i] > 1e-9 ? min(1, s / l[i]) : 0) }; s -= l[i] }; return p[0]
     }
     override func settle(_ dt: Double) -> Bool {
-        guard seen == true, window != nil, !dots.isEmpty else { return super.settle(dt) }; if dt > 1 { return false }; clock += dt
-        SCNTransaction.begin(); SCNTransaction.disableActions = true
-        for d in dots { let q = ways[d.path], l = zip(q.p, q.p.dropFirst()).map { BoxView.far($0, $1) }.reduce(0, +), move = q.a + (q.b - q.a) * sin(d.at * .pi / 2), u = d.at + 0.13 * move * sin(clock * 4.2) / max(0.3, l), v = spot(q.p, u) + d.off; d.node.position = SCNVector3(v.x, v.y, v.z) }
-        SCNTransaction.commit(); return true
+        guard seen == true, window != nil, !grains.isEmpty, let mesh = fogMesh else { return super.settle(dt) }; if dt > 1 { return false }; clock += dt
+        // Tutta l'aria è una forma sola, rifatta a ogni fotogramma: mille granelli costano come un mobile.
+        let still = UIAccessibility.isReduceMotionEnabled, now = still ? 0.8 : Float(clock * 4.2), side = breath.simdConvertVector(rig.simdWorldRight, from: nil), up = breath.simdConvertVector(rig.simdWorldUp, from: nil)
+        var p: [SCNVector3] = [], uv: [CGPoint] = []; p.reserveCapacity(grains.count * 4); uv.reserveCapacity(grains.count * 4)
+        for g in grains {
+            let w = now - g.phase, c = g.at + g.way * (g.move * sin(w)), speed = abs(cos(w)) * g.move / 0.12, tail = g.way * (g.size * 1.9 * speed), r = g.size * (0.8 + 0.35 * speed) * g.seen, cell = Double(min(11, Int(speed * 11.99)))
+            for (x, y) in [(Float(-1), Float(-1)), (1, -1), (-1, 1), (1, 1)] { let e = side * (x * r) + up * (y * r), q = c + e + ((e * g.way).sum() >= 0 ? tail : -tail) * g.seen; p.append(SCNVector3(q.x, q.y, q.z)); uv.append(CGPoint(x: (cell + (x < 0 ? 0.04 : 0.96)) / 12, y: y < 0 ? 0.96 : 0.04)) }
+        }
+        let g = SCNGeometry(sources: [SCNGeometrySource(vertices: p), SCNGeometrySource(textureCoordinates: uv)], elements: [mesh]); g.materials = [fog]
+        SCNTransaction.begin(); SCNTransaction.disableActions = true; breath.geometry = g; SCNTransaction.commit(); return !still
     }
     /// Tutto è scalato perché il lato più lungo misuri 2: luci e ombre restano uguali per ogni misura.
     private func build(_ b: Box, _ w: Woofer, _ f: Finish, _ tw: Bool) {

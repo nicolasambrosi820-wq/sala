@@ -810,7 +810,7 @@ Dettagli	Details
 Fine	Done
 Scrivi il numero	Type the number
 Forma e misure	Shape and size
-{} × {} m, alta {}	{} × {} m, {} high
+{} × {} m, alta {} m	{} × {} m, {} m high
 Materiali e colori	Materials and colours
 Porte, finestre e tende	Doors, windows and curtains
 Nessuna	None
@@ -1619,3 +1619,7 @@ quasi sicuro	almost certain
 probabile	likely
 un ritocco, prova e ascolta	a small tweak, try and listen
 Voto da {} a {}, {}.	Score from {} to {}, {}.
+Metti una trappola per i bassi in un angolo.	Put a bass trap in one corner.
+Metti {} trappole per i bassi negli angoli.	Put {} bass traps in the corners.
+Metti un pannello dove il suono rimbalza.	Put a panel where the sound bounces.
+Metti {} pannelli dove il suono rimbalza.	Put {} panels where the sound bounces.
