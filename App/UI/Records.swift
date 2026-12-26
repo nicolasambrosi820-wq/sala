@@ -15,7 +15,7 @@ struct RecordsPage: View {
     @State private var lens: Lens?
     @State private var busy = false
     @State private var open: Record?
-    @State private var scan: Scan?
+    @State private var scan: SpineScan?
     @State private var covers = false
     @State private var whole = false
     private var notes: Notebook { .shared }
@@ -148,10 +148,10 @@ struct WallView: View {
     }
 }
 /// Quello che il telefono ha letto in una foto.
-struct Scan: Identifiable { let id = UUID(); var photo: UIImage, finds: [Find]
+struct SpineScan: Identifiable { let id = UUID(); var photo: UIImage, finds: [Find]
     struct Find: Identifiable { let id = UUID(); var title: String, artist: String, box: [Double], strip: UIImage?, hue: UInt32, on = true } }
 struct ScanSheet: View {
-    @State var scan: Scan
+    @State var scan: SpineScan
     let media: Media
     @Environment(\.dismiss) private var dismiss
     private var count: Int { scan.finds.filter(\.on).count }
@@ -177,7 +177,7 @@ struct ScanSheet: View {
             .navigationTitle(L("La tua collezione")).navigationBarTitleDisplayMode(.inline).toolbar { ToolbarItem(placement: .cancellationAction) { Button(L("Annulla")) { dismiss() } } }
         }
     }
-    static func keep(_ s: Scan, _ l: [Scan.Find], _ m: Media) {
+    static func keep(_ s: SpineScan, _ l: [SpineScan.Find], _ m: Media) {
         let n = Notebook.shared; guard let photo = n.keep(s.photo, side: 2600) else { return }; let w = Wall(photo: photo, media: m)
         n.edit { b in b.walls.append(w); for f in l { var r = Record(title: f.title, artist: f.artist, hue: f.hue); r.media = m == .vinile ? nil : m; r.wall = w.id; r.spot = f.box; b.records.append(r) } }
     }

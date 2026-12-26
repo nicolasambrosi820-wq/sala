@@ -3,8 +3,8 @@ import Vision
 
 /// Legge i dorsi in una foto, sul telefono e senza internet. Prova la foto dritta e girata dai due lati, e tiene il verso in cui legge di più.
 enum Reader {
-    static func scan(_ i: UIImage) -> Scan {
-        let photo = shrink(i, 4000); guard let c = photo.cgImage else { return Scan(photo: photo, finds: []) }; let W = Double(c.width), H = Double(c.height)
+    static func scan(_ i: UIImage) -> SpineScan {
+        let photo = shrink(i, 4000); guard let c = photo.cgImage else { return SpineScan(photo: photo, finds: []) }; let W = Double(c.width), H = Double(c.height)
         var best: (turn: Spines.Turn, words: [Spines.Word], score: Double) = (.none, [], 0)
         for t in Spines.Turn.allCases {
             let r = VNRecognizeTextRequest(); r.recognitionLevel = .accurate; r.usesLanguageCorrection = false; r.recognitionLanguages = ["it-IT", "en-US"]; r.minimumTextHeight = 0.004
@@ -14,10 +14,10 @@ enum Reader {
             let score = l.reduce(0.0) { $0 + Double($1.0.text.filter(\.isLetter).count) * Double($1.1) }; if score > best.score { best = (t, l.map(\.0), score) }
         }
         let shape = best.turn == .none ? W / H : H / W, found = Spines.group(best.words, best.turn, shape: shape).prefix(200)
-        return Scan(photo: photo, finds: found.map { f in
+        return SpineScan(photo: photo, finds: found.map { f in
             let pad = 0.004, x = max(0, f.box[0] - pad), y = max(0, f.box[1] - pad), r = CGRect(x: x * W, y: y * H, width: min(1 - x, f.box[2] + pad * 2) * W, height: min(1 - y, f.box[3] + pad * 2) * H), k = c.cropping(to: r)
             let strip = k.map { shrink(UIImage(cgImage: $0, scale: 1, orientation: best.turn == .none ? .up : best.turn == .right ? .right : .left), 700) }
-            return Scan.Find(title: f.title, artist: f.artist, box: f.box, strip: strip, hue: strip.map(Notebook.tone) ?? 0x7A4E31)
+            return SpineScan.Find(title: f.title, artist: f.artist, box: f.box, strip: strip, hue: strip.map(Notebook.tone) ?? 0x7A4E31)
         })
     }
     /// Raddrizza e rimpicciolisce.
