@@ -227,10 +227,10 @@ struct CarBest: View {
         if !c.silent { card(L("Insonorizza le porte"), L("Costa poche decine di euro. ") + gain(q.front, 80, true) { $0.silent = true }) { $0.silent = true } }
         else if !c.sub { card(L("Aggiungi un sub"), L("Anche piccolo, l'abitacolo lo aiuta. ") + gain(q.sum, 40, false) { $0.sub = true }) { $0.sub = true } }
         else if c.rear { card(L("Spegni le casse dietro"), L("La scena torna davanti a te. Non costa niente.")) { $0.rear = false } }
-        else { Sheetlet(title: L("La tua auto è a buon punto"), say: L("Restano le casse davanti e i filtri.")) { BigButton(title: L("Apri i consigli")) { store.panel = .improve } } }
+        else { Sheetlet(title: L("La tua auto è a buon punto"), say: L("Restano le casse davanti e i filtri.")) { Actions(title: L("Apri i consigli")) { store.back = nil; store.panel = .improve } } }
     }
     private func card(_ t: String, _ say: String, _ f: @escaping (inout Car) -> Void) -> some View {
-        Sheetlet(title: t, say: say) { HStack(spacing: 10) { BigButton(title: L("Tutti i consigli"), main: false) { store.panel = .improve }; BigButton(title: L("Provalo")) { withAnimation { store.edit { if var c = $0.car { f(&c); $0.car = c } } } } } }
+        Sheetlet(title: t, say: say) { Actions(title: L("Provalo")) { store.edit { if var c = $0.car { f(&c); $0.car = c } } } }
     }
     private func gain(_ now: [Double], _ hz: Double, _ front: Bool, _ f: (inout Car) -> Void) -> String {
         let p = store.project; var c = p.car ?? Car(); f(&c); let q = c.curve(p.woofer, p.box), v = front ? q.front : q.sum, i = Car.freqs.firstIndex { $0 >= hz } ?? 0, d = v[i] - now[i]; return d >= 0.5 ? L("Circa \(num(d, 0)) dB in più a \(num(hz, 0)) Hz, stimati.") : ""
