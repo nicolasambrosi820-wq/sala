@@ -1,7 +1,6 @@
 iPhone|componi|chiaro|-shot componi -lingua it
 iPhone|dietro|chiaro|-shot cavi -lingua it
 iPhone|ripiano|chiaro|-shot ripiano -lingua it
-iPad|cinema|chiaro|-shot visita_cinema -lingua it
 iPhone|giradischi|chiaro|-shot giradischi -lingua it
 iPhone|dischi|chiaro|-shot dischi -lingua it
 iPad|serata|chiaro|-shot serata -lingua it
@@ -41,3 +40,4 @@ iPad|home|chiaro|-shot home svelta -lingua it
 iPad|desideri|chiaro|-shot desideri svelta -lingua it
 iPad|luci|chiaro|-shot luci -lingua it
 iPad|impianto|chiaro|-shot impianto -lingua it
+iPad|cinema|chiaro|-shot visita_cinema -lingua it
