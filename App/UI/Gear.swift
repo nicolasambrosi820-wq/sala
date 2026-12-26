@@ -17,6 +17,23 @@ extension Store {
     var dreaming: Bool { project.dreaming == true }
 }
 
+/// Le pagine dell'impianto.
+struct GearPages: View {
+    let panel: Panel
+    let close: () -> Void
+    var body: some View {
+        switch panel {
+        case .piece(let k): PiecePage(kind: k, close: close)
+        case .decks: DecksPage(close: close)
+        case .cabinet(let id): CabinetPage(id: id)
+        case .records: RecordsPage(close: close)
+        case .mood: MoodPage(close: close)
+        case .dream: DreamPage(close: close)
+        case .explore: ExplorePage()
+        default: EmptyView()
+        }
+    }
+}
 // MARK: Impianto
 struct GearPage: View {
     @Environment(Store.self) private var store
