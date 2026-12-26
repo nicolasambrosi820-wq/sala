@@ -140,9 +140,9 @@ struct HomeView: View {
     /// Prima si leggono i modelli fuori dallo schermo, poi si monta la stanza, poi la si scopre.
     private func raise(_ id: String) async {
         guard !auto else { staged = id; lit = id; return }; if CommandLine.arguments.contains("prima") { staged = id; lit = id; return }
-        Calm.hold(4); await Cotta.warm(store.project); guard !Task.isCancelled else { return }; staged = id; try? await Task.sleep(for: .seconds(3)); if !Task.isCancelled { unveil(id) }
+        Calm.hold(4); await Cotta.warm(store.project); guard !Task.isCancelled else { return }; staged = id; try? await Task.sleep(for: .seconds(8)); if !Task.isCancelled { unveil(id) }
     }
-    private func unveil(_ id: String) { guard lit != id, id == store.current else { return }; withAnimation(.easeOut(duration: 0.4)) { lit = id }; Calm.free(); Calm.hold(0.8) }
+    private func unveil(_ id: String) { guard lit != id, id == store.current else { return }; Mark.note("velo"); withAnimation(.easeOut(duration: 0.4)) { lit = id }; Calm.free(); Calm.hold(0.8) }
     private func begin() { let s = start; start = nil; switch s { case .room: store.ask(0); case .photo: store.photo = true; case .build: store.openShop(.sub); case .car: store.newCar(); case .example: store.example(); case nil: break } }
     private func close() { store.panel = nil; store.back = nil; store.clearHeat() }
 
