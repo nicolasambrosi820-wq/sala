@@ -1,14 +1,14 @@
 name: Officina
 # Un Mac che resta acceso: guarda il ramo provahome, ricompila solo quello che è cambiato e rimanda subito le foto.
 on:
-  push: { branches: [officina-due] }
+  push: { branches: [officina-tre] }
 permissions: { contents: write, actions: write }
-concurrency: { group: officina-due, cancel-in-progress: true }
+concurrency: { group: officina-tre, cancel-in-progress: true }
 jobs:
   mac:
     strategy:
       fail-fast: false
-      matrix: { include: [{ d: iPhone, m: macos-15-intel }, { d: iPad, m: macos-15-intel }] }
+      matrix: { include: [{ d: iPhone, m: macos-15-intel }] }
     name: ${{ matrix.d }} ${{ matrix.m }}
     runs-on: ${{ matrix.m }}
     timeout-minutes: 340
