@@ -118,7 +118,7 @@ final class Crawl: XCTestCase {
         if need("Back to the room", "rack") { if !app.buttons["Room"].exists { note("RACK: tornando non ci sono le tre voci") }; shot("di nuovo stanza") }
         // I dischi: si sfogliano, uno va sul piatto e comincia la serata. La serata finisce con un tocco.
         open(["-shot", "dischi"]); sleep(3); shot("dischi"); c(0.7, 0.45).press(forDuration: 0.05, thenDragTo: c(0.25, 0.45)); sleep(2); shot("dischi sfogliati")
-        if need("Put it on", "dischi", 6) { shot("serata"); sleep(4); if !app.buttons["End"].exists { c(0.5, 0.3).tap(); sleep(1) }; if need("End", "serata", 3) { shot("dopo la serata") } }
+        if need("Put it on", "dischi", 6) { shot("serata"); sleep(4); if !app.buttons["Done"].exists { c(0.5, 0.3).tap(); sleep(1) }; if need("Done", "serata", 3) { shot("dopo la serata") } }
         // I sogni: si comincia, si cambia, si torna al vero.
         open(["-shot", "sogno"]); sleep(2); if need("Start dreaming", "sogni", 3) { shot("impianto dei sogni"); _ = tap("Close"); sleep(2); if need("Yours", "sogno in stanza", 2), !app.buttons["Dream"].exists { note("SOGNI: non si torna al sogno") }; shot("di nuovo il tuo") }
         // In visita: si copia un pezzo e si torna a casa.
