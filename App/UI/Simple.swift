@@ -238,22 +238,6 @@ struct Tools: View {
     }
     private static func face(_ t: String, _ icon: String) -> some View { VStack(spacing: 4) { Image(systemName: icon).font(.body.weight(.medium)).frame(height: 22); Text(t).font(.footnote.weight(.medium)).lineLimit(1).minimumScaleFactor(0.8) }.foregroundStyle(Theme.ink).frame(maxWidth: .infinity, minHeight: 56).background(Theme.ink.opacity(0.05), in: .rect(cornerRadius: 14)).contentShape(.rect) }
 }
-/// Quello che suona: casse, sub, ampli, surround.
-struct GearPage: View {
-    @Environment(Store.self) private var store
-    let close: () -> Void
-    var body: some View {
-        let p = store.project
-        PanelForm {
-            Section {
-                MoreRow(title: L("Casse"), detail: p.speaker.label, icon: "hifispeaker") { close(); withAnimation(.sala) { store.selected = .speaker(0) } }
-                MoreRow(title: L("Sub"), detail: p.subs.isEmpty ? L("Nessuno") : p.subModel?.label ?? L("Costruito da te"), icon: "dot.square") { if p.subs.isEmpty { store.open(.sub) } else { close(); withAnimation(.sala) { store.selected = .sub(0) } } }
-                MoreRow(title: L("Ampli"), detail: p.amp.model?.label ?? (p.speaker.active ? L("Dentro le casse") : L("Da scegliere")), icon: "amplifier") { if p.amp.model != nil, p.ampBox != nil { close(); withAnimation(.sala) { store.selected = .amp } } else { store.open(p.speaker.active ? .amp : .pickAmp) } }
-                MoreRow(title: L("Surround"), detail: p.format.parts[0] > 2 ? p.formatName : p.subs.isEmpty ? L("No, solo stereo") : L("\(p.formatName), musica"), icon: "film") { store.open(.format) }
-            }
-        }
-    }
-}
 struct MoreRow: View {
     var title: String, detail = "", icon: String
     let action: () -> Void
