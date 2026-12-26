@@ -41,14 +41,14 @@ struct Tile: View {
                 Image(systemName: icon).font(.title3).foregroundStyle(Theme.blue).frame(height: 28, alignment: .leading).padding(.bottom, 4)
                 Text(title).font(.body.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(1)
                 Text(value).font(.subheadline).foregroundStyle(Theme.soft).lineLimit(1).minimumScaleFactor(0.8)
-            }.frame(maxWidth: .infinity, alignment: .leading).padding(14).background(Theme.ink.opacity(0.05), in: .rect(cornerRadius: 20)).contentShape(.rect(cornerRadius: 20))
+            }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).padding(14).background(Theme.ink.opacity(0.05), in: .rect(cornerRadius: 20)).contentShape(.rect(cornerRadius: 20))
         }.buttonStyle(.plain).accessibilityElement(children: .combine).accessibilityAddTraits(.isButton)
     }
 }
 /// Il contenuto di una scheda, con gli stessi margini ovunque.
 struct Card<C: View>: View {
     @ViewBuilder var content: () -> C
-    var body: some View { VStack(alignment: .leading, spacing: 14) { content() }.padding(.horizontal, Theme.rim).padding(.top, 4).padding(.bottom, 14).frame(maxWidth: .infinity, alignment: .leading) }
+    var body: some View { VStack(alignment: .leading, spacing: 14) { content() }.padding(.horizontal, Theme.rim).padding(.top, 4).padding(.bottom, 14).frame(maxWidth: .infinity, alignment: .leading).transition(.swap) }
 }
 
 // MARK: Suono
@@ -60,7 +60,7 @@ struct SoundCard: View {
             if p.car != nil { CarBest() }
             else if p.plan.contains(where: { !$0.done }) { doing(p.plan) }
             else { now }
-        }.transition(.opacity)
+        }.transition(.swap)
     }
     /// Quanto suona bene, cosa fare, un pulsante.
     @ViewBuilder private var now: some View {
@@ -127,7 +127,7 @@ struct Todos: View {
         }.accessibilityElement(children: s.id == "eq" ? .contain : .combine)
     }
     private func knob(_ k: Knob) -> some View {
-        VStack(alignment: .leading, spacing: 1) { Text(k.name).font(.footnote).foregroundStyle(Theme.soft); Text(k.value).font(.body.weight(.bold)).monospacedDigit().foregroundStyle(Theme.ink); Text(k.mark).font(.caption2).foregroundStyle(Theme.soft) }
+        VStack(alignment: .leading, spacing: 1) { Text(k.name).font(.footnote).foregroundStyle(Theme.soft); Text(k.value).font(.body.weight(.bold)).monospacedDigit().foregroundStyle(Theme.ink); if k.mark != k.name { Text(k.mark).font(.caption2).foregroundStyle(Theme.soft) } }
             .lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 10).padding(.vertical, 7).background(Theme.ink.opacity(0.05), in: .rect(cornerRadius: 12))
     }
 }
@@ -187,7 +187,7 @@ struct RoomCard: View {
                     Tile(title: L("Mobili"), value: r.furniture.isEmpty ? L("Nessuno") : L("\(r.furniture.count) nella stanza"), icon: "sofa") { go(.things) }
                     Tile(title: L("Impianto"), value: p.speaker.label, icon: "hifispeaker") { go(.gear) }
                 }
-            }
+            }.fixedSize(horizontal: false, vertical: true)
             Actions(title: L("Sposta le cose"), icon: "hand.draw", more: false) { store.selected = nil; store.arranging = true; store.top = true }
         }
     }

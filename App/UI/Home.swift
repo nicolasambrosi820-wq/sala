@@ -86,7 +86,7 @@ struct SetupCard: View {
             case 3: Sheetlet(title: p.amp.model.map { $0.label } ?? L("Che amplificatore hai?"), say: p.amp.model == nil ? L("Serve a dirti se basta per le tue casse.") : p.ampSay) { nav { BigButton(title: p.amp.model == nil ? L("Salta") : L("Cambia"), main: false) { if p.amp.model == nil { store.ask(4) } else { store.panel = .pickAmp } }; BigButton(title: p.amp.model == nil ? L("Lo cerco") : L("Avanti")) { if p.amp.model == nil { store.panel = .pickAmp } else { store.ask(4) } } } }
             default: Sheetlet(title: L("Metti tutto al suo posto"), say: L("Trascina casse e mobili dove sono davvero. Tocca un muro per aggiungere porte e finestre.")) { nav { BigButton(title: L("È così"), icon: "checkmark") { store.ask(nil) } } }
             }
-        }.id(at).transition(.opacity)
+        }.id(at).transition(.swap)
     }
     private func nav<C: View>(@ViewBuilder _ c: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 14) { Dots(at: at, of: 5) { k in if k < at { store.ask(k) } }; HStack(spacing: 10) { RoundKey(icon: "chevron.left", name: L("Indietro")) { store.ask(at == 4 && store.project.speaker.active ? 2 : at - 1) }; c() } }
@@ -190,7 +190,7 @@ struct BuildCard: View {
                 }
             }
         }
-        .id("\(sub)\(at)").transition(.opacity)
+        .id("\(sub)\(at)").transition(.swap)
     }
     private var used: Bool { store.placed }
     private func assemble(_ k: Int) { withAnimation { store.edit("passo") { $0[keyPath: stepKey] = k } }; store.step = k }

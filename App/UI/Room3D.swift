@@ -22,9 +22,9 @@ final class RoomView: StageView {
     func show(_ p: Project, selected: Item?, top: Bool, night n: Bool, animated: Bool) {
         let relit = night(n), was = room; if was == nil { ahead = p.front; hand = RoomView.hand(p.room, ahead) }
         let same = !relit && was.map { $0.poly == p.room.poly && $0.ceiling == p.room.ceiling && $0.walls == p.room.walls && $0.floor == p.room.floor && $0.tints == p.room.tints && $0.panels == p.room.panels && $0.openings == p.room.openings && $0.clouds == p.room.clouds && $0.top == p.room.top && $0.wallColor == p.room.wallColor && $0.floorColor == p.room.floorColor } ?? false
-        if !same { let shape = was.map { $0.poly != p.room.poly || $0.ceiling != p.room.ceiling } ?? true; build(p.room); if shape { if framed { reframe(wide, animated: animated) { steady = true; let a = aimHome; aim(az: a.0, el: a.1, dist: 1, target: SIMD3(0, 0, 0)) } } else { hull = wide } } else if closeUp == nil { hull = wide } }
-        room = p.room; if let h = held?.0, case .furniture = h, same { follow(p, h) } else { objects(p) }; mark(selected, p); if top != self.top { self.top = top; frame(animated: animated) }
-        if held == nil { relight(p, fast: false) }; if closeUp != nil { measure(p) }
+        if !same { let shape = was.map { $0.poly != p.room.poly || $0.ceiling != p.room.ceiling } ?? true; Mark.time("muri") { build(p.room) }; if shape { if framed { reframe(wide, animated: animated) { steady = true; let a = aimHome; aim(az: a.0, el: a.1, dist: 1, target: SIMD3(0, 0, 0)) } } else { hull = wide } } else if closeUp == nil { hull = wide } }
+        room = p.room; if let h = held?.0, case .furniture = h, same { follow(p, h) } else { Mark.time("cose") { objects(p) } }; mark(selected, p); if top != self.top { self.top = top; frame(animated: animated) }
+        if held == nil { Mark.time("luce") { relight(p, fast: false) } }; if closeUp != nil { measure(p) }
     }
     /// Solo per le foto di controllo: la stanza girata di tanti gradi.
     private static let spun: Double = { let a = CommandLine.arguments; return a.firstIndex(of: "giro").flatMap { a.indices.contains($0 + 1) ? Double(a[$0 + 1]) : nil }.map { $0 * .pi / 180 } ?? 0 }()
@@ -168,16 +168,22 @@ final class RoomView: StageView {
             if fast, !move.isEmpty { floor = Glow.over(floor, ground(move, 0.045, 120, 14)); skins = zip(sides, skins).map { Glow.over($1, side($0, move, 0.06, 90, 12, lamp)) } }
             let ground = Surf.shade(floor, 0.62), faces = skins.map { Surf.shade($0, 0.74) }, beam = sun.flatMap { s -> CGImage? in sky.flatMap { Surf.sun(Glow.rays(b, nu, nv, box, s), Glow.over($0, floor)) } }
             DispatchQueue.main.async {
-                self.lightBusy = false; if self.walls.count == stamp { self.still = kept; SCNTransaction.begin(); SCNTransaction.disableActions = true; if let ground { self.soil?.multiply.contents = ground }; for (i, k) in faces.enumerated() where i < self.walls.count { if let k { self.walls[i].skin.multiply.contents = k } }; self.shine(beam, r); SCNTransaction.commit(); self.setNeedsDisplay(); if !fast { self.mirrorSoon() }; self.warm() }
+                self.lightBusy = false; if self.walls.count == stamp { self.still = kept; SCNTransaction.begin(); SCNTransaction.disableActions = true; if let ground { self.soil?.multiply.contents = ground }; for (i, k) in faces.enumerated() where i < self.walls.count { if let k { self.walls[i].skin.multiply.contents = k } }; self.shine(beam, r); SCNTransaction.commit(); self.setNeedsDisplay(); if self.onReady != nil, let p = self.current?() { self.gloss.mirror(RoomView.tiles(p)) { self.warm() } } else if !fast { self.mirrorSoon() } }
                 if let w = self.waiting { self.waiting = nil; self.relight(w.0, fast: w.1) }
             }
         }
     }
+    private static let blank: UIImage = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 4)).image { x in UIColor(white: 1, alpha: 0.5).setFill(); x.fill(CGRect(x: 0, y: 0, width: 4, height: 4)) }
     /// La prima volta la scheda video prepara materiali e immagini da parte: solo dopo la stanza si mostra.
     var onReady: (() -> Void)?
     private func warm() {
         guard let go = onReady, let scene else { return }; onReady = nil
-        prepare([scene]) { _ in DispatchQueue.main.async { self.setNeedsDisplay(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { go() } } }
+        // Anche quello che arriva dopo (la nota sul pavimento, le frecce, i segni) si prepara adesso: se no lo scatto arriva quando la stanza è già in vista.
+        let spare = SCNNode(); func add(_ blend: SCNBlendMode, _ depth: Bool, _ channel: Int, _ clear: CGFloat) {
+            let k = SCNMaterial(); k.lightingModel = .constant; k.blendMode = blend; k.writesToDepthBuffer = false; k.readsFromDepthBuffer = depth; k.transparency = clear; k.diffuse.contents = RoomView.blank; k.diffuse.mappingChannel = channel; spare.addChildNode(SCNNode(Mesh.floor([Pt(x: 0, y: 0), Pt(x: 1, y: 0), Pt(x: 0, y: 1)], y: 0, k, scale: 1)))
+        }
+        add(.multiply, true, 1, 1); add(.add, true, 1, 1); add(.alpha, false, 0, 1); add(.alpha, true, 0, 0.9)
+        prepare([scene, spare]) { _ in DispatchQueue.main.async { self.setNeedsDisplay(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { go() } } }
     }
     /// Il sole steso sul pavimento, sommato a quello che c'è: passa anche sopra il tappeto.
     private func shine(_ i: CGImage?, _ r: Room) {
@@ -361,7 +367,13 @@ final class RoomView: StageView {
             }
             v.frame = best; t.frame = v.bounds; v.isHidden = false; taken.append(best)
         }
-        for h in hintSigns { put(h.0, h.1, h.2, seated || closeUp != nil || bounds.height < 210) }; for t in tags { put(t.0, t.1, t.2, seated) }
+        for h in hintSigns { put(h.0, h.1, h.2, seated || closeUp != nil || bounds.height < 210) }; let hide = bulk(); for t in tags { let q = projectPoint(SCNVector3(t.2.x, t.2.y, t.2.z)); put(t.0, t.1, t.2, seated || hide.contains(CGPoint(x: CGFloat(q.x), y: CGFloat(q.y)))) }
+    }
+    /// Dove l'oggetto guardato da vicino copre lo schermo: una misura che gli cade addosso sembrerebbe la sua, e i centimetri stanno già nella scheda.
+    private func bulk() -> CGRect {
+        guard let i = closeUp, let n = nodes[i]?.node else { return .null }; let b = n.boundingBox; var r = CGRect.null
+        for x in [b.min.x, b.max.x] { for y in [b.min.y, b.max.y] { for z in [b.min.z, b.max.z] { let q = projectPoint(n.convertPosition(SCNVector3(x, y, z), to: nil)); guard q.x.isFinite, q.y.isFinite else { return .null }; r = r.union(CGRect(x: CGFloat(q.x), y: CGFloat(q.y), width: 0.1, height: 0.1)) } } }
+        return r.insetBy(dx: r.width * 0.08, dy: r.height * 0.08)
     }
 
     /// Le pareti tra te e la stanza spariscono con dolcezza.

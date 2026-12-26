@@ -1773,3 +1773,4 @@ Conta solo per il volume. Se basta, uno più costoso non cambia il voto; se non 
 Dove sta, cavi, potenza	Position, cables, power
 Fatto. Il voto è passato da {} a {}.	Done. The score went from {} to {}.
 Fatto.	Done.
+Fatto in casa	Homemade
