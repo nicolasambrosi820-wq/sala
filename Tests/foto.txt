@@ -1,3 +1,7 @@
+iPhone|subito|chiaro|-shot subito
+iPhone|misurata|chiaro|-shot misurata -lingua it
+iPhone|storia|chiaro|-shot storia -lingua it
+iPhone|pdf|chiaro|-shot pdf -lingua it
 iPhone|home|chiaro|-shot home
 iPhone|stanza|chiaro|-shot stanza
 iPhone|select|chiaro|-shot select
