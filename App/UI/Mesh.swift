@@ -85,7 +85,7 @@ enum Surf {
     private static var cache: [String: UIImage] = [:]
     static func image(_ look: Look, _ hex: UInt32) -> UIImage {
         let key = "\(look.rawValue)\(hex)"; if let i = cache[key] { return i }
-        let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = true; let S = 1024.0; var r = RNG()
+        let f = UIGraphicsImageRendererFormat.plain(); f.scale = 1; f.opaque = true; let S = 1024.0; var r = RNG()
         let img = UIGraphicsImageRenderer(size: CGSize(width: S, height: S), format: f).image { c in
             let g = c.cgContext; UIColor(hex: hex).setFill(); g.fill(CGRect(x: 0, y: 0, width: S, height: S))
             func rect(_ x: Double, _ y: Double, _ w: Double, _ h: Double, _ u: UIColor) { u.setFill(); g.fill(CGRect(x: x, y: y, width: w, height: h)) }
@@ -137,7 +137,7 @@ enum Surf {
     /// Sera: la stanza segue il tema scuro del telefono.
     static var night = false
     static let weave: UIImage = {
-        let f = UIGraphicsImageRendererFormat(); f.scale = 1
+        let f = UIGraphicsImageRendererFormat.plain(); f.scale = 1
         return UIGraphicsImageRenderer(size: CGSize(width: 128, height: 128), format: f).image { c in for y in 0..<4 { for x in 0..<4 { let a = (x + y) % 2 == 0; UIColor(hex: a ? 0xE0C547 : 0xB3942A).setFill(); c.fill(CGRect(x: x * 32, y: y * 32, width: 32, height: 32)); UIColor(white: 1, alpha: 0.2).setFill(); c.fill(CGRect(x: x * 32, y: y * 32, width: a ? 32 : 9, height: a ? 9 : 32)) } } }
     }()
     static func pbr(_ hex: UInt32, _ rough: Double, metal: Double = 0, lamp: Bool = true) -> SCNMaterial { let m = SCNMaterial(); m.lightingModel = .physicallyBased; m.diffuse.contents = UIColor(hex: hex); m.roughness.contents = rough as NSNumber; m.metalness.contents = metal as NSNumber; if lamp { Gloss.current.warm(m) }; return m }
@@ -223,7 +223,7 @@ enum Surf {
     /// Quello che si specchia nelle superfici lucide: di giorno finestre chiare, di sera lampade calde nel buio.
     static let studio = around(false), evening = around(true)
     private static func around(_ dark: Bool) -> UIImage {
-        let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = true
+        let f = UIGraphicsImageRendererFormat.plain(); f.scale = 1; f.opaque = true
         return UIGraphicsImageRenderer(size: CGSize(width: 1024, height: 512), format: f).image { c in
             let g = c.cgContext, s = CGColorSpaceCreateDeviceRGB(), cs = (dark ? [UIColor(hex: 0x4A4F5C).cgColor, UIColor(hex: 0x30343D).cgColor, UIColor(hex: 0x221F1C).cgColor] : [UIColor(white: 1, alpha: 1).cgColor, UIColor(hex: 0xE4E9EF).cgColor, UIColor(hex: 0xC9C0B4).cgColor]) as CFArray
             g.drawLinearGradient(CGGradient(colorsSpace: s, colors: cs, locations: [0, 0.5, 1])!, start: .zero, end: CGPoint(x: 0, y: 512), options: [])
@@ -292,4 +292,8 @@ enum Stock {
         let g = SCNGeometry(sources: [SCNGeometrySource(vertices: q.p), SCNGeometrySource(normals: q.n), SCNGeometrySource(textureCoordinates: q.uv)], elements: [SCNGeometryElement(indices: q.fixed, primitiveType: .triangles), SCNGeometryElement(indices: q.dyed, primitiveType: .triangles)])
         g.materials = [skin(f.kind, image(name, nil, 0)), skin(f.kind, image(name, f.color, base(f.kind)))]; let n = SCNNode(g); n.scale = SCNVector3(f.w / s.w, f.h / s.h, f.d / s.d); let o = SCNNode(); o.addChildNode(n); return o
     }
+}
+extension UIGraphicsImageRendererFormat {
+    /// Sempre otto bit a colori. Lasciando scegliere al sistema, un disegno tutto grigio può uscire in un formato che la scheda grafica non accetta, e l'app si chiude.
+    static func plain() -> UIGraphicsImageRendererFormat { let f = UIGraphicsImageRendererFormat(); f.preferredRange = .standard; return f }
 }

@@ -44,7 +44,7 @@ final class CrateView: SCNView {
     }
     /// Il dorso: titolo e artista scritti lungo il disco, sul colore della copertina.
     private static func spine(_ r: Record, _ long: Double) -> UIImage {
-        let H = 1024.0, W = max(36, H / long), f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = true
+        let H = 1024.0, W = max(36, H / long), f = UIGraphicsImageRendererFormat.plain(); f.scale = 1; f.opaque = true
         return UIGraphicsImageRenderer(size: CGSize(width: W, height: H), format: f).image { x in
             let g = x.cgContext, red = Double(r.hue >> 16 & 255), green = Double(r.hue >> 8 & 255), blue = Double(r.hue & 255), lum: Double = red * 0.3 + green * 0.59 + blue * 0.11, light = lum > 150; UIColor(hex: r.hue).setFill(); g.fill(CGRect(x: 0, y: 0, width: W, height: H)); g.translateBy(x: W, y: 0); g.rotate(by: .pi / 2)
             let ink: UIColor = light ? .black : .white, size = W * 0.62, y = (W - size * 1.2) / 2, bold: [NSAttributedString.Key: Any] = [.font: UIFont.systemFont(ofSize: size, weight: .bold), .foregroundColor: ink], thin: [NSAttributedString.Key: Any] = [.font: UIFont.systemFont(ofSize: size, weight: .regular), .foregroundColor: ink.withAlphaComponent(0.75)]

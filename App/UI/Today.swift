@@ -91,7 +91,7 @@ struct RecapCard: View {
     let recap: Taccuino.Recap
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            Text(recap.month.formatted(.dateTime.month(.wide).year())).font(.system(size: 28, weight: .bold))
+            Text(recap.month.formatted(.dateTime.month(.wide).year().locale(Lingua.locale))).font(.system(size: 28, weight: .bold))
             if let t = recap.top { HStack(spacing: 16) { Sleeve(record: t, small: true).frame(width: 118 * t.kind.shape, height: 118).clipShape(.rect(cornerRadius: 6)); VStack(alignment: .leading, spacing: 3) { Text(L("Il più ascoltato")).font(.system(size: 14)).opacity(0.65); Text(t.name).font(.system(size: 20, weight: .semibold)).lineLimit(3); if !t.artist.isEmpty { Text(t.artist).font(.system(size: 15)).opacity(0.75) } } } }
             HStack(alignment: .top) { cell("\(recap.plays)", L("dischi messi su")); cell("\(recap.days)", L("giorni con la musica")); cell(num(recap.hours, 0), L("ore, contate dai dischi")) }
             if let a = recap.artist { Text(L("Artista del mese: \(a)")).font(.system(size: 15)).opacity(0.85) }
@@ -138,12 +138,12 @@ extension Furniture {
 }
 extension Objects3D {
     static func fill(_ i: UIImage, _ z: CGSize) -> UIImage {
-        let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = true; let k = max(z.width / max(1, i.size.width), z.height / max(1, i.size.height)), w = i.size.width * k, h = i.size.height * k
+        let f = UIGraphicsImageRendererFormat.plain(); f.scale = 1; f.opaque = true; let k = max(z.width / max(1, i.size.width), z.height / max(1, i.size.height)), w = i.size.width * k, h = i.size.height * k
         return UIGraphicsImageRenderer(size: z, format: f).image { _ in i.draw(in: CGRect(x: (z.width - w) / 2, y: (z.height - h) / 2, width: w, height: h)) }
     }
     /// La copertina di un disco, o il suo colore col titolo se la foto non c'è.
     static func sleeve(_ r: Record?) -> UIImage {
-        let z = CGSize(width: 512, height: 512); if let i = Notebook.shared.image(r?.cover) { return fill(i, z) }; let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = true
+        let z = CGSize(width: 512, height: 512); if let i = Notebook.shared.image(r?.cover) { return fill(i, z) }; let f = UIGraphicsImageRendererFormat.plain(); f.scale = 1; f.opaque = true
         return UIGraphicsImageRenderer(size: z, format: f).image { x in
             UIColor(hex: r?.hue ?? 0x22344C).setFill(); x.fill(CGRect(origin: .zero, size: z)); let g = x.cgContext; for k in 0..<5 { UIColor(white: 1, alpha: 0.05 + 0.03 * Double(k)).setFill(); let d = 380.0 - Double(k) * 70; g.fillEllipse(in: CGRect(x: 256 - d / 2, y: 290 - d / 2, width: d, height: d)) }
             if let r { (r.name as NSString).draw(in: CGRect(x: 34, y: 30, width: 444, height: 120), withAttributes: [.font: UIFont.systemFont(ofSize: 40, weight: .bold), .foregroundColor: UIColor.white]) }

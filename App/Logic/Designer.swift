@@ -39,7 +39,8 @@ enum Designer {
         return (t.0, (max(1800, min(top, t.1 * 1.15)) / 50).rounded() * 50)
     }
     /// Le migliori proposte per la tua stanza, dalla più adatta. Ogni altoparlante compare una volta sola.
-    static func make(_ all: [Driver], _ s: Style, size: Int, _ p: Project, _ sol: Solution?, take: Int = 8) -> [Design] {
+    static func make(_ all: [Driver], _ s: Style, size: Int, _ p: Project, _ sol: Solution?, take: Int = 8) -> [Design] { Deep.run { build(all, s, size: size, p, sol, take: take) } }
+    private static func build(_ all: [Driver], _ s: Style, size: Int, _ p: Project, _ sol: Solution?, take: Int) -> [Design] {
         let r = every(all, s, size: size, p, sol)
         // Più grande deve voler dire anche più giù: se la prima scelta non batte la taglia sotto, passa avanti la migliore che ci riesce.
         guard size > 0, let less = make(all, s, size: size - 1, p, sol, take: 1).first, let a = r.first, a.pick.f3 > less.pick.f3 else { return Array(r.prefix(take)) }

@@ -353,6 +353,12 @@ struct MorePage: View {
             if !sub { MoreRow(title: L("Camera anecoica"), icon: "waveform.path.ecg.rectangle") { store.open(.step(.camera)) } }
             MoreRow(title: store.air ? L("Chiudi la cassa") : L("Guarda l'aria"), icon: "wind") { close(); withAnimation { store.open = false; store.step = nil; store.air.toggle() } }
         }
+        if store.project.car == nil {
+            Section {
+                NavigationLink { PadsPage() } label: { IconRow(title: L("Pannelli acustici"), detail: L("Tipo, misura e posto"), icon: "square.grid.3x3.square") }
+                if !store.project.room.recipes.isEmpty { NavigationLink { RecipesPage() } label: { IconRow(title: L("Costruiscili da te"), detail: L("La spesa e i tagli, uno per uno"), icon: "hammer") } }
+            }
+        }
         Section {
             if !store.undoStack.isEmpty { MoreRow(title: L("Annulla l'ultima modifica"), icon: "arrow.uturn.backward") { withAnimation { store.undo() } } }
             MoreRow(title: L("Ricomincia"), icon: "arrow.counterclockwise") { close(); withAnimation(.sala) { store.edit("fase") { if sub { $0.phaseSub = 0 } else { $0.phaseMain = 0 } }; store.board = false; store.air = false; store.open = true; store.step = nil } }

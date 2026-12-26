@@ -50,7 +50,7 @@ final class BoxView: StageView {
     }
     /// Lana dei cunei: scura in fondo, dove la luce non arriva, chiara sulla punta. Così si legge la forma.
     private static let foam: SCNMaterial = {
-        let i = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 64)).image { r in for y in 0..<64 { let t = pow(1 - Double(y) / 63, 1.3); UIColor(red: 0.13 + 0.50 * t, green: 0.12 + 0.48 * t, blue: 0.11 + 0.44 * t, alpha: 1).setFill(); r.fill(CGRect(x: 0, y: y, width: 4, height: 1)) } }
+        let i = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 64), format: .plain()).image { r in for y in 0..<64 { let t = pow(1 - Double(y) / 63, 1.3); UIColor(red: 0.13 + 0.50 * t, green: 0.12 + 0.48 * t, blue: 0.11 + 0.44 * t, alpha: 1).setFill(); r.fill(CGRect(x: 0, y: y, width: 4, height: 1)) } }
         let m = Surf.pbr(0xFFFFFF, 0.96); m.diffuse.contents = i; m.diffuse.wrapS = .clamp; m.diffuse.wrapT = .clamp; return m
     }()
     /// Pareti e pavimento coperti di cunei, rete su cui si cammina, piatto girevole e microfono a due metri.
@@ -93,7 +93,7 @@ final class BoxView: StageView {
     private struct Grain { var at: SIMD3<Float>, way: SIMD3<Float>, move: Float, phase: Float, size: Float, seen: Float }
     /// Dodici puntini sfumati, dall'aria ferma, chiara e quasi trasparente, a quella che corre.
     private static let mist: UIImage = {
-        let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = false
+        let f = UIGraphicsImageRendererFormat.plain(); f.scale = 1; f.opaque = false
         return UIGraphicsImageRenderer(size: CGSize(width: 32 * 12, height: 32), format: f).image { x in
             for i in 0..<12 { let t = CGFloat(i) / 11, a = 0.34 + 0.6 * t, c = UIColor(red: 0.36 + 0.55 * t, green: 0.55 - 0.18 * t, blue: 0.66 - 0.5 * t, alpha: 1), at = CGPoint(x: 32 * i + 16, y: 16)
                 if let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: [c.withAlphaComponent(a).cgColor, c.withAlphaComponent(a * 0.75).cgColor, c.withAlphaComponent(0).cgColor] as CFArray, locations: [0, 0.42, 1]) { x.cgContext.drawRadialGradient(g, startCenter: at, startRadius: 0, endCenter: at, endRadius: 14, options: []) } }

@@ -74,7 +74,7 @@ extension Objects3D {
         return g
     }
     /// Puntini della ghiera stroboscopica.
-    private static let dots: UIImage = { let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = true
+    private static let dots: UIImage = { let f = UIGraphicsImageRendererFormat.plain(); f.scale = 1; f.opaque = true
         return UIGraphicsImageRenderer(size: CGSize(width: 32, height: 64), format: f).image { x in UIColor(hex: 0x9C9EA1).setFill(); x.fill(CGRect(x: 0, y: 0, width: 32, height: 64)); UIColor(hex: 0xF1F1F0).setFill(); for (y, r) in [(22.0, 5.0), (34, 6), (46, 5)] { x.cgContext.fillEllipse(in: CGRect(x: 16 - r, y: y - r / 2, width: r * 2, height: r * 1.3)) } } }()
     /// Il vinile, con i solchi e l'etichetta.
     static func record(_ v: Vinyl) -> SCNNode {
@@ -87,7 +87,7 @@ extension Objects3D {
         let e = SCNPlane(width: 0.1, height: 0.1); e.cornerRadius = 0.05; e.cornerSegmentCount = 24; e.materials = [label]; let u = SCNNode(e, 0, -0.0004, 0); u.eulerAngles.x = .pi / 2; g.addChildNode(u); return g
     }
     private static func sticker(_ v: Vinyl) -> UIImage {
-        let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = true; let S = 256.0
+        let f = UIGraphicsImageRendererFormat.plain(); f.scale = 1; f.opaque = true; let S = 256.0
         return UIGraphicsImageRenderer(size: CGSize(width: S, height: S), format: f).image { x in
             UIColor(hex: v.hue).setFill(); x.fill(CGRect(x: 0, y: 0, width: S, height: S)); let pale = UIColor(white: 1, alpha: 0.85)
             if let c = v.cover { let k = S / min(c.size.width, c.size.height), w = c.size.width * k, h = c.size.height * k; c.draw(in: CGRect(x: (S - w) / 2, y: (S - h) / 2, width: w, height: h)) } else { pale.setFill(); x.fill(CGRect(x: S * 0.3, y: S * 0.22, width: S * 0.4, height: 7)); x.fill(CGRect(x: S * 0.36, y: S * 0.28, width: S * 0.28, height: 4)); for i in 0..<4 { x.fill(CGRect(x: S * 0.3, y: S * (0.66 + Double(i) * 0.05), width: S * (0.4 - Double(i % 2) * 0.1), height: 3)) } }
@@ -131,7 +131,7 @@ extension Objects3D {
         func pair(_ c: SIMD2<Double>) { jack(SIMD2(c.x, c.y + 0.009), white); jack(SIMD2(c.x, c.y - 0.009), red) }
         for (k, c) in plugs(q, p) { switch k { case "gnd": jack(c, gold, 0.006, 0.014); case "sub": jack(c, blue); case "cassa0", "cassa1": jack(SIMD2(c.x + 0.011, c.y), red, 0.0085, 0.022); jack(SIMD2(c.x - 0.011, c.y), black, 0.0085, 0.022); default: pair(c) } }
         // Le scritte stanno sul pannello: da vicino si leggono, da lontano no.
-        let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = false; let K = 2400.0, img = UIGraphicsImageRenderer(size: CGSize(width: w * K, height: h * K), format: f).image { _ in
+        let f = UIGraphicsImageRendererFormat.plain(); f.scale = 1; f.opaque = false; let K = 2400.0, img = UIGraphicsImageRenderer(size: CGSize(width: w * K, height: h * K), format: f).image { _ in
             for (k, c) in plugs(q, p) { let t = ["phono": "PHONO", "gnd": "GND", "cd": "CD", "sub": "SUB OUT", "cassa0": "SPEAKER L", "cassa1": "SPEAKER R", "in": q == .ampli ? "AUX" : "IN", "ac": "230 V", "out": q == .ampli || q == .pre ? "PRE OUT" : "OUT"][k] ?? "", a: [NSAttributedString.Key: Any] = [.font: UIFont.systemFont(ofSize: 17, weight: .semibold), .foregroundColor: UIColor(white: 0.86, alpha: 1)], z = (t as NSString).size(withAttributes: a), u = (w / 2 - (c.x - x0)) * K, v = (h - (c.y - low)) * K; (t as NSString).draw(at: CGPoint(x: u - z.width / 2, y: v - 0.021 * K - z.height / 2), withAttributes: a) }
         }
         let m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = img; m.blendMode = .alpha; m.writesToDepthBuffer = false; let l = SCNPlane(width: w, height: h); l.materials = [m]; let t = SCNNode(l, x0, low + h / 2, z - 0.0026); t.eulerAngles.y = .pi; t.castsShadow = false; g.addChildNode(t); return g
@@ -150,17 +150,6 @@ extension Objects3D {
         case .streamer, .tuner, .video: return [("out", SIMD2(w * 0.3, y))]; case .spettro, .vu, .cuffie: return [("in", SIMD2(w * 0.3, y))]; case .corrente: return [("ac", SIMD2(w * 0.3, y))]
         default: return [] }
     }
-    /// Un cavo vero, con la sua curva e gli spinotti. `on` è quello di cui stai leggendo.
-    static func wire(_ k: Wire, _ a: SIMD3<Double>, _ b: SIMD3<Double>, on: Bool, faint: Bool, floor: Bool) -> SCNNode {
-        let g = SCNNode(), s = Gloss.current; func line(_ dx: Double, _ hex: UInt32, _ r: Double, _ plug: UInt32) {
-            let o = SIMD3(dx, k.kind == .segnale ? -dx * 1.4 : 0, 0), p = a + o, q = b + (floor ? SIMD3(0, 0, dx) : o), out = 0.05, sag = min(p.y, q.y) - (floor ? 0 : 0.03 + abs(p.y - q.y) * 0.08)
-            let path: [SIMD3<Double>] = floor ? [p, p + SIMD3(0, 0, -out), SIMD3(p.x * 0.8 + q.x * 0.2, max(0.03, p.y * 0.35), p.z - 0.11), SIMD3(p.x * 0.45 + q.x * 0.55, 0.008, p.z - 0.13), q] : [p, p + SIMD3(0, 0, -out), SIMD3((p.x + q.x) / 2 + 0.02, max(0.01, sag), min(p.z, q.z) - 0.085), q + SIMD3(0, 0, -out), q]
-            let m = s.skin(hex, 0.45); g.addChildNode(SCNNode(Mesh.tube(Mesh.smooth(path, 14), on ? r * 1.35 : r, m, sides: 10))); let c = s.skin(plug, 0.4)
-            for e in floor ? [p] : [p, q] { let n = SCNNode.rod(r * 2, 0.026, c, e.x, e.y, e.z - 0.014); n.eulerAngles.x = .pi / 2; g.addChildNode(n) }
-        }
-        switch k.kind { case .segnale: line(0.0064, 0x232428, 0.0026, 0xECEBE7); line(-0.0064, 0x232428, 0.0026, 0xC22A22); case .massa: line(0, 0x3E8E5A, 0.0014, 0xD9B45B); case .casse: line(0.011, 0xB23A2E, 0.0028, 0xC22A22); line(-0.011, 0x18191B, 0.0028, 0x0C0C0D); case .sub: line(0, 0x5B4AA8, 0.0036, 0x2B2D30); case .corrente: line(0, 0x18191B, 0.0040, 0x0C0C0D) }
-        g.name = "cavo " + k.id; if faint { g.opacity = 0.22 }; return g
-    }
 }
 
 /// La vista del rack: davanti si trascinano gli apparecchi, dietro si seguono i cavi.
@@ -172,7 +161,7 @@ final class RackView: StageView {
         self.f = f; self.p = p
         if s != sig { sig = s; wireSig = ""; build(f, p, vinyl); if !first, framed, resized { frame(animated: true) } }
         if back != behind { behind = back; if framed { frame(animated: true) } }
-        let w = back ? "\(wire ?? "") \(sig) \(plugged.map { $0.sorted().joined() + "p" } ?? "")" : ""; if w != wireSig { wireSig = w; loose = nil; if back, let plugged { patch(plugged) } else { cable(back, wire) } }
+        let w = back ? "\(p.cords.map { $0.sorted { $0.key < $1.key }.map { $0.key + $0.value.rawValue }.joined() } ?? "") \(wire ?? "") \(sig) \(plugged.map { $0.sorted().joined() + "p" } ?? "")" : ""; if w != wireSig { wireSig = w; loose = nil; if back, let plugged { patch(plugged) } else { cable(back, wire) } }
         let key = awake.map { sig + $0.map(\.rawValue).sorted().joined(separator: ",") } ?? ""; if key != awakeKey { awakeKey = key; self.awake = awake; lights(awake) }
         mark(back || awake != nil ? nil : slot); setNeedsDisplay()
     }
@@ -196,7 +185,7 @@ final class RackView: StageView {
             // Se l'altro capo sta fuori dal mobile, il cavo scende a terra e va di lato.
             let away: SIMD3<Double> = switch w.to { case .speaker(0): SIMD3(-L, 0.006, z); case .speaker: SIMD3(L, 0.006, z); case .sub: SIMD3(L, 0.006, z + 0.08); default: SIMD3(-L, 0.006, z + 0.05) }
             guard let a = spot(w.from, ka) ?? spot(w.to, kb) else { continue }; let b = spot(w.from, ka) == nil ? nil : spot(w.to, kb)
-            cables.addChildNode(Objects3D.wire(w, a, b ?? away, on: w.id == pick, faint: pick != nil && w.id != pick, floor: b == nil))
+            cables.addChildNode(Objects3D.wire(w, a, b ?? away, p.cord(w), on: w.id == pick, faint: pick != nil && w.id != pick, floor: b == nil))
         }
     }
     // Il gesto: lo fai tu col dito. Il disco si trascina sul piatto e la puntina si porta dove vuoi; il CD va nel cassettino, che poi si spinge; la cassetta entra nella piastra.
@@ -302,7 +291,7 @@ final class RackView: StageView {
         for (n, o) in nodes { let q = f.racks[n]; guard q.wakes != nil else { continue }; let lit = on?.contains(q) ?? true
             o.enumerateChildNodes { c, _ in
                 if c.name == "lucina" { c.removeFromParentNode(); return }; if c.name == "piatto" { c.removeAllActions(); if on != nil, lit { let a = SCNAction.rotateBy(x: 0, y: -1.2, z: 0, duration: 0.7); a.timingMode = .easeIn; c.runAction(.sequence([a, .repeatForever(.rotateBy(x: 0, y: -2 * .pi, z: 0, duration: 60 / 33.333))])) }; return }
-                guard let m = c.geometry?.firstMaterial, m.lightingModel == .constant, c.position.z > 0 || q == .giradischi else { return }; c.removeAllActions(); c.runAction(.sequence([.wait(duration: lit && on != nil ? 0.25 : 0), .fadeOpacity(to: lit ? 1 : 0.04, duration: 0.5)]))
+                guard let m = c.geometry?.firstMaterial, m.name != Gloss.solid, m.lightingModel == .constant, c.position.z > 0 || q == .giradischi else { return }; c.removeAllActions(); c.runAction(.sequence([.wait(duration: lit && on != nil ? 0.25 : 0), .fadeOpacity(to: lit ? 1 : 0.04, duration: 0.5)]))
             }
             guard on != nil else { continue }; let b = p.bulk(q), m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = UIColor(hex: lit ? 0x6BE08A : 0xC0392B); let g = SCNNode(SCNSphere(radius: 0.0045), Double(-b.w * 0.44), max(0.016, b.h * 0.16), b.d / 2 + (q == .giradischi ? -0.02 : 0.004)); g.name = "lucina"; g.castsShadow = false; o.addChildNode(g)
         }
@@ -319,8 +308,8 @@ final class RackView: StageView {
     }
     /// Il cavo `w` col capo libero in `at`.
     private func strand(_ w: Wire, _ at: SIMD3<Double>, _ end: Bool) -> SCNNode {
-        guard let f else { return SCNNode() }; let L = f.w / 2 + 0.24, z = -f.d / 2 - 0.10; func away(_ e: Wire.End) -> SIMD3<Double> { switch e { case .speaker(0): SIMD3(-L, 0.006, z); case .speaker: SIMD3(L, 0.006, z); case .sub: SIMD3(L, 0.006, z + 0.08); default: SIMD3(-L, 0.006, z + 0.05) } }
-        let other = end ? w.from : w.to, key = w.kind == .massa ? "gnd" : w.kind == .corrente ? "ac" : end ? "out" : w.id; if let a = spot(other, key) { return Objects3D.wire(w, a, at, on: true, faint: false, floor: false) }; return Objects3D.wire(w, at, away(other), on: true, faint: false, floor: true)
+        guard let f, let cord = p?.cord(w) else { return SCNNode() }; let L = f.w / 2 + 0.24, z = -f.d / 2 - 0.10; func away(_ e: Wire.End) -> SIMD3<Double> { switch e { case .speaker(0): SIMD3(-L, 0.006, z); case .speaker: SIMD3(L, 0.006, z); case .sub: SIMD3(L, 0.006, z + 0.08); default: SIMD3(-L, 0.006, z + 0.05) } }
+        let other = end ? w.from : w.to, key = w.kind == .massa ? "gnd" : w.kind == .corrente ? "ac" : end ? "out" : w.id; if let a = spot(other, key) { return Objects3D.wire(w, a, at, cord, on: true, faint: false, floor: false) }; return Objects3D.wire(w, at, away(other), cord, on: true, faint: false, floor: true)
     }
     private func hang(_ w: Wire, _ at: SIMD3<Double>) { guard let f, let p, let g = p.goal(w, f) else { return }; loose?.node.removeFromParentNode(); Gloss.current = .studio; let n = strand(w, at, g.end); cables.addChildNode(n); loose = (w, at, n) }
     private func jack(_ q: Gear, _ key: String) -> (key: String, at: SIMD3<Double>)? {

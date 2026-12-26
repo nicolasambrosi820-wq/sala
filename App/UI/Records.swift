@@ -52,7 +52,7 @@ struct RecordsPage: View {
         .sheet(item: $scan) { s in ScanSheet(scan: s, media: media).presentationDetents([.large]) }
         .sheet(isPresented: $whole) { ListSheet(media: media) { r in whole = false; if let k = list.firstIndex(where: { $0.id == r.id }) { at = Double(k) } }.presentationDetents([.large]) }
         .fullScreenCover(isPresented: $crate3D) { CrateRoom(media: media, start: now) { r in DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { play(r) } }.environment(store) }
-        .task { if CommandLine.arguments.contains("parete") { rehearse() }; if CommandLine.arguments.contains("scaffale") || CommandLine.arguments.contains("scaffale_fuori") { crate3D = true } }
+        .task { if CommandLine.arguments.contains("parete") { rehearse() }; if CommandLine.arguments.contains("scaffale") || CommandLine.arguments.contains("scaffale_fuori") { try? await Task.sleep(for: .seconds(1.5)); crate3D = true } }
     }
     private func foot(_ r: Record) -> some View {
         let on = media == .vinile && notes.book.playing == r.id

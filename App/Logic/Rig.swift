@@ -101,6 +101,13 @@ extension Project {
 }
 
 /// Un cavo vero: da dove parte, dove arriva e come si attacca.
+/// Il tipo di cavo: cambia come si vede, non come suona.
+enum Cord: String, Codable, CaseIterable, Identifiable {
+    case nero, argento, blu, rame, bianco, serie
+    var id: String { rawValue }
+    var name: String { switch self { case .nero: L("Tessuto nero"); case .argento: L("Tessuto argento"); case .blu: L("Tessuto blu"); case .rame: L("Rame a vista"); case .bianco: L("Tessuto bianco"); case .serie: L("Di serie") } }
+}
+extension Project { func cord(_ w: Wire) -> Cord { cords?[w.id] ?? cords?["*"] ?? .nero } }
 struct Wire: Identifiable, Equatable {
     enum Kind: String { case segnale, massa, casse, sub, corrente }
     enum End: Hashable { case gear(Gear), speaker(Int), sub }
