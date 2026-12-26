@@ -74,11 +74,13 @@ final class Gloss {
     """ + envBody + """
     // La finestra è molto più chiara dei muri: nel riflesso si deve vedere.
     float gTop = max(gEnv.r, max(gEnv.g, gEnv.b));
-    gEnv += smoothstep(0.9, 1.0, gTop) * 1.6 * giorno;
+    gEnv += smoothstep(0.9, 1.0, gTop) * 0.8 * giorno;
     // Le fughe e le venature scure riflettono meno del resto della doga.
     float gVena = 0.6 + 0.5 * smoothstep(0.02, 0.4, dot(_surface.diffuse.rgb, float3(0.3, 0.59, 0.11)));
     float gFr = (lucido + (1.0 - ruvido - lucido) * pow(1.0 - gNV, 5.0)) * gVena;
-    float gOmbra = 0.35 + 0.65 * dot(_surface.multiply.rgb, float3(0.333));
+    // Dove sotto c'è un mobile il riflesso della finestra non arriva: lo dice l'ombra già calcolata.
+    float gBuio = dot(_surface.multiply.rgb, float3(0.333));
+    float gOmbra = 0.2 + 0.8 * gBuio * gBuio;
     _output.color.rgb = _output.color.rgb * (1.0 + gWarm) * ora * (1.0 - gFr) + gEnv * gFr * gOmbra * ora;
     """
     private static let lampArgs = "float4 lume0;\nfloat4 lume1;\nfloat4 lume2;\nfloat4 lume3;\nfloat3 ora;\nfloat3 ledA;\nfloat3 ledB;\nfloat4 ledTinta;\nfloat vampa;\n"
