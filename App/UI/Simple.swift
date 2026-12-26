@@ -217,7 +217,13 @@ struct MorePage: View {
     let close: () -> Void
     var body: some View {
         PanelForm {
-            if let i = item { thing(i) } else if store.tab == .build { craft } else { sound }
+            if let i = item { thing(i) } else if store.tab == .build { craft } else if store.project.car != nil {
+                Section {
+                    MoreRow(title: L("Tutti i consigli"), icon: "lightbulb") { store.open(.improve) }
+                    MoreRow(title: L("Modello"), detail: L("Forma e misure"), icon: "car") { store.open(.room) }
+                    MoreRow(title: L("Impianto"), detail: L("Casse e ampli"), icon: "hifispeaker") { store.open(.system) }
+                }
+            } else { sound }
         }
     }
     private var item: Item? { switch store.selected { case .speaker, .sub, .extra: store.tab == .build ? nil : store.selected; default: nil } }
