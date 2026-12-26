@@ -420,23 +420,24 @@ final class RoomView: StageView {
     private var dusk = false, stripNode: SCNNode?, stripKey = ""
     /// Tramonto e striscia di luce. Di giorno la striscia si vede poco, come nella realtà.
     private func glowing(_ p: Project) {
-        let m = p.air, late = m.sky == .tramonto && !Surf.night, l = p.stripLine, key = "\(m)\(Surf.night)\(l.p)\(l.w)\(l.z)"; guard key != stripKey else { return }; stripKey = key
+        let m = p.air, late = m.sky == .tramonto && !Surf.night, l = p.stripLine, cosy = !partyKey.isEmpty, key = "\(m)\(Surf.night)\(l.p)\(l.w)\(l.z)\(cosy)"; guard key != stripKey else { return }; stripKey = key
         if late != dusk { dusk = late; sunNode?.geometry?.materials.first?.multiply.contents = UIColor(hex: late ? 0xFF9A55 : 0xFFFFFF) }
-        sun.light?.color = UIColor(hex: Surf.night ? 0xC3D0F0 : late ? 0xFFB070 : 0xFFF8F0); gloss.tint(late ? SCNVector3(1.0, 0.85, 0.70) : SCNVector3(1, 1, 1)); stripNode?.removeFromParentNode(); stripNode = nil
-        guard let c = m.strip else { gloss.strip(nil); return }; let a = SCNVector3(l.p.x - l.along.x * l.w / 2, l.z, l.p.y - l.along.y * l.w / 2), b = SCNVector3(l.p.x + l.along.x * l.w / 2, l.z, l.p.y + l.along.y * l.w / 2), k = Double(Surf.night ? 1.0 : 0.22), rgb = SCNVector3(Double(c >> 16 & 255) / 255, Double(c >> 8 & 255) / 255, Double(c & 255) / 255)
-        gloss.strip((a, b, SCNVector4(rgb.x, rgb.y, rgb.z, Float(k)))); let q = SCNMaterial(); q.lightingModel = .constant; q.diffuse.contents = UIColor(hex: c); q.emission.contents = UIColor(white: 0.25, alpha: 1); let n = SCNNode(Mesh.tube([SIMD3(Double(a.x), Double(a.y), Double(a.z)), SIMD3(Double(b.x), Double(b.y), Double(b.z))], 0.006, q, sides: 8)); n.castsShadow = false; world.addChildNode(n); stripNode = n
+        sun.light?.color = UIColor(hex: Surf.night ? 0xC3D0F0 : late ? 0xFFB070 : 0xFFF8F0); gloss.tint(cosy ? SCNVector3(1.0, 0.86, 0.70) : late ? SCNVector3(1.0, 0.85, 0.70) : SCNVector3(1, 1, 1)); stripNode?.removeFromParentNode(); stripNode = nil
+        // Di sera, senza una striscia tua, dietro l'impianto resta un chiarore caldo: è la luce della serata, non un oggetto.
+        guard let c = m.strip ?? (cosy ? 0xFFA24A : nil) else { gloss.strip(nil); return }; let a = SCNVector3(l.p.x - l.along.x * l.w / 2, l.z, l.p.y - l.along.y * l.w / 2), b = SCNVector3(l.p.x + l.along.x * l.w / 2, l.z, l.p.y + l.along.y * l.w / 2), k = Double(Surf.night ? 1.0 : 0.22), rgb = SCNVector3(Double(c >> 16 & 255) / 255, Double(c >> 8 & 255) / 255, Double(c & 255) / 255)
+        gloss.strip((a, b, SCNVector4(rgb.x, rgb.y, rgb.z, Float(k)))); guard m.strip != nil else { return }; let q = SCNMaterial(); q.lightingModel = .constant; q.diffuse.contents = UIColor(hex: c); q.emission.contents = UIColor(white: 0.25, alpha: 1); let n = SCNNode(Mesh.tube([SIMD3(Double(a.x), Double(a.y), Double(a.z)), SIMD3(Double(b.x), Double(b.y), Double(b.z))], 0.006, q, sides: 8)); n.castsShadow = false; world.addChildNode(n); stripNode = n
     }
     // Serata
-    private var partyLink: CADisplayLink?, partyLast = 0.0, partyKey = ""
-    /// Il piatto gira a 33 giri, i coni si muovono, la vista gira piano. Trenta fotogrammi bastano e il telefono resta freddo.
+    private var partyLink: CADisplayLink?, partyLast = 0.0, partyTime = 0.0, partyKey = ""
+    /// Il piatto gira a 33 giri, i coni si muovono, la vista gira piano. Trenta fotogrammi bastano e il telefono resta freddo. La vista va e viene piano, senza finire dietro un muro.
     func evening(_ on: Bool, _ p: Project) {
-        let k = on ? "\(p.speaker)\(p.subModel?.id ?? "")\(p.subs.count)\(p.turntable.id)\(disc?.id.uuidString ?? "")\(nodes.count)" : ""; guard k != partyKey else { return }; let was = partyKey.isEmpty; partyKey = k
+        let k = on ? "\(p.speaker)\(p.subModel?.id ?? "")\(p.subs.count)\(p.turntable.id)\(disc?.id.uuidString ?? "")\(nodes.count)" : ""; guard k != partyKey else { return }; let was = partyKey.isEmpty; partyKey = k; glowing(p)
         world.enumerateChildNodes { n, _ in if n.name == "piatto" { n.removeAllActions(); if on { n.runAction(.repeatForever(.rotateBy(x: 0, y: -2 * .pi, z: 0, duration: 60 / 33.333))) } } }
         for (i, o) in nodes { switch i { case .speaker: beat(o.node, p.speaker, on); case .sub: beat(o.node, p.subLook, on); default: break } }
-        if on, was { let l = CADisplayLink(target: self, selector: #selector(stroll)); l.preferredFrameRateRange = CAFrameRateRange(minimum: 24, maximum: 30, preferred: 30); l.add(to: .main, forMode: .common); partyLink = l; partyLast = 0; preferredFramesPerSecond = 30; go(el: 0.34, dist: 0.78, target: target, animated: true) }
+        if on, was { let l = CADisplayLink(target: self, selector: #selector(stroll)); l.preferredFrameRateRange = CAFrameRateRange(minimum: 24, maximum: 30, preferred: 30); l.add(to: .main, forMode: .common); partyLink = l; partyLast = 0; partyTime = 0; preferredFramesPerSecond = 30; go(el: 0.34, dist: 0.78, target: target, animated: true) }
         if !on { partyLink?.invalidate(); partyLink = nil; preferredFramesPerSecond = 60; frame(animated: true) }; run()
     }
-    @objc private func stroll(_ l: CADisplayLink) { let d = partyLast > 0 ? min(0.1, l.targetTimestamp - partyLast) : 0; partyLast = l.targetTimestamp; guard !flying, !UIAccessibility.isReduceMotionEnabled else { return }; az += d * 0.05; place() }
+    @objc private func stroll(_ l: CADisplayLink) { let d = partyLast > 0 ? min(0.1, l.targetTimestamp - partyLast) : 0; partyLast = l.targetTimestamp; guard !flying, !UIAccessibility.isReduceMotionEnabled else { return }; let was = 0.42 * sin(partyTime * 0.09); partyTime += d; az += 0.42 * sin(partyTime * 0.09) - was; place() }
     /// I coni dei modelli veri avanzano e tornano di pochi millimetri: si muovono i vertici, senza rifare la cassa.
     private func beat(_ n: SCNNode, _ m: SpeakerModel, _ on: Bool) {
         let c = m.cones.filter { $0.mm > 90 && ($0.kind == nil || $0.kind == .coax) }.prefix(3).map { q in SCNVector4(((q.x ?? 0.5) - 0.5) * m.w / 1000, q.y * m.h / 1000, q.mm / 2000, m.d / 2000 - 0.09) }; guard !c.isEmpty else { return }
