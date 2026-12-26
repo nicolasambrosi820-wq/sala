@@ -291,8 +291,7 @@ struct HomeView: View {
     private func place(_ i: Item) -> String {
         if case .extra(let c) = i, let e = store.project.extras.first(where: { $0.id == c }) { let t = store.project.target(e.ch); return L("\(num(store.project.measured(e), 0))°, ideale \(num(t.lo, 0))-\(num(t.hi, 0))°") }
         if let f = store.project.support(i), let k = store.project.restKey(i), let r = store.project.rests[k] { return "\(f.kind.name), " + (store.project.seats(i, on: f).first { $0.rest == r }?.name.lowercased() ?? "") }
-        guard let p = store.project.position(i) else { return "" }; let r = store.project.room, d = r.poly.indices.map { Sim.segment(p.x, p.y, r.poly[$0], r.poly[r.next($0)]) }.sorted()
-        return L("Dai muri \(num(d[0], 2)) e \(num(d.count > 1 ? d[1] : d[0], 2)) m")
+        return store.project.tape(i)
     }
     /// Aspetta il consiglio, poi continua.
     private func found(_ f: @escaping (Project.Fix) -> Void) { if let q = store.best { f(q) } else { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { found(f) } } }
@@ -438,7 +437,7 @@ struct RoomStage: UIViewRepresentable {
     final class Memo { var heat: Double?; var ready = false }
     func makeCoordinator() -> Memo { Memo() }
     func makeUIView(context: Context) -> RoomView {
-        let v = RoomView(), s = store; v.topInset = 100; v.onReady = ready
+        let v = Mark.time("vista") { RoomView() }, s = store; v.topInset = 100; v.onReady = ready
         v.onGrab = { s.beginDrag($0) }; v.onDrag = { s.dragging($0, to: $1) }; v.onDrop = { s.endDrag() }; v.onLeaveTop = { s.top = false }; v.current = { s.project }
         s.portrait = { [weak v] in v?.portrait() }
         v.onHold = { i in s.panel = nil; s.arranging = true; s.selected = i }
@@ -463,7 +462,7 @@ struct RoomStage: UIViewRepresentable {
         v.film(store.film.show, store.project)
         v.arranging = store.arranging
         switch store.selected { case .speaker, .sub, .extra: v.movable = store.arranging ? store.selected : nil; v.focus(store.seat || store.top || store.arranging ? nil : store.selected, store.project, animated: true); default: v.movable = store.arranging ? store.selected : nil; v.focus(nil, store.project, animated: true) }
-        let calm = store.tab == .better && store.project.ask == nil && store.panel == nil && store.sight == nil && store.film.show == nil && !store.seat && !store.arranging && v.closeUp == nil; v.tint(calm ? store.picked : nil, calm ? store.pickedStamp : "")
+        let calm = store.tab == .better && store.project.ask == nil && store.panel == nil && store.sight == nil && store.film.show == nil && !store.seat && !store.arranging && v.closeUp == nil; Mark.time("nota") { v.tint(calm ? store.picked : nil, calm ? store.pickedStamp : "") }
         v.sound(store.sight, store.project)
         v.hint(store.panel == nil && !store.arranging && !store.seat ? store.trail : nil)
         if m.heat != store.heat?.bestFlat { m.heat = store.heat?.bestFlat; v.heat(store.heat, store.solution) }
