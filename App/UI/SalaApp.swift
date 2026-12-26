@@ -221,7 +221,7 @@ struct HomeView: View {
             Group {
                 if asking, !(store.arranging && store.selected != nil) { SetupCard(at: store.project.ask ?? 0) } else if let i = focus { ItemCard(item: i) } else if store.arranging { arrange } else { switch store.tab { case .better: SoundCard(); case .room: if auto { CarCard() } else { RoomCard() }; case .build: BuildCard() } }
             }
-            .frame(maxWidth: 560).frame(maxWidth: .infinity).transition(.opacity)
+            .frame(maxWidth: 560).frame(maxWidth: .infinity).transition(.swap)
         }
     }
     /// La parte bassa è piena, dello stesso colore dello sfondo: niente si legge attraverso la stanza.
