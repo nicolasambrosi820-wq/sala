@@ -51,7 +51,7 @@ struct ManagePage: View {
         PanelForm {
             Section { TextField(L("Nome"), text: $title).submitLabel(.done).onSubmit { save() } } header: { Text(L("Nome del progetto")) }
             Section {
-                if store.project.car == nil { ShareImage(); ReportButton() }
+                if store.project.car == nil { ShareImage(); NavigationLink { ClipPage() } label: { row(L("Video da condividere"), "film") }; ReportButton() }
                 ShareLink(item: ProjectFile(), preview: SharePreview(store.name)) { row(L("Condividi il progetto"), "shippingbox") }.buttonStyle(.plain)
                 Button { save(); store.duplicate() } label: { row(L("Duplica"), "plus.square.on.square") }.buttonStyle(.plain)
             }

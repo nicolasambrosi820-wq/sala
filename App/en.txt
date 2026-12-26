@@ -2212,3 +2212,21 @@ Lana da 40 a 60 kg al metro cubo. Tagliala con guanti, mascherina e occhiali, e 
 {} listelli lunghi {} cm, uno ogni 4 cm, avvitati sul feltro.	{} slats, {} cm long, one every 4 cm, screwed onto the felt.
 Telaio davanti: {}. Dietro, la lana tagliata a triangoli e impilata fino in cima.	Front frame: {}. Behind it, wool cut into triangles and stacked to the top.
 Telaio con assi larghe {} cm: {}. Dentro la lana, sopra la stoffa tesa e graffettata dietro.	Frame from {} cm wide planks: {}. Wool inside, fabric stretched over and stapled at the back.
+Rimettilo a posto	Put it back
+Scorri di lato, poi tiralo giù per prenderlo.	Swipe sideways, then pull it down to take it.
+Tira fuori	Take out
+Scaffale in 3D	3D shelf
+Come guardarla	How to view it
+Video da condividere	Video to share
+Rifallo	Make it again
+Lo sto disegnando: {}%	Drawing it: {}%
+Resta su questa pagina.	Stay on this page.
+Crea il video	Create the video
+Non è venuto: riprova.	It didn't work: try again.
+Dieci secondi in verticale: la tua sala che gira e, se hai un giradischi, il disco che si posa. Senza musica: aggiungila dove lo pubblichi.	Ten vertical seconds: your room turning and, if you have a turntable, the record being placed. No music: add it where you post it.
+È a grandezza vera	It's life-size
+Tocca dove metterlo	Tap where to place it
+Trascinalo per spostarlo, giralo con due dita, poi giraci intorno.	Drag to move it, turn it with two fingers, then walk around it.
+Un punto libero del pavimento, vicino al muro.	A clear spot on the floor, near the wall.
+Il rack a casa tua	The rack in your home
+Con la fotocamera, a grandezza vera	With the camera, life-size
