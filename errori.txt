@@ -1,0 +1,6 @@
+/Users/runner/work/sala/sala/App/UI/Manage.swift:7:5: error: property wrapper can only apply to a single variable
+/Users/runner/work/sala/sala/App/UI/Manage.swift:7:5: error: property wrapper can only apply to a single variable
+/Users/runner/work/sala/sala/App/UI/Manage.swift:23:34: error: cannot assign to property: 'self' is immutable
+/Users/runner/work/sala/sala/App/UI/Manage.swift:30:84: error: cannot assign to property: 'self' is immutable
+/Users/runner/work/sala/sala/App/UI/Manage.swift:30:94: error: cannot assign to property: 'self' is immutable
+/Users/runner/work/sala/sala/App/UI/ScoreView.swift:56:38: error: argument passed to call that takes no arguments
