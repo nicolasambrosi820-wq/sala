@@ -68,7 +68,7 @@ class StageView: SCNView {
         super.init(frame: .zero, options: nil)
         let s = SCNScene(); scene = s; backgroundColor = Theme.stage(false); isOpaque = true; s.background.contents = Theme.stage(false); s.lightingEnvironment.contents = Surf.studio; s.lightingEnvironment.intensity = 0.68
         antialiasingMode = .multisampling4X; rendersContinuously = false; preferredFramesPerSecond = 60; autoenablesDefaultLighting = false; isPlaying = false
-        let c = SCNCamera(); c.fieldOfView = 20; c.projectionDirection = .vertical; c.categoryBitMask = ~2; c.zNear = 0.1; c.zFar = 120; c.wantsHDR = false
+        let c = SCNCamera(); c.fieldOfView = 20; c.projectionDirection = .vertical; c.categoryBitMask = ~2; c.zNear = 0.1; c.zFar = 120; StageView.lens(c)
         fill.type = .directional; fill.intensity = 210; fill.color = UIColor(hex: 0xFFFFFF); let fn = SCNNode(); fn.light = fill; rig.addChildNode(fn)
         rig.camera = c; s.rootNode.addChildNode(rig); pointOfView = rig; s.rootNode.addChildNode(world)
         let l = SCNLight(); l.type = .directional; l.intensity = 460; l.color = UIColor(hex: 0xFFF8F0); l.castsShadow = true; l.shadowMode = .forward; l.shadowMapSize = CGSize(width: 2048, height: 2048); l.shadowSampleCount = 32; l.shadowRadius = 15; l.shadowColor = UIColor(hex: 0x20242A, 0.27); l.shadowBias = 4; l.automaticallyAdjustsShadowProjection = false; l.orthographicScale = 5; l.zNear = 0.1; l.zFar = 60
@@ -79,6 +79,8 @@ class StageView: SCNView {
         place()
     }
     required init?(coder: NSCoder) { fatalError() }
+    /// Come una foto sviluppata: intorno a finestra, sole, lampade e fuoco la luce sbava un poco. Niente esposizione automatica: la stanza non deve cambiare tinta mentre la giri.
+    static func lens(_ c: SCNCamera) { c.wantsHDR = true; c.wantsExposureAdaptation = false; c.bloomThreshold = 1.0; c.bloomIntensity = 0.55; c.bloomBlurRadius = 14 }
     /// `from` è il verso della finestra: anche le ombre fra gli oggetti vengono da lì.
     func aimSun(_ c: SIMD3<Double>, _ R: Double, _ from: (x: Double, y: Double)? = nil) { let px: Double = from.map { $0.x * 1.7 } ?? -1.1, pz: Double = from.map { $0.y * 1.7 } ?? 1.3; sun.position = SCNVector3(c.x + R * px, c.y + R * 2.1, c.z + R * pz); sun.look(at: SCNVector3(c.x, c.y, c.z)); sun.light?.orthographicScale = R; sun.light?.zFar = R * 6 }
 

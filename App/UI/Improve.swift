@@ -73,7 +73,7 @@ struct PadCard: View {
     private func draw(_ x: GraphicsContext, _ s: CGSize) {
         let w = Double(s.width), h = Double(s.height), cloth = Color(red: 0.80, green: 0.77, blue: 0.71), oak = Color(red: 0.72, green: 0.54, blue: 0.36), shade = Color(red: 0.55, green: 0.41, blue: 0.27), felt = Color(red: 0.14, green: 0.14, blue: 0.15)
         func box(_ a: Double, _ b: Double, _ c: Double, _ d: Double, _ k: Color, _ r: Double = 1.5) { x.fill(Path(roundedRect: CGRect(x: a, y: b, width: c, height: d), cornerRadius: r), with: .color(k)) }
-        func slab(_ deep: Double) { var p = Path(); p.move(to: CGPoint(x: w - deep, y: 2)); p.addLine(to: CGPoint(x: w, y: 2 + deep * 0.5)); p.addLine(to: CGPoint(x: w, y: h)); p.addLine(to: CGPoint(x: w - deep, y: h - deep * 0.5)); p.closeSubpath(); x.fill(p, with: .color(shade)); box(2, 2, w - deep - 2, h - 2 - deep * 0.5, oak); box(5, 5, w - deep - 8, h - 8 - deep * 0.5, cloth) }
+        func slab(_ deep: Double) { var p = Path(); p.move(to: CGPoint(x: w - deep, y: 2)); p.addLine(to: CGPoint(x: w, y: 2 + deep * 0.5)); p.addLine(to: CGPoint(x: w, y: h)); p.addLine(to: CGPoint(x: w - deep, y: h - deep * 0.5)); p.closeSubpath(); x.fill(p, with: .color(Color(red: 0.62, green: 0.59, blue: 0.53))); box(2, 2, w - deep - 2, h - 2 - deep * 0.5, cloth) }
         switch kind {
         case .sottile: slab(4)
         case .spesso: slab(9)
@@ -81,8 +81,8 @@ struct PadCard: View {
         case .accordato: slab(12); box(5, 5, w - 20, h - 14, oak); x.stroke(Path(ellipseIn: CGRect(x: w / 2 - 14, y: h / 2 - 11, width: 16, height: 16)), with: .color(shade), lineWidth: 2)
         case .doghe: box(2, 2, w - 4, h - 4, felt); for i in 0..<7 { box(3.5 + Double(i) * 5.8, 2, 4, h - 4, oak, 0.5) }
         case .diffusore: box(2, 2, w - 4, h - 4, shade); for (i, d) in [0.0, 1, 4, 2, 2, 4, 1].enumerated() { box(3.5 + Double(i) * 5.8, 4, 5, h - 8, Color(red: 0.78 - d * 0.11, green: 0.60 - d * 0.09, blue: 0.41 - d * 0.065), 0.5) }
-        case .trappola: var p = Path(); p.move(to: CGPoint(x: 3, y: 10)); p.addLine(to: CGPoint(x: w / 2, y: 2)); p.addLine(to: CGPoint(x: w - 3, y: 10)); p.closeSubpath(); x.fill(p, with: .color(shade)); box(3, 9, w - 6, h - 11, oak); box(6, 12, w - 12, h - 17, cloth)
-        case .tubo: box(9, 8, w - 18, h - 14, cloth, 0); x.fill(Path(ellipseIn: CGRect(x: 9, y: h - 12, width: w - 18, height: 10)), with: .color(shade)); x.fill(Path(ellipseIn: CGRect(x: 9, y: 2, width: w - 18, height: 11)), with: .color(oak))
+        case .trappola: var p = Path(); p.move(to: CGPoint(x: 3, y: 10)); p.addLine(to: CGPoint(x: w / 2, y: 2)); p.addLine(to: CGPoint(x: w - 3, y: 10)); p.closeSubpath(); x.fill(p, with: .color(oak)); box(3, 10, w - 6, h - 12, cloth); box(3, h / 2 + 4, w - 6, 1, shade, 0)
+        case .tubo: box(9, 8, w - 18, h - 15, cloth, 0); x.fill(Path(ellipseIn: CGRect(x: 9, y: h - 12, width: w - 18, height: 10)), with: .color(cloth)); x.fill(Path(ellipseIn: CGRect(x: 9, y: 2, width: w - 18, height: 11)), with: .color(oak))
         case nil: var p = Path(); p.move(to: CGPoint(x: 10, y: 24)); p.addLine(to: CGPoint(x: w - 2, y: 24)); p.addLine(to: CGPoint(x: w - 10, y: 40)); p.addLine(to: CGPoint(x: 2, y: 40)); p.closeSubpath(); x.fill(p, with: .color(cloth)); for a in [12.0, w - 6] { var q = Path(); q.move(to: CGPoint(x: a, y: 4)); q.addLine(to: CGPoint(x: a, y: 25)); x.stroke(q, with: .color(shade), lineWidth: 1.2) }
         }
     }

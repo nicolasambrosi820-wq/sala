@@ -3,7 +3,7 @@ import Foundation
 /// Trappole e pannelli scelti coi calcoli: si provano tipi e misure diversi nella stanza vera e si tiene il più piccolo tra quelli che rendono di più.
 extension Project {
     /// Un modo di trattare i bassi: quanto grandi gli angoli, di che tipo, e cosa appendere ai muri.
-    struct BassPlan { var corner = 0.0; var tube = false; var flat: PanelKind?; var deep = 0.2; var count = 0; var hz: Double? }
+    struct BassPlan { var corner = 0.0; var tube = false; var tall: Double?; var flat: PanelKind?; var deep = 0.2; var count = 0; var hz: Double? }
     /// Metri cubi di roba da mettere in casa.
     func bulk(_ old: Project) -> Double { room.panels.filter { q in !old.room.panels.contains { $0.id == q.id } }.reduce(0) { let k = $1.size; return $0 + k.w * k.h * k.d * ($1.kind == .trappola ? 0.5 : $1.kind == .tubo ? 0.79 : 1) } }
     /// Pannelli alti da terra per i bassi, vicino agli angoli: lì tutte le note spingono di più. Prima la parete dietro di te.
@@ -27,11 +27,11 @@ extension Project {
     private func crowds(_ q: AcousticPanel) -> Bool {
         let c = room.onWall(q.wall, q.s); return (speakers.indices.map { Item.speaker($0) } + subs.indices.map { Item.sub($0) } + [.ear]).contains { o in guard let at = position(o) else { return false }; let s = half(o); return hypot(max(0, abs(at.x - c.x) - s.0), max(0, abs(at.y - c.y) - s.1)) < q.size.d + 0.1 && hypot(at.x - c.x, at.y - c.y) < q.size.w / 2 + max(s.0, s.1) + q.size.d }
     }
-    mutating func add(_ b: BassPlan) { if b.corner > 0 { addTraps(b.corner, tube: b.tube) }; if let k = b.flat { addFlats(k, deep: b.deep, count: b.count, hz: b.hz) } }
+    mutating func add(_ b: BassPlan) { if b.corner > 0 { addTraps(b.corner, tube: b.tube, tall: b.tall) }; if let k = b.flat { addFlats(k, deep: b.deep, count: b.count, hz: b.hz) } }
     /// Tutte le soluzioni da provare. Quella accordata solo se c'è una nota che rimbomba, ed è tagliata su quella.
     func plans(_ sound: Sound) -> [BassPlan] {
         let big = room.area < 12 ? 0.5 : room.area < 20 ? 0.6 : 0.7
-        var o = [BassPlan(corner: big), BassPlan(corner: big - 0.2), BassPlan(corner: big, tube: true), BassPlan(flat: .profondo, deep: 0.3, count: 2), BassPlan(corner: big, flat: .profondo, deep: 0.2, count: 2)]
+        var o = [BassPlan(corner: big), BassPlan(corner: big - 0.2), BassPlan(corner: big, tube: true), BassPlan(corner: big, tall: 1.2), BassPlan(corner: 0.4, tube: true), BassPlan(flat: .profondo, deep: 0.3, count: 2), BassPlan(flat: .profondo, deep: 0.2, count: 4), BassPlan(corner: big, flat: .profondo, deep: 0.2, count: 2)]
         if let p = sound.peak, p.db > 4, p.f >= 32, p.f <= 120 { let h = p.f.rounded(); o += [BassPlan(flat: .accordato, deep: h < 50 ? 0.25 : 0.15, count: 2, hz: h), BassPlan(corner: big, flat: .accordato, deep: h < 50 ? 0.25 : 0.15, count: 2, hz: h)] }
         return o
     }
