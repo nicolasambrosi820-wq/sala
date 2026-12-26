@@ -7,7 +7,7 @@ Non mettere mai qui dentro nomi, foto o messaggi di persone, chiavi, password, p
 
 ## Come si compila
 - Non esiste un Mac: compila GitHub Actions. **Ogni push su `main`** lancia `.github/workflows/ipa.yml` e `tocco.yml`.
-- L'ipa (non firmata) finisce nel ramo `ipa`, spezzata in `Sala.ipa.*`: `cat Sala.ipa.* > Sala.ipa`. Le schermate finiscono nel ramo `foto`.
+- L'ipa (non firmata) finisce nel ramo `ipa` come `Sala.ipa`, scaricabile dal telefono con Safari (`raw/ipa/Sala.ipa`). Solo oltre 95 MB si spezza in `Sala.ipa.*`. Le schermate finiscono nel ramo `foto`.
 - Il lavoro parte su tre tipi di Mac insieme: vince il primo libero. Non toglierlo.
 - **Compila solo quando un gruppo di modifiche è finito.** Per salvare senza compilare metti `[skip ci]` nel messaggio del commit.
 - La versione sta in `project.yml` (`MARKETING_VERSION`). Alzala a ogni ipa nuova.

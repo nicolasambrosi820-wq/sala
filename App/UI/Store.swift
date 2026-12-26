@@ -56,9 +56,12 @@ struct Favorite: Codable, Identifiable {
     /// Tutte le misure fatte in questa stanza, ognuna col suo punto.
     private(set) var takes: [Take] = []
     /// Quella fatta dove sei adesso. Altrove non vale: la curva cambia da un punto all'altro.
-    var measured: [Double]? { takes.first { hypot($0.ear.x - project.ear.x, $0.ear.y - project.ear.y) < 0.35 }?.data }
+    var measured: [Double]? { takes.last { hypot($0.ear.x - project.ear.x, $0.ear.y - project.ear.y) < 0.35 && $0.holds(project) }?.data }
+    /// La storia: ogni misura e ogni mossa fatta davvero.
+    private(set) var diary: [Leaf] = []
+    private func write(_ say: String, _ d: [Double]? = nil) { guard project.car == nil, let c = curve else { return }; diary.append(Leaf(date: .now, project, score: Score(project, c).total, flat: c.flat, data: d, say: say)); if diary.count > 60 { diary.removeFirst() } }
     func forget() { let e = project.ear; takes.removeAll { hypot($0.ear.x - e.x, $0.ear.y - e.y) < 0.35 }; save() }
-    func remember(_ d: [Double]) { forget(); takes.append(Take(ear: project.ear, z: project.earZ, data: d)); if takes.count > 6 { takes.removeFirst() }; learned = nil; save() }
+    func remember(_ d: [Double]) { forget(); takes.append(Take(ear: project.ear, z: project.earZ, data: d, spots: project.speakers + project.subs.map { Pt(x: $0.x, y: $0.y) })); write("", d); if takes.count > 6 { takes.removeFirst() }; learned = nil; save() }
     // Il suono in 3D
     private(set) var sight: Sight?
     private(set) var sightBusy = false
@@ -106,7 +109,7 @@ struct Favorite: Codable, Identifiable {
     private(set) var learning: Double?
     private(set) var learned: String?
     func learn() {
-        guard learning == nil, !takes.isEmpty else { return }; learning = 0; learned = nil; let p = project, t = Array(takes.suffix(3)), id = current
+        let good = takes.filter { $0.holds(project) }; guard learning == nil, !good.isEmpty else { return }; learning = 0; learned = nil; let p = project, t = Array(good.suffix(3)), id = current
         DispatchQueue.global(qos: .userInitiated).async {
             let r = Learn.fit(p, t) { v in DispatchQueue.main.async { if self.learning != nil { self.learning = v } } }
             DispatchQueue.main.async {
@@ -126,7 +129,7 @@ struct Favorite: Codable, Identifiable {
     @ObservationIgnored private var solvedKey: Key?
     @ObservationIgnored private var saveTask: DispatchWorkItem?
     @ObservationIgnored private let stop = UnsafeMutablePointer<Int32>.allocate(capacity: 1)
-    private struct Saved: Codable { var name: String? = nil; var project: Project; var measured: [Double]? = nil; var reference: Project? = nil; var takes: [Take]? = nil; var pieces: [String: Cotta.Piece]? = nil }
+    private struct Saved: Codable { var name: String? = nil; var project: Project; var measured: [Double]? = nil; var reference: Project? = nil; var takes: [Take]? = nil; var diary: [Leaf]? = nil; var pieces: [String: Cotta.Piece]? = nil }
     private struct Key: Equatable { var poly: [Pt]; var ceiling: Ceiling; var mats: [Mat]; var solid: [Furniture]; var pads: [AcousticPanel]; var ear: Pt; var z: [Double]; var holes: [Opening]; var damp: Double }
     struct Entry: Identifiable, Equatable { var id: String; var name: String; var car = false }
     private static let folder = URL.documentsDirectory.appending(path: "progetti")
@@ -149,12 +152,22 @@ struct Favorite: Codable, Identifiable {
         project.tidy(); solve()
     }
     private func load() {
-        let s = (try? Data(contentsOf: Self.file(current))).flatMap(Self.read); project = s?.project ?? .start; takes = s?.takes ?? s?.measured.map { [Take(ear: project.ear, z: project.earZ, data: $0)] } ?? []; learned = nil; learning = nil; reference = s?.reference
+        let s = (try? Data(contentsOf: Self.file(current))).flatMap(Self.read); project = s?.project ?? .start; takes = s?.takes ?? s?.measured.map { [Take(ear: project.ear, z: project.earZ, data: $0)] } ?? []; diary = s?.diary ?? []; learned = nil; learning = nil; reference = s?.reference
         if !Room.valid(project.room.poly) { project.room = Room() }
     }
     private func show(_ id: String) {
         flush(); arranging = false; see(false); film.stop(); seat = false; seeCabin(false); panel = nil; tab = .better; board = false; current = id; UserDefaults.standard.set(id, forKey: "progetto"); undoStack = []; undoShop = []; shopWas = nil; wanted = nil; designs = []; designJob += 1; designing = false; lastEdit = (0, .distantPast); selected = nil; heat = nil; fixes = nil; halt(); before = nil; note = nil; part = nil; step = nil; open = false; referenceCurve = nil; solution = nil; curve = nil; ghost = nil; solvedKey = nil; field = nil; fieldKey = ""; touched = false
         load(); project.tidy(); solve()
+    }
+    /// Le stanze salvate, come stanno sul telefono: servono alla cartella condivisa.
+    func files() -> [String: Data] { demo ? [:] : Dictionary(uniqueKeysWithValues: entries.compactMap { e in (try? Data(contentsOf: Self.file(e.id))).map { (e.id, $0) } }) }
+    /// Una stanza arrivata da un altro dispositivo. Se intanto qui è cambiata, aspetta il giro dopo.
+    func take(_ id: String, _ d: Data, was: Data?, copy: Bool) -> Bool {
+        guard !demo, let s = Self.read(d), Room.valid(s.project.room.poly) else { return false }; let n = s.name ?? L("La mia stanza"), car = s.project.car != nil
+        if copy { let k = UUID().uuidString, t = free(n + L(" (altro dispositivo)")); var c = s; c.name = t; guard let w = try? JSONEncoder().encode(c), (try? w.write(to: Self.file(k), options: .atomic)) != nil else { return false }; entries.append(Entry(id: k, name: t, car: car)); return true }
+        flush(); guard (try? Data(contentsOf: Self.file(id))) == was, (try? d.write(to: Self.file(id), options: .atomic)) != nil else { return false }
+        if let k = entries.firstIndex(where: { $0.id == id }) { entries[k] = Entry(id: id, name: n, car: car) } else { entries.append(Entry(id: id, name: n, car: car)) }
+        if id == current { show(id) }; return true
     }
     func openProject(_ id: String) { if id != current { show(id) } }
     private func add(_ s: Saved) { let id = UUID().uuidString; guard let d = try? JSONEncoder().encode(s) else { return }; try? d.write(to: Self.file(id), options: .atomic); entries.append(Entry(id: id, name: s.name ?? L("Progetto"), car: s.project.car != nil)); show(id) }
@@ -174,18 +187,18 @@ struct Favorite: Codable, Identifiable {
     func example() { add(Saved(name: free(L("Stanza di esempio")), project: .start)) }
     func open(_ s: Famous) { add(Saved(name: free(s.name), project: s.project)) }
     func newCar() { var p = Project(); p.car = Car(); p.box = Build.sized(p.box, litres: 30); p.box.back = .vaschetta; p.box.watt = 300; panel = nil; add(Saved(name: free(L("La mia auto")), project: p)) }
-    func duplicate() { flush(); add(Saved(name: free(name + L(" copia")), project: project, reference: reference, takes: takes)) }
+    func duplicate() { flush(); add(Saved(name: free(name + L(" copia")), project: project, reference: reference, takes: takes, diary: diary)) }
     func rename(_ n: String) { let t = n.trimmingCharacters(in: .whitespacesAndNewlines); guard !t.isEmpty, let k = entries.firstIndex(where: { $0.id == current }) else { return }; entries[k].name = t; save() }
     /// Riparte da zero: via progetti, preferiti e scelte. I modelli 3D già scaricati restano, non sono dati tuoi.
     func wipe() {
-        saveTask?.cancel(); saveTask = nil; for e in entries { try? FileManager.default.removeItem(at: Self.file(e.id)) }; saved = []; for k in ["preferiti", "progetto", "esperto", "benvenuto", "piedi"] { UserDefaults.standard.removeObject(forKey: k) }; expert = false
+        saveTask?.cancel(); saveTask = nil; for e in entries { try? FileManager.default.removeItem(at: Self.file(e.id)) }; saved = []; for k in ["preferiti", "progetto", "esperto", "benvenuto", "piedi", "taratura", "microfono", "cartella", "cartellaNome", "cartellaData", "cartellaBasi"] { UserDefaults.standard.removeObject(forKey: k) }; expert = false
         let id = UUID().uuidString; entries = [Entry(id: id, name: L("La mia stanza"))]; show(id); project = .fresh; save(); fresh += 1
     }
     func deleteCurrent(to back: String? = nil) { guard entries.count > 1 else { return }; saveTask?.cancel(); saveTask = nil; let id = current; entries.removeAll { $0.id == id }; current = ""; show(entries.first { $0.id == back }?.id ?? entries[0].id); try? FileManager.default.removeItem(at: Self.file(id)) }
     /// File da mandare a un amico.
     func export() -> URL? {
         let safe = name.map { $0.isLetter || $0.isNumber || $0 == " " ? $0 : "-" }, u = URL.temporaryDirectory.appending(path: String(safe) + ".sala")
-        guard let d = try? JSONEncoder().encode(Saved(name: name, project: project, reference: reference, takes: takes, pieces: Cotta.pieces(project.room))) else { return nil }; do { try d.write(to: u, options: .atomic); return u } catch { return nil }
+        guard let d = try? JSONEncoder().encode(Saved(name: name, project: project, reference: reference, takes: takes, diary: diary, pieces: Cotta.pieces(project.room))) else { return nil }; do { try d.write(to: u, options: .atomic); return u } catch { return nil }
     }
     var problem: String?
     private(set) var opening = false
@@ -285,6 +298,8 @@ struct Favorite: Codable, Identifiable {
         if let old = project.ask, (k ?? 9) > old { mark(["stanza", "casse", "sub", "ampli", "posto"][min(4, old)]) }
         edit("domande") { if k == nil { $0.redo = nil } else if $0.ask == nil { $0.redo = true }; $0.ask = k }; panel = nil; selected = nil; arranging = k == 4; if k == nil { go(.better) }
     }
+    /// Il primo risultato con le sole misure della stanza. Casse e posizioni restano d'esempio, e la schermata lo dice.
+    func quick() { mark("stanza"); edit("domande") { $0.redo = nil; $0.ask = nil }; panel = nil; selected = nil; arranging = false; go(.better) }
     /// Quello che hai costruito è già in uso?
     var placed: Bool { let p = project; if let c = p.car { return shop == .sub ? c.sub && p.subModel == nil : c.frontW == p.mainWoofer }; return shop == .sub ? p.subModel == nil && !p.subs.isEmpty : { var a = p.speaker; a.look = p.mainLook.look; return a == p.mainLook }() }
     func place() { let sub = shop == .sub; edit { p in if p.car != nil { if sub { p.car?.sub = true; p.subModel = nil } else { p.car?.frontW = p.mainWoofer; p.car?.front = p.mainWoofer.name }; return }; if sub { p.subModel = nil; p.subFinish = .legno; if p.subs.isEmpty { p.subs.append(Sub(x: p.room.bounds.x1, y: p.room.bounds.y0)) } } else { p.speaker = p.mainLook; p.speakerFinish = .legno; p.speakerZ = p.mainLook.form == "f" ? 0 : max(0.5, p.speakerZ) }; p.tidy() } }
@@ -390,12 +405,14 @@ struct Favorite: Codable, Identifiable {
         }
     }
     func save() { saveTask?.cancel(); guard !demo, !current.isEmpty else { return }; let w = DispatchWorkItem { [weak self] in self?.write() }; saveTask = w; DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: w) }
-    private func write() { saveTask = nil; let s = Saved(name: name, project: project, reference: reference, takes: takes), u = Self.file(current); DispatchQueue.global(qos: .utility).sync { if let d = try? JSONEncoder().encode(s) { try? d.write(to: u, options: .atomic) } } }
+    private func write() { saveTask = nil; let s = Saved(name: name, project: project, reference: reference, takes: takes, diary: diary), u = Self.file(current); DispatchQueue.global(qos: .utility).sync { let e = JSONEncoder(); e.outputFormatting = .sortedKeys; if let d = try? e.encode(s) { try? d.write(to: u, options: .atomic) } } }
     /// Prima di cambiare progetto o uscire dall'app: niente modifiche perse.
     func flush() { if saveTask != nil { saveTask?.cancel(); write() } }
 
     /// Spunta una cosa fatta davvero. Quando sono tutte fatte l'elenco si chiude da solo.
-    func tick(_ id: String) { var p = project; guard let k = p.plan.firstIndex(where: { $0.id == id }) else { return }; p.plan[k].done.toggle(); project = p; save() }
+    func tick(_ id: String) { var p = project; guard let k = p.plan.firstIndex(where: { $0.id == id }) else { return }; p.plan[k].done.toggle(); project = p; if !p.plan.contains(where: { !$0.done }) { write(did) }; save() }
+    /// La mossa che si sta facendo, in parole: finisce nella storia.
+    @ObservationIgnored private var did = ""
     func dropPlan() { project.plan = []; save(); trail = nil; consult() }
     // Azioni
     var movingSub: Int { if case .sub(let n) = selected { n } else { 0 } }
@@ -403,6 +420,9 @@ struct Favorite: Codable, Identifiable {
     func clearHeat() { if heat != nil { heat = nil } }
     var note: String?
     var photo = false
+    /// Scansione della stanza e mossa vista sul pavimento di casa.
+    var scan = false
+    var floor = false
     /// Apre subito il catalogo dentro la scheda della cassa.
     var showCatalog = false
     /// La foto crea un progetto nuovo solo se arrivi in fondo.
@@ -419,7 +439,7 @@ struct Favorite: Codable, Identifiable {
         edit { p in p.apply(f); p.tidy(); if let s, p.subs.count > had { for k in had..<p.subs.count { p = p.optimized(s, moving: k) } } }
     }
     /// Usa un rimedio e dice cosa è cambiato.
-    func use(_ f: Project.Fix) { let old = curve?.flat ?? f.flat, was = project; before = score?.total; defer { trail = Store.trail(was, f.project) }; edit { p in p = f.project; p.done = was.done; p.phaseSub = was.phaseSub; p.phaseMain = was.phaseMain; p.stepSub = was.stepSub; p.stepMain = was.stepMain; p.sizeSub = was.sizeSub; p.sizeMain = was.sizeMain; p.plan = f.project.steps(from: was) }; note = L("\(f.name): fatto. Scarto da \(num(old)) a \(num(f.flat)) dB.") }
+    func use(_ f: Project.Fix) { did = f.act.isEmpty ? f.name : f.act; let old = curve?.flat ?? f.flat, was = project; before = score?.total; defer { trail = Store.trail(was, f.project) }; edit { p in p = f.project; p.done = was.done; p.phaseSub = was.phaseSub; p.phaseMain = was.phaseMain; p.stepSub = was.stepSub; p.stepMain = was.stepMain; p.sizeSub = was.sizeSub; p.sizeMain = was.sizeMain; p.plan = f.project.steps(from: was) }; note = L("\(f.name): fatto. Scarto da \(num(old)) a \(num(f.flat)) dB.") }
     func align() { guard let s = solution else { return }; let f = project.aligned(s); edit { $0.filter = f } }
     func correct() -> Bool {
         guard let s = solution else { return false }; var p = project; p.eqOn = false
@@ -450,7 +470,7 @@ struct Favorite: Codable, Identifiable {
     private func finish(_ p: Phase) { engine?.inputNode.removeTap(onBus: 0); engine?.stop(); engine = nil; try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation); phase = p }
     private func record(_ play: Bool) {
         do {
-            let s = AVAudioSession.sharedInstance(); try s.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker, .allowAirPlay, .allowBluetoothA2DP]); try s.setActive(true)
+            let s = AVAudioSession.sharedInstance(); Mics.shared.use(s); try s.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker, .allowAirPlay, .allowBluetoothA2DP]); try s.setActive(true)
             let e = AVAudioEngine(); engine = e; let input = e.inputNode, f = input.outputFormat(forBus: 0), fs = f.sampleRate; guard fs > 0, f.channelCount > 0 else { throw CocoaError(.featureUnsupported) }
             let x = Audio.sweep(fs), total = Int(fs * (play ? 10 : 20)), box = Tape(total)
             input.installTap(onBus: 0, bufferSize: 4096, format: f) { [weak self] b, _ in
@@ -465,11 +485,12 @@ struct Favorite: Codable, Identifiable {
         } catch { finish(.failed(L("Non riesco ad aprire l'audio. Chiudi le altre app che lo usano e riprova."))) }
     }
     private func analyse(_ r: [Float], _ x: [Float], _ fs: Double) {
+        let cal = Mics.shared.cal
         DispatchQueue.global(qos: .userInitiated).async {
             let w = Int(fs * 0.4); var mx: Float = 0, mn = Float.infinity, pk: Float = 0, i = w
             while i + w < r.count { var q: Float = 0; for k in i..<(i + w) { q += r[k] * r[k]; pk = max(pk, abs(r[k])) }; q = (q / Float(w)).squareRoot(); mx = max(mx, q); mn = min(mn, q); i += w }
             let bad = mx < mn * 4 || mx < 1e-5 ? L("Segnale troppo debole. Alza un po' il volume e riprova.") : pk > 0.98 ? L("Troppo forte: il microfono distorce. Abbassa il volume e riprova.") : nil
-            let c = bad == nil ? Audio.analyse(r, x, fs) : []
+            let raw = bad == nil ? Audio.analyse(r, x, fs) : [], c = raw.isEmpty ? raw : cal?.fix(raw) ?? raw
             DispatchQueue.main.async { if let bad { self.phase = .failed(bad) } else { Store.shared.remember(c); self.phase = .done } }
         }
     }
