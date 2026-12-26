@@ -101,7 +101,10 @@ struct CarCard: View {
     @Environment(Store.self) private var store
     var body: some View {
         Sheetlet(title: L("La tua auto"), say: L("Scegli il modello, poi casse e sub. Il disegno è una prima versione: forma di base, non quella esatta.")) {
-            HStack(spacing: 10) { BigButton(title: L("Modello"), main: false) { store.panel = .room }; BigButton(title: L("Casse e ampli")) { store.panel = .system } }
+            HStack(spacing: 10) {
+                Tile(title: L("Modello"), value: L("Forma e misure"), icon: "car") { store.back = nil; store.panel = .room }
+                Tile(title: L("Impianto"), value: L("Casse e ampli"), icon: "hifispeaker") { store.back = nil; store.panel = .system }
+            }
         }
     }
 }
