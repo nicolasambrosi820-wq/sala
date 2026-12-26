@@ -134,15 +134,15 @@ enum Build {
     }
     /// Dove vanno le cose sul fronte, dal basso: condotto, cono, tweeter. `least` è l'altezza minima per farci stare tutto.
     static func front(_ b: Box, _ w: Woofer, main: Bool) -> (port: Double, cone: Double, tweeter: Double, least: Double) {
-        let s = speakerHole(w, b), band = b.kind == .passabanda, vent = b.kind == .reflex || band, tw = main ? 11.4 : 0, flare = b.port * 1.3
+        let s = speakerHole(w, b), band = b.kind == .passabanda, vent = b.kind == .reflex || band, half = b.dome.rim / 2 + 1, tw = main ? b.dome.rim + 1 : 0, flare = b.port * 1.3
         let port: Double = b.slotted ? b.t + b.slot / 2 : band && !main ? b.h / 2 : b.t + 1 + flare / 2
         let low: Double = !vent ? 1 : b.slotted ? 2 * b.t + b.slot : b.t + 1 + flare
-        if band { let l = max(max(s.hole + 1, s.rim) + 2 * b.t + 1, main ? low + tw + 2 : flare + 2 * b.t + 2); return (port, b.h / 2, max(low + 6.2, min(b.h - 6.2, b.h * 0.83)), l) }
+        if band { let l = max(max(s.hole + 1, s.rim) + 2 * b.t + 1, main ? low + tw + 2 : flare + 2 * b.t + 2); return (port, b.h / 2, max(low + half, min(b.h - half, b.h * 0.83)), l) }
         // Il foro resta sempre dentro lo spessore di fondo e coperchio.
         let edge: Double = max(1, b.t + 0.5 - (s.rim - s.hole) / 2), floor: Double = vent ? low + 1 : edge, stack = s.rim * Double(b.count) + Double(b.count - 1), least = floor + stack + tw + edge
         // Più coni salgono in fila dal basso verso il tweeter; in una torre stanno in alto, vicino all'orecchio.
         let lo = floor + s.rim / 2, hi = b.h - edge - tw - stack + s.rim / 2, tall = main && (b.h > 70 || b.count > 1), want = b.kind == .labirinto || tall ? hi : main ? b.h * 0.38 : ((vent ? b.h * 0.62 : b.h / 2) - (stack - s.rim) / 2), cone = max(lo, min(hi, want))
-        return (port, cone, tall ? min(b.h - 6.2, cone + stack - s.rim / 2 + 6.2) : max(cone + s.rim / 2 + 6.2, min(b.h - 6.2, b.h * 0.83)), least)
+        return (port, cone, tall ? min(b.h - half, cone + stack - s.rim / 2 + half) : max(cone + s.rim / 2 + half, min(b.h - half, b.h * 0.83)), least)
     }
     /// Altezza del centro di ogni cono, dal basso.
     static func cones(_ b: Box, _ w: Woofer, main: Bool) -> [Double] { let y = front(b, w, main: main).cone, s = speakerHole(w, b).rim + 1; return (0..<b.count).map { y + Double($0) * s } }
@@ -203,7 +203,7 @@ extension Build {
         let s = speakerHole(w, b), port = b.kind == .reflex || b.kind == .passabanda, cx = b.w / 2; var f: [Cut] = [], out: [Drawing] = []
 let at = front(b, w, main: main)
         if b.kind != .passabanda { for (k, cy) in cones(b, w, main: main).enumerated() { let n = k == 0 ? "" : "\(k)"; if b.sink > 0 { f.append(Cut(id: "svasatura" + n, x: cx, y: cy, w: s.rim, h: s.rim, round: true, deep: b.sink, note: L("Svasatura"))) }; f.append(Cut(id: "cono" + n, x: cx, y: cy, w: s.hole, h: s.hole, round: true, deep: 0, note: b.count > 1 ? L("Woofer \(k + 1)") : L("Altoparlante"))) } }
-        if main { f.append(Cut(id: "tweeter", x: cx, y: at.tweeter, w: 7.2, h: 7.2, round: true, deep: 0, note: L("Tweeter, guarda la scheda"))) }
+        if main { f.append(Cut(id: "tweeter", x: cx, y: at.tweeter, w: b.dome.hole, h: b.dome.hole, round: true, deep: 0, note: b.tweeterHole == nil ? L("Tweeter, guarda la scheda") : "Tweeter")) }
         if port { if b.slotted { f.append(Cut(id: "feritoia", x: cx, y: b.t + b.slot / 2, w: b.w - 2 * b.t, h: b.slot, round: false, deep: 0, note: L("Feritoia"))) } else { for i in 0..<b.ports { f.append(Cut(id: "tubo\(i)", x: cx + (Double(i) - Double(b.ports - 1) / 2) * b.port * 1.4, y: at.port, w: b.port + 0.6, h: b.port + 0.6, round: true, deep: 0, note: L("Tubo"))) } } }
         out.append(Drawing(name: L("Fronte"), w: b.w, h: b.h, cuts: f))
         let c = b.back.cut, z = b.maze, exit = b.kind == .labirinto ? [Cut(id: "bocca", x: cx, y: mazeUp(b, b.channels - 1) ? b.h - b.t - z.deep / 2 : b.t + z.deep / 2, w: b.w - 2 * b.t, h: z.deep, round: false, deep: 0, note: L("Bocca del labirinto"))] : []; out.append(Drawing(name: L("Retro"), w: b.w, h: b.h, cuts: [Cut(id: "retro", x: cx, y: b.kind == .labirinto ? b.h / 2 : b.back == .piastra ? min(b.h - b.t - c.h / 2 - 2, b.h * 0.6) : b.t + c.h / 2 + 5, w: c.w, h: c.h, round: b.back.round, deep: 0, note: b.back.name)] + exit))
@@ -379,24 +379,12 @@ extension Project {
         /// Serve comprare qualcosa.
         var buy = false }
     /// Prova ogni rimedio sulla stanza vera e dice quanto migliora.
-    func fixes(_ s: Solution) -> [Fix] {
+    func fixes(_ s: Solution, _ hunt: Hunt? = nil) -> [Fix] {
         func fix(_ id: String, _ n: String, _ d: String, _ p: Project, _ q: Solution) -> Fix { { let c = p.curve(q); return Fix(curve: c.sum.map { $0 - c.mean }, side: c.side, id: id, name: n, detail: d, flat: c.flat, reverb: p.room.reverb, project: p) }() }
         func dsp(_ p: Project, _ q: Solution) -> Project { var r = p; r.eqOn = false; let c = r.curve(q).sum; r.eq = Audio.autoEQ(Sim.freqs, c, 20, 160); r.eqOn = !r.eq.isEmpty; return r }
-        var out: [Fix] = []; if wrong != nil, let f = bestSpeakers(s) { out.append(f) }
-        // Una mossa sola che vale per tutte: casse, altezza, posto e sub scelti insieme, così dopo non c'è altro da spostare.
-        if let (q, t) = settled(s) { out.removeAll { $0.id == "assetto" }; out.insert(fix(wrong != nil ? "assetto" : "insieme", wrong != nil ? L("Metti le casse al loro posto") : L("Metti tutto al posto giusto"), L("Gratis."), q, t), at: 0) }
-        let moved = optimized(s, moving: 0); let none = subs.isEmpty; out.append(none ? fix("posto", L("Aggiungi un sub"), L("Già nel posto migliore e allineato alle casse."), moved, s) : fix("posto", L("Sposta e allinea il sub"), L("Gratis. Cambia posto, livello e ritardo."), moved, s))
-        if speakers.count == 2, flush != true, let q = level, let t = Sim.solve(q) { out.append(fix("altezza", stand < 0.2 ? L("Metti le casse su due stand") : q.stand > stand ? L("Alza le casse") : L("Abbassa le casse"), L("Il tweeter va all'altezza delle orecchie."), q, t)) }
-        if let q = pushed(s) { out.append(fix("casse", L("Sposta le casse"), L("Gratis."), q, s)) }; if let (q, t) = seated(Score(self, curve(s)).exact) { out.append(fix("siediti", L("Cambia posto"), L("Gratis."), q, t)) }
-        out.append(fix("dsp", L("Correggi con un DSP"), L("Taglia i picchi. I buchi restano."), dsp(self, s), s))
-        var two = moved; if two.subs.count < 4 { let b = room.bounds, corners = [Pt(x: b.x0, y: b.y0), Pt(x: b.x1, y: b.y0), Pt(x: b.x1, y: b.y1), Pt(x: b.x0, y: b.y1)], have = two.subs; func near(_ c: Pt) -> Double { have.map { hypot($0.x - c.x, $0.y - c.y) }.min() ?? 0 }; let far = corners.max { near($0) < near($1) } ?? corners[0]; two.subs.append(Sub(x: far.x, y: far.y)); two.tidy(); two = two.optimized(s, moving: two.subs.count - 1); // Si riparte anche dal primo: con due sub il posto migliore di uno può cambiare.
-            for k in two.subs.indices.dropLast() { let t = two.optimized(s, moving: k); if t.curve(s).flat < two.curve(s).flat { two = t } }
-            if two.curve(s).flat < moved.curve(s).flat - 0.8 { out.append(fix("due", none ? L("Aggiungi due sub") : L("Aggiungi un altro sub"), L("In due si compensano e riempiono anche i buchi."), two, s)) } }
-        var soft = self; soft.addTraps(); if soft.room.panels != room.panels, let q = Sim.solve(soft) { soft.filter = soft.aligned(q); out.append(fix("trappole", L("Trappole negli angoli"), soft.shopping(self), soft, q)) }
-        var mid = self; mid.addReflections(); if mid.room.panels != room.panels { out.append(fix("pannelli", L("Pannelli sui rimbalzi"), mid.shopping(self), mid, s)) }
-        var all = moved; all.addTraps(); all.addReflections(); if let q = Sim.solve(all) { all = dsp(all.optimized(q, moving: 0), q); out.append(fix("tutto", L("Tutto insieme"), none ? L("Un sub, trappole, pannelli e DSP.") : L("Posto, trappole, pannelli e DSP."), all, q)) }
-        let now = curve(s).sum, sound = Sound(now)
-        return out.map { f in
+        let now = curve(s).sum, sound = Sound(now), none = subs.isEmpty
+        /// Cosa fare e cosa cambia, in parole.
+        func dress(_ f: Fix) -> Fix {
             var f = f; f.say = f.id == "pannelli" ? L("Meno eco sulle voci e sugli alti. Sui bassi cambia poco.") : sound.change(now, f.curve); let q = f.project
             switch f.id {
             case "assetto": f.act = wrong == .covered ? L("Sposta la cassa dove la vedi da seduto.") : wrong == .behind || wrong == .side ? L("Metti le casse davanti a te.") : L("Metti le casse dove ti mostro."); let d = hypot(q.speakers[0].x - q.ear.x, q.speakers[0].y - q.ear.y), w = hypot(q.speakers[0].x - q.speakers[1].x, q.speakers[0].y - q.speakers[1].y); f.say = L("A \(num2(d)) m da te e \(num2(w)) m tra loro.") + (speaker.form != "f" && support(.speaker(0)) != nil && q.support(.speaker(0)) == nil ? L(" Sul mobile non possono suonare bene: mettile su due stand.") : q.support(.speaker(0)) != nil ? (support(.speaker(0)) == nil ? L(" Appoggiale sulla scrivania, ai due lati.") : L(" Restano sul mobile.")) : "") + (q.wrong == .near ? L(" La stanza è piccola per queste casse: è il meglio che si può.") : "")
@@ -414,6 +402,23 @@ extension Project {
             if f.id == "assetto", wrong != nil { let m = moves(to: q).filter { $0.1 != "casse" && !$0.1.hasPrefix("casse ") }; if !m.isEmpty { f.say += " " + m.map(\.0).joined(separator: ". ") + "." } }
             f.buy = ["due", "trappole", "pannelli", "dsp", "tutto"].contains(f.id) || f.id == "posto" && none || f.id == "altezza" && stand < 0.2; return f
         }
+        var out: [Fix] = []; if wrong != nil, let f = bestSpeakers(s) { out.append(f) }
+        // Una mossa sola che vale per tutte: casse, altezza, posto e sub scelti insieme, così dopo non c'è altro da spostare.
+        let all1 = settled(s, hunt); if hunt?.stop == true { return [] }
+        if let (q, t) = all1 { out.removeAll { $0.id == "assetto" }; out.insert(fix(wrong != nil ? "assetto" : "insieme", wrong != nil ? L("Metti le casse al loro posto") : L("Metti tutto al posto giusto"), L("Gratis."), q, t), at: 0); if wrong == nil { hunt?.early?(dress(out[0])) } }
+        let moved = optimized(s, moving: 0); if hunt?.stop == true { return [] }; out.append(none ? fix("posto", L("Aggiungi un sub"), L("Già nel posto migliore e allineato alle casse."), moved, s) : fix("posto", L("Sposta e allinea il sub"), L("Gratis. Cambia posto, livello e ritardo."), moved, s))
+        if speakers.count == 2, flush != true, let q = level, let t = Sim.solve(q) { out.append(fix("altezza", stand < 0.2 ? L("Metti le casse su due stand") : q.stand > stand ? L("Alza le casse") : L("Abbassa le casse"), L("Il tweeter va all'altezza delle orecchie."), q, t)) }
+        if let q = pushed(s) { out.append(fix("casse", L("Sposta le casse"), L("Gratis."), q, s)) }; if let (q, t) = seated(Score(self, curve(s)).exact) { out.append(fix("siediti", L("Cambia posto"), L("Gratis."), q, t)) }
+        out.append(fix("dsp", L("Correggi con un DSP"), L("Taglia i picchi. I buchi restano."), dsp(self, s), s))
+        if hunt?.stop == true { return [] }
+        var two = moved; if two.subs.count < 4 { let b = room.bounds, corners = [Pt(x: b.x0, y: b.y0), Pt(x: b.x1, y: b.y0), Pt(x: b.x1, y: b.y1), Pt(x: b.x0, y: b.y1)], have = two.subs; func near(_ c: Pt) -> Double { have.map { hypot($0.x - c.x, $0.y - c.y) }.min() ?? 0 }; let far = corners.max { near($0) < near($1) } ?? corners[0]; two.subs.append(Sub(x: far.x, y: far.y)); two.tidy(); two = two.optimized(s, moving: two.subs.count - 1); // Si riparte anche dal primo: con due sub il posto migliore di uno può cambiare.
+            for k in two.subs.indices.dropLast() { let t = two.optimized(s, moving: k); if t.curve(s).flat < two.curve(s).flat { two = t } }
+            if two.curve(s).flat < moved.curve(s).flat - 0.8 { out.append(fix("due", none ? L("Aggiungi due sub") : L("Aggiungi un altro sub"), L("In due si compensano e riempiono anche i buchi."), two, s)) } }
+        var soft = self; soft.addTraps(); if soft.room.panels != room.panels, let q = Sim.solve(soft) { soft.filter = soft.aligned(q); out.append(fix("trappole", L("Trappole negli angoli"), soft.shopping(self), soft, q)) }
+        if hunt?.stop == true { return [] }
+        var mid = self; mid.addReflections(); if mid.room.panels != room.panels { out.append(fix("pannelli", L("Pannelli sui rimbalzi"), mid.shopping(self), mid, s)) }
+        var all = moved; all.addTraps(); all.addReflections(); if let q = Sim.solve(all) { all = dsp(all.optimized(q, moving: 0), q); out.append(fix("tutto", L("Tutto insieme"), none ? L("Un sub, trappole, pannelli e DSP.") : L("Posto, trappole, pannelli e DSP."), all, q)) }
+        return out.map(dress)
     }
     /// La mossa da proporre: prima quelle gratis, poi quelle da comprare, e solo se il voto sale davvero.
     func choose(_ f: [Fix], now: Score) -> Fix? {
@@ -446,16 +451,18 @@ extension Project {
         let v = look, deep = room.poly.map { ($0.x - ear.x) * v.x + ($0.y - ear.y) * v.y }.max() ?? 3, mx = (speakers[0].x + speakers[1].x) / 2 - ear.x, my = (speakers[0].y + speakers[1].y) / 2 - ear.y, a = mx * v.x + my * v.y, h = hypot(speakers[0].x - speakers[1].x, speakers[0].y - speakers[1].y) / 2
         return max(0, abs(2 * atan2(h, max(0.1, a)) * 180 / .pi - 58) - 8) * 0.09 + max(0, deep - a - 0.7) * 2 + cramped * 4
     }
+    /// Quanto l'angolo tra le casse esce da quello che il controllo chiama giusto: una mossa non deve mai portarti fuori per poi farti tornare indietro.
+    var spread: Double { guard speakers.count == 2, flush != true else { return 0 }; let a = abs(angle(speakers[0])) + abs(angle(speakers[1])); return max(0, 48 - a, a - 66) * 0.35 }
     /// Le casse un po' più avanti, indietro, larghe o strette: di solito pochi centimetri; oltre 60 solo se il voto sale molto, e mai dove non ci stanno.
-    private func pushed(_ s: Solution) -> Project? {
+    private func pushed(_ s: Solution, _ hunt: Hunt? = nil) -> Project? {
         guard speakers.count == 2, flush != true, support(.speaker(0)) == nil, support(.speaker(1)) == nil else { return nil }
-        let v = front, l = max(0.01, hypot(v.x, v.y)), fx = v.x / l, fy = v.y / l, sx = speakers[1].x - speakers[0].x, sy = speakers[1].y - speakers[0].y, w = max(0.01, hypot(sx, sy)), ux = sx / w, uy = sy / w; var best: Project?, bf = -Score(self, curve(s)).exact - 0.7
+        let v = front, l = max(0.01, hypot(v.x, v.y)), fx = v.x / l, fy = v.y / l, sx = speakers[1].x - speakers[0].x, sy = speakers[1].y - speakers[0].y, w = max(0.01, hypot(sx, sy)), ux = sx / w, uy = sy / w; var best: Project?, bf = -Score(self, curve(s)).exact + spread - 0.7
         // Nessuno vive con le casse in mezzo alla stanza: oltre 1,2 m dal muro non si va, a meno che non ci siano già.
         let g = look, wall = room.poly.map { ($0.x - ear.x) * g.x + ($0.y - ear.y) * g.y }.max() ?? 3; func out(_ q: [Pt]) -> Double { wall - (q.map { ($0.x - ear.x) * g.x + ($0.y - ear.y) * g.y }.min() ?? 0) - body(.speaker(0)).d / 2 }; let far0 = max(1.2, out(speakers) + 0.01)
-        for a in [-1.2, -0.9, -0.6, -0.45, -0.3, -0.15, 0, 0.15, 0.3] { for e in [-1.05, -0.75, -0.45, -0.3, -0.15, 0, 0.15, 0.3] where (a != 0 || e != 0) && w + 2 * e > 1.1 {
+        for a in [-1.2, -0.9, -0.6, -0.45, -0.3, -0.15, 0, 0.15, 0.3] { if hunt?.stop == true { return nil }; hunt?.add(8); for e in [-1.05, -0.75, -0.45, -0.3, -0.15, 0, 0.15, 0.3] where (a != 0 || e != 0) && w + 2 * e > 1.1 {
             var t = self; let p = [Pt(x: speakers[0].x + fx * a - ux * e, y: speakers[0].y + fy * a - uy * e), Pt(x: speakers[1].x + fx * a + ux * e, y: speakers[1].y + fy * a + uy * e)]; t.speakers = p
             guard p.indices.allSatisfy({ let h = t.half(.speaker($0)); return t.fits(p[$0].x, p[$0].y, h.0, h.1) && !t.collides(.speaker($0), p[$0].x, p[$0].y) && hypot(p[$0].x - ear.x, p[$0].y - ear.y) > least }), out(p) <= far0, t.wrong == nil else { continue }
-            if !t.subs.isEmpty { t.filter = t.aligned(s) }; let far: Double = max(0, abs(a) - 0.6) + max(0, abs(e) - 0.3), deep: Double = max(0, out(p) - max(0.85, out(speakers))) * 12, step: Double = abs(a) + (e < 0 ? 2.5 : 1.5) * abs(e); let c: Double = deep + step + 3 * far - Score(t, t.curve(s)).exact; if c < bf { bf = c; best = t }
+            if !t.subs.isEmpty { t.filter = t.aligned(s) }; let far: Double = max(0, abs(a) - 0.6) + max(0, abs(e) - 0.3), deep: Double = max(0, out(p) - max(0.85, out(speakers))) * 12, step: Double = abs(a) + (e < 0 ? 2.5 : 1.5) * abs(e); let c: Double = deep + step + 3 * far + t.spread - Score(t, t.curve(s)).exact; if c < bf { bf = c; best = t }
         } }
         return best
     }
@@ -464,27 +471,28 @@ extension Project {
         let v = look, t = room.poly.map { ($0.x - ear.x) * v.x + ($0.y - ear.y) * v.y }, a = t.max() ?? 1, b = -(t.min() ?? -1); return max(0, b / max(0.5, a + b) - 0.5) * 60
     }
     /// Tutto insieme: si prova ogni posto a sedere con la sua posizione migliore delle casse, poi altezza e sub, e si ripete finché non resta più niente da guadagnare gratis. Vuoto se è già a posto.
-    func settled(_ s: Solution) -> (Project, Solution)? {
+    func settled(_ s: Solution, _ hunt: Hunt? = nil) -> (Project, Solution)? {
         guard speakers.count == 2, car == nil else { return nil }; let no = Set((cant ?? []) + (flush == true ? ["casse", "altezza"] : [])); var p = self, q = s, moved = false
         if wrong != nil { guard let a = arranged(s) else { return nil }; p = a.p; q = a.s; moved = true; if p.wrong != nil { return (p, q) } }
         if !no.contains("altezza"), stand > 0.2 || p.stand > 0.2, let t = p.level, let u = Sim.solve(t) { p = t; q = u; moved = true }
         for _ in 0..<6 {
-            let now = Score(p, p.curve(q)).exact - p.middle; var best: (Project, Solution)?, bf = now + 0.7
+            if hunt?.stop == true { return nil }
+            let now = Score(p, p.curve(q)).exact - p.middle - p.spread; var best: (Project, Solution)?, bf = now + 0.7
             // I posti a sedere vicini, ognuno con le casse sistemate apposta.
             let seats = no.contains("siediti") ? [] : [0.3, 0.6, -0.3, -0.6].compactMap { a -> Project? in
                 guard let t = p.sitting(a) else { return nil }; let gap = t.room.poly.indices.map { Sim.segment(t.ear.x, t.ear.y, t.room.poly[$0], t.room.poly[t.room.next($0)]) }.min() ?? 1; return gap < 0.4 ? nil : t }
             let lock = NSLock(); var found: [Int: (Project, Solution, Double)] = [:]; let base = p, here = q
             DispatchQueue.concurrentPerform(iterations: seats.count + 1) { k in
                 let t = k == 0 ? base : seats[k - 1]; guard let u = k == 0 ? here : Sim.solve(t) else { return }; var o: (Project, Solution, Double)?
-                func look(_ v: Project, _ cost: Double) { guard v.wrong == nil else { return }; var v = v; if !v.subs.isEmpty { v.filter = v.aligned(u) }; let c = Score(v, v.curve(u)).exact - cost; if c > (o?.2 ?? -.infinity) { o = (v, u, c) } }
-                let mid = t.middle; if k > 0 { look(t, 0.4 + mid) }; if !no.contains("casse"), let v = t.pushed(u) { look(v, (k > 0 ? 0.6 : 0) + mid) }
+                func look(_ v: Project, _ cost: Double) { guard v.wrong == nil else { return }; var v = v; if !v.subs.isEmpty { v.filter = v.aligned(u) }; let c = Score(v, v.curve(u)).exact - cost - v.spread; if c > (o?.2 ?? -.infinity) { o = (v, u, c) } }
+                let mid = t.middle; if k > 0 { look(t, 0.4 + mid) }; if !no.contains("casse"), let v = t.pushed(u, hunt) { look(v, (k > 0 ? 0.6 : 0) + mid) }
                 if let o { lock.lock(); found[k] = o; lock.unlock() }
             }
             for k in found.keys.sorted() { if let o = found[k], o.2 > bf { bf = o.2; best = (o.0, o.1) } }
-            if !subs.isEmpty, !no.contains("posto") { let (a, b) = best ?? (p, q), t = a.optimized(b, moving: 0), c = Score(t, t.curve(b)).exact - t.middle; if c > bf + (best == nil ? 0 : 0.7) { bf = c; best = (t, b) } }
+            if !subs.isEmpty, !no.contains("posto") { let (a, b) = best ?? (p, q), t = a.optimized(b, moving: 0), c = Score(t, t.curve(b)).exact - t.middle - t.spread; if c > bf + (best == nil ? 0 : 0.7) { bf = c; best = (t, b) } }
             guard let b = best else {
                 // Avvicinandosi un tweeter fuori altezza si nota di più: si ricontrolla alla fine.
-                if !no.contains("altezza"), p.stand > 0.2, let t = p.level, let u = Sim.solve(t), Score(t, t.curve(u)).exact - t.middle > now - 1 { p = t; q = u; moved = true; continue }; break }
+                if !no.contains("altezza"), p.stand > 0.2, let t = p.level, let u = Sim.solve(t), Score(t, t.curve(u)).exact - t.middle - t.spread > now - 1 { p = t; q = u; moved = true; continue }; break }
             p = b.0; q = b.1; moved = true
         }
         return moved && Score(p, p.curve(q)).exact > (wrong == nil ? Score(self, curve(s)).exact + 0.7 : -1) ? (p, q) : nil
@@ -508,8 +516,26 @@ extension Project {
         let tries = (bad == nil ? [0.3, 0.6, -0.3, -0.6] : bad == .narrow ? [0.3, 0.6, 0.9, 1.2] : [-0.3, -0.45, -0.6, -0.9]).compactMap { a -> Project? in guard let t = sitting(a), t.wrong == nil else { return nil }; let gap = t.room.poly.indices.map { Sim.segment(t.ear.x, t.ear.y, t.room.poly[$0], t.room.poly[t.room.next($0)]) }.min() ?? 1; return gap < (bad == nil ? 0.4 : 0.3) ? nil : t }
         // Una prova per ogni nucleo: sul telefono sono quattro calcoli insieme invece che in fila.
         let lock = NSLock(); var found: [Int: Solution] = [:]; DispatchQueue.concurrentPerform(iterations: tries.count) { k in if let q = Sim.solve(tries[k]) { lock.lock(); found[k] = q; lock.unlock() } }
-        for k in tries.indices { guard let q = found[k] else { continue }; var t = tries[k]; if !t.subs.isEmpty { t.filter = t.aligned(q) }; let c = -Score(t, t.curve(q)).exact; if c < bf { bf = c; best = (t, q) } }
+        for k in tries.indices { guard let q = found[k] else { continue }; var t = tries[k]; if !t.subs.isEmpty { t.filter = t.aligned(q) }; let c = t.spread - Score(t, t.curve(q)).exact; if c < bf { bf = c; best = (t, q) } }
         return best
+    }
+}
+
+/// Una ricerca in corso: quante posizioni ha provato, la prima mossa buona appena c'è, e il modo di fermarla.
+final class Hunt: @unchecked Sendable {
+    private let lock = NSLock(); private var n = 0, off = false
+    var early: ((Project.Fix) -> Void)?
+    init(early: ((Project.Fix) -> Void)? = nil) { self.early = early }
+    func add(_ k: Int) { lock.lock(); n += k; lock.unlock() }
+    var tried: Int { lock.lock(); defer { lock.unlock() }; return n }
+    var stop: Bool { get { lock.lock(); defer { lock.unlock() }; return off } set { lock.lock(); off = newValue; lock.unlock() } }
+}
+extension Project {
+    /// Perché le due casse non sono alla stessa distanza dai lati: di solito è il divano a non stare in mezzo. In cm, positivo se il divano è più a destra.
+    var offAxis: Int? {
+        guard speakers.count == 2 else { return nil }; var l: Double?, r: Double?
+        for k in room.poly.indices { let d = Sim.segment(ear.x, ear.y, room.poly[k], room.poly[room.next(k)]); switch side(k) { case .left: l = min(l ?? 99, d); case .right: r = min(r ?? 99, d); default: break } }
+        guard let l, let r else { return nil }; let o = Int(((l - r) * 50).rounded()); return abs(o) >= 5 ? o : nil
     }
 }
 

@@ -33,6 +33,8 @@ struct HomeView: View {
     @State private var title = ""
     @State private var cardHeight = 360.0
     @State private var lying = false
+    /// La scheda si vede subito; la stanza 3D, che chiede più tempo, arriva un attimo dopo al posto della sagoma.
+    @State private var staged = false
     @State private var high = 1000.0
     /// Su iPhone la scheda si abbassa e la stanza prende tutto lo schermo.
     @State private var fold = false
@@ -53,7 +55,8 @@ struct HomeView: View {
             let sheet: Double = Double(g.size.height) * 0.48 + 20, side = wide ? 0 : min(70, Double(g.safeAreaInsets.trailing)), low: Double = wide ? 28 : floats ? dock + 24 : compact && panel != nil ? sheet : !showsCard ? 96 : focus != nil && !compact ? 300 : focus == nil && store.selected != nil && store.selected != .ear ? 176 : Double(cardHeight) + 42, p = store.project
             ZStack {
                 Theme.back.ignoresSafeArea()
-                Group { if auto { CarStage(inset: low, side: side) } else { RoomStage(inset: low, side: side) } }.ignoresSafeArea().padding(.trailing, wide ? column : 0).opacity(building ? 0 : 1).allowsHitTesting(!building).id(store.current)
+                if !staged, !auto { Sketch(room: store.project.room).frame(maxWidth: 420).padding(.top, 120).padding(.bottom, low + 20).padding(.trailing, wide ? column : 0).transition(.opacity).task { try? await Task.sleep(for: .milliseconds(60)); withAnimation(.easeOut(duration: 0.35)) { staged = true } } }
+                if staged || auto { Group { if auto { CarStage(inset: low, side: side) } else { RoomStage(inset: low, side: side) } }.ignoresSafeArea().padding(.trailing, wide ? column : 0).opacity(building ? 0 : 1).allowsHitTesting(!building).id(store.current).transition(.opacity) }
                 if building {
                     Group {
                         if store.board { BoardStage(passive: p.passive, inset: low, side: side) }
@@ -106,7 +109,8 @@ struct HomeView: View {
     private func flip(_ s: CGSize) { high = Double(s.height); lying = s.width > s.height * 1.05; store.wide = wide }
     /// La cassa in primo piano.
     private var focus: Item? { if store.arranging || asking { return nil }; switch store.selected { case .speaker, .sub, .extra: return store.selected; default: return nil } }
-    private var asking: Bool { store.project.ask != nil && !auto }
+    /// Le domande sulla stanza. In Costruisci non servono: chi vuole solo fare una cassa ci arriva subito.
+    private var asking: Bool { store.project.ask != nil && !auto && !building }
     private var showsCard: Bool { panel == nil && (!store.seat || store.film.show == nil) }
     private func begin() { let s = start; start = nil; switch s { case .room: store.ask(0); case .photo: store.photo = true; case .build: store.openShop(.sub); case .car: store.newCar(); case nil: break } }
     private func close() { store.panel = nil; store.clearHeat() }
@@ -117,7 +121,7 @@ struct HomeView: View {
             Spacer(minLength: 0)
             if !store.undoStack.isEmpty, focus == nil { round(L("Annulla"), "arrow.uturn.backward") { withAnimation { store.undo() } }.transition(.opacity).sensoryFeedback(.impact(weight: .light), trigger: store.undoStack.count) }
             if building { if !store.board { Button { store.open.toggle() } label: { named(store.open ? "cube.fill" : "square.3.layers.3d", store.open ? L("Rimonta") : L("Smonta")) }.buttonStyle(.plain).sensoryFeedback(.impact(weight: .medium), trigger: store.open) } }
-            if store.seat { round(L("Esci dal divano"), "xmark") { store.sit(false) } } else if focus == nil, !store.arranging || asking { view }
+            if store.seat { round(L("Esci dal divano"), "xmark") { store.sit(false) } } else if asking { if panel == nil { if store.canLeave { round(L("Chiudi"), "xmark") { withAnimation { store.leave() } } } else if store.project.ask == 0 { round(L("Costruisci"), "wrench.and.screwdriver") { withAnimation { store.go(.build) } } } } } else if focus == nil, !store.arranging { view }
         }
         .padding(.leading, focus != nil ? 12 : 24).padding(.trailing, 14).padding(.top, 6).animation(.snappy, value: store.undoStack.isEmpty).animation(.smooth, value: store.selected)
     }
@@ -337,6 +341,18 @@ struct HomeView: View {
     }
 }
 
+/// La sagoma della stanza, con le sue misure vere: pavimento e due muri. Serve finché il 3D non è pronto.
+struct Sketch: View {
+    let room: Room
+    var body: some View {
+        Canvas { x, s in
+            let b = room.bounds, w = max(1, b.x1 - b.x0), d = max(1, b.y1 - b.y0), h = room.ceiling.high, k = min(Double(s.width) / ((w + d) * 0.88), Double(s.height) / ((w + d) * 0.44 + h)), cx = Double(s.width) / 2, cy = Double(s.height) / 2
+            func at(_ a: Double, _ c: Double, _ z: Double) -> CGPoint { CGPoint(x: cx + ((a - w / 2) - (c - d / 2)) * 0.87 * k, y: cy + ((a - w / 2) + (c - d / 2)) * 0.43 * k + (h / 2 - z) * k) }
+            func face(_ p: [CGPoint], _ c: Color) { var q = Path(); q.addLines(p); q.closeSubpath(); x.fill(q, with: .color(c)); x.stroke(q, with: .color(Theme.line), lineWidth: 1) }
+            face([at(0, 0, 0), at(w, 0, 0), at(w, 0, h), at(0, 0, h)], Theme.cell.opacity(0.7)); face([at(0, 0, 0), at(0, d, 0), at(0, d, h), at(0, 0, h)], Theme.quiet.opacity(0.6)); face([at(0, 0, 0), at(w, 0, 0), at(w, d, 0), at(0, d, 0)], Theme.pill)
+        }.accessibilityHidden(true)
+    }
+}
 struct RoomStage: UIViewRepresentable {
     var inset: Double, side: Double
     @Environment(Store.self) private var store

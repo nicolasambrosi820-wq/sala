@@ -6,7 +6,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "15.7"
+    MARKETING_VERSION: "15.8"
     CURRENT_PROJECT_VERSION: "1"
     OTHER_SWIFT_FLAGS: "$(inherited) -Xfrontend -solver-expression-time-threshold=600"
 targets:
@@ -30,7 +30,7 @@ targets:
         CFBundleDevelopmentRegion: en
         CFBundleLocalizations: [en, it]
         LSRequiresIPhoneOS: true
-        UILaunchScreen: {}
+        UILaunchScreen: { UIColorName: Sfondo }
         CADisableMinimumFrameDurationOnPhone: true
         ITSAppUsesNonExemptEncryption: false
         NSMicrophoneUsageDescription: Used only when you start a measurement, to hear how your room sounds.

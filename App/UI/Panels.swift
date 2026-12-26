@@ -791,7 +791,6 @@ struct MeasurePanel: View {
             } footer: { Text(L("Collega questo dispositivo all'impianto e tienilo dove tieni la testa. Volume medio, tutti zitti per 10 secondi.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
             if case .failed(let t) = meter.phase { Section { Label(t, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange) } }
             if !store.takes.isEmpty { LearnSection() }
-            Section { NavigationLink { ExamPage() } label: { IconRow(title: L("Controllo completo"), detail: L("Scena, voce e rimbalzi, senza microfono"), icon: "checklist") } }
             Section {
                 DisclosureGroup(L("Non arriva il cavo?"), isExpanded: $remote) {
                     Text(L("Manda il suono al PC o a un altro telefono collegato all'impianto. Poi tocca Ascolta e fallo partire subito.")).foregroundStyle(Theme.soft)

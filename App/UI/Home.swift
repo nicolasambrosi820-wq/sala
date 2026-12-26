@@ -72,10 +72,13 @@ struct SetupCard: View {
             switch at {
             case 0:
                 Sheetlet(title: L("Quanto è grande la stanza?"), say: L("Misura da muro a muro.")) {
+                    Dots(at: 0, of: 5)
                     VStack(spacing: 10) { row(L("Larghezza"), b.x1 - b.x0, 1.8...10) { size(w: $0) }; row(L("Profondità"), b.y1 - b.y0, 1.8...12) { size(d: $0) }; row(L("Altezza"), p.room.ceiling.high, 2...4.5) { size(h: $0) } }
                     HStack(spacing: 10) { BigButton(title: L("Da una foto"), icon: "camera", main: false) { store.photoNew = false; store.photo = true }; BigButton(title: L("Avanti")) { store.ask(1) } }
                 }
             case 1: Sheetlet(title: L("Che casse hai?"), say: p.done.contains("casse") ? "\(p.speaker.label). \(p.speaker.seen == true ? L("Misure ricontrollate sulla scheda.") : L("Misure indicative, le puoi correggere."))" : L("Se non le trovi, scegline una simile.")) { nav { if p.done.contains("casse") { BigButton(title: L("Cambia"), main: false) { store.panel = .pickSpeaker }; BigButton(title: L("Sono queste")) { store.ask(2) } } else { BigButton(title: L("Cerca le mie"), icon: "magnifyingglass") { store.panel = .pickSpeaker } } } }
+            // Chi ha cominciato da Costruisci il sub ce l'ha già in stanza: non si cancella rispondendo di fretta.
+            case 2 where !p.subs.isEmpty: Sheetlet(title: L("Il subwoofer è questo?"), say: p.subModel?.label ?? L("Quello che stai costruendo.")) { nav { BigButton(title: "No", main: false) { withAnimation { store.edit { $0.subs = []; $0.tidy() } } }; BigButton(title: L("Sì")) { store.ask(p.speaker.active ? 4 : 3) } } }
             case 2: Sheetlet(title: L("Hai un subwoofer?"), say: L("La cassa che fa solo i bassi. Se non sai cos'è, rispondi no.")) { nav { BigButton(title: "No", main: false) { store.edit { $0.subs = []; $0.tidy() }; store.ask(p.speaker.active ? 4 : 3) }; BigButton(title: L("Sì, lo cerco")) { store.panel = .pickSub } } }
             case 3: Sheetlet(title: p.amp.model.map { $0.label } ?? L("Che amplificatore hai?"), say: p.amp.model == nil ? L("Serve a dirti se basta per le tue casse.") : p.ampSay) { nav { BigButton(title: p.amp.model == nil ? L("Salta") : L("Cambia"), main: false) { if p.amp.model == nil { store.ask(4) } else { store.panel = .pickAmp } }; BigButton(title: p.amp.model == nil ? L("Lo cerco") : L("Avanti")) { if p.amp.model == nil { store.panel = .pickAmp } else { store.ask(4) } } } }
             default: Sheetlet(title: L("Metti tutto al suo posto"), say: L("Trascina casse e mobili dove sono davvero. Tocca un muro per aggiungere porte e finestre.")) { nav { BigButton(title: L("È così"), icon: "checkmark") { store.ask(nil) } } }
@@ -138,6 +141,16 @@ struct BetterCard: View {
         default: nil
         }
     }
+    /// Le due distanze dai lati non sono uguali quando il divano è fuori centro: detto qui, se no sembra un errore.
+    private func uneven(_ q: Project.Fix) -> String {
+        guard ["insieme", "assetto", "casse"].contains(q.id), let o = q.project.offAxis else { return "" }
+        return " " + (o > 0 ? L("Le distanze dai lati sono diverse perché ti siedi \(o) cm più a destra del centro della stanza: le casse stanno alla stessa distanza da te, e questo conta di più.") : L("Le distanze dai lati sono diverse perché ti siedi \(-o) cm più a sinistra del centro della stanza: le casse stanno alla stessa distanza da te, e questo conta di più."))
+    }
+    /// Quanti passi, quanto tempo e quanto vale: gli stessi che poi si vedono uno per uno.
+    private func sum(_ q: Project.Fix) -> String {
+        let s = q.project.steps(from: store.project), a = store.score?.total ?? 0, b = Score(q).total
+        return (q.buy ? L("Da comprare. ") : "") + (s.isEmpty ? "" : s.size + ". ") + (b > a ? L("Voto da \(a) a \(b).") : "")
+    }
     var body: some View {
         let p = store.project, todo = p.plan.firstIndex { !$0.done }
         Group {
@@ -161,11 +174,11 @@ struct BetterCard: View {
                         Text(!ready ? L("Cerco la mossa migliore") : q.map { trim(moves.count > 1 ? moves[0].0 : $0.act.isEmpty ? $0.name : $0.act) } ?? (store.refused ? L("Hai scartato le mosse che contano di più") : L("Non c'è niente da spostare"))).font(.system(size: moves.count < 2 && (q?.act.count ?? 0) > 75 ? 16.5 : 18, weight: .semibold)).foregroundStyle(Theme.ink).lineLimit(4).fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 0); if let q { if why(q.id) != nil { Button { withAnimation(.smooth(duration: 0.25)) { open.toggle() } } label: { Image(systemName: open ? "xmark.circle" : "questionmark.circle").font(.system(size: 20)).foregroundStyle(Theme.soft).frame(width: 44, height: 30).contentShape(.rect) }.buttonStyle(.plain).accessibilityLabel(Text(L("Perché?"))) } }
                     }
-                    if open, let w = q.flatMap({ why($0.id) }) { Text(w).font(.system(size: 15)).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) }
-                    else if ready, moves.count > 1 { Text(L("La prima di \(moves.count) mosse, poi basta.")).font(.system(size: 15)).foregroundStyle(Theme.soft) }
-                    else if ready, let t = q.map({ ($0.buy ? L("Da comprare. ") : "") + (store.expert || $0.id == "assetto" ? $0.say : s.plainChange(c.sum, $0.curve)) }) ?? store.spot { Text(t).font(.system(size: 15)).foregroundStyle(Theme.soft).lineLimit(slim ? 1 : 3).fixedSize(horizontal: false, vertical: true) }
+                    if open, let w = q.flatMap({ why($0.id) }) { Text(w + (q.map(uneven) ?? "")).font(.system(size: 15)).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) }
+                    else if !ready { TimelineView(.periodic(from: .now, by: 0.3)) { _ in HStack(spacing: 9) { ProgressView().controlSize(.small); Text(store.tried > 0 ? L("Posizioni provate: \(store.tried)") : L("Comincio a provare")).monospacedDigit().contentTransition(.numericText()) }.font(.system(size: 15)).foregroundStyle(Theme.soft) } }
+                    else if let t = q.map({ sum($0) + (store.expert ? " " + $0.say : "") }) ?? store.spot { Text(t).font(.system(size: 15)).foregroundStyle(Theme.soft).lineLimit(slim ? 1 : 3).fixedSize(horizontal: false, vertical: true) }
                     if let q { HStack(spacing: 10) { BigButton(title: L("Non posso"), main: false) { withAnimation { open = false; store.cannot(q) } }; BigButton(title: L("Mostrami")) { withAnimation { open = false; store.use(q) } } } }
-                    else if !ready { BigButton(title: L("Un attimo"), busy: true) {} }
+                    else if !ready { EmptyView() }
                     else if store.refused { BigButton(title: L("Rivedi le mosse")) { withAnimation { store.reconsider() } } }
                     else { BigButton(title: L("Prova altri posti per le casse"), main: false, busy: store.placing) { store.bestPlace() } }
                 }
@@ -188,7 +201,7 @@ struct BetterCard: View {
         }.id(q.id).sensoryFeedback(.impact(weight: .medium), trigger: k)
     }
     private var done: some View {
-        Sheetlet(title: L("Mossa fatta"), say: L("Cerco la prossima, oppure misuri e vedi se nella stanza vera è andata così.")) {
+        Sheetlet(title: L("Mossa fatta"), say: (store.before.flatMap { a in store.score.map { $0.total > a ? L("Il voto è passato da \(a) a \($0.total). ") : "" } } ?? "") + L("Cerco la prossima, oppure misuri e vedi se nella stanza vera è andata così.")) {
             HStack(spacing: 10) { BigButton(title: L("Prossima"), main: false) { withAnimation { store.dropPlan() } }; BigButton(title: L("Misura"), icon: "mic.fill") { withAnimation { store.dropPlan() }; store.panel = .measure } }
         }
     }
@@ -253,14 +266,14 @@ struct BuildCard: View {
         Group {
             switch list[at] {
             case .cosa:
-                let kind: Style = sub ? .sub : store.project.style ?? .scaffale, k = store.size(kind), d = store.designs.first { $0.pick.driver.name == w.name && $0.style == kind }
-                Sheetlet(title: L("Cosa costruisci?"), say: kind.info) {
-                    Picker(L("Tipo"), selection: Binding(get: { kind }, set: { store.design($0, store.size($0)) })) { ForEach([Style.torre, .scaffale, .monitor, .sub]) { Text($0.name).tag($0) } }.pickerStyle(.segmented).controlSize(.large)
-                    Picker(L("Grandezza"), selection: Binding(get: { k }, set: { store.design(kind, $0) })) { Text(L("Piccola")).tag(0); Text(L("Media")).tag(1); Text(L("Grande")).tag(2) }.pickerStyle(.segmented).controlSize(.large)
+                let kind = store.kind, own = store.lit == nil
+                Sheetlet(title: L("Cosa costruisci?"), say: own ? L("Personalizzato. Tocca una grandezza per una proposta dell'app.") : kind.info) {
+                    Picker(L("Tipo"), selection: Binding(get: { kind }, set: { store.turn($0) })) { ForEach([Style.torre, .scaffale, .monitor, .sub]) { Text($0.name).tag($0) } }.pickerStyle(.segmented).controlSize(.large)
+                    Picker(L("Grandezza"), selection: Binding(get: { store.lit ?? -1 }, set: { store.design(kind, $0) })) { Text(L("Piccola")).tag(0); Text(L("Media")).tag(1); Text(L("Grande")).tag(2) }.pickerStyle(.segmented).controlSize(.large)
                     HStack(alignment: .top, spacing: 10) {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(store.designing ? L("Provo il catalogo sulla tua stanza") : b.count == 1 ? w.name : "\(b.count) × \(w.name)").font(.system(size: 18, weight: .semibold)).foregroundStyle(Theme.ink).lineLimit(2)
-                            Text(store.designing ? L("\(Drivers.all.count) altoparlanti, un attimo.") : L("Scende a \(num(d?.pick.f3 ?? Audio.f3(w, b), 0)) Hz, \(num(b.w, 0)) × \(num(b.h, 0)) × \(num(b.d, 0)) cm") + (sub ? "" : L(", tweeter \(store.project.tweeter)"))).font(.system(size: 15)).foregroundStyle(Theme.soft).lineLimit(3).fixedSize(horizontal: false, vertical: true)
+                            Text(store.designing ? L("\(Drivers.all.count) altoparlanti, un attimo.") : L("Scende a \(num(Audio.f3(w, b), 0)) Hz, \(num(b.w, 0)) × \(num(b.h, 0)) × \(num(b.d, 0)) cm") + (sub ? "" : store.project.tweeterTail)).font(.system(size: 15)).foregroundStyle(Theme.soft).lineLimit(3).fixedSize(horizontal: false, vertical: true)
                         }
                         Spacer(minLength: 0); if store.designing { ProgressView() }
                     }

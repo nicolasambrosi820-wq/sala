@@ -62,7 +62,7 @@ struct Template: Identifiable {
         b.loss = max(0.5, (litres * 0.05).rounded()); b = Build.sized(b, litres: litres); if fb > 0 { b.fb = fb; b.port = port; b.ports = ports }
         if id == "torre" { b.w = 21; b.h = 95 }
         b = Build.fit(b, w, main: !sub, litres: litres, keep: true)
-        if sub { p.woofer = w; p.box = b; p.stepSub = 0 } else { p.mainWoofer = w; p.mainBox = b; p.tweeter = tweeter; p.passive = Passive(slope: slope, fc: fc, ohm: 8); p.stepMain = 0 }
+        if sub { p.woofer = w; p.box = b; p.madeSub = nil; p.sizeSub = p.sizeSub ?? 1; p.stepSub = 0 } else { p.mainWoofer = w; p.mainBox = b; if let t = drivers.first(where: { $0.name == tweeter }) { p.fit(tweeter: t) } else { p.tweeter = tweeter }; p.madeMain = nil; p.passive = Passive(slope: slope, fc: fc, ohm: 8); p.stepMain = 0 }
         return true
     }
 }

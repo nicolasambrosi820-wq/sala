@@ -125,7 +125,7 @@ struct SoundPage: View {
     @ViewBuilder private var note: some View {
         @Bindable var st = store
         if let t = store.sight?.tones { let n = NoteMap(t, store.tone, from: store.project.ear), v = n.at(store.project.ear) ?? 0, s = NoteMap.state(v), go = store.project.fixSeat(n)
-            Section { verdict(s == .good ? "checkmark.circle.fill" : "exclamationmark.circle.fill", s == .good ? .green : s == .boom ? .red : .blue, L("Dove sei, i ") + num(store.tone, 0) + " Hz " + (s == .good ? L("si sentono bene") : s == .boom ? L("rimbombano") : L("spariscono")), go?.say ?? (s == .good ? L("Non serve spostarsi per questa nota.") : L("Nei dintorni non migliora: serve un sub o spostare le casse."))) }
+            Section { verdict(s == .good ? "checkmark.circle.fill" : "exclamationmark.circle.fill", s == .good ? .green : s == .boom ? .red : .blue, s == .good ? L("Dove sei, i \(num(store.tone, 0)) Hz si sentono bene") : s == .boom ? L("Dove sei, i \(num(store.tone, 0)) Hz rimbombano") : L("Dove sei, i \(num(store.tone, 0)) Hz spariscono"), go?.say ?? (s == .good ? L("Non serve spostarsi per questa nota.") : L("Nei dintorni non migliora: serve un sub o spostare le casse."))) }
         }
         Section { SliderRow(label: L("Nota"), text: "\(num(store.tone, 0)) Hz", value: $st.tone, range: 20...200, step: 1); worst; legend } footer: { Text(SightMode.nota.info).font(.system(size: 14)).foregroundStyle(Theme.soft) }
     }
@@ -169,24 +169,38 @@ struct SoundPage: View {
         HStack(alignment: .top, spacing: 13) { Image(systemName: icon).font(.title3).foregroundStyle(c); VStack(alignment: .leading, spacing: 3) { Text(t).font(.headline); Text(d).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) } }.padding(.vertical, 4)
     }
 }
-struct ExamPage: View {
+/// Il controllo completo, dentro la pagina del voto: una riga per cosa, prima quelle che pesano di più. Il perché si apre toccando.
+struct ExamList: View {
     @Environment(Store.self) private var store
+    /// Porta alla mossa consigliata.
+    let toMove: () -> Void
     @State private var decay: [(hz: Double, s: Double)] = []
     @State private var busy = true
-    @State private var open = false
+    @State private var open: String?
+    @State private var all = false
     var body: some View {
-        let list = Exam.items(store.project, store.solution, decay), bad = list.filter { !$0.ok }, good = list.filter(\.ok)
-        Page(title: L("Controlla l'ascolto")) {
-            Section { HStack { Text(bad.isEmpty ? L("Tutto a posto") : bad.count == 1 ? L("Una cosa da sistemare") : L("\(bad.count) cose da sistemare")).font(.headline); Spacer(); if busy { ProgressView() } } }
-            if !bad.isEmpty { Section { ForEach(bad) { row($0) } } }
-            if !good.isEmpty { Section { DisclosureGroup(L("A posto: \(good.count)"), isExpanded: $open) { ForEach(good) { row($0) } } } }
+        let rest = store.fixes != nil && !store.fixing && store.best == nil && !store.refused, list = Exam.items(store.project, store.solution, decay, move: store.best?.project, rest: rest), bad = list.filter { !$0.ok }, good = list.filter(\.ok)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack { Text(L("Controllo completo")).font(.title2.bold()).foregroundStyle(Theme.ink); Spacer(); if busy { ProgressView() } }.padding(.bottom, 6)
+            VStack(spacing: 0) {
+                ForEach(bad) { row($0, last: $0.id == bad.last?.id && good.isEmpty) }
+                if !good.isEmpty {
+                    Button { withAnimation(.smooth(duration: 0.25)) { all.toggle() } } label: { HStack(spacing: 12) { mark(.good); Text(L("A posto: \(good.count)")).font(.body.weight(.medium)); Spacer(); Image(systemName: "chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(Theme.soft).rotationEffect(.degrees(all ? 180 : 0)) }.foregroundStyle(Theme.ink).frame(minHeight: 52).contentShape(.rect) }.buttonStyle(.plain)
+                    if all { ForEach(good) { row($0, last: $0.id == good.last?.id) } }
+                }
+            }.padding(.horizontal, 16).background(RoundedRectangle(cornerRadius: 18).fill(Theme.cell))
         }
         .onAppear { let p = store.project; busy = true; DispatchQueue.global(qos: .userInitiated).async { let d = Wave.decay(p); DispatchQueue.main.async { decay = d; busy = false } } }
     }
-    private func row(_ i: Exam.Item) -> some View {
-        HStack(alignment: .top, spacing: 13) {
-            Image(systemName: i.icon).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white).frame(width: 34, height: 34).background(RoundedRectangle(cornerRadius: 9).fill(i.ok ? Color.green : Color.orange))
-            VStack(alignment: .leading, spacing: 3) { HStack { Text(i.title).fontWeight(.semibold); Spacer(); Text(i.value).font(.subheadline).monospacedDigit().foregroundStyle(Theme.soft) }; Text(i.tip).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) }
-        }.padding(.vertical, 3)
+    static func tone(_ l: Exam.Level) -> Color { switch l { case .good: Theme.good; case .near: Theme.near; case .bad: Theme.bad } }
+    private func mark(_ l: Exam.Level) -> some View { Image(systemName: l == .good ? "checkmark.circle.fill" : l == .near ? "circle.lefthalf.filled" : "exclamationmark.circle.fill").font(.title3).foregroundStyle(ExamList.tone(l)).frame(width: 26).accessibilityLabel(Text(l.name)) }
+    private func row(_ i: Exam.Item, last: Bool) -> some View {
+        let on = open == i.id
+        return VStack(alignment: .leading, spacing: 0) {
+            Button { withAnimation(.smooth(duration: 0.25)) { open = on ? nil : i.id } } label: {
+                HStack(spacing: 12) { mark(i.level); Text(i.title).font(.body.weight(.medium)).multilineTextAlignment(.leading); Spacer(minLength: 8); Text(i.value).font(.subheadline).monospacedDigit().foregroundStyle(Theme.soft); Image(systemName: "chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(Theme.soft).rotationEffect(.degrees(on ? 180 : 0)) }.foregroundStyle(Theme.ink).frame(minHeight: 52).contentShape(.rect)
+            }.buttonStyle(.plain)
+            if on { VStack(alignment: .leading, spacing: 8) { Text(i.tip).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true); if i.byMove { Button(L("Vai alla mossa"), action: toMove).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ember).buttonStyle(.plain).frame(minHeight: 36) } }.padding(.leading, 38).padding(.bottom, 12) }
+        }.overlay(alignment: .bottom) { if !last { Theme.line.frame(height: 1).padding(.leading, 38) } }
     }
 }

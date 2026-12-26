@@ -404,8 +404,6 @@ Mancano i bassi profondi	The deep bass is missing
 I bassi rimbombano	The bass is boomy
 C'è un buco nei bassi	There's a gap in the bass
 I bassi vanno bene	The bass is good
-dal muro davanti	from the front wall
-dal muro dietro	from the back wall
 dal muro di sinistra	from the left wall
 dal muro di destra	from the right wall
 attaccato: 0 cm {}	touching: 0 cm {}
@@ -602,7 +600,6 @@ Sei in un punto forte. 	You're at a loud spot.
 Prova a staccare casse e sub dai muri.	Try moving speakers and sub away from the walls.
 Dove sei si cancella. 	It cancels out where you are. 
 Prova il sub in un altro angolo.	Try the sub in another corner.
-Dal muro dietro	From back wall
 Tweeter {} cm {} le orecchie	Tweeter {} cm {} your ears
 Sistema	Fix it
 Dove sta	Placement
@@ -1385,7 +1382,6 @@ Guarda l'aria	See the air move
 potenza	power
 larghezza	width
 altezza	height
-Le casse sono a {} cm dal muro dietro: con almeno {} la scena prende profondità.	The speakers are {} cm from the wall behind: with at least {} the soundstage gains depth.
 Una cassa è a {} cm dal muro di lato: con almeno {} le voci sono più pulite.	One speaker is {} cm from the side wall: with at least {} voices are cleaner.
 pannello	panel
 pannelli	panels
@@ -1529,3 +1525,44 @@ Misure stimate da foto e articoli	Sizes estimated from photos and articles
 Entra in uno studio famoso	Step into a famous studio
 Monitor da regia	Studio wall monitor
 Monitor coassiale	Coaxial monitor
+Le casse sono a {} cm dal muro dietro le casse: con almeno {} la scena prende profondità.	The speakers are {} cm from the wall behind them: with at least {} the soundstage gains depth.
+muro dietro le casse	wall behind the speakers
+muro dietro di te	wall behind you
+muro di sinistra	left wall
+muro di destra	right wall
+dal muro dietro le casse	from the wall behind the speakers
+dal muro dietro di te	from the wall behind you
+ dietro di te	 behind you
+Togli il confronto	Remove the comparison
+No	No
+Il subwoofer è questo?	Is this your subwoofer?
+Quello che stai costruendo.	The one you're building.
+Sì	Yes
+, tweeter 	, tweeter 
+La più adatta	Best match
+Scende di più	Goes deeper
+Più piccola	Smaller
+Suona più forte	Plays louder
+Altra marca, quasi uguale	Another brand, almost the same
+Un passo, circa {} minuti	One step, about {} minutes
+{} passi, circa {} minuti	{} steps, about {} minutes
+Si può migliorare	Could be better
+Dipende da dove stanno casse e divano: ricontrollala dopo la mossa consigliata.	It depends on where the speakers and sofa are: check it again after the suggested move.
+Lo sistemi con la mossa consigliata: da {} a {}.	The suggested move fixes it: from {} to {}.
+Con la mossa consigliata migliora: da {} a {}.	The suggested move improves it: from {} to {}.
+Con la mossa consigliata passa da {} a {}: tutto insieme suona meglio così.	The suggested move takes it from {} to {}: overall it sounds better this way.
+La mossa consigliata lo lascia com'è: il resto conta di più.	The suggested move leaves it as it is: the rest matters more.
+Ho provato gli altri posti: nel complesso qui suona meglio.	I tried the other spots: overall it sounds best here.
+Le distanze dai lati sono diverse perché ti siedi {} cm più a destra del centro della stanza: le casse stanno alla stessa distanza da te, e questo conta di più.	The side distances differ because you sit {} cm to the right of the room's centre: both speakers are the same distance from you, and that matters more.
+Le distanze dai lati sono diverse perché ti siedi {} cm più a sinistra del centro della stanza: le casse stanno alla stessa distanza da te, e questo conta di più.	The side distances differ because you sit {} cm to the left of the room's centre: both speakers are the same distance from you, and that matters more.
+Voto da {} a {}.	Score from {} to {}.
+Posizioni provate: {}	Positions tried: {}
+Comincio a provare	Getting started
+Il voto è passato da {} a {}. 	The score went from {} to {}. 
+Personalizzato. Tocca una grandezza per una proposta dell'app.	Custom. Tap a size to get the app's own proposal.
+Tu	You
+Dove sei, i {} Hz si sentono bene	At your seat, {} Hz sounds right
+Dove sei, i {} Hz rimbombano	At your seat, {} Hz booms
+Dove sei, i {} Hz spariscono	At your seat, {} Hz disappears
+Vai alla mossa	Go to the move
+Ho provato ogni altoparlante del catalogo nella grandezza che hai scelto, per una stanza da {} m³. Tante arrivano allo stesso volume perché a fermarle è l'aria nel tubo, non il cono. I prezzi non li conosco.	I tried every driver in the catalogue at the size you chose, for a {} m³ room. Many reach the same volume because the air in the port stops them, not the cone. I don't know the prices.

@@ -63,7 +63,7 @@ struct ItemCard: View {
         VStack(alignment: .leading, spacing: slim ? 6 : 14) {
             Text(name(p)).font(.system(size: slim ? 24 : 28, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
             HStack(spacing: 4) {
-                Text(L("Dal muro dietro")).font(.system(size: 17)); Spacer(); key("minus", -0.05)
+                Text(store.wall(item)).font(.system(size: 17)).lineLimit(1).minimumScaleFactor(0.75); Spacer(minLength: 4); key("minus", -0.05)
                 Text("\(num(store.gap(item) * 100, 0)) cm").font(.system(size: 20, weight: .semibold)).monospacedDigit().contentTransition(.numericText()).frame(width: 82); key("plus", 0.05)
             }
             if case .speaker = item, p.airNeed.back - p.airAround.back > 0.06 { Text(L("Meglio almeno \(Int((p.airNeed.back * 20).rounded()) * 5) cm: più profondità e voci più pulite.")).font(.system(size: 15)).foregroundStyle(Theme.ember).fixedSize(horizontal: false, vertical: true) }

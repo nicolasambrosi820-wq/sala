@@ -9,6 +9,8 @@ enum Theme {
     static let soft = Color(uiColor: pair(0x6B6862, 0xA29E96))
     static let ember = Color(uiColor: pair(0xCB4A17, 0xF07A45))
     static let good = Color(uiColor: pair(0x2C7A4B, 0x6FC48F))
+    /// Manca poco, e da sistemare: gli stessi due colori ovunque si giudica.
+    static let near = Color(uiColor: pair(0xB07A12, 0xE5B454)), bad = Color(uiColor: pair(0xB83A1A, 0xF0805A))
     static let quiet = Color(uiColor: pair(0xE7E3DC, 0x2A2927))
     static let form = Color(uiColor: pair(0xF4F2EE, 0x141413))
     static let cell = Color(uiColor: pair(0xFFFFFF, 0x232220))

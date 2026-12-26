@@ -43,6 +43,7 @@ struct ScorePage: View {
                             if up.isEmpty, amp == nil { Text(L("Con quello che hai è già messo al meglio.")).font(.system(size: 16)).foregroundStyle(Theme.soft).padding(.vertical, 10) }
                         } else { HStack(spacing: 10) { ProgressView(); Text(L("Provo ogni mossa nella tua stanza")).font(.system(size: 16)).foregroundStyle(Theme.soft) }.padding(.vertical, 14) }
                     }
+                    ExamList(toMove: { close(); store.go(.better) })
                     VStack(alignment: .leading, spacing: 16) {
                         Text(L("Da cosa è fatto")).font(.system(size: 22, weight: .bold)).foregroundStyle(Theme.ink)
                         ForEach(s.parts) { p in

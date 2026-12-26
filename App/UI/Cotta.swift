@@ -41,15 +41,13 @@ enum Cotta {
     static func ready(_ m: SpeakerModel) -> Bool { Rete.here(slug(m)) }
     static func ready(_ m: AmpModel) -> Bool { Rete.here(slug(m.full)) }
     static func slug(_ m: SpeakerModel) -> String { slug(m.brand + " " + m.name) }
-    static func slug(_ t: String) -> String {
-        var o = "", gap = true; for c in t.unicodeScalars { if (48...57).contains(c.value) || (65...90).contains(c.value) || (97...122).contains(c.value) { o.unicodeScalars.append(c); gap = false } else if !gap { o += "_"; gap = true } }
-        return o.hasSuffix("_") ? String(o.dropLast()) : o
-    }
+    static func slug(_ t: String) -> String { t.fileName }
     static func natural(_ m: SpeakerModel) -> Finish? { let n = slug(m); return Rete.list[n] != nil ? born[n] ?? .legno : load(n) == nil ? nil : born[n] ?? .legno }
     /// È arrivato dalla rete: si può riprovare a leggerlo.
     static func arrived(_ n: String) { none.remove(n); parts[n] = nil; looks = looks.filter { !$0.key.hasPrefix(n) }; shapes = [:] }
     private static func load(_ name: String) -> Part? {
-        if let q = parts[name] { return q }; if none.contains(name) || !Rete.here(name) { none.insert(name); Task { @MainActor in Rete.shared.want(name) }; return nil }
+        // Una cassa generica non ha nome: con un nome vuoto il sistema darebbe il primo modello che trova.
+        guard !name.isEmpty else { return nil }; if let q = parts[name] { return q }; if none.contains(name) || !Rete.here(name) { none.insert(name); Task { @MainActor in Rete.shared.want(name) }; return nil }
         guard let u = where_(name) ?? Bundle.main.url(forResource: name, withExtension: "cassa"), let raw = try? Data(contentsOf: u), let d = open(raw), d.count > 16 else { none.insert(name); return nil }
         let q: Part? = d.withUnsafeBytes { (b: UnsafeRawBufferPointer) -> Part? in
             func w(_ o: Int) -> Int { Int(b.loadUnaligned(fromByteOffset: o, as: UInt32.self)) }; let short = w(0) >> 31 == 1, nv = w(0) & 0x7FFF_FFFF, c = [w(4), w(8), w(12)], step = short ? 2 : 4, o1 = 16, o2 = o1 + nv * 6, o3 = o2 + nv * 4, o4 = o3 + nv * 4; guard d.count == o4 + (c[0] + c[1] + c[2]) * step else { return nil }
@@ -62,7 +60,7 @@ enum Cotta {
     }
     /// La foto cotta, oppure la stessa col mobile in un altro colore: restano ombre e vena, cambia la tinta.
     private static func image(_ name: String, _ f: Finish?) -> UIImage? {
-        let key = name + (f?.rawValue ?? ""); if let i = looks[key] { return i }; guard let u = where_(name, "webp") ?? Bundle.main.url(forResource: "c_" + name, withExtension: "webp") ?? Bundle.main.url(forResource: name, withExtension: "jpg"), let i = UIImage(contentsOfFile: u.path(percentEncoded: false)) else { return nil }
+        guard !name.isEmpty else { return nil }; let key = name + (f?.rawValue ?? ""); if let i = looks[key] { return i }; guard let u = where_(name, "webp") ?? Bundle.main.url(forResource: "c_" + name, withExtension: "webp") ?? Bundle.main.url(forResource: name, withExtension: "jpg"), let i = UIImage(contentsOfFile: u.path(percentEncoded: false)) else { return nil }
         guard let f, let c = i.cgImage else { looks[key] = i; return i }
         let w = c.width, h = c.height; var px = [UInt8](repeating: 255, count: w * h * 4); guard let g = CGContext(data: &px, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return i }; g.draw(c, in: CGRect(x: 0, y: 0, width: w, height: h))
         let from: Double = switch born[name] ?? .legno { case .bianco: 205; case .nero: 34; default: 122 }, want: [Double] = switch f { case .nero: [30, 31, 33]; case .bianco: [222, 221, 217]; default: [122, 82, 56] }, power = f == .bianco ? 0.55 : 0.9
@@ -79,7 +77,7 @@ enum Cotta {
     /// Le due casse di una coppia sono la stessa forma: si prepara una volta sola.
     private static var shapes: [String: SCNGeometry] = [:]
     static func node(_ m: SpeakerModel, _ f: Finish) -> SCNNode? {
-        let name = slug(m), key = "\(name) \(f) \(ObjectIdentifier(Gloss.current))"; if let g = shapes[key] { return SCNNode(geometry: g) }; guard let q = load(name), let own = image(name, nil) else { return nil }; let s = Gloss.current, same = f == (born[name] ?? .legno)
+        let name = slug(m), key = "\(name) \(f) \(ObjectIdentifier(Gloss.current))"; guard !name.isEmpty else { return nil }; if let g = shapes[key] { return SCNNode(geometry: g) }; guard let q = load(name), let own = image(name, nil) else { return nil }; let s = Gloss.current, same = f == (born[name] ?? .legno)
         let g = SCNGeometry(sources: [SCNGeometrySource(vertices: q.p), SCNGeometrySource(normals: q.n), SCNGeometrySource(textureCoordinates: q.uv)], elements: q.sets.map { SCNGeometryElement(indices: $0, primitiveType: .triangles) })
         g.materials = [s.skin(0xFFFFFF, 0.34, map: own, baked: true, shine: 0.04), s.skin(0xFFFFFF, f == .legno ? 0.11 : 0.24, map: same ? own : image(name, f), baked: true, shine: f == .legno ? 0.04 : 0.03), s.skin(0xFFFFFF, 0.24, metal: 0.9, map: own)]; if shapes.count > 5 { shapes = [:] }; shapes[key] = g; return SCNNode(g)
     }

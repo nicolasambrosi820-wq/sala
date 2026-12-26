@@ -371,4 +371,39 @@ do { // studi famosi: devono stare in piedi da soli
     var e = Project.start; e.embed(true); check("incassate a filo", e.flush == true && e.speakers.allSatisfy { abs($0.y - e.speaker.d / 2000) < 0.03 }, e.speakers); e.embed(false); check("libere di nuovo", e.flush == nil && e.airAround.back > 0, e.speakers)
     var g = Project.start; g.room.ceiling = Ceiling(kind: .slope, high: 3.2, low: 2.2); check("la mansarda rimanda il suono", Wave.echoes(g).contains { $0.place == L("Soffitto") }, "")
 }
+// 15.8: casse senza nome, nomi dei muri, grandezze, tweeter, controllo d'accordo con la mossa.
+do {
+    check("nome vuoto, nessun modello", " ".fileName.isEmpty && "".fileName.isEmpty && "B&W 685 S2".fileName == "B_W_685_S2")
+    let p = Project.start, names = p.room.poly.indices.map { p.side($0) }; check("quattro muri, quattro nomi", Set(names).count == 4 && Set(Side.allCases.map(\.name)).count == 4 && Set(Side.allCases.map(\.from)).count == 4, names)
+    check("il muro dietro è uno solo", !p.tape(.speaker(0)).isEmpty && p.tape(.speaker(0)).contains(Side.front.from) && p.tape(.ear).contains(Side.back.from), (p.tape(.speaker(0)), p.tape(.ear)))
+}
+if let d = try? Data(contentsOf: URL(fileURLWithPath: "App/drivers.json")) {
+    let all = try! JSONDecoder().decode([Driver].self, from: d)
+    do {
+        for (w, l) in [(3.9, 4.0), (6.0, 7.5)] { var p = Project.fresh; p.resize(w, l, 2.7); for s in Style.allCases {
+            let f = (0...2).map { k in Designer.make(all, s, size: k, p, nil, take: 1).first?.pick.f3 ?? -1 }; check("\(s.rawValue) \(w): più grande scende di più", f[0] > 0 && f[1] <= f[0] + 0.01 && f[2] <= f[1] + 0.01, f) } }
+    }
+    do {
+        let t = all.filter { $0.kind == "tweeter" && $0.out != nil && $0.hole != nil }; var out = 0
+        for q in t { var p = Project(); p.fit(tweeter: q); let c = Build.drawings(p.mainBox, p.mainWoofer, main: true)[0].cuts, h = c.first { $0.id == "tweeter" }!, w = c.first { $0.id == "cono" }!; if h.w >= p.mainBox.dome.rim || h.y - p.mainBox.dome.rim / 2 < w.y + w.h / 2 - 0.01 || h.y + p.mainBox.dome.rim / 2 > p.mainBox.h + 0.01 || h.w < 2 { out += 1; print(q.name, h, w, p.mainBox.h) } }
+        check("la piastra copre il foro e sta sul frontale", t.count > 50 && out == 0, (t.count, out))
+    }
+    do {
+        let p = Project.fresh, r = Designer.make(all, .sub, size: 1, p, nil, take: 40), q = Designer.distinct(r); check("proposte diverse", (2...5).contains(q.count) && Set(q.map(\.why)).count == q.count && Set(q.map(\.design.id)).count == q.count, q.map { ($0.why, $0.design.pick.driver.name, $0.design.pick.f3, $0.design.pick.db) })
+        var u = p; check("cassa mai toccata", u.untouched(.sub) && u.untouched(.scaffale)); u.use(r[0]); check("proposta accettata", !u.custom(.sub) && !u.untouched(.sub)); u.box.w += 3; check("ritoccata a mano", u.custom(.sub))
+    }
+}
+do {
+    // Il controllo, la mossa e i passi nella stessa stanza non si contraddicono mai.
+    var stanze: [(String, Project)] = [("salotto", Project.start)]; for (w, l) in [(3.0, 4.5), (5.2, 4.0), (4.2, 6.0)] { var p = Project.fresh; p.ask = nil; p.resize(w, l, 2.7); stanze.append(("\(w)x\(l)", p)) }
+    for (n, p) in stanze {
+        guard let s = Sim.solve(p) else { continue }; let now = Score(p, p.curve(s)), hunt = Hunt(), f = p.fixes(s, hunt); guard let q = p.choose(f, now: now) else { continue }
+        let a = Exam.items(p, s, []), b = Exam.items(q.project, nil, []), m = Exam.items(p, s, [], move: q.project), scena = b.first { $0.id == "scena" }!
+        check("\(n): la mossa non rovina la scena", scena.level <= max(.near, a.first { $0.id == "scena" }!.level), (q.act, scena.value)); check("\(n): il voto sale", Score(q).total > now.total)
+        // Se la mossa cambia una voce, il controllo parla della mossa e non dà un ordine suo.
+        check("\(n): stesso consiglio", m.allSatisfy { i in guard !i.ok, let z = b.first(where: { $0.id == i.id }), z.value != i.value else { return true }; return i.byMove }); check("\(n): passi e minuti", !q.project.steps(from: p).isEmpty && hunt.tried > 0, q.project.steps(from: p).size)
+        check("\(n): in ordine", zip(m, m.dropFirst()).allSatisfy { $0.level >= $1.level })
+    }
+    let h = Hunt(); h.stop = true; let p = Project.start; check("ricerca fermata", p.fixes(Sim.solve(p)!, h).isEmpty)
+}
 print(bad == 0 ? "TUTTO BENE" : "\(bad) ERRORI"); exit(bad == 0 ? 0 : 1)

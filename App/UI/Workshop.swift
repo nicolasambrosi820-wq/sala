@@ -97,11 +97,16 @@ final class BoxView: StageView {
         world.childNodes.filter { $0.name == "fianco" }.forEach { $0.isHidden = on }; if was != nil, framed { frame(animated: true) }; guard on else { return }
         if breath.parent !== world { breath.removeFromParentNode(); world.addChildNode(breath) }
         let k = 2 / max(b.w, max(b.h, b.d)), H = b.h * k, D = b.d * k, t = b.t * k, iw = (b.w - 2 * b.t) * k, plan = Build.drawings(b, w, main: tw), y0: Double = ((plan[0].cuts.first { $0.id == "cono" }?.y ?? b.h / 2) - b.h / 2) * k, R = min(H, (w.sd / .pi).squareRoot() * k)
+        // Ogni cono ha la sua corrente. Niente punti dentro il legno, sopra e sotto.
+        let rows = plan[0].cuts.filter { $0.id.hasPrefix("cono") }.map { ($0.y - b.h / 2) * k }, each = b.single || rows.isEmpty ? [y0] : rows, lim = H / 2 - t - 0.05; func safe(_ y: Double) -> Double { min(lim, max(-lim, y)) }
+        let holes = plan[0].cuts.filter { $0.id.hasPrefix("tubo") }.map { ($0.x - b.w / 2) * k }, outs = b.slotted || holes.isEmpty ? [0.0] : holes, slot = (H / 2 - t) / Double(each.count)
         let port: Double = b.slotted ? -H / 2 + t + b.slot * k / 2 : ((plan[0].cuts.first { $0.id == "tubo0" }?.y ?? b.h / 2) - b.h / 2) * k, tube = min(D * 0.8, max(3, Audio.portLength(b)) * k), front = D / 2
         // Ogni strada: punti, quanto si muove l'aria all'inizio e alla fine, verso.
         switch b.kind {
-        case .chiusa: for y in [-0.55, 0, 0.55] { ways.append(([SIMD3(0, y0 + y * R, front - t - R * 0.5), SIMD3(0, y0 + y * (H / 2 - t) * 0.8, -front + t)], 1, 0.05)) }
-        case .reflex: ways.append(([SIMD3(0, y0, front - t - R * 0.5), SIMD3(0, (y0 + port) / 2, -front + t + (D - tube) * 0.35), SIMD3(0, port, front - tube)], 0.3, 0.55)); ways.append(([SIMD3(0, port, front - tube), SIMD3(0, port, front + D * 0.35)], 1, 1))
+        case .chiusa: for c in each { for y in [-0.55, 0, 0.55] { ways.append(([SIMD3(0, safe(c + y * R), front - t - R * 0.5), SIMD3(0, safe(c + y * slot * 1.4), -front + t + 0.04)], 1, 0.05)) } }
+        case .reflex:
+            for c in each { for x in outs { ways.append(([SIMD3(0, safe(c), front - t - R * 0.5), SIMD3(x / 2, safe((c + port) / 2), -front + t + (D - tube) * 0.35), SIMD3(x, port, front - tube)], 0.3, 0.55)) } }
+            for x in outs { ways.append(([SIMD3(x, port, front - tube), SIMD3(x, port, front + D * 0.35)], 1, 1)) }
         case .passabanda:
             let wall = -front + t + (D - 2 * t) * b.rear; for y in [-0.5, 0.5] { ways.append(([SIMD3(0, y * R, wall - R * 0.4), SIMD3(0, y * H * 0.7, -front + t)], 0.8, 0.05)) }
             ways.append(([SIMD3(0, 0, wall + t), SIMD3(0, port, front - tube)], 0.4, 0.6)); ways.append(([SIMD3(0, port, front - tube), SIMD3(0, port, front + D * 0.35)], 1, 1))
@@ -144,7 +149,7 @@ final class BoxView: StageView {
         let through = plan[0].cuts.filter { $0.deep == 0 }.map { c -> Mesh.Hole in let r = c.id.hasPrefix("cono") ? min(c.w / 2, min(dia, min(b.w, b.h) / 100 * 0.93 / 1.13) * 54.5) : c.w / 2; return Mesh.Hole(x: (c.x - b.w / 2) * k, y: c.y * k, a: r * k, b: (c.round ? r : c.h / 2) * k, square: !c.round) }.sorted { $0.y < $1.y }, clean = through.count < 2 || W <= H * 1.25 && zip(through, through.dropFirst()).allSatisfy { $0.y + $0.b <= $1.y - $1.b }
         let front = SCNNode(), slab = Mesh.shell(W, H, t, 0.004, clean ? through : [], Gloss.current.skin(0xBC9C76, 0.6, shine: 0.03), m, open: true); slab.position.y = Float(-H / 2); front.addChildNode(slab); if !clean { punch(front, plan[0]) }
         if !band { for q in spots { part(woofer(), 0, (q.y - b.h / 2) * k, D / 2 + 0.003 - sunk, SIMD3(0, 0, e * 1.7), 6) } }
-        if tw { let q = Objects3D.driver(0.027, .dome, Brand()); q.scale = SCNVector3(sc, sc, sc); let g = SCNNode(); g.addChildNode(q); part(g, 0, ((plan[0].cuts.first { $0.id == "tweeter" }?.y ?? b.h * 0.83) - b.h / 2) * k, D / 2 + 0.003, SIMD3(0, 0, e * 1.7), 6) }
+        if tw { let q = Objects3D.driver(min(0.027, b.dome.hole / 100 * 0.6), .dome, Brand(), plate: b.dome.rim / 100); q.scale = SCNVector3(sc, sc, sc); let g = SCNNode(); g.addChildNode(q); part(g, 0, ((plan[0].cuts.first { $0.id == "tweeter" }?.y ?? b.h * 0.83) - b.h / 2) * k, D / 2 + 0.003, SIMD3(0, 0, e * 1.7), 6) }
         part(front, 0, 0, D / 2 - t / 2, SIMD3(0, 0, e), 4); let rearBoard = board(W, H, t, m), kit = plan[1].cuts[0], kx: Double = (kit.x - b.w / 2) * k, ky: Double = (kit.y - b.h / 2) * k; punch(rearBoard, plan[1]); part(rearBoard, 0, 0, -D / 2 + t / 2, SIMD3(0, 0, -e), 3)
         let plate = SCNNode(), dark = Surf.pbr(0x1D1E21, 0.45), gold = Surf.pbr(0xDDB45C, 0.24, metal: 0.95)
         switch b.back {
@@ -591,7 +596,7 @@ struct TweeterList: View {
     @State private var query = ""
     var body: some View {
         let r = Drivers.all.filter { $0.kind == "tweeter" && (query.isEmpty || $0.name.localizedCaseInsensitiveContains(query)) }
-        PanelForm { Section { ForEach(r) { d in Button { store.edit { $0.tweeter = d.name } } label: { HStack { VStack(alignment: .leading, spacing: 2) { Text(d.name).foregroundStyle(Color.primary); Text((["\(num(d.mm, 0)) mm", d.sens.map { "\(num($0, 0)) dB" }, d.lo.map { L("da \(num($0, 0)) Hz") }] as [String?]).compactMap { $0 }.joined(separator: ", ")).font(.subheadline).foregroundStyle(Theme.soft) }; Spacer(); if store.project.tweeter == d.name { Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(Theme.ink) } }.contentShape(.rect) }.buttonStyle(.plain) } } footer: { Text(L("Sceglilo con una sensibilità uguale o un po' più alta del woofer. ") + Drivers.credit).font(.system(size: 14)).foregroundStyle(Theme.soft) } }
+        PanelForm { Section { ForEach(r) { d in Button { store.edit { $0.fit(tweeter: d) } } label: { HStack { VStack(alignment: .leading, spacing: 2) { Text(d.name).foregroundStyle(Color.primary); Text((["\(num(d.mm, 0)) mm", d.sens.map { "\(num($0, 0)) dB" }, d.lo.map { L("da \(num($0, 0)) Hz") }] as [String?]).compactMap { $0 }.joined(separator: ", ")).font(.subheadline).foregroundStyle(Theme.soft) }; Spacer(); if store.project.tweeter == d.name { Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(Theme.ink) } }.contentShape(.rect) }.buttonStyle(.plain) } } footer: { Text(L("Sceglilo con una sensibilità uguale o un po' più alta del woofer. ") + Drivers.credit).font(.system(size: 14)).foregroundStyle(Theme.soft) } }
             .searchable(text: $query, prompt: L("Marca o modello")).navigationTitle("Tweeter").navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -604,10 +609,11 @@ struct ProposalsPage: View {
         PanelForm {
             Section {
                 if store.designing { HStack(spacing: 10) { ProgressView(); Text(L("Provo \(Drivers.all.count) altoparlanti")) } }
-                ForEach(store.designs) { d in
+                ForEach(Designer.distinct(store.designs), id: \.design.id) { q in let d = q.design
                     Button { withAnimation { store.take(d) } } label: {
                         HStack(alignment: .top) {
                             VStack(alignment: .leading, spacing: 3) {
+                                Text(q.why).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ember)
                                 Text(d.pick.driver.name).fontWeight(.semibold).foregroundStyle(Color.primary); Text("\(d.words)\(d.tweeter.map { L(", tweeter ") + $0.name } ?? "")").font(.subheadline).foregroundStyle(Theme.soft)
                                 Text(L("Scende a \(num(d.pick.f3, 0)) Hz, \(num(d.pick.db, 0)) dB, \(num(d.pick.box.w, 0)) × \(num(d.pick.box.h, 0)) × \(num(d.pick.box.d, 0)) cm")).font(.subheadline).foregroundStyle(Theme.soft)
                             }
@@ -615,7 +621,7 @@ struct ProposalsPage: View {
                         }.padding(.vertical, 3).contentShape(.rect)
                     }.buttonStyle(.plain)
                 }
-            } header: { Text(L("\(kind.name) per la tua stanza")) } footer: { Text(L("Dalla più adatta. Ho provato ogni altoparlante del catalogo nella grandezza che hai scelto, col volume che serve a \(num(store.project.room.volume, 0)) m³. I prezzi non sono compresi.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
+            } header: { Text(L("\(kind.name) per la tua stanza")) } footer: { Text(L("Ho provato ogni altoparlante del catalogo nella grandezza che hai scelto, per una stanza da \(num(store.project.room.volume, 0)) m³. Tante arrivano allo stesso volume perché a fermarle è l'aria nel tubo, non il cono. I prezzi non li conosco.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
             Section { NavigationLink(L("Progetti pronti")) { TemplatesPage(sub: store.shop == .sub) }; NavigationLink(L("Scegli con i tuoi limiti")) { ChooserPanel(sub: store.shop == .sub) } }
         }.onAppear { if store.designs.first?.style != kind, !store.designing { store.design(kind, store.size(kind), apply: false) } }
     }

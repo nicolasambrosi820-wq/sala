@@ -342,6 +342,10 @@ struct Box: Codable, Equatable {
     var woofers: Int?
     /// Labirinto: quante volte il condotto passa su e giù dietro l'altoparlante.
     var folds: Int?
+    /// Foro e piastra del tweeter in mm, dalla scheda. Vuoti: le misure più comuni.
+    var tweeterHole: Double?, tweeterRim: Double?
+    /// Le stesse in cm. La piastra copre sempre il foro.
+    var dome: (hole: Double, rim: Double) { let r = tweeterRim.map { $0 / 10 } ?? 10.4, h = tweeterHole.map { $0 / 10 } ?? min(7.2, r - 1.6); return (min(h, r - 0.6), r) }
     var channels: Int { max(2, min(6, folds ?? 3)) }
     /// Il condotto piegato: profondità di un canale (cm), sezione (cm²), lunghezza al centro (m) e nota che rinforza.
     var maze: (deep: Double, area: Double, long: Double, note: Double) {
@@ -437,6 +441,10 @@ struct Project: Codable, Equatable {
     var sizeSub: Int?, sizeMain: Int?
     /// Domanda iniziale a cui sei arrivato. Vuoto quando hai finito.
     var ask: Int?
+    /// L'ultima proposta accettata in Costruisci: se la cassa di adesso è diversa, l'hai cambiata tu.
+    var madeSub: Made?, madeMain: Made?
+    /// Le domande iniziali sono state riaperte su una stanza già pronta: chiudendole non si butta via niente.
+    var redo: Bool?
     /// Mosse a cui hai risposto "Non posso", e i posti che il sub non può occupare.
     var cant: [String]?
     var cantSpots: [Pt]?

@@ -12,6 +12,10 @@ enum Style: String, Codable, CaseIterable, Identifiable {
 struct Design: Identifiable { var pick: Pick; var tweeter: Driver?; var fc: Double; var style: Style; var id: String { pick.id + "\(pick.box.count)" }
     var words: String { let n = pick.box.count, i = String(format: "%g", pick.driver.inches).replacingOccurrences(of: ".", with: Lingua.italian ? "," : "."); return n == 1 ? L("Un woofer da \(i) pollici") : L("\(n) woofer da \(i) pollici") } }
 
+/// La forma di una proposta: basta a capire se poi l'hai ritoccata. Legno, colore e watt non la cambiano.
+struct Made: Codable, Equatable { var woofer: String; var kind: BoxKind; var w: Double, h: Double, d: Double; var count: Int
+    init(_ q: Woofer, _ b: Box) { woofer = q.name; kind = b.kind; w = b.w; h = b.h; d = b.d; count = b.count } }
+
 enum Designer {
     /// Litri, discesa e diametri di partenza. La stanza li sposta: più è grande, più aria va mossa.
     static func wish(_ s: Style, size k: Int, _ p: Project) -> Wish {
@@ -36,19 +40,52 @@ enum Designer {
     }
     /// Le migliori proposte per la tua stanza, dalla più adatta. Ogni altoparlante compare una volta sola.
     static func make(_ all: [Driver], _ s: Style, size: Int, _ p: Project, _ sol: Solution?, take: Int = 8) -> [Design] {
+        let r = every(all, s, size: size, p, sol)
+        // Più grande deve voler dire anche più giù: se la prima scelta non batte la taglia sotto, passa avanti la migliore che ci riesce.
+        guard size > 0, let less = make(all, s, size: size - 1, p, sol, take: 1).first, let a = r.first, a.pick.f3 > less.pick.f3 else { return Array(r.prefix(take)) }
+        guard let k = r.firstIndex(where: { $0.pick.f3 <= less.pick.f3 }) else { return Array(r.sorted { $0.pick.f3 < $1.pick.f3 }.prefix(take)) }
+        var o = r; o.insert(o.remove(at: k), at: 0); return Array(o.prefix(take))
+    }
+    private static func every(_ all: [Driver], _ s: Style, size: Int, _ p: Project, _ sol: Solution?) -> [Design] {
         var w = wish(s, size: size, p); w.full = true; let gain: (Double) -> Double = s == .sub ? Chooser.roomGain(p, sol) : { _ in 0 }
         var seen = Set<String>()
         return Chooser.pick(all, w, prices: p.prices, gain: gain).compactMap { q -> Design? in
             guard seen.insert(q.driver.name).inserted else { return nil }
             if s == .sub { return Design(pick: q, tweeter: nil, fc: 80, style: s) }
             guard let t = tweeter(all, for: q.driver, count: q.box.count) else { return nil }; return Design(pick: q, tweeter: t.0, fc: t.1, style: s)
-        }.prefix(take).map { $0 }
+        }
+    }
+    /// Poche proposte che si distinguono davvero, ognuna col suo perché. Le altre fanno quasi la stessa cosa.
+    static func distinct(_ r: [Design]) -> [(why: String, design: Design)] {
+        guard let a = r.first else { return [] }; var o = [(L("La più adatta"), a)]; func litres(_ d: Design) -> Double { d.pick.box.w * d.pick.box.h * d.pick.box.d / 1000 }
+        func add(_ t: String, _ d: Design?) { if let d, !o.contains(where: { $0.1.id == d.id }) { o.append((t, d)) } }
+        add(L("Scende di più"), r.min { $0.pick.f3 < $1.pick.f3 }.flatMap { $0.pick.f3 < a.pick.f3 * 0.93 ? $0 : nil })
+        add(L("Più piccola"), r.min { litres($0) < litres($1) }.flatMap { litres($0) < litres(a) * 0.88 ? $0 : nil })
+        add(L("Suona più forte"), r.max { $0.pick.db < $1.pick.db }.flatMap { $0.pick.db > a.pick.db + 1.5 ? $0 : nil })
+        // Il listino non c'è: un altoparlante leggero e di altra marca è l'unica alternativa onesta quando le altre coincidono.
+        if o.count < 3 { add(L("Altra marca, quasi uguale"), r.first { d in d.pick.driver.brand != a.pick.driver.brand && !o.contains { $0.1.id == d.id } }) }
+        return o
     }
 }
 extension Project {
+    /// Monta un tweeter: il foro e l'altezza sul frontale vengono dalla sua piastra vera.
+    mutating func fit(tweeter t: Driver) {
+        tweeter = t.name; mainBox.tweeterRim = t.out.flatMap { $0 > 30 ? $0 : nil }; mainBox.tweeterHole = t.hole.flatMap { h in h > 20 && h < (t.out ?? 999) ? h : nil }
+        let v = mainBox.litres; mainBox = Build.fit(mainBox, mainWoofer, main: true, litres: v, keep: true)
+    }
+    /// Non è più la proposta dell'app: l'hai ritoccata, o viene da un progetto pronto.
+    func custom(_ s: Style) -> Bool { s == .sub ? madeSub != Made(woofer, box) : madeMain != Made(mainWoofer, mainBox) }
+    /// Mai toccata: qui l'app può proporre lei senza coprire il lavoro di nessuno.
+    func untouched(_ s: Style) -> Bool {
+        let q = Project(); if s == .sub { return madeSub == nil && phaseSub == 0 && stepSub == 0 && box == q.box && woofer == q.woofer && (subs.isEmpty || subModel != nil) && car == nil }
+        return madeMain == nil && phaseMain == 0 && stepMain == 0 && mainBox == q.mainBox && mainWoofer == q.mainWoofer && speaker != mainLook && car == nil
+    }
+    /// ", tweeter Tale": la parola non si ripete quando è già nel nome.
+    var tweeterTail: String { tweeter.localizedCaseInsensitiveContains("tweeter") ? ", " + tweeter.prefix(1).lowercased() + tweeter.dropFirst() : L(", tweeter \(tweeter)") }
     mutating func use(_ d: Design) {
+        defer { if d.style == .sub { madeSub = Made(woofer, box) } else { madeMain = Made(mainWoofer, mainBox) } }
         guard let w = d.pick.driver.woofer else { return }; var b = d.pick.box; b.wood = .betulla; b.braces = d.style == .torre ? 2 : d.style == .sub ? 2 : 1
-        if d.style == .sub { woofer = w; box = b; stepSub = 0 } else { style = d.style; mainWoofer = w; mainBox = b; if let t = d.tweeter { tweeter = t.name }; passive = Passive(slope: .lr4, fc: d.fc, ohm: 8); stepMain = 0 }
+        if d.style == .sub { woofer = w; box = b; stepSub = 0 } else { style = d.style; mainWoofer = w; mainBox = b; if let t = d.tweeter { fit(tweeter: t) }; passive = Passive(slope: .lr4, fc: d.fc, ohm: 8); stepMain = 0 }
     }
     /// Cambia quanti woofer ci sono: la cassa cresce o cala in proporzione, così il suono resta quello.
     mutating func count(_ n: Int, sub: Bool) {
