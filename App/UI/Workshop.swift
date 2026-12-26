@@ -236,7 +236,7 @@ final class BoxView: StageView {
 struct BoxStage: UIViewRepresentable {
     var box: Box, woofer: Woofer, finish: Finish, tweeter: Bool, open: Double, step: Int?, air = false, lab: Lab? = nil, inset: Double, side: Double
     @Environment(\.colorScheme) private var scheme
-    func makeUIView(context: Context) -> BoxView { let v = BoxView(); v.topInset = 100; v.setInset(inset, side: side, animated: false); return v }
+    func makeUIView(context: Context) -> BoxView { let v = BoxView(); v.topInset = context.environment.dynamicTypeSize.isAccessibilitySize ? 132 : 100; v.setInset(inset, side: side, animated: false); return v }
     func updateUIView(_ v: BoxView, context: Context) { v.night(scheme == .dark); v.show(box, woofer, finish, tweeter: tweeter, open: open, step: step, air: air); v.test(lab); if v.setInset(inset, side: side, animated: true) { v.frame(animated: true) } }
 }
 

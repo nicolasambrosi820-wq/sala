@@ -215,6 +215,7 @@ extension StageView: UIGestureRecognizerDelegate { func gestureRecognizer(_ a: U
 /// Solo nelle prove: quanto tiene fermo lo schermo ogni pezzo dell'avvio.
 @MainActor enum Mark {
     static let on = CommandLine.arguments.contains("scatti"); private(set) static var list: [(String, Double, Double)] = []
+    static func note(_ n: String) { if on { list.append((n, CACurrentMediaTime(), 0)) } }
     static func time<T>(_ n: String, _ f: () -> T) -> T { guard on else { return f() }; let a = CACurrentMediaTime(), r = f(), d = CACurrentMediaTime() - a; if d > 0.012 { list.append((n, a, d)) }; return r }
 }
 /// Solo nelle prove: quante volte e per quanto lo schermo resta fermo dopo l'apertura.

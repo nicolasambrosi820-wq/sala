@@ -1759,7 +1759,7 @@ Con un dito giri la stanza.	Turn the room with one finger.
 Provalo nella stanza	Try it in the room
 Fai così	Do this
 Non ho un equalizzatore	I don't have an equaliser
-Sono le manopole dietro al sub. Se una manca, saltala.	They are the knobs on the back of the sub. If one is missing, skip it.
+Dietro al sub. Se manca, saltala.	On the back of the sub. If missing, skip it.
 Copia o manda i filtri	Copy or send the filters
 1 porta	1 door
 {} porte	{} doors

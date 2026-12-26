@@ -175,15 +175,23 @@ final class RoomView: StageView {
     }
     private static let blank: UIImage = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 4)).image { x in UIColor(white: 1, alpha: 0.5).setFill(); x.fill(CGRect(x: 0, y: 0, width: 4, height: 4)) }
     /// La prima volta la scheda video prepara materiali e immagini da parte: solo dopo la stanza si mostra.
-    var onReady: (() -> Void)?
+    /// Finché non è tutto pronto la vista resta spenta: disegnarla sotto il velo, un pezzo per volta, teneva fermo il telefono per secondi.
+    var onReady: (() -> Void)? { didSet { guard onReady != nil, oldValue == nil else { return }; isHidden = true; DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in self?.reveal() } } }
+    private var veiled: (() -> Void)?
+    /// Riaccende la vista, lascia passare il primo disegno e poi toglie il velo.
+    private func reveal() {
+        guard isHidden else { return }; isHidden = false; let go = veiled ?? onReady; veiled = nil; onReady = nil; setNeedsDisplay()
+        if later, let p = current?() { objects(p) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { go?() }
+    }
     private func warm() {
-        if later { owed = true; return }; guard let go = onReady, let scene else { return }; onReady = nil
+        if later { owed = true; return }; guard let go = onReady, let scene else { return }; veiled = go; onReady = nil
         // Anche quello che arriva dopo (la nota sul pavimento, le frecce, i segni) si prepara adesso: se no lo scatto arriva quando la stanza è già in vista.
         let spare = SCNNode(); func add(_ blend: SCNBlendMode, _ depth: Bool, _ channel: Int, _ clear: CGFloat) {
             let k = SCNMaterial(); k.lightingModel = .constant; k.blendMode = blend; k.writesToDepthBuffer = false; k.readsFromDepthBuffer = depth; k.transparency = clear; k.diffuse.contents = RoomView.blank; k.diffuse.mappingChannel = channel; spare.addChildNode(SCNNode(Mesh.floor([Pt(x: 0, y: 0), Pt(x: 1, y: 0), Pt(x: 0, y: 1)], y: 0, k, scale: 1)))
         }
         add(.multiply, true, 1, 1); add(.add, true, 1, 1); add(.alpha, false, 0, 1); add(.alpha, true, 0, 0.9)
-        prepare([scene, spare]) { _ in DispatchQueue.main.async { self.setNeedsDisplay(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { go() } } }
+        prepare([scene, spare]) { _ in DispatchQueue.main.async { self.reveal() } }
     }
     /// Il sole steso sul pavimento, sommato a quello che c'è: passa anche sopra il tappeto.
     private func shine(_ i: CGImage?, _ r: Room) {
@@ -417,7 +425,7 @@ final class RoomView: StageView {
             alive.insert(i); let pos = SCNVector3(at.x, 0, at.y)
             // Si gira sempre dalla parte più corta: dal quarto scatto al primo faceva quasi un giro intero all'indietro.
             func near(_ a: Double, _ now: Double) -> Double { a + 2 * .pi * ((now - a) / (2 * .pi)).rounded() }
-            if let o = nodes[i], o.sig == sig { let rot = near(rot, Double(o.node.eulerAngles.y)); if held?.0 != i { SCNTransaction.begin(); SCNTransaction.animationDuration = 0.45; SCNTransaction.animationTimingFunction = CAMediaTimingFunction(name: .easeInEaseOut); o.node.position = pos; o.node.eulerAngles.y = Float(rot); SCNTransaction.commit() }; return }
+            if let o = nodes[i], o.sig == sig { let rot = near(rot, Double(o.node.eulerAngles.y)), still = abs(o.node.position.x - pos.x) + abs(o.node.position.z - pos.z) + abs(o.node.eulerAngles.y - Float(rot)) < 0.0005; if held?.0 != i, !still { SCNTransaction.begin(); SCNTransaction.animationDuration = 0.45; SCNTransaction.animationTimingFunction = CAMediaTimingFunction(name: .easeInEaseOut); o.node.position = pos; o.node.eulerAngles.y = Float(rot); SCNTransaction.commit() }; return }
             // Una cosa nuova appare con dolcezza; una che cambia aspetto parte da dov'era e va al suo posto.
             if full() { return }
             fresh = true; let was = nodes[i]?.node, first = nodes.isEmpty || !settled, n = Mark.time("\(i)".prefix(9).description, make); was?.removeFromParentNode(); let end = near(rot, Double(was?.eulerAngles.y ?? Float(rot)))
@@ -445,6 +453,8 @@ final class RoomView: StageView {
         put(.ear, "\(p.earZ)", p.ear, atan2(look2.x - p.ear.x, look2.y - p.ear.y)) { Objects3D.ear(p.earZ) }
         for (i, o) in nodes where !alive.contains(i) { fresh = true; nodes[i] = nil; let gone = o.node; SCNTransaction.begin(); SCNTransaction.animationDuration = 0.22; SCNTransaction.completionBlock = { gone.removeFromParentNode() }; gone.opacity = 0; SCNTransaction.commit() }
         if later { DispatchQueue.main.async { if self.later, let q = self.current?() { self.objects(q) } }; return }
+        // Chi si è montato dopo prende adesso quello che dipende dalla vista: il pallino nascosto, le lampade accese, le distanze.
+        if !settled { moved(); lamps(p); if closeUp != nil { measure(p) } }
         settled = true; if owed { owed = false; warm() }; if fresh { mirrorSoon() }
     }
     private func mark(_ i: Item?, _ p: Project) {

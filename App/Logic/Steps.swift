@@ -26,7 +26,7 @@ extension String {
     }
 }
 extension Project {
-    private static func one(_ v: Double) -> String { let q = Int((v * 10).rounded()); return q % 10 == 0 ? "\(q / 10)" : "\(q / 10),\(q % 10)" }
+    private static func one(_ v: Double) -> String { let q = Int((v * 10).rounded()); return q % 10 == 0 ? "\(q / 10)" : Lingua.point("\(q / 10).\(q % 10)") }
     /// Da che parte sta un muro per chi è seduto ad ascoltare.
     func side(_ k: Int) -> Side {
         let p = room.poly[k], q = room.poly[room.next(k)], m = Pt(x: (p.x + q.x) / 2, y: (p.y + q.y) / 2), a = angle(m)

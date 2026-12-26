@@ -49,7 +49,7 @@ struct Sheetlet<C: View, F: View>: View {
     @ViewBuilder var foot: () -> F
     var body: some View {
         VStack(alignment: .leading, spacing: slim ? 11 : 16) { Fitted(limit: room - (F.self == EmptyView.self ? 24 : 108)) { text }; foot() }
-        .padding(.horizontal, slim ? 20 : 24).padding(.top, slim ? 2 : 14).padding(.bottom, slim ? 8 : 14).frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, Theme.rim).padding(.top, slim ? 2 : 14).padding(.bottom, slim ? 12 : 14).frame(maxWidth: .infinity, alignment: .leading)
     }
     private var text: some View {
         VStack(alignment: .leading, spacing: slim ? 11 : 16) {
@@ -86,7 +86,7 @@ struct SetupCard: View {
                 } foot: {
                     // Tre misure bastano per un primo risultato: il resto si aggiunge dopo, quando si è capito a cosa serve.
                     BigButton(title: again ? L("Avanti") : L("Vedi come suona")) { if again { store.ask(1) } else { store.quick() } }
-                    Button { if ScanView.can { store.scan = true } else { store.photoNew = false; store.photo = true } } label: { Text(ScanView.can ? L("Non hai il metro? Scansiona la stanza") : L("Non hai il metro? Usa una foto")).font(.subheadline.weight(.medium)).foregroundStyle(Theme.blue).frame(maxWidth: .infinity, minHeight: 36).contentShape(.rect) }.buttonStyle(.plain)
+                    Button { if ScanView.can { store.scan = true } else { store.photoNew = false; store.photo = true } } label: { Text(ScanView.can ? L("Non hai il metro? Scansiona la stanza") : L("Non hai il metro? Usa una foto")).font(.subheadline.weight(.medium)).multilineTextAlignment(.center).foregroundStyle(Theme.blue).frame(maxWidth: .infinity, minHeight: 36).contentShape(.rect) }.buttonStyle(.plain)
                 }
             case 1: Sheetlet(title: L("Che casse hai?"), say: p.done.contains("casse") ? "\(p.speaker.label). \(p.speaker.seen == true ? L("Misure ricontrollate sulla scheda.") : L("Misure indicative, le puoi correggere."))" : L("Se non le trovi, scegline una simile.")) {} foot: { nav { if p.done.contains("casse") { BigButton(title: L("Cambia"), main: false) { store.panel = .pickSpeaker }; BigButton(title: L("Sono queste")) { store.ask(2) } } else { BigButton(title: L("Cerca le mie"), icon: "magnifyingglass") { store.panel = .pickSpeaker } } } }
             // Chi ha cominciato da Costruisci il sub ce l'ha già in stanza: non si cancella rispondendo di fretta.
@@ -153,7 +153,7 @@ struct BuildCard: View {
     private let list = Phase.allCases
     private var key: WritableKeyPath<Project, Int> { sub ? \.phaseSub : \.phaseMain }
     private var at: Int { min(list.count - 1, max(0, store.project[keyPath: key])) }
-    private func move(_ k: Int) { let n = min(list.count - 1, max(0, k)); withAnimation(.smooth) { store.edit("fase") { $0[keyPath: key] = n }; stage(list[n]) } }
+    private func move(_ k: Int) { let n = min(list.count - 1, max(0, k)); withAnimation(.sala) { store.edit("fase") { $0[keyPath: key] = n }; stage(list[n]) } }
     /// Cosa si vede sopra: la cassa intera, i pezzi o il crossover.
     private func stage(_ f: Phase) { store.board = false; if f != .cassa { store.air = false }; store.open = f == .cosa || f == .tagli; store.step = f == .montaggio ? now : nil }
     private var stepKey: WritableKeyPath<Project, Int> { sub ? \.stepSub : \.stepMain }
