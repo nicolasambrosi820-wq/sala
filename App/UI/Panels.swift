@@ -18,6 +18,13 @@ struct PanelView: View {
                 case .story: DiaryPage()
                 case .more: MorePage(close: close)
                 case .gear: GearPage(close: close)
+                case .piece(let k): PiecePage(kind: k, close: close)
+                case .decks: DecksPage(close: close)
+                case .cabinet(let id): CabinetPage(id: id)
+                case .records: RecordsPage(close: close)
+                case .mood: MoodPage(close: close)
+                case .dream: DreamPage(close: close)
+                case .explore: ExplorePage()
                 case .doors: OpeningsPage()
                 case .things: ThingsPage(close: close)
                 case .manage: ManagePage(close: close)
@@ -45,7 +52,7 @@ struct PanelView: View {
         }
         .id(panel)
     }
-    private var title: String { switch panel { case .pad: L("Pannello"); case .room: auto ? L("Auto") : L("Stanza"); case .system: L("Casse e ampli"); case .improve: auto ? L("Consigli") : L("Correggi"); case .measure: L("Misura"); case .trust: L("Cose da fare"); case .todo: L("Cose da fare"); case .score: L("Il voto"); case .speakers: L("Casse"); case .sub: L("Sub"); case .amp: L("Amplificatore"); case .format: "Surround"; case .pickSpeaker: L("Le tue casse"); case .pickSub: L("Il tuo sub"); case .pickSurround: L("Surround"); case .pickAmp: L("Il tuo ampli"); case .templates: L("Progetti pronti"); case .step(let c): switch c { case .proposte: L("Proposte"); case .tipi: L("Confronta i tipi"); case .cono: L("Altoparlante"); case .cassa: L("Cassa"); case .incrocio: L("Crossover"); case .tagli: L("Tagli e fori"); case .suono: L("Come suona"); case .camera: L("Camera anecoica") }; case .wall(let i): L("Parete \(i + 1)"); case .furniture: L("Mobile"); case .listen: L("Prima e dopo"); case .sound: L("Onde in 3D"); case .manage: L("Gestisci"); case .settings: L("Impostazioni"); case .story: L("Storia della stanza"); case .more: L("Altro"); case .gear: L("Impianto"); case .doors: L("Porte e finestre"); case .things: L("Mobili") } }
+    private var title: String { switch panel { case .piece(let k): k.name; case .decks: L("Giradischi"); case .cabinet: L("Mobile"); case .records: L("Dischi"); case .mood: L("Serata"); case .dream: L("Impianto dei sogni"); case .explore: L("Esplora"); case .pad: L("Pannello"); case .room: auto ? L("Auto") : L("Stanza"); case .system: L("Casse e ampli"); case .improve: auto ? L("Consigli") : L("Correggi"); case .measure: L("Misura"); case .trust: L("Cose da fare"); case .todo: L("Cose da fare"); case .score: L("Il voto"); case .speakers: L("Casse"); case .sub: L("Sub"); case .amp: L("Amplificatore"); case .format: "Surround"; case .pickSpeaker: L("Le tue casse"); case .pickSub: L("Il tuo sub"); case .pickSurround: L("Surround"); case .pickAmp: L("Il tuo ampli"); case .templates: L("Progetti pronti"); case .step(let c): switch c { case .proposte: L("Proposte"); case .tipi: L("Confronta i tipi"); case .cono: L("Altoparlante"); case .cassa: L("Cassa"); case .incrocio: L("Crossover"); case .tagli: L("Tagli e fori"); case .suono: L("Come suona"); case .camera: L("Camera anecoica") }; case .wall(let i): L("Parete \(i + 1)"); case .furniture: L("Mobile"); case .listen: L("Prima e dopo"); case .sound: L("Onde in 3D"); case .manage: L("Gestisci"); case .settings: L("Impostazioni"); case .story: L("Storia della stanza"); case .more: L("Altro"); case .gear: L("Impianto"); case .doors: L("Porte e finestre"); case .things: L("Mobili") } }
 }
 
 /// Riga con icona, titolo e riassunto: è il mattone di tutti i pannelli.
@@ -303,7 +310,7 @@ struct FurniturePage: View {
             let f = store.project.room.furniture[k], top = store.project.room.ceiling.high
             Page(title: f.kind.name) {
                 if f.kind == .rack {
-                    Section { ForEach([3, 2, 1, 0], id: \.self) { n in Picker(Gear.places[n], selection: Binding(get: { f.racks[n] }, set: { v in withAnimation { set { var g = $0.racks; g[n] = v; $0.gear = g } } })) { ForEach(Gear.choices(n)) { Text($0.name).tag($0) } } } } header: { Text(L("Cosa ci metti")) } footer: { Text(store.project.amp.model.map { L("Dove scegli Amplificatore c'è il tuo \($0.full).") } ?? L("Scegli il tuo ampli in Stanza e lo vedi qui sul suo ripiano.")).font(.footnote).foregroundStyle(Theme.soft) }
+                    Section { MoreRow(title: L("Componi il rack"), detail: f.racks.filter { $0 != .vuoto }.map(\.name).joined(separator: ", "), icon: "cabinet") { store.openRack(id) } }
                 }
                 Section { row(L("Larghezza"), \.w, 0.2...6); if !f.kind.hung { row(L("Profondità"), \.d, 0.15...4) }; if ![.letto, .lettoDoppio, .divano, .tappeto].contains(f.kind) { row(f.kind == .lampada ? L("Quanto scende") : L("Altezza"), \.h, 0.2...max(0.3, top - 0.02)) } } footer: { if f.kind == .tv { Text(L("\(num(Project.inches(f.w), 0)) pollici")) } }
                 if f.kind != .tappeto, f.kind != .lampada { Section { SliderRow(label: L("Da terra"), text: Units.turn("\(num(f.z * 100, 0)) cm"), value: value(\.z), range: 0...max(0.05, top - f.h), step: 0.01) } }

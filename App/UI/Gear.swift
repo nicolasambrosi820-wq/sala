@@ -1,0 +1,339 @@
+import PhotosUI
+import SwiftUI
+
+// Il tuo impianto: i pezzi con la loro scheda, il rack, i dischi, la serata, i sogni e le stanze da visitare.
+
+extension Store {
+    /// Apre il rack da vicino. Se non c'è ancora, lo porta in casa con quello che hai.
+    func openRack(_ id: UUID? = nil, back: Bool = false) {
+        if project.rack == nil { edit { $0.bringDeck() } }; guard let f = id.flatMap({ i in project.room.furniture.first { $0.id == i } }) ?? project.rack else { return }; panel = nil; self.back = nil; selected = nil; arranging = false; top = false; sit(false); slot = nil; behind = back; wire = back ? project.wires.first?.id : nil; rack = f.id
+    }
+    func closeRack() { rack = nil; slot = nil; behind = false; wire = nil }
+    /// Cambia solo l'aspetto: niente da ricalcolare.
+    func setMood(_ f: (inout Mood) -> Void) { var m = project.air; f(&m); style { $0.mood = m == Mood() ? nil : m } }
+    func startEvening() { panel = nil; back = nil; selected = nil; arranging = false; top = false; sit(false); closeRack(); evening = true }
+    /// Passa dall'impianto vero ai sogni e ritorno.
+    func dream(_ on: Bool) { selected = nil; edit { $0.dream(on) } }
+    var dreaming: Bool { project.dreaming == true }
+}
+
+// MARK: Impianto
+struct GearPage: View {
+    @Environment(Store.self) private var store
+    let close: () -> Void
+    private var notes: Notebook { .shared }
+    var body: some View {
+        let p = store.project, dues = notes.book.dues(p.pieces, tubes: p.amp.model?.kind == .valvole)
+        PanelForm {
+            if p.other != nil { Section { Switcher() } }
+            if let d = dues.first, !store.dreaming { Section { NavigationLink { CarePage() } label: { IconRow(title: d.title, detail: dues.count > 1 ? d.say + " " + L("E altre \(dues.count - 1).") : d.say, icon: d.now ? "exclamationmark.circle" : "bell", color: d.now ? Theme.bad : Theme.near) } } }
+            Section {
+                piece(.casse, p.speaker.label) { store.open(.pickSpeaker) }
+                piece(.sub, p.subs.isEmpty ? L("Nessuno") : p.subModel?.label ?? L("Costruito da te")) { store.open(.sub) }
+                piece(.ampli, p.amp.model?.label ?? (p.speaker.active ? L("Dentro le casse") : L("Da scegliere"))) { store.open(p.speaker.active ? .amp : .pickAmp) }
+                piece(.giradischi, p.hasDeck ? p.turntable.label : L("Nessuno")) { store.open(.decks) }
+                MoreRow(title: L("Surround"), detail: p.format.parts[0] > 2 ? p.formatName : p.subs.isEmpty ? L("No, solo stereo") : L("\(p.formatName), musica"), icon: "film") { store.open(.format) }
+            }
+            Section {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 10)], spacing: 10) {
+                    Tile(title: L("Rack"), value: L("Componi i ripiani"), icon: "cabinet") { store.openRack() }
+                    Tile(title: L("Cavi"), value: L("Guarda dietro"), icon: "cable.connector") { store.openRack(back: true) }
+                    Tile(title: L("Dischi"), value: notes.book.records.isEmpty ? L("La tua libreria") : L("\(notes.book.records.count) in libreria"), icon: "opticaldisc") { store.open(.records) }
+                    Tile(title: L("Serata"), value: L("Luci e atmosfera"), icon: "moon.stars") { store.open(.mood) }
+                    Tile(title: L("Sogni"), value: p.other == nil ? L("Senza limiti") : p.wishes.isEmpty ? L("Uguale al tuo") : p.wishes.count == 1 ? L("1 desiderio") : L("\(p.wishes.count) desideri"), icon: "sparkles") { store.open(.dream) }
+                    Tile(title: L("Esplora"), value: L("Impianti pronti"), icon: "safari") { store.open(.explore) }
+                }.listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
+            }
+        }
+    }
+    /// Chi c'è apre la sua scheda, chi manca apre la scelta.
+    @ViewBuilder private func piece(_ k: GearPiece.Kind, _ detail: String, _ pick: @escaping () -> Void) -> some View {
+        if store.project.pieces.contains(where: { $0.kind == k }) { MoreRow(title: k.name, detail: detail, icon: k.icon) { store.open(.piece(k)) } } else { MoreRow(title: k.name, detail: detail, icon: k.icon, action: pick) }
+    }
+}
+/// Vero o dei sogni: un tocco.
+struct Switcher: View {
+    @Environment(Store.self) private var store
+    var body: some View { Picker(L("Quale impianto"), selection: Binding(get: { store.dreaming }, set: { v in withAnimation(.sala) { store.dream(v) } })) { Text(L("Il tuo")).tag(false); Text(L("Dei sogni")).tag(true) }.pickerStyle(.segmented).listRowInsets(EdgeInsets()).listRowBackground(Color.clear) }
+}
+/// La scheda di un pezzo: cosa farci, le tue foto, quando l'hai preso.
+struct PiecePage: View {
+    let kind: GearPiece.Kind
+    let close: () -> Void
+    @Environment(Store.self) private var store
+    @State private var picks: [PhotosPickerItem] = []
+    @State private var papers: [PhotosPickerItem] = []
+    @State private var big: Shot?
+    @State private var camera: String?
+    private struct Shot: Identifiable { var id: String }
+    private var notes: Notebook { .shared }
+    var body: some View {
+        if let g = store.project.pieces.first(where: { $0.kind == kind }) {
+            let c = notes.bind(g)
+            PanelForm {
+                Section {
+                    Text(g.count > 1 ? g.name + " × \(g.count)" : g.name).font(.title3.weight(.bold)).foregroundStyle(Theme.ink)
+                    if see != nil { MoreRow(title: L("Guarda da vicino"), icon: "viewfinder") { let s = see; close(); if kind == .giradischi { store.openRack() } else { withAnimation(.sala) { store.selected = s } } } }
+                    MoreRow(title: L("Cambia modello"), icon: "arrow.triangle.2.circlepath") { store.back = .piece(kind); store.panel = pick }
+                }
+                if !store.dreaming {
+                    if kind == .giradischi || kind == .ampli && store.project.amp.model?.kind == .valvole { wear(g, c) }
+                    Section { strip(c.photos, $picks, L("Aggiungi foto"), "foto") } header: { Text(L("Le tue foto")) }
+                    Section {
+                        maybe(L("Quando l'hai preso"), c.bought, .now); HStack { Text(L("Quanto l'hai pagato")); Spacer(); TextField("0", value: c.price, format: .number.locale(Lingua.locale)).keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(maxWidth: 110); Text("€").foregroundStyle(Theme.soft) }
+                        HStack { Text(L("Dove")); Spacer(minLength: 12); TextField(L("Negozio"), text: c.shop).multilineTextAlignment(.trailing) }; maybe(L("Garanzia fino al"), c.warranty, .now.addingTimeInterval(730 * 86400))
+                    } header: { Text(L("Acquisto")) }
+                    Section { strip(c.receipts, $papers, L("Aggiungi scontrino"), "scontrino") } header: { Text(L("Scontrino")) }
+                    Section { TextField(L("Scrivi quello che vuoi ricordare"), text: c.note, axis: .vertical).lineLimit(2...8) } header: { Text(L("Note")) } footer: { Text(L("Foto e dati restano su questo telefono.")).font(.footnote).foregroundStyle(Theme.soft) }
+                }
+            }
+            .onChange(of: picks) { _, n in load(n, c.photos); if !n.isEmpty { picks = [] } }.onChange(of: papers) { _, n in load(n, c.receipts); if !n.isEmpty { papers = [] } }
+            .fullScreenCover(item: $big) { s in Big(name: s.id) { notes.edit { b in var q = b.card(g); q.photos.removeAll { $0 == s.id }; q.receipts.removeAll { $0 == s.id }; b.cards[g.id] = q }; notes.drop(s.id) } }
+            .fullScreenCover(isPresented: Binding(get: { camera != nil }, set: { if !$0 { camera = nil } })) { let to = camera; Snap { i in camera = nil; if let i, let n = notes.keep(i) { if to == "foto" { c.photos.wrappedValue.append(n) } else { c.receipts.wrappedValue.append(n) } } }.ignoresSafeArea() }
+        } else { ContentUnavailableView(L("Non è più nel tuo impianto"), systemImage: kind.icon) }
+    }
+    private var see: Item? { switch kind { case .casse: .speaker(0); case .sub: .sub(0); case .ampli: store.project.ampBox == nil ? nil : .amp; case .giradischi: .amp; default: nil } }
+    private var pick: Panel { switch kind { case .casse: .pickSpeaker; case .sub: .pickSub; case .ampli: .pickAmp; case .giradischi: .decks; default: .format } }
+    @ViewBuilder private func wear(_ g: GearPiece, _ c: Binding<Passport>) -> some View {
+        let m = notes.book.limit(g), h = c.wrappedValue.hours
+        Section {
+            VStack(alignment: .leading, spacing: 8) { HStack { Text(kind == .giradischi ? L("Puntina") : L("Valvole")); Spacer(); Text(L("\(num(h, 0)) ore su \(num(m, 0))")).monospacedDigit().foregroundStyle(h >= m ? Theme.bad : Theme.soft) }; ProgressView(value: min(1, h / max(1, m))).tint(h >= m ? Theme.bad : h >= m * 0.9 ? Theme.near : Theme.good) }.padding(.vertical, 4)
+            if kind == .giradischi { Picker(L("Taglio della punta"), selection: c.tip) { ForEach(Tip.allCases) { Text($0.name).tag($0) } } }
+            Stepper(value: Binding(get: { c.wrappedValue.hours }, set: { c.wrappedValue.hours = max(0, $0) }), in: 0...20000, step: 10) { Text(L("Ore già fatte")) }
+            Stepper(value: Binding(get: { m }, set: { c.wrappedValue.limit = $0 }), in: 100...10000, step: 100) { Text(L("Durata")) }
+            Button(kind == .giradischi ? L("Puntina cambiata") : L("Valvole cambiate"), systemImage: "arrow.counterclockwise") { withAnimation { c.wrappedValue.hours = 0 } }
+        } header: { Text(L("Cura")) } footer: { Text(kind == .giradischi ? L("Le ore salgono quando metti un disco. La durata è quella dichiarata da Audio-Technica per quel taglio: guarda anche il manuale della tua.") : L("Le ore salgono quando metti un disco. Quanto durano cambia molto: da mille a oltre tremila ore. Cambia il numero se il tuo manuale dice altro.")).font(.footnote).foregroundStyle(Theme.soft) }
+    }
+    @ViewBuilder private func maybe(_ t: String, _ d: Binding<Date?>, _ start: Date) -> some View {
+        if d.wrappedValue != nil { HStack { DatePicker(t, selection: Binding(get: { d.wrappedValue ?? start }, set: { d.wrappedValue = $0 }), displayedComponents: .date); Button { withAnimation { d.wrappedValue = nil } } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.soft).frame(minWidth: 36, minHeight: 44) }.buttonStyle(.plain).accessibilityLabel(Text(L("Togli la data"))) } }
+        else { Button { withAnimation { d.wrappedValue = start } } label: { HStack { Text(t).foregroundStyle(Color.primary); Spacer(); Text(L("Aggiungi")).foregroundStyle(Theme.blue) }.contentShape(.rect) }.buttonStyle(.plain) }
+    }
+    private func strip(_ l: Binding<[String]>, _ p: Binding<[PhotosPickerItem]>, _ add: String, _ to: String) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if !l.wrappedValue.isEmpty { ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: 10) { ForEach(l.wrappedValue, id: \.self) { n in if let i = notes.image(n) { Button { big = Shot(id: n) } label: { Image(uiImage: i).resizable().scaledToFill().frame(width: 104, height: 104).clipShape(.rect(cornerRadius: 14)) }.buttonStyle(.plain).accessibilityLabel(Text(L("Foto"))) } } } } }
+            HStack(spacing: 18) { PhotosPicker(selection: p, maxSelectionCount: 6, matching: .images) { Label(add, systemImage: "photo") }; if Snap.can { Button(L("Scatta"), systemImage: "camera") { camera = to } } }.font(.subheadline.weight(.medium)).buttonStyle(.borderless).foregroundStyle(Theme.blue).frame(minHeight: 36)
+        }.padding(.vertical, 4)
+    }
+    private func load(_ n: [PhotosPickerItem], _ to: Binding<[String]>) { guard !n.isEmpty else { return }; Task { for i in n { if let d = try? await i.loadTransferable(type: Data.self), let u = UIImage(data: d), let k = notes.keep(u) { to.wrappedValue.append(k) } } } }
+}
+/// Una foto grande, con il cestino.
+private struct Big: View {
+    let name: String, drop: () -> Void
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        ZStack { Color.black.ignoresSafeArea(); if let i = Notebook.shared.image(name) { Image(uiImage: i).resizable().scaledToFit() } }
+            .overlay(alignment: .topTrailing) { HStack(spacing: 12) { Button { dismiss(); drop() } label: { Image(systemName: "trash").frame(width: 48, height: 48).glassEffect(.regular.interactive(), in: .circle) }.accessibilityLabel(Text(L("Elimina"))); Button { dismiss() } label: { Image(systemName: "xmark").frame(width: 48, height: 48).glassEffect(.regular.interactive(), in: .circle) }.accessibilityLabel(Text(L("Chiudi"))) }.font(.body.weight(.semibold)).foregroundStyle(.white).buttonStyle(.plain).padding(16) }
+    }
+}
+/// Tutto quello da curare, in un elenco solo.
+struct CarePage: View {
+    @Environment(Store.self) private var store
+    @State private var denied = false
+    private var notes: Notebook { .shared }
+    var body: some View {
+        let p = store.project, l = notes.book.dues(p.pieces, tubes: p.amp.model?.kind == .valvole)
+        Page(title: L("Cura")) {
+            Section {
+                if l.isEmpty { Label(L("È tutto a posto."), systemImage: "checkmark.circle").foregroundStyle(Theme.good) }
+                ForEach(l) { d in VStack(alignment: .leading, spacing: 6) { IconRow(title: d.title, detail: d.say, icon: d.kind == .garanzia ? "checkmark.seal" : d.kind == .lavaggio ? "drop" : d.kind == .valvole ? "lightbulb" : "record.circle"); if d.kind != .garanzia { Button(d.kind == .lavaggio ? L("Puliti") : L("Fatto")) { withAnimation { done(d) } }.buttonStyle(.borderless).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.blue).frame(minHeight: 36).padding(.leading, 41) } } }
+            }
+            Section { Stepper(L("Pulisci un disco ogni \(notes.book.washAfter) ascolti"), value: Binding(get: { notes.book.washAfter }, set: { v in notes.edit { $0.washAfter = v } }), in: 5...100, step: 5); Toggle(L("Avvisami"), isOn: Binding(get: { notes.alerts }, set: { on in if on { Remind.ask { ok in notes.alerts = ok; denied = !ok } } else { notes.alerts = false } })) } footer: { Text(denied ? L("Le notifiche sono spente. Le accendi in Impostazioni > Sala.") : L("Un avviso solo quando c'è da fare qualcosa.")).font(.footnote).foregroundStyle(denied ? Theme.ember : Theme.soft) }
+        }
+    }
+    private func done(_ d: Due) { notes.edit { b in if d.kind == .lavaggio { for k in b.records.indices where b.records[k].dusty >= b.washAfter { b.records[k].dusty = 0 } } else if let q = d.piece { b.cards[q, default: Passport()].hours = 0 } } }
+}
+/// I giradischi, guardandoli.
+struct DecksPage: View {
+    @Environment(Store.self) private var store
+    let close: () -> Void
+    @State private var pics: [String: UIImage] = [:]
+    var body: some View {
+        let p = store.project, on = p.hasDeck ? p.turntable.id : ""
+        PanelForm {
+            Section {
+                ForEach(Deck.all) { d in
+                    Button { withAnimation { store.edit { q in q.bringDeck(); if q.deck != d.id { q.deck = d.id; q.deckHue = nil } } } } label: {
+                        HStack(spacing: 14) { Group { if let i = pics[d.id] { Image(uiImage: i).resizable().scaledToFit() } else { Color.clear } }.frame(width: 104, height: 72); VStack(alignment: .leading, spacing: 2) { Text(d.label).font(.body.weight(.semibold)).foregroundStyle(Theme.ink); Text(L("\(num(d.w / 10, 0)) × \(num(d.d / 10, 0)) cm, alto \(num(d.h / 10, 0))")).font(.subheadline).monospacedDigit().foregroundStyle(Theme.soft) }; Spacer(minLength: 0); if d.id == on { Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(Theme.blue) } }.contentShape(.rect)
+                    }.buttonStyle(.plain).accessibilityAddTraits(d.id == on ? .isSelected : [])
+                    if d.id == on, d.hues.count > 1 { HStack(spacing: 10) { ForEach(d.hues.indices, id: \.self) { k in Button { withAnimation { store.edit { $0.deckHue = k == 0 ? nil : k } } } label: { Circle().fill(Color(uiColor: UIColor(hex: d.hues[k]))).stroke((p.deckHue ?? 0) == k ? Theme.blue : Color.primary.opacity(0.15), lineWidth: (p.deckHue ?? 0) == k ? 3 : 1).frame(width: 32, height: 32).frame(minWidth: 40, minHeight: 40) }.buttonStyle(.plain).accessibilityLabel(Text(L("Colore \(k + 1)"))) }; Spacer() } }
+                }
+            } footer: { Text(L("Misure dichiarate da chi li fa. Le forme sono rifatte da più foto, senza loghi.")).font(.footnote).foregroundStyle(Theme.soft) }
+            if p.hasDeck { Section { MoreRow(title: L("Vedilo sul rack"), icon: "cabinet") { store.openRack() }; Button(L("Togli il giradischi"), systemImage: "trash", role: .destructive) { withAnimation { store.edit { q in for k in q.room.furniture.indices where q.room.furniture[k].kind == .rack { q.room.furniture[k].gear = q.room.furniture[k].racks.map { $0 == .giradischi ? .vuoto : $0 } } } } } } }
+        }.task { for d in Deck.all { pics[d.id] = Figurine.deck(d, nil); await Task.yield() } }
+    }
+}
+
+// MARK: Rack
+/// La scheda sotto il rack: davanti i ripiani, dietro un cavo per volta.
+struct RackCard: View {
+    let id: UUID
+    @Environment(Store.self) private var store
+    var body: some View {
+        let p = store.project
+        if let f = p.room.furniture.first(where: { $0.id == id }) {
+            if store.behind { back(p, f) } else { front(p, f) }
+        }
+    }
+    private func front(_ p: Project, _ f: Furniture) -> some View {
+        let n = p.rackNotes(f), s = store.slot
+        return Card {
+            if let s, f.slots.indices.contains(s) {
+                VStack(alignment: .leading, spacing: 2) { Text(L("Cosa ci metti qui?")).font(.title3.weight(.bold)).foregroundStyle(Theme.ink); Text(f.slots[s].free > 5 ? L("Sopra è libero") : L("Spazio sopra: \(num(f.slots[s].free * 100, 0)) cm")).font(.subheadline).foregroundStyle(Theme.soft).monospacedDigit() }
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 8)], spacing: 8) { ForEach(f.choices(s)) { q in chip(q, f.racks[s] == q) { put(q, s) } } }
+                if f.racks[s] == .giradischi || f.racks[s] == .ampli { Button { store.back = nil; store.panel = f.racks[s] == .ampli ? .pickAmp : .decks } label: { Text(f.racks[s] == .ampli ? p.amp.model?.label ?? L("Scegli l'ampli") : p.turntable.label).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.blue).lineLimit(1).frame(minHeight: 36).contentShape(.rect) }.buttonStyle(.plain) }
+            } else {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(n.first.map { $0.bad ? L("Così non ci sta") : L("Gli serve più aria") } ?? L("Ci sta tutto e respira")).font(.title3.weight(.bold)).foregroundStyle(Theme.ink)
+                    if let q = n.first { Text(q.say).font(.subheadline).foregroundStyle(q.bad ? Theme.bad : Theme.near) }
+                    Text(L("Trascina un apparecchio su un altro ripiano, o toccalo per cambiarlo.")).font(.subheadline).foregroundStyle(Theme.soft)
+                }.fixedSize(horizontal: false, vertical: true)
+            }
+        } foot: {
+            if store.slot != nil { BigButton(title: L("Fatto")) { withAnimation(.sala) { store.slot = nil } } }
+            else { HStack(spacing: 10) { BigButton(title: L("Gira"), icon: "arrow.trianglehead.2.clockwise.rotate.90") { withAnimation(.sala) { store.behind = true; store.wire = p.wires.first?.id } }; RoundKey(icon: "cabinet", name: L("Cambia mobile")) { store.back = nil; store.panel = .cabinet(id) } } }
+        }
+    }
+    private func back(_ p: Project, _ f: Furniture) -> some View {
+        let l = p.wires, k = l.firstIndex { $0.id == store.wire } ?? 0
+        return Card {
+            if l.indices.contains(k) {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack { Text(l[k].title).font(.title3.weight(.bold)).foregroundStyle(Theme.ink); Spacer(); Text(L("\(k + 1) di \(l.count)")).font(.subheadline).monospacedDigit().foregroundStyle(Theme.soft) }
+                    Text(l[k].say).font(.body).foregroundStyle(Theme.ink)
+                    if k == 0 { Text(L("Attacchi tipici: sul tuo possono stare in un altro punto.")).font(.footnote).foregroundStyle(Theme.soft) }
+                }.fixedSize(horizontal: false, vertical: true)
+            } else { Text(L("Metti un apparecchio sul rack per vedere i suoi cavi.")).font(.body).foregroundStyle(Theme.soft) }
+        } foot: {
+            HStack(spacing: 10) {
+                if k > 0 { RoundKey(icon: "chevron.left", name: L("Cavo prima")) { withAnimation(.sala) { store.wire = l[k - 1].id } } }
+                if k + 1 < l.count { BigButton(title: L("Prossimo cavo")) { withAnimation(.sala) { store.wire = l[k + 1].id } } } else { BigButton(title: L("Torna davanti")) { withAnimation(.sala) { store.behind = false; store.wire = nil } } }
+            }
+        }
+    }
+    private func chip(_ q: Gear, _ on: Bool, _ f: @escaping () -> Void) -> some View { Button(action: f) { Text(q.name).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.75).foregroundStyle(on ? Theme.onInk : Theme.ink).padding(.horizontal, 8).frame(maxWidth: .infinity, minHeight: 46).background(on ? Theme.touch : Theme.ink.opacity(0.06), in: .rect(cornerRadius: 14)).contentShape(.rect) }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : []) }
+    /// Uno solo per tipo: se sta già su un altro ripiano si sposta.
+    private func put(_ q: Gear, _ s: Int) { withAnimation(.sala) { store.edit { p in guard let k = p.room.furniture.firstIndex(where: { $0.id == id }) else { return }; var g = p.room.furniture[k].racks; if q == .giradischi || q == .ampli { for i in g.indices where g[i] == q { g[i] = .vuoto } }; g[s] = q; p.room.furniture[k].gear = g } } }
+}
+struct CabinetPage: View {
+    let id: UUID
+    @Environment(Store.self) private var store
+    @State private var pics: [Cabinet: UIImage] = [:]
+    @State private var lost: [Gear] = []
+    var body: some View {
+        if let f = store.project.room.furniture.first(where: { $0.id == id }) {
+            PanelForm {
+                Section {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: 10)], spacing: 10) {
+                        ForEach(Cabinet.allCases) { c in let on = f.frame == c
+                            Button { withAnimation(.sala) { store.edit { p in if let k = p.room.furniture.firstIndex(where: { $0.id == id }), p.room.furniture[k].frame != c { lost = p.room.furniture[k].change(c); p.tidy() } } } } label: {
+                                VStack(spacing: 6) { Group { if let i = pics[c] { Image(uiImage: i).resizable().scaledToFit() } else { Color.clear } }.frame(height: 84); Text(c.name).font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.8); Text(L("\(num(c.size.w * 100, 0)) cm, \(c.slots.count) posti")).font(.caption).foregroundStyle(Theme.soft).lineLimit(1).minimumScaleFactor(0.8) }.frame(maxWidth: .infinity).padding(10).background(Theme.ink.opacity(0.05), in: .rect(cornerRadius: 18)).overlay { RoundedRectangle(cornerRadius: 18).strokeBorder(on ? Theme.blue : .clear, lineWidth: 2.5) }.contentShape(.rect)
+                            }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
+                        }
+                    }.padding(.vertical, 6)
+                } footer: { if !lost.isEmpty { Text(L("Qui non ci sta: \(lost.map(\.name).joined(separator: ", ")).")).font(.footnote).foregroundStyle(Theme.near) } }
+                Section { ColorRow(label: L("Colore"), start: f.frame.tint, value: Binding(get: { store.project.room.furniture.first { $0.id == id }?.color }, set: { c in store.edit("mobile") { p in if let k = p.room.furniture.firstIndex(where: { $0.id == id }) { p.room.furniture[k].color = c } } })) }
+                Section { NavigationLink { FurniturePage(id: id) } label: { IconRow(title: L("Misure"), detail: Units.area(f.w, f.d), icon: "ruler") } }
+            }.task { for c in Cabinet.allCases { pics[c] = Figurine.cabinet(c); await Task.yield() } }
+        }
+    }
+}
+
+// MARK: Sogni
+struct DreamPage: View {
+    @Environment(Store.self) private var store
+    let close: () -> Void
+    @State private var worth: [(piece: GearPiece, gain: Double)]?
+    private var notes: Notebook { .shared }
+    var body: some View {
+        let p = store.project, w = p.wishes, bill = notes.book.bill(w)
+        PanelForm {
+            if p.other == nil {
+                Section { VStack(alignment: .leading, spacing: 8) { Text(L("L'impianto dei tuoi sogni, nella tua stanza")).font(.title3.weight(.bold)).foregroundStyle(Theme.ink); Text(L("Scegli le casse, l'ampli e il giradischi che vorresti, senza pensare al prezzo. Il tuo impianto vero resta al sicuro: torni indietro con un tocco.")).foregroundStyle(Theme.soft) }.fixedSize(horizontal: false, vertical: true).padding(.vertical, 4) }
+                Section { MainButton(title: L("Comincia a sognare"), icon: "sparkles") { withAnimation { store.dream(true) }; store.back = nil; store.panel = .gear } }
+            } else {
+                Section { Switcher() }
+                if w.isEmpty { Section { Text(L("Per ora è uguale al tuo. Passa a Dei sogni e cambia casse, ampli o giradischi.")).foregroundStyle(Theme.soft) } }
+                else {
+                    Section {
+                        ForEach(w) { g in HStack(spacing: 12) { Image(systemName: g.kind.icon).foregroundStyle(Theme.ink).frame(width: 28); VStack(alignment: .leading, spacing: 1) { Text(g.name).font(.body.weight(.medium)).lineLimit(2).minimumScaleFactor(0.85); Text(g.count > 1 && g.kind == .casse ? L("La coppia") : g.count > 1 ? L("In tutto, sono \(g.count)") : g.kind.name).font(.footnote).foregroundStyle(Theme.soft) }; Spacer(minLength: 6); TextField(L("Prezzo"), value: Binding(get: { notes.book.prices[g.id] }, set: { v in notes.edit { $0.prices[g.id] = v } }), format: .number.locale(Lingua.locale)).keyboardType(.decimalPad).multilineTextAlignment(.trailing).monospacedDigit().frame(width: 84, height: 40); Text("€").foregroundStyle(Theme.soft) } }
+                        HStack { Text(L("Ti mancano")).font(.body.weight(.semibold)); Spacer(); Text(num(bill.sum, 0) + " €").font(.title3.weight(.bold)).monospacedDigit().contentTransition(.numericText()) }.foregroundStyle(Theme.ink)
+                    } header: { Text(L("Da comprare")) } footer: { Text(bill.blank > 0 ? L("Scrivi i prezzi che trovi: l'app non li inventa. Ne mancano \(bill.blank).") : L("Prezzi scritti da te.")).font(.footnote).foregroundStyle(Theme.soft) }
+                    first
+                }
+            }
+        }
+        .task(id: w.map(\.id)) { guard !w.isEmpty else { worth = nil; return }; worth = nil; let q = store.project; let r = await Task.detached(priority: .userInitiated) { q.worth() }.value; if !Task.isCancelled { withAnimation { worth = r } } }
+    }
+    @ViewBuilder private var first: some View {
+        Section {
+            if let l = worth {
+                if let b = l.first, b.gain >= 1 { VStack(alignment: .leading, spacing: 4) { Text(b.piece.name).font(.title3.weight(.bold)).foregroundStyle(Theme.ink); Text(L("Da solo porta il voto della tua stanza su di \(num(b.gain, 0)) punti: è quello che senti di più.")).foregroundStyle(Theme.soft) }.fixedSize(horizontal: false, vertical: true).padding(.vertical, 4) }
+                else { Text(l.isEmpty ? L("Giradischi e lettore non cambiano il voto: scegli quello che ti piace.") : L("Nessuno di questi pezzi alza il voto da solo: nella tua stanza oggi conta di più come sono messe le cose. Compra quello che ti piace di più.")).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) }
+            } else { HStack(spacing: 10) { ProgressView(); Text(L("Provo un pezzo per volta nella tua stanza")).foregroundStyle(Theme.soft) } }
+        } header: { Text(L("Quale comprare per primo")) }
+    }
+}
+
+// MARK: Serata
+struct MoodPage: View {
+    @Environment(Store.self) private var store
+    let close: () -> Void
+    private static let glows: [UInt32] = [0xFFB45A, 0xFF6A4D, 0xE24BC0, 0x7B5CFF, 0x4F7BFF, 0x38C7E0, 0x57D98A]
+    var body: some View {
+        let m = store.project.air
+        PanelForm {
+            Section { MainButton(title: L("Comincia la serata"), icon: "play.fill") { store.startEvening() } } footer: { Text(L("Luci basse, il disco che gira, i coni che si muovono. Metti la tua musica e lascia lo schermo acceso.")).font(.footnote).foregroundStyle(Theme.soft) }
+            Section { Picker(L("Ora"), selection: Binding(get: { m.sky }, set: { v in withAnimation(.sala) { store.setMood { $0.sky = v } } })) { ForEach(Mood.Sky.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented) } header: { Text(L("Dalla finestra")) }
+            Section {
+                HStack(spacing: 8) {
+                    Button { store.setMood { $0.strip = nil } } label: { Image(systemName: "nosign").font(.body.weight(.medium)).foregroundStyle(Theme.soft).frame(width: 32, height: 32).overlay { if m.strip == nil { Circle().strokeBorder(Theme.ink, lineWidth: 2) } }.frame(maxWidth: .infinity, minHeight: 44).contentShape(.rect) }.buttonStyle(.plain).accessibilityLabel(Text(L("Spenta")))
+                    ForEach(Self.glows, id: \.self) { c in Button { store.setMood { $0.strip = c } } label: { Circle().fill(Color(uiColor: UIColor(hex: c))).stroke(m.strip == c ? Theme.ink : .clear, lineWidth: 3).frame(width: 30, height: 30).frame(maxWidth: .infinity, minHeight: 44).contentShape(.rect) }.buttonStyle(.plain).accessibilityLabel(Text(L("Luce \((Self.glows.firstIndex(of: c) ?? 0) + 1)"))).accessibilityAddTraits(m.strip == c ? .isSelected : []) }
+                }
+            } header: { Text(L("Striscia di luce")) } footer: { Text(L("Sta dietro la TV o il mobile dell'impianto. Di sera si vede di più.")).font(.footnote).foregroundStyle(Theme.soft) }
+            Section { ColorRow(label: L("Colore dei muri"), start: 0xF4F2EC, value: Binding(get: { store.project.room.wallColor }, set: { c in store.edit("muri") { $0.room.wallColor = c } })) }
+            Section { MoreRow(title: L("Aggiungi una lampada"), detail: L("Piantana, applique o lampadario"), icon: "lamp.floor") { store.open(.things) } }
+        }
+    }
+}
+/// Quello che resta sullo schermo durante la serata: niente, finché non tocchi.
+struct EveningVeil: View {
+    @Environment(Store.self) private var store
+    @State private var shown = true
+    var body: some View {
+        let r = Notebook.shared.book.records.first { $0.id == Notebook.shared.book.playing }
+        ZStack(alignment: .bottom) {
+            Color.clear.contentShape(.rect).onTapGesture { withAnimation(.sala) { shown.toggle() } }.accessibilityLabel(Text(L("Serata d'ascolto"))).accessibilityAddTraits(.isButton)
+            if shown {
+                VStack(spacing: 14) {
+                    if let r { VStack(spacing: 2) { Text(r.name).font(.title3.weight(.bold)); if !r.artist.isEmpty { Text(r.artist).font(.subheadline).opacity(0.7) } }.foregroundStyle(.white).lineLimit(1) }
+                    Button { withAnimation(.sala) { store.evening = false } } label: { Text(L("Fine")).font(.body.weight(.semibold)).foregroundStyle(.white).padding(.horizontal, 34).frame(minHeight: 50).glassEffect(.regular.interactive(), in: .capsule) }.buttonStyle(.plain)
+                }.padding(.bottom, 26).transition(.opacity)
+            }
+        }
+        .task(id: shown) { guard shown, !CommandLine.arguments.contains("-shot") else { return }; try? await Task.sleep(for: .seconds(6)); if !Task.isCancelled { withAnimation(.sala) { shown = false } } }
+        .onAppear { UIApplication.shared.isIdleTimerDisabled = true }.onDisappear { UIApplication.shared.isIdleTimerDisabled = false }.statusBarHidden(!shown)
+    }
+}
+
+// MARK: Esplora
+struct ExplorePage: View {
+    @Environment(Store.self) private var store
+    var body: some View {
+        PanelForm { Section { ForEach(Ready.allCases) { r in MoreRow(title: r.name, detail: r.say, icon: r.icon) { store.visit(r) } } } footer: { Text(L("Stanze inventate da noi, con pezzi veri. Entra, gira intorno e copia quello che ti piace.")).font(.footnote).foregroundStyle(Theme.soft) } }
+    }
+}
+/// Sei in visita: i pezzi si toccano per copiarli tra i tuoi sogni.
+struct VisitCard: View {
+    @Environment(Store.self) private var store
+    var body: some View {
+        let l = store.project.pieces.filter { $0.kind != .cd && $0.kind != .surround }, n = store.copies.count
+        Card {
+            VStack(alignment: .leading, spacing: 3) { Text(store.name).font(.title3.weight(.bold)).foregroundStyle(Theme.ink); Text(L("Tocca quello che vuoi copiare nel tuo impianto dei sogni.")).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) }
+            VStack(spacing: 0) {
+                ForEach(l) { g in let on = store.copies.contains(g.kind)
+                    Button { withAnimation(.snappy(duration: 0.2)) { if on { store.copies.remove(g.kind) } else { store.copies.insert(g.kind) } } } label: { HStack(spacing: 12) { Image(systemName: g.kind.icon).foregroundStyle(Theme.ink).frame(width: 28); Text(g.name).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.8); Spacer(minLength: 6); Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.title3).foregroundStyle(on ? Theme.blue : Theme.soft) }.frame(minHeight: 46).contentShape(.rect) }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
+                }
+            }.sensoryFeedback(.selection, trigger: store.copies)
+        } foot: { BigButton(title: n == 0 ? L("Torna a casa") : L("Copia e torna a casa"), icon: n == 0 ? "house" : "sparkles") { withAnimation { store.home() } } }
+    }
+}

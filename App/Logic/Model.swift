@@ -60,12 +60,7 @@ enum Gear: String, Codable, CaseIterable, Identifiable {
     case vuoto, giradischi, cd, ampli, vinili
     var id: String { rawValue }
     var name: String { switch self { case .vuoto: L("Niente"); case .giradischi: L("Giradischi"); case .cd: L("Lettore CD"); case .ampli: L("Amplificatore"); case .vinili: L("Vinili") } }
-    /// Quota dei quattro ripiani dal basso e spazio libero sopra, col rack alto 84 cm.
-    static let floors: [(y: Double, free: Double)] = [(0.068, 0.344), (0.438, 0.174), (0.638, 0.174), (0.838, 9)]
     static let start: [Gear] = [.vuoto, .ampli, .vuoto, .vuoto]
-    /// Il giradischi vuole aria sopra, i vinili ci stanno in piedi solo in basso.
-    static func choices(_ level: Int) -> [Gear] { level == 0 ? [.vinili, .ampli, .cd, .vuoto] : level == 3 ? [.giradischi, .cd, .ampli, .vuoto] : [.ampli, .cd, .vuoto] }
-    static let places = [L("In basso"), L("Secondo ripiano"), L("Terzo ripiano"), L("Sopra")]
 }
 /// Mobile con le sue misure. `z` è la distanza da terra, `low` l'altezza del vano in basso della libreria.
 struct Furniture: Codable, Equatable, Identifiable {
@@ -77,14 +72,16 @@ struct Furniture: Codable, Equatable, Identifiable {
     /// Tappeto, tavolo o specchio tondo.
     var round: Bool?
     var gear: [Gear]?
+    /// Che rack è. Vuoto: quello di sempre, a quattro piani.
+    var cabinet: Cabinet?
     /// Modellato apposta dalle foto: il nome del pezzo. Se un pezzo unico vale per piu' mobili (una parete attrezzata), uno solo si disegna e gli altri, `quiet`, contano per il suono e le ombre.
     var made: String?; var quiet: Bool?
     /// Ripiani del rack pieni come li hai scelti tu.
-    var racks: [Gear] { guard kind == .rack else { return [] }; let g = gear ?? Gear.start; return (0..<4).map { g.indices.contains($0) ? g[$0] : .vuoto } }
+    var racks: [Gear] { guard kind == .rack else { return [] }; let g = gear ?? Gear.start; return frame.slots.indices.map { g.indices.contains($0) ? g[$0] : .vuoto } }
     init(id: UUID = UUID(), kind: FurnitureKind, x: Double, y: Double, turns: Int = 0) { self.id = id; self.kind = kind; self.x = x; self.y = y; self.turns = turns; let s = kind.size; w = s.w; d = s.d; h = s.h; z = kind == .tv ? 0.95 : kind == .quadro ? 1.3 : kind == .lampada ? 2 : kind == .termosifone ? 0.12 : kind == .specchio ? 0.75 : kind == .mensola ? 1.2 : kind == .applique ? 1.65 : 0 }
     init(from c: Decoder) throws {
         let k = try c.container(keyedBy: CodingKeys.self); self.init(id: try k.decode(UUID.self, forKey: .id), kind: try k.decode(FurnitureKind.self, forKey: .kind), x: try k.decode(Double.self, forKey: .x), y: try k.decode(Double.self, forKey: .y), turns: try k.decodeIfPresent(Int.self, forKey: .turns) ?? 0)
-        w = try k.decodeIfPresent(Double.self, forKey: .w) ?? w; d = try k.decodeIfPresent(Double.self, forKey: .d) ?? d; h = try k.decodeIfPresent(Double.self, forKey: .h) ?? h; z = try k.decodeIfPresent(Double.self, forKey: .z) ?? z; shelves = try k.decodeIfPresent(Int.self, forKey: .shelves) ?? shelves; low = try k.decodeIfPresent(Double.self, forKey: .low) ?? low; color = try k.decodeIfPresent(UInt32.self, forKey: .color); gear = try k.decodeIfPresent([Gear].self, forKey: .gear); round = try k.decodeIfPresent(Bool.self, forKey: .round); made = try k.decodeIfPresent(String.self, forKey: .made); quiet = try k.decodeIfPresent(Bool.self, forKey: .quiet)
+        cabinet = (try? k.decodeIfPresent(Cabinet.self, forKey: .cabinet)) ?? nil; w = try k.decodeIfPresent(Double.self, forKey: .w) ?? w; d = try k.decodeIfPresent(Double.self, forKey: .d) ?? d; h = try k.decodeIfPresent(Double.self, forKey: .h) ?? h; z = try k.decodeIfPresent(Double.self, forKey: .z) ?? z; shelves = try k.decodeIfPresent(Int.self, forKey: .shelves) ?? shelves; low = try k.decodeIfPresent(Double.self, forKey: .low) ?? low; color = try k.decodeIfPresent(UInt32.self, forKey: .color); gear = try k.decodeIfPresent([Gear].self, forKey: .gear); round = try k.decodeIfPresent(Bool.self, forKey: .round); made = try k.decodeIfPresent(String.self, forKey: .made); quiet = try k.decodeIfPresent(Bool.self, forKey: .quiet)
     }
     /// Vani della libreria dal basso: quota del ripiano e spazio libero sopra.
     var bays: [(y: Double, free: Double)] {
@@ -470,6 +467,13 @@ struct Project: Codable, Equatable {
     var prices: [String: Double] = [:]
     /// Quello che resta da fare a mano nella stanza vera, dopo un consiglio.
     var plan: [Step] = []
+    /// Il giradischi scelto e il suo colore.
+    var deck: String?, deckHue: Int?
+    /// L'altro impianto: quello dei sogni quando guardi il tuo, il tuo quando guardi il sogno.
+    var other: Impianto?, dreaming: Bool?
+    var mood: Mood?
+    /// Una stanza pronta che stai solo visitando: uscendo si butta.
+    var visit: Bool?
 
     /// Le casse costruite, come modello da mettere nella stanza.
     var mainLook: SpeakerModel { let k = Project.grow(mainBox); return SpeakerModel(brand: "", name: L("Le tue casse"), h: mainBox.h * 10 * k, w: mainBox.w * 10 * k, d: mainBox.d * 10 * k, f3: max(15, Audio.f3(mainWoofer, mainBox).rounded()), order: mainBox.kind == .chiusa ? 2 : 4, cones: { let f = Build.front(mainBox, mainWoofer, main: true); return [Cone(mm: 25, y: f.tweeter / mainBox.h)] + Build.cones(mainBox, mainWoofer, main: true).reversed().map { Cone(mm: (mainWoofer.sd / .pi).squareRoot() * 22, y: $0 / mainBox.h) } }(), form: mainBox.h > 70 ? "f" : "s", look: "c=betulla") }
@@ -793,7 +797,7 @@ enum Catalog {
         u("B&W", "ASW610XP", 310, 310, 373, 25, 10), u("Yamaha", "HS8S", 350, 300, 389, 30, 8, 4), u("Generica", "Sub da 10 pollici", 380, 340, 380, 30, 10),
     ]
     /// Il catalogo grande: una riga per modello in casse.txt.
-    static let all: [SpeakerModel] = Bundle.main.url(forResource: "casse", withExtension: "txt").flatMap { try? String(contentsOf: $0, encoding: .utf8) }.map(parse) ?? []
+    static let all: [SpeakerModel] = (Bundle.main.url(forResource: "casse", withExtension: "txt") ?? (FileManager.default.fileExists(atPath: "App/casse.txt") ? URL(fileURLWithPath: "App/casse.txt") : nil)).flatMap { try? String(contentsOf: $0, encoding: .utf8) }.map(parse) ?? []
     static let speakers: [SpeakerModel] = { let v = all.filter { $0.form != "u" && $0.form != "c" }; return v.isEmpty ? base : v }()
     static let centres: [SpeakerModel] = all.filter { $0.form == "c" }
     static let subs: [SpeakerModel] = { let v = all.filter { $0.form == "u" }; return v.isEmpty ? baseSubs : v }()

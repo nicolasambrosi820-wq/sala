@@ -150,20 +150,21 @@ extension Objects3D {
         return g
     }
     /// Riempie il rack con quello che hai scelto. Se hai un ampli vero, sul suo ripiano c'è il tuo.
-    static func fill(_ f: Furniture, _ own: AmpModel?, _ level: Int?, _ g: SCNNode) {
-        let k = f.h / FurnitureKind.rack.size.h
+    static func fill(_ f: Furniture, _ p: Project, _ g: SCNNode, _ vinyl: Vinyl?) {
+        let level = p.ampLevel(f), own = f.id == p.racked?.id ? p.amp.model : nil, s = f.slots
         for (n, q) in f.racks.enumerated() where q != .vuoto {
             // Finché non scegli niente il mobile resta vuoto: gli apparecchi compaiono quando ci sono davvero.
             if q == .ampli, own == nil, f.gear == nil { continue }
-            let y = Gear.floors[n].y * k; var o: SCNNode?, deep = 0.0
-            if q == .ampli, n == level, let own { o = amp(own); deep = min(0, (f.d - own.d / 1000) / 2 - 0.01) } else { o = Stock.piece("g_" + q.rawValue) }
-            guard let o else { continue }; o.position = SCNVector3(0, y, deep); g.addChildNode(o)
-            let s = blob(0.42, q == .vinili ? 0.3 : 0.32, 0.03, 0.35); s.position = SCNVector3(0, y + 0.0015, 0); s.castsShadow = false; g.addChildNode(s)
+            let y = s[n].y, x = s[n].x; var o: SCNNode?, deep = 0.0
+            if q == .ampli, n == level, let own { o = amp(own); deep = min(0, (f.d - own.d / 1000) / 2 - 0.01) } else { o = gear(q, p, false, vinyl) }
+            guard let o else { continue }; o.position = SCNVector3(x, y, deep); g.addChildNode(o)
+            let s = blob(0.42, q == .vinili ? 0.3 : 0.32, 0.03, 0.35); s.position = SCNVector3(x, y + 0.0015, 0); s.castsShadow = false; g.addChildNode(s)
         }
     }
     /// Amplificatore nelle sue misure, con i comandi tipici del suo genere. Niente loghi.
     /// Col nome, così il tocco sa che è l'ampli anche quando sta dentro un mobile.
-    static func amp(_ m: AmpModel) -> SCNNode { let n = SCNNode(); n.name = "ampli"; n.addChildNode(shaped(m)); return n }
+    /// Di sera le valvole fanno un po' di luce intorno.
+    static func amp(_ m: AmpModel) -> SCNNode { let n = SCNNode(); n.name = "ampli"; n.addChildNode(shaped(m)); if m.kind == .valvole { n.addChildNode(glow(0, m.h / 1000 + 0.06, 0.16)) }; return n }
     private static func shaped(_ m: AmpModel) -> SCNNode {
         if let n = Cotta.amp(m) { return n }
         let g = SCNNode(), s = Gloss.current, w = m.w / 1000, h = m.h / 1000 - 0.012, d = m.d / 1000, dark = s.skin(0x151618, 0.42), knob = s.skin(["Marantz", "Yamaha", "Technics", "Luxman", "Audiolab", "Arcam", "Rotel", "Hegel", "NAD"].contains(m.brand) ? 0xA9A6A0 : 0x2A2C30, 0.24, metal: 0.7), glass = s.skin(0x050607, 0.05), z = d / 2

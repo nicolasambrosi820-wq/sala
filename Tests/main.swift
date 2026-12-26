@@ -491,4 +491,33 @@ do {
     check("sub: volume e ritardo tra le manopole", r.contains { $0.value.contains("4") } && r.contains { $0.value.contains("6") }, r); check("equalizzatore: una manopola per filtro", e.count == 2, e)
     check("nessuna mossa, nessun passo", a.steps(from: a).isEmpty)
 }
+// L'impianto da comporre: ogni mobile tiene quello che dice, niente si perde cambiandolo, i cavi arrivano dove devono.
+do {
+    var f = Furniture(kind: .rack, x: 1, y: 1); f.gear = [.vinili, .ampli, .cd, .giradischi]
+    for c in Cabinet.allCases { var q = f; let out = q.change(c), left = q.racks.filter { $0 != .vuoto }.count; check("mobile \(c): niente si perde", left + out.count == 4, (q.racks, out)); check("mobile \(c): ogni cosa al suo posto", q.racks.indices.allSatisfy { q.choices($0).contains(q.racks[$0]) }, q.racks); check("mobile \(c): il giradischi ci sta", q.racks.contains(.giradischi)) }
+    var a = f; check("rack: giradischi in basso no", !a.swap(3, 0) && a.racks == f.racks); check("rack: due apparecchi si scambiano", a.swap(1, 2) && a.racks == [.vinili, .cd, .ampli, .giradischi], a.racks); var g = f; g.h *= 2; check("rack: più alto, più spazio", g.slots[1].free > f.slots[1].free * 1.9)
+    let d = try! JSONDecoder().decode(Furniture.self, from: JSONEncoder().encode({ var q = f; q.change(.largo); return q }())); check("mobile: si salva", d.frame == .largo && d.racks.count == 4)
+    var p = Project.start; p.add(.rack); let k = p.room.furniture.lastIndex { $0.kind == .rack }!; p.room.furniture[k].gear = [.vinili, .ampli, .cd, .giradischi]; if let m = Amps.all.first(where: { $0.h > 175 }) { p.pick(m); check("rack: ampli alto non ci sta", p.rackNotes(p.room.furniture[k]).contains { $0.id == 1 && $0.bad }, m.h) }
+    if let m = Amps.all.first(where: { $0.h > 95 && $0.h < 160 && $0.w < 500 }) { p.pick(m); check("rack: ampli stretto scalda", p.rackNotes(p.room.furniture[k]).contains { $0.id == 1 && !$0.bad }, m.h) }
+    let w = p.wires.map(\.id); check("cavi: giradischi, massa, lettore, casse", Set(["phono", "massa", "cd", "cassa0", "cassa1"]).isSubset(of: Set(w)), w); check("cavi: il sub solo se c'è", w.contains("sub") == !p.subs.isEmpty)
+    var e = Project.start; e.room.furniture.removeAll { $0.kind == .rack }; e.bringDeck(); check("giradischi: arriva col suo rack", e.hasDeck && e.rack != nil)
+}
+// I sogni: il vero resta intatto, si torna indietro uguali, la lista è solo quello che manca.
+do {
+    let p = Project.start; var q = p; q.dream(true); check("sogno: parte da quello che hai", q.pieces == p.pieces && q.wishes.isEmpty); q.speaker = Catalog.base[1]; q.bringDeck(); q.deck = "sl1200"; q.tidy()
+    check("sogno: la lista", Set(q.wishes.map(\.kind)).isSuperset(of: [.casse, .giradischi]), q.wishes); let list = q.wishes; q.dream(false); check("sogno: il tuo torna com'era", q.speaker == p.speaker && q.speakers == p.speakers && q.subs == p.subs && q.room.furniture.filter { $0.kind == .rack } == p.room.furniture.filter { $0.kind == .rack }); check("sogno: la lista non cambia guardando il tuo", q.wishes == list)
+    check("sogno: prova un pezzo solo", q.trying(.casse).map { $0.speaker == Catalog.base[1] && $0.amp == p.amp } == true); let v = q.worth(); check("sogno: ogni guadagno è un numero", v.allSatisfy { $0.gain.isFinite }, v)
+    q.dream(true); q.room.poly = [Pt(x: 0, y: 0), Pt(x: 6, y: 0), Pt(x: 6, y: 5), Pt(x: 0, y: 5)]; q.tidy(); q.dream(false); check("sogno: stanza cambiata, tutto resta dentro", q.speakers.allSatisfy { $0.x > 0 && $0.x < 6 && $0.y > 0 && $0.y < 5 } && Sim.solve(q) != nil)
+    let s = try! JSONDecoder().decode(Project.self, from: JSONEncoder().encode(q)); check("sogno: si salva", s.other == q.other)
+    var c = Project.start; c.copy([.casse, .giradischi], from: Impianto(Ready.valvole.project)); check("esplora: copia solo quello scelto", c.dreaming == true && c.speaker.name == Ready.valvole.project.speaker.name && c.hasDeck && c.amp == p.amp)
+}
+for r in Ready.allCases { let p = r.project; check("pronto \(r): si calcola", Sim.solve(p) != nil); check("pronto \(r): niente si tocca", p.items.allSatisfy { i in p.position(i).map { !p.collides(i, $0.x, $0.y) } ?? true }); check("pronto \(r): il rack va bene", p.room.furniture.filter { $0.kind == .rack }.flatMap { p.rackNotes($0) }.isEmpty); check("pronto \(r): casse e ampli veri", !p.speaker.brand.isEmpty && p.amp.model != nil) }
+// La cura: le ore salgono coi dischi e avvisano al momento giusto.
+do {
+    let g = GearPiece(kind: .giradischi, name: "X"), a = GearPiece(kind: .ampli, name: "Y"); var t = Taccuino(); t.records = [Record(title: "Uno")]; let id = t.records[0].id
+    for _ in 0..<30 { t.play(id, with: [g, a], tubes: false) }; check("cura: trenta dischi, venti ore", abs(t.card(g).hours - 20) < 1e-9 && t.card(a).hours == 0, t.card(g).hours); check("cura: disco da pulire", t.dues([g, a], tubes: false).map(\.kind) == [.lavaggio]); t.wash(id); check("cura: pulito", t.dues([g, a], tubes: false).isEmpty)
+    t.cards[g.id]?.hours = 275; check("cura: puntina quasi finita", t.dues([g], tubes: false).first.map { $0.kind == .puntina && !$0.now } == true); t.cards[g.id]?.hours = 301; check("cura: puntina finita", t.dues([g], tubes: false).first?.now == true); t.cards[g.id]?.tip = .microlineare; check("cura: punta che dura di più", t.dues([g], tubes: false).isEmpty)
+    t.cards[a.id] = { var c = Passport(); c.hours = 1900; c.warranty = .now.addingTimeInterval(5 * 86400); return c }(); check("cura: valvole e garanzia", Set(t.dues([a], tubes: true).map(\.kind)) == [.valvole, .garanzia]); t.prices[g.id] = 900; let b = t.bill([g, a]); check("conto: somma e prezzi mancanti", b.sum == 900 && b.blank == 1)
+    check("taccuino: si salva", (try? JSONDecoder().decode(Taccuino.self, from: JSONEncoder().encode(t))) == t); check("taccuino: file vecchio o vuoto", (try? JSONDecoder().decode(Taccuino.self, from: Data("{}".utf8))) == Taccuino())
+}
 print(bad == 0 ? "TUTTO BENE" : "\(bad) ERRORI"); exit(bad == 0 ? 0 : 1)

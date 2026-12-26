@@ -1,0 +1,65 @@
+import Foundation
+
+// Quello che riguarda solo te: dischi, schede dei pezzi, cura. Sta in un file del telefono, mai dentro la stanza che mandi a un amico.
+
+/// Un disco della tua libreria, con la foto della copertina fatta da te.
+struct Record: Codable, Equatable, Identifiable {
+    var id = UUID(), title = "", artist = "", cover: String?, hue: UInt32 = 0x7A4E31, added = Date.now, plays = 0, dusty = 0, last: Date?
+    /// Minuti dei due lati. Un LP sta di solito tra 35 e 50.
+    var minutes = 40.0
+    var name: String { title.isEmpty ? L("Senza titolo") : title }
+}
+/// Come è tagliata la punta: cambia quante ore dura. Ore dichiarate da Audio-Technica per le sue testine.
+enum Tip: String, Codable, CaseIterable, Identifiable {
+    case conica, ellittica, shibata, microlineare
+    var id: String { rawValue }
+    var name: String { switch self { case .conica: L("Conica"); case .ellittica: L("Ellittica"); case .shibata: L("Shibata"); case .microlineare: L("Microlineare") } }
+    var hours: Double { switch self { case .conica: 500; case .ellittica: 300; case .shibata: 800; case .microlineare: 1000 } }
+}
+/// La scheda di un pezzo.
+struct Passport: Codable, Equatable {
+    var bought: Date?, price = 0.0, shop = "", warranty: Date?, photos: [String] = [], receipts: [String] = [], note = ""
+    /// Ore di puntina o di valvole da quando sono nuove.
+    var hours = 0.0, tip = Tip.ellittica
+    /// Durata scelta da te, se quella normale non vale per il tuo.
+    var limit: Double?
+    var blank: Bool { self == Passport() }
+}
+/// Una cosa da curare, adesso o tra poco.
+struct Due: Identifiable, Equatable {
+    enum Kind: String { case puntina, valvole, garanzia, lavaggio }
+    var kind: Kind, piece: String?, title: String, say: String, now: Bool
+    var id: String { kind.rawValue + (piece ?? "") }
+}
+struct Taccuino: Codable, Equatable {
+    var records: [Record] = [], cards: [String: Passport] = [:], prices: [String: Double] = [:], washAfter = 20
+    /// Il disco sul piatto.
+    var playing: UUID?
+    init() {}
+    init(from c: Decoder) throws {
+        let k = try c.container(keyedBy: CodingKeys.self); records = try k.decodeIfPresent([Record].self, forKey: .records) ?? []; cards = try k.decodeIfPresent([String: Passport].self, forKey: .cards) ?? [:]; prices = try k.decodeIfPresent([String: Double].self, forKey: .prices) ?? [:]; washAfter = try k.decodeIfPresent(Int.self, forKey: .washAfter) ?? 20; playing = try k.decodeIfPresent(UUID.self, forKey: .playing)
+    }
+    static let tubes = 2000.0
+    func card(_ p: GearPiece) -> Passport { cards[p.id] ?? Passport() }
+    func limit(_ p: GearPiece) -> Double { let c = card(p); return c.limit ?? (p.kind == .giradischi ? c.tip.hours : Taccuino.tubes) }
+    /// Metti su un disco: contano le ore della puntina, quelle delle valvole e la polvere sul disco.
+    mutating func play(_ id: UUID, with all: [GearPiece], tubes: Bool, at t: Date = .now) {
+        guard let k = records.firstIndex(where: { $0.id == id }) else { return }; records[k].plays += 1; records[k].dusty += 1; records[k].last = t; playing = id; let h = records[k].minutes / 60
+        for p in all where p.kind == .giradischi || p.kind == .ampli && tubes { cards[p.id, default: Passport()].hours += h }
+    }
+    mutating func wash(_ id: UUID) { if let k = records.firstIndex(where: { $0.id == id }) { records[k].dusty = 0 } }
+    /// Cosa c'è da curare, prima quello che non può aspettare.
+    func dues(_ all: [GearPiece], tubes: Bool, at t: Date = .now) -> [Due] {
+        var o: [Due] = []; func h(_ v: Double) -> String { "\(Int(v.rounded()))" }
+        for p in all {
+            let c = card(p), m = limit(p)
+            if p.kind == .giradischi, c.hours >= m * 0.9 { o.append(Due(kind: .puntina, piece: p.id, title: c.hours >= m ? L("Cambia la puntina") : L("La puntina è quasi finita"), say: L("\(h(c.hours)) ore su circa \(h(m)). Una punta consumata rovina i dischi."), now: c.hours >= m)) }
+            if p.kind == .ampli, tubes, c.hours >= m * 0.9 { o.append(Due(kind: .valvole, piece: p.id, title: c.hours >= m ? L("Fai controllare le valvole") : L("Valvole quasi a fine vita"), say: L("\(h(c.hours)) ore su circa \(h(m))."), now: c.hours >= m)) }
+            if let w = c.warranty { let d = Int((w.timeIntervalSince(t) / 86400).rounded(.up)); if d >= 0, d <= 30 { o.append(Due(kind: .garanzia, piece: p.id, title: L("Garanzia in scadenza"), say: L("\(p.name): mancano \(d) giorni."), now: d <= 7)) } }
+        }
+        let dirty = records.filter { $0.dusty >= washAfter }; if !dirty.isEmpty { o.append(Due(kind: .lavaggio, piece: nil, title: dirty.count == 1 ? L("Un disco da pulire") : L("\(dirty.count) dischi da pulire"), say: dirty.prefix(3).map(\.name).joined(separator: ", "), now: false)) }
+        return o.sorted { $0.now && !$1.now }
+    }
+    /// Il conto dei desideri: quanto fa, e quanti prezzi mancano. I prezzi li scrivi tu, l'app non li inventa.
+    func bill(_ l: [GearPiece]) -> (sum: Double, blank: Int) { (l.reduce(0) { $0 + (prices[$1.id] ?? 0) }, l.filter { (prices[$0.id] ?? 0) <= 0 }.count) }
+}

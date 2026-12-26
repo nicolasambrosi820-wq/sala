@@ -141,8 +141,10 @@ final class RoomView: StageView {
     /// Ricalcola le ombre. Mentre trascini si muove solo quella dell'oggetto sotto il dito: tutte le altre restano ferme, già calcolate bene.
     /// Le lampade accese della stanza, dove stanno adesso.
     private func lamps(_ p: Project) {
-        var l: [SCNVector4] = []; if Surf.night { for f in p.room.furniture where [.lampada, .piantana, .applique, .camino].contains(f.kind) { guard let n = nodes[.furniture(f.id)]?.node else { continue }; n.enumerateChildNodes { c, _ in if let u = c as? Objects3D.Lume { let q = u.worldPosition; l.append(SCNVector4(q.x, q.y, q.z, Float(u.power))) } } } }
-        gloss.light(l)
+        let tubes = p.amp.model?.kind == .valvole, near = p.racked?.id, host = p.ampHost
+        var l: [SCNVector4] = []; if Surf.night, tubes, let n = ampNode { n.enumerateChildNodes { c, _ in if let u = c as? Objects3D.Lume { let q = u.worldPosition; l.append(SCNVector4(q.x, q.y, q.z, Float(u.power))) } } }
+        if Surf.night { for f in p.room.furniture where [.lampada, .piantana, .applique, .camino].contains(f.kind) || tubes && (f.id == near || f.id == host) { guard let n = nodes[.furniture(f.id)]?.node else { continue }; n.enumerateChildNodes { c, _ in if let u = c as? Objects3D.Lume { let q = u.worldPosition; l.append(SCNVector4(q.x, q.y, q.z, Float(u.power))) } } } }
+        gloss.light(l); glowing(p)
     }
     private func relight(_ p: Project, fast: Bool) {
         lamps(p)
@@ -197,7 +199,7 @@ final class RoomView: StageView {
     private func shine(_ i: CGImage?, _ r: Room) {
         guard let i else { sunNode?.removeFromParentNode(); sunNode = nil; return }
         if sunNode?.name != "\(r.poly)" { sunNode?.removeFromParentNode(); let k = SCNMaterial(); k.lightingModel = .constant; k.blendMode = .add; k.writesToDepthBuffer = false; k.diffuse.mappingChannel = 1; k.diffuse.wrapS = .clamp; k.diffuse.wrapT = .clamp; let n = SCNNode(Mesh.floor(r.poly, y: 0.032, k, scale: 1)); n.name = "\(r.poly)"; n.castsShadow = false; n.renderingOrder = 4; world.addChildNode(n); sunNode = n }
-        sunNode?.geometry?.materials.first?.diffuse.contents = i
+        sunNode?.geometry?.materials.first?.diffuse.contents = i; sunNode?.geometry?.materials.first?.multiply.contents = UIColor(hex: dusk ? 0xFF9A55 : 0xFFFFFF)
     }
 
     // Riflessi
@@ -412,6 +414,53 @@ final class RoomView: StageView {
     /// Mentre trascini un mobile cambia solo dove stanno lui e le cose appoggiate sopra: il resto non si ricontrolla.
     private func follow(_ p: Project, _ h: Item) { SCNTransaction.begin(); SCNTransaction.disableActions = true; for i in carried(p) where i != h { if let q = p.position(i), let n = nodes[i]?.node { n.position = SCNVector3(q.x, Double(n.position.y), q.y) } }; SCNTransaction.commit() }
     private let gloss = Gloss()
+    /// Il disco sul piatto, quando c'è.
+    var disc: Vinyl?
+    // Atmosfera
+    private var dusk = false, stripNode: SCNNode?, stripKey = ""
+    /// Tramonto e striscia di luce. Di giorno la striscia si vede poco, come nella realtà.
+    private func glowing(_ p: Project) {
+        let m = p.air, late = m.sky == .tramonto && !Surf.night, l = p.stripLine, key = "\(m)\(Surf.night)\(l.p)\(l.w)\(l.z)"; guard key != stripKey else { return }; stripKey = key
+        if late != dusk { dusk = late; sunNode?.geometry?.materials.first?.multiply.contents = UIColor(hex: late ? 0xFF9A55 : 0xFFFFFF) }
+        sun.light?.color = UIColor(hex: Surf.night ? 0xC3D0F0 : late ? 0xFFB070 : 0xFFF8F0); gloss.tint(late ? SCNVector3(1.0, 0.85, 0.70) : SCNVector3(1, 1, 1)); stripNode?.removeFromParentNode(); stripNode = nil
+        guard let c = m.strip else { gloss.strip(nil); return }; let a = SCNVector3(l.p.x - l.along.x * l.w / 2, l.z, l.p.y - l.along.y * l.w / 2), b = SCNVector3(l.p.x + l.along.x * l.w / 2, l.z, l.p.y + l.along.y * l.w / 2), k = Double(Surf.night ? 1.0 : 0.22), rgb = SCNVector3(Double(c >> 16 & 255) / 255, Double(c >> 8 & 255) / 255, Double(c & 255) / 255)
+        gloss.strip((a, b, SCNVector4(rgb.x, rgb.y, rgb.z, Float(k)))); let q = SCNMaterial(); q.lightingModel = .constant; q.diffuse.contents = UIColor(hex: c); q.emission.contents = UIColor(white: 0.25, alpha: 1); let n = SCNNode(Mesh.tube([SIMD3(Double(a.x), Double(a.y), Double(a.z)), SIMD3(Double(b.x), Double(b.y), Double(b.z))], 0.006, q, sides: 8)); n.castsShadow = false; world.addChildNode(n); stripNode = n
+    }
+    // Serata
+    private var partyLink: CADisplayLink?, partyLast = 0.0, partyKey = ""
+    /// Il piatto gira a 33 giri, i coni si muovono, la vista gira piano. Trenta fotogrammi bastano e il telefono resta freddo.
+    func evening(_ on: Bool, _ p: Project) {
+        let k = on ? "\(p.speaker)\(p.subModel?.id ?? "")\(p.subs.count)\(p.turntable.id)\(disc?.id.uuidString ?? "")\(nodes.count)" : ""; guard k != partyKey else { return }; let was = partyKey.isEmpty; partyKey = k
+        world.enumerateChildNodes { n, _ in if n.name == "piatto" { n.removeAllActions(); if on { n.runAction(.repeatForever(.rotateBy(x: 0, y: -2 * .pi, z: 0, duration: 60 / 33.333))) } } }
+        for (i, o) in nodes { switch i { case .speaker: beat(o.node, p.speaker, on); case .sub: beat(o.node, p.subLook, on); default: break } }
+        if on, was { let l = CADisplayLink(target: self, selector: #selector(stroll)); l.preferredFrameRateRange = CAFrameRateRange(minimum: 24, maximum: 30, preferred: 30); l.add(to: .main, forMode: .common); partyLink = l; partyLast = 0; preferredFramesPerSecond = 30; go(el: 0.34, dist: 0.78, target: target, animated: true) }
+        if !on { partyLink?.invalidate(); partyLink = nil; preferredFramesPerSecond = 60; frame(animated: true) }; run()
+    }
+    @objc private func stroll(_ l: CADisplayLink) { let d = partyLast > 0 ? min(0.1, l.targetTimestamp - partyLast) : 0; partyLast = l.targetTimestamp; guard !flying, !UIAccessibility.isReduceMotionEnabled else { return }; az += d * 0.05; place() }
+    /// I coni dei modelli veri avanzano e tornano di pochi millimetri: si muovono i vertici, senza rifare la cassa.
+    private func beat(_ n: SCNNode, _ m: SpeakerModel, _ on: Bool) {
+        let c = m.cones.filter { $0.mm > 90 && ($0.kind == nil || $0.kind == .coax) }.prefix(3).map { q in SCNVector4(((q.x ?? 0.5) - 0.5) * m.w / 1000, q.y * m.h / 1000, q.mm / 2000, m.d / 2000 - 0.09) }; guard !c.isEmpty else { return }
+        n.enumerateHierarchy { k, _ in
+            guard let g = k.geometry, g.materials.count == 3 else { return }
+            for s in g.materials { var a = s.shaderModifiers ?? [:]; a[.geometry] = on ? RoomView.pump : nil; s.shaderModifiers = a; for i in 0..<3 { s.setValue(NSValue(scnVector4: on && i < c.count ? c[i] : SCNVector4(0, 0, 0, 0)), forKey: "cono\(i)") } }
+        }
+    }
+    private static let pump = """
+    #pragma arguments
+    float4 cono0;
+    float4 cono1;
+    float4 cono2;
+    #pragma body
+    float4 gCo[3] = { cono0, cono1, cono2 };
+    float gT0 = scn_frame.time;
+    float gGo = 0.0035 * (0.6 * sin(gT0 * 11.5) + 0.4 * sin(gT0 * 27.0)) * (0.55 + 0.45 * sin(gT0 * 1.7));
+    for (int k = 0; k < 3; k++) {
+        if (gCo[k].z > 0.0 && _geometry.position.z > gCo[k].w) {
+            float gR0 = length(_geometry.position.xy - gCo[k].xy) / gCo[k].z;
+            _geometry.position.z += gGo * (1.0 - smoothstep(0.62, 0.84, gR0));
+        }
+    }
+    """
     private var ampNode: SCNNode?, ampSig = "", settled = false
     /// All'apertura gli oggetti si montano pochi per volta, un fotogramma dopo l'altro: tutti insieme fermavano lo schermo per quasi un secondo.
     private var later = false, owed = false, opened = false
@@ -445,7 +494,7 @@ final class RoomView: StageView {
         let spot = p.ampSpot, host = spot?.on, slot = spot?.u ?? 0
         for f in p.room.furniture {
             var busy = Set(p.rests.values.filter { $0.on == f.id && $0.level >= 0 }.map(\.level)); if let q = spot, q.on == f.id, q.level >= 0 { busy.insert(q.level) }
-            put(.furniture(f.id), "\(f.kind)\(f.w)\(f.d)\(f.h)\(f.z)\(f.shelves)\(f.low)\(f.color ?? 0)\(f.round == true)\(f.made ?? "")\(f.quiet == true)\([.camino, .piantana, .applique].contains(f.kind) && Surf.night)\(f.racks)\(f.id == p.racked?.id || f.id == host ? p.amp.model.map { Cotta.ready($0) } ?? true : true)\(f.id == p.racked?.id ? p.amp.model?.id ?? "" : "")\(busy.sorted())\(f.kind == .lampada && Surf.night)\(f.id == host ? "\(p.amp.model?.id ?? "")\(slot)\(spot?.level ?? -1)" : "")", Pt(x: f.x, y: f.y), -Double(f.turns) * .pi / 2) { let g = SCNNode(), own = f.made.flatMap(Cotta.piece), n = own.map { f.quiet == true ? SCNNode() : $0 } ?? Objects3D.furniture(f, busy: busy); n.position.y = Float(f.z); g.addChildNode(n); if f.kind == .rack { Objects3D.fill(f, f.id == p.racked?.id ? p.amp.model : nil, p.ampLevel(f), g) }; if f.id == host, let m = p.amp.model { let a = Objects3D.amp(m); a.position = SCNVector3(slot, spot?.y ?? f.z + f.h, max(0, min(0, (f.d - m.d / 1000) / 2))); g.addChildNode(a) }; return g }
+            put(.furniture(f.id), "\(f.kind)\(f.w)\(f.d)\(f.h)\(f.z)\(f.shelves)\(f.low)\(f.color ?? 0)\(f.round == true)\(f.made ?? "")\(f.quiet == true)\([.camino, .piantana, .applique].contains(f.kind) && Surf.night)\(f.racks)\(f.kind == .rack ? "\(f.frame)\(f.racks.contains(.giradischi) ? "\(p.turntable.id)\(p.deckHue ?? 0)\(disc?.id.uuidString ?? "")\(disc?.cover == nil)" : "")" : "")\(f.id == p.racked?.id || f.id == host ? p.amp.model.map { Cotta.ready($0) } ?? true : true)\(f.id == p.racked?.id ? p.amp.model?.id ?? "" : "")\(busy.sorted())\(f.kind == .lampada && Surf.night)\(f.id == host ? "\(p.amp.model?.id ?? "")\(slot)\(spot?.level ?? -1)" : "")", Pt(x: f.x, y: f.y), -Double(f.turns) * .pi / 2) { let g = SCNNode(), own = f.made.flatMap(Cotta.piece), n = own.map { f.quiet == true ? SCNNode() : $0 } ?? Objects3D.furniture(f, busy: busy); n.position.y = Float(f.z); g.addChildNode(n); if f.kind == .rack { Objects3D.fill(f, p, g, disc) }; if f.id == host, let m = p.amp.model { let a = Objects3D.amp(m); a.position = SCNVector3(slot, spot?.y ?? f.z + f.h, max(0, min(0, (f.d - m.d / 1000) / 2))); g.addChildNode(a) }; return g }
         }
         let down = p.ampFloor, sig = down.map { "\(p.amp.model.map { Cotta.ready($0) } ?? true)\(p.amp.model?.id ?? "")\($0.p)\($0.turns)" } ?? ""
         if sig != ampSig, !full() { ampSig = sig; ampNode?.removeFromParentNode(); ampNode = nil; fresh = true; if let f = down, let m = p.amp.model { let g = Objects3D.amp(m); g.position = SCNVector3(f.p.x, 0, f.p.y); g.eulerAngles.y = Float(-Double(f.turns) * .pi / 2); world.addChildNode(g); ampNode = g } }
@@ -488,13 +537,13 @@ final class RoomView: StageView {
         }
         if let n { world.addChildNode(n); sightNode = n; lower() }; run()
     }
-    private func run() { let on = sightNode != nil || filmNode != nil; rendersContinuously = on; isPlaying = on; setNeedsDisplay() }
+    private func run() { let on = sightNode != nil || filmNode != nil || !partyKey.isEmpty; rendersContinuously = on; isPlaying = on; setNeedsDisplay() }
     /// Da seduti il telo dell'onda sta all'altezza degli occhi e non si vedrebbe: scende sotto di te.
     private func lower() { sightNode?.position.y = seated && (sightMode == .colpo || sightMode == .nota) ? -0.6 : 0 }
     private var sightMode: SightMode?
     func seat(_ p: Project, _ on: Bool, animated: Bool) { let f = p.front; if on { span = p.speakers.map { q in let x = q.x - p.ear.x, y = q.y - p.ear.y, d = max(0.3, hypot(x, y)); return abs(near(atan2(x, y) - atan2(f.x, f.y))) + atan(p.speaker.w / 2000 / d) + 0.06 }.max() ?? 0 }; sit(on ? SIMD3(p.ear.x, p.earZ, p.ear.y) : nil, facing: atan2(f.x, f.y), animated: animated); lower(); guard on != watching else { return }; watching = on; if on { gyro.start { [weak self] a, b in self?.look(a, b) } } else { gyro.stop() } }
     private let gyro = Gyro(); private var watching = false
-    override func didMoveToWindow() { super.didMoveToWindow(); if window == nil { gyro.stop(); watching = false } }
+    override func didMoveToWindow() { super.didMoveToWindow(); if window == nil { gyro.stop(); watching = false; partyLink?.invalidate(); partyLink = nil } }
     // La scena del film
     private var filmNode: SCNNode?, film: Show?
     func film(_ w: Show?, _ p: Project) { guard w != film else { return }; film = w; filmNode?.removeAllActions(); filmNode?.removeFromParentNode(); filmNode = nil; if let w { let n = Film3D.scene(w, p); world.addChildNode(n); filmNode = n }; run() }
