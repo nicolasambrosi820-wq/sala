@@ -39,9 +39,6 @@ extension View {
 struct Fitted<C: View>: View {
     var limit: Double
     @ViewBuilder var content: () -> C
-    @State private var need = 0.0
-    var body: some View {
-        ScrollView { content().onGeometryChange(for: Double.self) { Double($0.size.height) } action: { need = $0 } }
-            .scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize).frame(height: max(60, min(limit, need > 0 ? need : 330)))
-    }
+    /// La misura la dà il contenuto da solo: niente numeri che arrivano un attimo dopo e fanno saltare la scheda.
+    var body: some View { ScrollView { content() }.scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize).frame(maxHeight: max(60, limit)).fixedSize(horizontal: false, vertical: true) }
 }

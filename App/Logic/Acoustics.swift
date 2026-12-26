@@ -381,7 +381,12 @@ extension Project {
     /// Una mossa non può finire davanti a una porta. Se una cosa ci sta già adesso, può restarci.
     func blocksDoor(_ t: Project) -> Bool {
         func bad(_ a: Pt, _ b: Pt, _ h: Double) -> Bool { hypot(a.x - b.x, a.y - b.y) > 0.02 && t.doorway(b.x, b.y, h) && !doorway(a.x, a.y, h) }
-        return zip(speakers, t.speakers).enumerated().contains { let h = t.half(.speaker($0.offset)); return bad($0.element.0, $0.element.1, min(h.0, h.1)) } || room.furniture.contains { f in guard f.kind == .divano || f.kind == .poltrona, let k = t.room.furniture.first(where: { $0.id == f.id }) else { return false }; return bad(Pt(x: f.x, y: f.y), Pt(x: k.x, y: k.y), f.d / 2) }
+        return zip(speakers, t.speakers).enumerated().contains { let h = t.half(.speaker($0.offset)); return bad($0.element.0, $0.element.1, min(h.0, h.1)) } || room.furniture.contains { f in guard f.kind == .divano || f.kind == .poltrona, let k = t.room.furniture.first(where: { $0.id == f.id }) else { return false }; return bad(Pt(x: f.x, y: f.y), Pt(x: k.x, y: k.y), f.d / 2) } || t.subs.indices.contains { n in
+            // Il sub nuovo o spostato: né davanti a una porta né dentro un mobile.
+            let q = Pt(x: t.subs[n].x, y: t.subs[n].y), h = t.half(.sub(n)), old = subs.indices.contains(n) ? Pt(x: subs[n].x, y: subs[n].y) : nil; if let old, hypot(old.x - q.x, old.y - q.y) < 0.02 { return false }
+            if t.support(.sub(n)) != nil { return false }; if t.doorway(q.x, q.y, min(h.0, h.1)), old.map({ !doorway($0.x, $0.y, min(h.0, h.1)) }) ?? true { return true }
+            return t.room.furniture.contains { f in if f.kind == .tappeto || f.kind.airy || f.kind.hung || f.z > t.body(.sub(n)).h { return false }; let (a, b) = t.half(.furniture(f.id)); return abs(q.x - f.x) < a + h.0 - 0.03 && abs(q.y - f.y) < b + h.1 - 0.03 }
+        }
     }
     private func blocked(_ x: Double, _ y: Double, _ h: Double) -> Bool {
         room.furniture.contains { f in if f.kind == .tappeto || f.kind.airy { return false }; let (a, b) = half(.furniture(f.id)); return abs(x - f.x) < a + h && abs(y - f.y) < b + h } || speakers.contains { hypot($0.x - x, $0.y - y) < h + 0.16 }

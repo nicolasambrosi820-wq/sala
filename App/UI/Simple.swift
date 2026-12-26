@@ -104,12 +104,11 @@ struct Todos: View {
     let steps: [Step]
     var note: String?, skip: (() -> Void)? = nil
     @Environment(Store.self) private var store
-    @State private var tall = 0.0
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) { ForEach(steps) { row($0) } }.frame(maxWidth: .infinity, alignment: .leading).onGeometryChange(for: Double.self) { Double($0.size.height) } action: { tall = $0 }
-            }.scrollIndicators(.visible).scrollBounceBehavior(.basedOnSize).frame(height: max(44, min(tall > 0 ? tall : 120, 216)))
+                VStack(alignment: .leading, spacing: 14) { ForEach(steps) { row($0) } }.frame(maxWidth: .infinity, alignment: .leading)
+            }.scrollIndicators(.visible).scrollBounceBehavior(.basedOnSize).frame(maxHeight: 216).fixedSize(horizontal: false, vertical: true)
             if let note { Text(note).font(.subheadline).foregroundStyle(Theme.soft) }
             if let skip { Button(action: skip) { Text(L("Non ho un equalizzatore")).font(.subheadline.weight(.medium)).foregroundStyle(Theme.blue).frame(minHeight: 36).contentShape(.rect) }.buttonStyle(.plain) }
         }

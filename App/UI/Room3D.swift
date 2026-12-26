@@ -392,14 +392,19 @@ final class RoomView: StageView {
     /// Mentre trascini un mobile cambia solo dove stanno lui e le cose appoggiate sopra: il resto non si ricontrolla.
     private func follow(_ p: Project, _ h: Item) { SCNTransaction.begin(); SCNTransaction.disableActions = true; for i in carried(p) where i != h { if let q = p.position(i), let n = nodes[i]?.node { n.position = SCNVector3(q.x, Double(n.position.y), q.y) } }; SCNTransaction.commit() }
     private let gloss = Gloss()
-    private var ampNode: SCNNode?, ampSig = ""
+    private var ampNode: SCNNode?, ampSig = "", settled = false
     private func objects(_ p: Project) {
         studio(p); Gloss.current = gloss; defer { Gloss.current = .studio }
         var alive = Set<Item>(), fresh = false
         func put(_ i: Item, _ sig: String, _ at: Pt, _ rot: Double, _ make: () -> SCNNode) {
             alive.insert(i); let pos = SCNVector3(at.x, 0, at.y)
-            if let o = nodes[i], o.sig == sig { if held?.0 != i { SCNTransaction.begin(); SCNTransaction.animationDuration = 0.45; SCNTransaction.animationTimingFunction = CAMediaTimingFunction(name: .easeInEaseOut); o.node.position = pos; o.node.eulerAngles.y = Float(rot); SCNTransaction.commit() }; return }
-            fresh = true; nodes[i]?.node.removeFromParentNode(); let n = make(); n.position = pos; n.eulerAngles.y = Float(rot); world.addChildNode(n); nodes[i] = (sig, n)
+            // Si gira sempre dalla parte più corta: dal quarto scatto al primo faceva quasi un giro intero all'indietro.
+            func near(_ a: Double, _ now: Double) -> Double { a + 2 * .pi * ((now - a) / (2 * .pi)).rounded() }
+            if let o = nodes[i], o.sig == sig { let rot = near(rot, Double(o.node.eulerAngles.y)); if held?.0 != i { SCNTransaction.begin(); SCNTransaction.animationDuration = 0.45; SCNTransaction.animationTimingFunction = CAMediaTimingFunction(name: .easeInEaseOut); o.node.position = pos; o.node.eulerAngles.y = Float(rot); SCNTransaction.commit() }; return }
+            // Una cosa nuova appare con dolcezza; una che cambia aspetto parte da dov'era e va al suo posto.
+            fresh = true; let was = nodes[i]?.node, first = nodes.isEmpty || !settled, n = make(); was?.removeFromParentNode(); let end = near(rot, Double(was?.eulerAngles.y ?? Float(rot)))
+            n.position = was?.position ?? pos; n.eulerAngles.y = was?.eulerAngles.y ?? Float(rot); world.addChildNode(n); nodes[i] = (sig, n)
+            if was != nil, held?.0 != i, !first { SCNTransaction.begin(); SCNTransaction.animationDuration = 0.45; SCNTransaction.animationTimingFunction = CAMediaTimingFunction(name: .easeInEaseOut); n.position = pos; n.eulerAngles.y = Float(end); SCNTransaction.commit() } else { n.position = pos; n.eulerAngles.y = Float(end); if was == nil, !first, i != .ear { n.opacity = 0; SCNTransaction.begin(); SCNTransaction.animationDuration = 0.3; n.opacity = 1; SCNTransaction.commit() } }
         }
         for (k, s) in p.speakers.enumerated() {
             let i = Item.speaker(k), b = p.base(i), on = p.support(i)
@@ -420,7 +425,7 @@ final class RoomView: StageView {
         if sig != ampSig { ampSig = sig; ampNode?.removeFromParentNode(); ampNode = nil; fresh = true; if let f = down, let m = p.amp.model { let g = Objects3D.amp(m); g.position = SCNVector3(f.p.x, 0, f.p.y); g.eulerAngles.y = Float(-Double(f.turns) * .pi / 2); world.addChildNode(g); ampNode = g } }
         let look2 = Pt(x: p.speakers.map(\.x).reduce(0, +) / Double(max(1, p.speakers.count)), y: p.speakers.map(\.y).reduce(0, +) / Double(max(1, p.speakers.count)))
         put(.ear, "\(p.earZ)", p.ear, atan2(look2.x - p.ear.x, look2.y - p.ear.y)) { Objects3D.ear(p.earZ) }
-        for (i, o) in nodes where !alive.contains(i) { fresh = true; o.node.removeFromParentNode(); nodes[i] = nil }; if fresh { mirrorSoon() }
+        for (i, o) in nodes where !alive.contains(i) { fresh = true; nodes[i] = nil; let gone = o.node; SCNTransaction.begin(); SCNTransaction.animationDuration = 0.22; SCNTransaction.completionBlock = { gone.removeFromParentNode() }; gone.opacity = 0; SCNTransaction.commit() }; settled = true; if fresh { mirrorSoon() }
     }
     private func mark(_ i: Item?, _ p: Project) {
         halo.removeFromParentNode(); guard let i, i != .ear, movable != nil, let o = nodes[i]?.node else { return }
