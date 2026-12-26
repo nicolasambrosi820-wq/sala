@@ -10,6 +10,8 @@ struct Tones { var slice: Slice; var re: [Float]; var im: [Float] }
 struct Echo: Identifiable { var speaker: Int; var place: String; var wall: Int?; var along = 0.0; var top = false; var thing: FurnitureKind?; var from: SIMD3<Double>; var hit: SIMD3<Double>; var ms: Double; var db: Double; var calm = false
     /// Lì c'è già qualcosa di morbido, oppure è debole di suo: niente da fare.
     var fine: Bool { calm || db <= -10 }
+    /// Da sistemare davvero. Il pavimento c'è in ogni stanza e l'orecchio ci è abituato: si può migliorare, ma non è un difetto. Vale per il controllo completo e per Onde.
+    var dirty: Bool { !fine && ms > 0.3 && ms < 20 && place != L("Pavimento") }
     var id: String { "\(speaker)\(place)" } }
 
 enum Wave {
@@ -221,7 +223,7 @@ struct Exam {
             o.append(Item(id: "risonanze", icon: "ruler", title: L("Risonanze della stanza"), value: m.first.map { n0($0.hz) + " Hz" } ?? "", ok: near == nil && lost == nil, near: true, tip: L("Dalle misure della stanza le note più rinforzate sono a \(list) Hz.") + " " + (near.map { L("Dove siedi quella a \(n0($0.hz)) Hz arriva al massimo.") } ?? lost.map { L("Dove siedi quella a \(n0($0.hz)) Hz quasi sparisce.") } ?? L("Dove siedi nessuna è al massimo e nessuna sparisce."))))
         }
         // Rimbalzi
-        let e = Wave.echoes(p).filter { $0.ms < 20 && $0.ms > 0.3 }, bad = e.first { !$0.fine && $0.place != L("Pavimento") }
+        let bad = Wave.echoes(p).first { $0.dirty }
         o.append(Item(id: "rimbalzi", icon: "arrow.triangle.branch", title: L("Primi rimbalzi"), value: bad.map { n0($0.db) + " dB" } ?? L("Deboli"), ok: bad == nil, near: (bad?.db ?? 0) <= -8, tip: bad.map { p.placeName($0) + L(": arriva dopo ") + n1($0.ms) + L(" ms. Sopra i -10 dB sporca voci e strumenti. ") + p.cure($0).say } ?? L("Arrivano già attenuati.")))
         // Simmetria
         if let s {

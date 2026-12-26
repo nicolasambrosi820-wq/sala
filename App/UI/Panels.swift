@@ -134,7 +134,7 @@ struct ValuePill: View {
         .accessibilityElement(children: .ignore).accessibilityLabel(Text(label)).accessibilityValue(Text(text)).accessibilityAdjustableAction { d in switch d { case .increment: move(1); case .decrement: move(-1); default: break } }
     }
     private func key(_ i: String, _ d: Double) -> some View {
-        Button { move(d) } label: { Image(systemName: i).font(.footnote.weight(.bold)).foregroundStyle(Theme.ink).frame(width: 40, height: 36).contentShape(.rect) }.buttonStyle(.plain).buttonRepeatBehavior(.enabled).disabled(d < 0 ? value <= range.lowerBound : value >= range.upperBound)
+        Button { move(d) } label: { Image(systemName: i).font(.footnote.weight(.bold)).foregroundStyle(Theme.ink).frame(width: 40, height: 36).contentShape(.rect) }.accessibilityLabel(Text(d < 0 ? L("Diminuisci: \(label)") : L("Aumenta: \(label)"))).buttonStyle(.plain).buttonRepeatBehavior(.enabled).disabled(d < 0 ? value <= range.lowerBound : value >= range.upperBound)
     }
     /// Uno scatto porta sempre su un numero tondo.
     private func move(_ d: Double) { let q = value / step; set((d > 0 ? floor(q + 1.0001) : ceil(q - 1.0001)) * step) }
@@ -265,7 +265,7 @@ struct RoomPanel: View {
                     NavigationLink { FurniturePage(id: f.id) } label: { LabeledContent { Text(Units.area(f.w, f.d)) } label: { Label(f.kind.name, systemImage: f.kind.icon) } }
                 }
                 .onDelete { s in store.selected = nil; store.edit { $0.room.furniture.remove(atOffsets: s) } }
-                Menu(L("Aggiungi"), systemImage: "plus") { ForEach(FurnitureKind.allCases) { k in Button(k.name, systemImage: k.icon) { add(k) } } }
+                Menu(L("Aggiungi un mobile"), systemImage: "plus") { ForEach(FurnitureKind.allCases) { k in Button(k.name, systemImage: k.icon) { add(k) } } }
             } footer: { Text(L("Solo armadio, libreria e mobile TV cambiano i bassi.")).font(.footnote).foregroundStyle(Theme.soft) }
             let mine = store.saved.filter { $0.role == .mobile }
             if !mine.isEmpty { Section(L("I tuoi preferiti")) { ForEach(mine) { f in Button { withAnimation { store.place(f) } } label: { HStack { Label(f.name, systemImage: f.furniture?.kind.icon ?? "star"); Spacer(); Image(systemName: "plus.circle.fill").foregroundStyle(Theme.ink) }.contentShape(.rect) }.buttonStyle(.plain) }.onDelete { s in s.map { mine[$0] }.forEach(store.unkeep) } } }
@@ -330,7 +330,7 @@ struct OpeningsPage: View {
         Page(title: L("Porte, finestre e tende")) {
             Section {
                 ForEach(r.openings) { o in NavigationLink { OpeningEditor(id: o.id) } label: { LabeledContent(o.name) { Text(L("Parete \(o.wall + 1)")) } } }.onDelete { s in store.edit { $0.room.openings.remove(atOffsets: s) } }
-                Menu(L("Aggiungi"), systemImage: "plus") { Button(L("Porta"), systemImage: "door.left.hand.closed") { add(.porta) }; Button(L("Finestra"), systemImage: "window.vertical.closed") { add(.finestra) }; Button(L("Passaggio senza porta"), systemImage: "rectangle.portrait") { add(.varco) } }
+                Menu(L("Aggiungi porta o finestra"), systemImage: "plus") { Button(L("Porta"), systemImage: "door.left.hand.closed") { add(.porta) }; Button(L("Finestra"), systemImage: "window.vertical.closed") { add(.finestra) }; Button(L("Passaggio senza porta"), systemImage: "rectangle.portrait") { add(.varco) } }
             } footer: { Text(L("Una porta aperta fa uscire i bassi: le punte si abbassano, ma ne perdi un po'.")).font(.footnote).foregroundStyle(Theme.soft) }
         }
     }
@@ -557,15 +557,18 @@ struct AmpCatalog: View {
                 Text(L("Watt e misure indicativi. Il segno indica quelli ricontrollati sulla scheda. Le immagini sono disegni.")).font(.footnote).foregroundStyle(Theme.soft)
             }.padding(.horizontal, 24).padding(.top, 8).padding(.bottom, 20)
         }
-        .background(Theme.form).navigationTitle(L("Amplificatori")).navigationBarTitleDisplayMode(.inline)
+        .onAppear { store.panelNeed = 0 }.background(Theme.form).navigationTitle(L("Amplificatori")).navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom, spacing: 0) { if let m = Amps.all.first(where: { $0.id == on }) { VStack(spacing: 0) { Theme.line.frame(height: 1); BigButton(title: L("È questo")) { store.edit { $0.pick(m) }; store.mark("ampli"); if let done { done() } else { dismiss() } }.padding(.horizontal, 24).padding(.vertical, 12) }.background(Theme.form) } }
     }
+    /// Modelli che per ora usano il disegno di un fratello della stessa serie.
+    private static let rough: Set<String> = ["Yamaha_A_S301", "Yamaha_A_S701", "Yamaha_A_S801", "Yamaha_RX_V4A", "Yamaha_RX_V6A", "Emotiva_BasX_A2", "Emotiva_BasX_A300", "Denon_AVR_X3800H", "Denon_AVC_X4800H"]
     private func cell(_ m: AmpModel, _ on: Bool) -> some View {
         Button { chosen = m.id; Rete.shared.want(Cotta.slug(m.full)) } label: {
             VStack(spacing: 4) {
                 Group { if let i = Portrait.photo(m.full) { Image(uiImage: i).resizable().scaledToFit() } else { Image(systemName: "amplifier").font(.system(size: 40)).foregroundStyle(Theme.soft) } }.frame(height: 100).accessibilityHidden(true)
                 HStack(spacing: 7) { if on { Circle().fill(Theme.ember).frame(width: 9, height: 9) }; Text(Ld(m.name)).font(.callout.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.7) }
                 Text(Ld(m.brand)).font(.footnote).foregroundStyle(Theme.soft)
+                if Self.rough.contains(Cotta.slug(m.full)) { Text(L("Forma indicativa")).font(.footnote).foregroundStyle(Theme.soft) }
                 HStack(spacing: 4) { Text("\(m.channels) × \(num(m.w8, 0)) W"); if m.seen { Image(systemName: "checkmark.seal").accessibilityLabel(Text(L("Dati controllati"))) } }.font(.footnote).foregroundStyle(Theme.soft)
             }.frame(maxWidth: .infinity).contentShape(.rect)
         }.buttonStyle(.plain)
@@ -621,7 +624,7 @@ struct CatalogView: View {
                 Shelf()
             }.padding(.horizontal, 24).padding(.top, 8).padding(.bottom, 20)
         }
-        .background(Theme.form).navigationTitle(title).navigationBarTitleDisplayMode(.inline)
+        .onAppear { store.panelNeed = 0 }.background(Theme.form).navigationTitle(title).navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom, spacing: 0) { if let m = list.first(where: { $0.id == on }) { VStack(spacing: 0) { Theme.line.frame(height: 1); BigButton(title: role == .sub ? L("È questo") : L("Sono queste")) { pick(m); dismiss() }.padding(.horizontal, 24).padding(.vertical, 12) }.background(Theme.form) } }
     }
     private func cell(_ m: SpeakerModel, _ on: Bool) -> some View {

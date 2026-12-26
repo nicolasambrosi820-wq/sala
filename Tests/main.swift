@@ -404,6 +404,15 @@ do {
         check("\(n): stesso consiglio", m.allSatisfy { i in guard !i.ok, let z = b.first(where: { $0.id == i.id }), z.value != i.value else { return true }; return i.byMove }); check("\(n): passi e minuti", !q.project.steps(from: p).isEmpty && hunt.tried > 0, q.project.steps(from: p).size)
         check("\(n): in ordine", zip(m, m.dropFirst()).allSatisfy { $0.level >= $1.level })
     }
+    // Titolo, nota segnata, Onde e pavimento: stesso giudizio sulla stessa nota. Controllo e Onde: stessi rimbalzi.
+    for (w, l) in [(3.4, 3.8), (6.0, 7.5)] { var p = Project.fresh; p.ask = nil; p.resize(w, l, 2.7); stanze.append(("\(w)x\(l)", p)) }
+    for (n, p) in stanze {
+        guard let sol = Sim.solve(p), let t = Wave.tones(p) else { check("\(n): onde calcolate", false); continue }; let c = p.curve(sol), s = Sound(c.sum), d = Learn.soft(c.level, 2)
+        for (q, want) in [(s.peak, NoteMap.State.boom), (s.dip, .gone)] { guard let q else { continue }
+            let k = Sim.freqs.indices.min { abs(Sim.freqs[$0] - q.f) < abs(Sim.freqs[$1] - q.f) }!, onde = NoteMap(t, q.f, from: p.ear).at(p.ear) ?? 0, terra = NoteMap(t, q.f).level(c.mean + c.sum[k] - c.level[k]).at(p.ear) ?? 0
+            check("\(n): \(Int(q.f)) Hz, quattro viste d'accordo", [d[k] - c.mean, onde, terra].allSatisfy { NoteMap.state($0) == want }, (d[k] - c.mean, onde, terra)) }
+        let dirty = Wave.echoes(p).contains { $0.dirty }, item = Exam.items(p, sol, []).first { $0.id == "rimbalzi" }!; check("\(n): stessi rimbalzi in Onde e nel controllo", item.ok != dirty, item.value)
+    }
     let h = Hunt(); h.stop = true; let p = Project.start; check("ricerca fermata", p.fixes(Sim.solve(p)!, h).isEmpty)
 }
 print(bad == 0 ? "TUTTO BENE" : "\(bad) ERRORI"); exit(bad == 0 ? 0 : 1)

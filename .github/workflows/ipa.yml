@@ -29,6 +29,7 @@ jobs:
         timeout-minutes: 12
         if: steps.turno.outputs.mio == 'si'
         run: |
+          python3 Strumenti/testi.py
           clang -O3 -c App/Native/engine.c -o /tmp/engine.o
           swiftc -O -import-objc-header App/Native/engine.h /tmp/engine.o App/Logic/*.swift Tests/main.swift -o /tmp/t && /tmp/t
       - name: Progetto

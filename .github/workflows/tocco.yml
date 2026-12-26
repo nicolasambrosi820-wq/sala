@@ -8,7 +8,7 @@ jobs:
   tocca:
     strategy:
       fail-fast: false
-      matrix: { include: [{ device: iPhone, prova: testSuono }, { device: iPhone, prova: testStanza }, { device: iPhone, prova: testCostruisci }, { device: iPad, prova: testStanza }] }
+      matrix: { include: [{ device: iPhone, prova: testSuono }, { device: iPhone, prova: testStanza }, { device: iPhone, prova: testCostruisci }, { device: iPad, prova: testStanza }, { device: iPhone, prova: testSchermate }, { device: iPad, prova: testSchermate }, { device: iPhone, prova: testMosse }] }
     runs-on: macos-26
     timeout-minutes: 90
     env: { GH_TOKEN: "${{ github.token }}" }

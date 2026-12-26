@@ -12,11 +12,22 @@ final class Crawl: XCTestCase {
     var alive: Bool { app.state == .runningForeground }
     /// Quello che si può toccare adesso, senza doppioni.
     func targets() -> [String] {
-        var seen = Set<String>(), o: [String] = []
-        for q in [app.buttons, app.switches, app.segmentedControls.buttons] { for e in q.allElementsBoundByIndex.prefix(70) where e.exists && e.isHittable { let l = e.label; if l.isEmpty { note("SENZA NOME: pulsante a \(e.frame)"); continue }; if seen.insert(l).inserted { o.append(l) } } }
+        var seen = Set<String>(), o: [String] = [], blank: [CGRect] = [], named: [CGRect] = []
+        for q in [app.buttons, app.switches, app.segmentedControls.buttons] { for e in q.allElementsBoundByIndex.prefix(70) where e.exists && e.isHittable { let l = e.label; if l.isEmpty { blank.append(e.frame); continue }; named.append(e.frame); if seen.insert(l).inserted { o.append(l) } } }
+        // La levetta dentro una riga che ha già il suo nome non è un pulsante muto.
+        for f in blank where !named.contains(where: { $0.insetBy(dx: -4, dy: -4).contains(f) }) { note("SENZA NOME: pulsante a \(f)") }
         return o
     }
-    func tap(_ l: String) -> Bool { for q in [app.buttons, app.switches] { let e = q.matching(NSPredicate(format: "label == %@", l)).allElementsBoundByIndex.first { $0.exists && $0.isHittable }; if let e { e.tap(); return true } }; return false }
+    /// Porta in vista quello che è uscito di lato o sotto, poi tocca il centro: un filtro fuori schermo non ferma più la prova.
+    func tap(_ l: String) -> Bool {
+        for _ in 0..<5 {
+            var far: XCUIElement?
+            for q in [app.buttons, app.switches] { for e in q.matching(NSPredicate(format: "label == %@", l)).allElementsBoundByIndex.prefix(6) where e.exists { if e.isHittable { e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); return true }; if far == nil, e.frame.width > 1 { far = e } } }
+            guard let e = far else { return false }; let w = app.windows.firstMatch.frame, f = e.frame, y = min(0.95, max(0.05, f.midY / w.height)), at = { (x: Double, y: Double) in self.app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)) }
+            if f.midX > w.maxX { at(0.8, y).press(forDuration: 0.05, thenDragTo: at(0.25, y)) } else if f.midX < 0 { at(0.25, y).press(forDuration: 0.05, thenDragTo: at(0.8, y)) } else { at(0.5, 0.85).press(forDuration: 0.05, thenDragTo: at(0.5, 0.6)) }; usleep(500_000)
+        }
+        return false
+    }
     /// Scritte tagliate o uscite dallo schermo.
     func look(_ at: String) {
         let w = app.windows.firstMatch.frame; for t in app.staticTexts.allElementsBoundByIndex.prefix(90) where t.exists { let f = t.frame; if f.width > 2, f.minX < -2 || f.maxX > w.maxX + 2, f.minY >= 0, f.maxY <= w.maxY { note("FUORI: \(at): \"\(t.label.prefix(60))\" \(f)") }; if t.label.contains(" nan") || t.label.contains("inf ") || t.label.contains("Optional(") { note("TESTO ROTTO: \(at): \(t.label)") } }
@@ -44,6 +55,36 @@ final class Crawl: XCTestCase {
             }
         }
         note("FINITO in \(Int(Date().timeIntervalSince(start))) s, \(n) foto")
+    }
+    // MARK: Schermate che il giro non raggiunge
+    /// Nome, argomenti in più, scura, iPad sdraiato.
+    func testSchermate() {
+        let phone: [(String, [String], Bool)] = [("home", ["-lingua", "it"], false), ("room", ["-lingua", "it"], false), ("home", [], true), ("stanza", ["-lingua", "it"], true), ("card", ["-lingua", "it"], false), ("sub", [], false), ("x_better", [], false), ("x_correggi", [], false), ("pannelli", [], false), ("padedit", [], false), ("p_cassa", [], false), ("p_tagli", ["-lingua", "it"], false), ("b1", [], false), ("b3", [], false), ("p_incrocio", [], false), ("xo", [], true), ("anecoica", [], false), ("tipi", ["-lingua", "it"], false), ("ia", [], false), ("car", ["-lingua", "it"], false), ("cardoors", [], false), ("listen", [], false), ("measure", [], false), ("suono3d", [], false), ("nota", [], false), ("rimbalzi", [], false), ("g_film", [], false), ("g_casse", [], false), ("g_sub", [], false), ("gestisci", ["-lingua", "it"], false), ("impostazioni", ["-lingua", "it"], false), ("todo", [], false), ("studio_angeles", [], false), ("pickamp", [], false), ("divano", [], false), ("siediti", [], false), ("welcome", ["-lingua", "it"], false), ("ask0", ["-lingua", "it"], false), ("home", ["-piedi"], false)]
+        let flat = pad == "ipad"
+        for (name, args, dark) in phone {
+            XCUIDevice.shared.appearance = dark ? .dark : .light; if flat { XCUIDevice.shared.orientation = .landscapeLeft }
+            open(args + ["-shot", name]); sleep(name.hasPrefix("x_") || name == "home" || name == "sub" ? 8 : 4); let t = name + (dark ? " scura" : "") + (args.first.map { " " + $0 } ?? "")
+            guard alive else { note("CHIUSA: \(t)"); continue }; shot(t); look(t); _ = targets()
+        }
+        XCUIDevice.shared.appearance = .light; if flat { XCUIDevice.shared.orientation = .portrait }; note("schermate: finito, \(n) foto")
+    }
+    /// Le cose che si fanno davvero: prima apertura, spostare un mobile, condividere, aprire un file.
+    func testMosse() {
+        // Prima apertura, senza dati finti: benvenuto, esempio, poi riapre dov'era.
+        app.launchArguments = []; app.launch(); sleep(5); shot("benvenuto")
+        if tap("See an example") { sleep(10); shot("esempio"); look("esempio"); if app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Example room'")).count == 0, app.buttons["Example room"].exists == false { note("ESEMPIO: non si apre") } } else { note("MANCA: See an example") }
+        app.terminate(); app.launch(); sleep(6); shot("riaperta"); if app.buttons["See an example"].exists { note("BENVENUTO: torna ogni volta") }
+        // Girare la vista non deve spostare niente.
+        open([]); _ = tap("Room"); sleep(2); let c = { (x: Double, y: Double) in self.app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)) }
+        for (a, b) in [((0.3, 0.3), (0.7, 0.32)), ((0.5, 0.36), (0.3, 0.28)), ((0.62, 0.3), (0.4, 0.34))] { c(a.0, a.1).press(forDuration: 0.05, thenDragTo: c(b.0, b.1)); usleep(600_000) }
+        shot("vista girata"); if app.buttons["Undo"].exists { note("SPOSTATO: girando la vista qualcosa si è mosso") }
+        // Nel modo Sposta invece sì.
+        if tap("Move speakers and furniture") { sleep(2); shot("sposta"); for y in [0.45, 0.4, 0.35, 0.3, 0.25] where !app.buttons["Undo"].exists { c(0.5, y).press(forDuration: 0.15, thenDragTo: c(0.62, y + 0.06)); usleep(900_000) }; shot("spostato"); if !app.buttons["Undo"].exists { note("FERMO: nel modo Sposta non si muove niente") } } else { note("MANCA: Move speakers and furniture") }
+        // Gestisci: l'immagine è pronta prima del tocco, il foglio si apre.
+        open(["-shot", "gestisci"]); let share = app.buttons["Share an image"]; if share.waitForExistence(timeout: 25) { share.tap(); sleep(4); shot("condividi"); if app.otherElements["ActivityListView"].exists == false, app.sheets.count + app.popovers.count == 0 { note("CONDIVIDI: il foglio non si vede") } } else { shot("condividi mai pronto"); note("CONDIVIDI: immagine mai pronta") }
+        open(["-shot", "gestisci"]); if tap("Open a file") { sleep(5); shot("apri file") } else { note("MANCA: Open a file") }
+        open(["-shot", "listen"]); if tap("Choose your own track") { sleep(5); shot("scegli brano") } else { note("MANCA: scegli brano \(targets())") }
+        note("mosse: finito")
     }
     /// Tocchi a caso, sempre gli stessi, per cercare chiusure improvvise.
     func testACaso() {

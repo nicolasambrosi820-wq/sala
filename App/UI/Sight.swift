@@ -150,14 +150,14 @@ struct SoundPage: View {
     }
     // Rimbalzi: uno per posto, il più forte
     @ViewBuilder private var echoes: some View {
-        let all = store.sight?.echoes ?? [], p = store.project, list = all.reduce(into: [Echo]()) { o, e in if !o.contains(where: { p.placeName($0) == p.placeName(e) }) { o.append(e) } }, bad = list.filter { !$0.fine }
+        let all = store.sight?.echoes ?? [], p = store.project, list = all.reduce(into: [Echo]()) { o, e in if !o.contains(where: { p.placeName($0) == p.placeName(e) }) { o.append(e) } }, bad = all.reduce(into: [Echo]()) { o, e in if e.dirty, !o.contains(where: { p.placeName($0) == p.placeName(e) }) { o.append(e) } }
         Section { verdict(bad.isEmpty ? "checkmark.circle.fill" : "exclamationmark.circle.fill", bad.isEmpty ? .green : .orange, bad.isEmpty ? L("Nessun rimbalzo disturba") : bad.count == 1 ? L("Un rimbalzo da sistemare") : L("\(bad.count) rimbalzi da sistemare"), bad.first.map { L("Comincia da qui: ") + p.placeName($0).lowercased() + "." } ?? L("Voci e strumenti restano puliti.")); Asked(SightMode.rimbalzi.info) }
         ForEach(list.prefix(5)) { e in Section { echo(e) } }
     }
     @ViewBuilder private func echo(_ e: Echo) -> some View {
-        let p = store.project, c = p.cure(e), ok = e.fine, tone: Color = ok ? .green : e.db > -8 ? .red : .orange
+        let p = store.project, c = p.cure(e), ok = e.fine, floor = !ok && !e.dirty, tone: Color = ok ? Theme.good : floor ? Theme.soft : e.db > -8 ? Theme.bad : Theme.near
         VStack(alignment: .leading, spacing: 4) {
-            HStack { Text(p.placeName(e)).fontWeight(.semibold); Spacer(); Text(ok ? L("A posto") : e.db > -8 ? L("Forte") : L("Si sente")).font(.subheadline.weight(.semibold)).foregroundStyle(tone) }
+            HStack { Text(p.placeName(e)).fontWeight(.semibold); Spacer(); Text(ok ? L("A posto") : floor ? L("Normale") : e.db > -8 ? L("Forte") : L("Si sente")).font(.subheadline.weight(.semibold)).foregroundStyle(tone) }
             if !ok { Text(c.say) }
             Text(num(e.db, 0) + " dB, " + num(e.ms) + L(" ms dopo il suono diretto")).font(.footnote).foregroundStyle(Theme.soft)
         }.padding(.vertical, 2)

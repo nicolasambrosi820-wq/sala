@@ -112,7 +112,7 @@ struct PadEditor: View {
                     if q.w != nil || q.h != nil || q.d != nil || q.hz != nil || q.gap != nil { Button(L("Torna alle misure normali")) { store.edit { $0.room.panels[k].w = nil; $0.room.panels[k].h = nil; $0.room.panels[k].d = nil; $0.room.panels[k].hz = nil; $0.room.panels[k].gap = nil; $0.tidy() } } }
                 }
                 Section { ForEach([(50.0, "50 Hz"), (100, "100 Hz"), (500, "500 Hz"), (2000, "2 kHz")], id: \.0) { f in Soak(name: f.1, part: q.alpha(f.0)) } } header: { Text(L("Quanto assorbe")) } footer: { Text(q.kind.wool ? L("Calcolato per lana minerale contro il muro. Raddoppiare lo spessore è quello che aiuta di più sui bassi.") : L("Valori tipici per questo tipo, non di una marca precisa.")).font(.footnote).foregroundStyle(Theme.soft) }
-                Section { Button(L("Togli"), role: .destructive) { dismiss(); if store.panel == .pad(id) { store.panel = nil }; store.edit { $0.room.panels.removeAll { $0.id == id } } } }
+                Section { Button(L("Togli questo pannello"), role: .destructive) { dismiss(); if store.panel == .pad(id) { store.panel = nil }; store.edit { $0.room.panels.removeAll { $0.id == id } } } }
             }
             .navigationTitle(q.name).navigationBarTitleDisplayMode(.inline)
         }

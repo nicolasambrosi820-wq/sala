@@ -1602,3 +1602,12 @@ Cosa sto guardando	What am I looking at
 Stanza di esempio	Example room
 Guarda un esempio	See an example
 DISTINTA DI TAGLIO	CUT LIST
+Normale	Normal
+Diminuisci: {}	Decrease: {}
+Aumenta: {}	Increase: {}
+Aggiungi un mobile	Add furniture
+Aggiungi porta o finestra	Add a door or window
+Togli questo pannello	Remove this panel
+Cambia stanza, gestisci, impostazioni	Switch room, manage, settings
+Annulla l'ultima modifica	Undo
+Forma indicativa	Approximate shape

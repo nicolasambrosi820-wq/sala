@@ -50,7 +50,7 @@ struct HomeView: View {
     var body: some View {
         ZStack(alignment: .trailing) {
         GeometryReader { g in
-            let sheet: Double = lowest + 20, side = wide ? 0 : min(70, Double(g.safeAreaInsets.trailing)), low: Double = wide ? 28 : floats ? dock + 24 : compact && panel != nil ? sheet : !showsCard ? 96 : focus != nil && !compact ? 300 : focus == nil && store.selected != nil && store.selected != .ear ? 176 : steady ? (fold && folds ? 122 : framed) + 24 : Double(cardHeight) + 42, p = store.project
+            let side: Double = wide ? 0 : min(70, Double(g.safeAreaInsets.trailing)), low: Double = covered, p = store.project
             ZStack {
                 Theme.back.ignoresSafeArea()
                 if !staged, !auto { Sketch(room: store.project.room).frame(maxWidth: 420).padding(.top, 120).padding(.bottom, low + 20).padding(.trailing, wide ? column : 0).transition(.opacity).task { try? await Task.sleep(for: .milliseconds(60)); withAnimation(.easeOut(duration: 0.35)) { staged = true } } }
@@ -100,6 +100,12 @@ struct HomeView: View {
     /// Gli elenchi con le foto si aprono grandi.
     private var tall: Bool { switch panel ?? shown { case .pickSpeaker, .pickSub, .pickAmp, .pickSurround: true; default: false } }
     /// Su iPad in verticale il pannello sta in basso, largo quanto lo schermo: di fianco lasciava la stanza piccola in mezzo al vuoto.
+    /// Quanto della stanza è coperto in basso.
+    private var covered: Double {
+        if wide { return 28 }; if floats { return dock + 24 }; if compact, panel != nil { return lowest + 20 }; if !showsCard { return 96 }
+        if focus != nil, !compact { return 300 }; if focus == nil, let i = store.selected, i != .ear { return 176 }
+        if steady { return (fold && folds ? 122 : framed) + 24 }; return cardHeight + 42
+    }
     private var dock: Double { tall ? high * 0.62 : need > 0 ? min(high * 0.5, max(230, need + 8)) : high * 0.5 }
     /// iPhone: mezzo schermo al massimo, meno quando la pagina è corta. Le onde in 3D partono basse e non coprono mai la stanza.
     private var half: Double { let top = (high * 0.48).rounded(); return need > 0 ? min(top, max(200, need.rounded())) : top }
@@ -125,7 +131,7 @@ struct HomeView: View {
         HStack(spacing: 10) {
             if focus != nil, panel == nil { round(L("Torna alla stanza"), "chevron.left") { withAnimation(.smooth) { store.selected = nil } } } else if building { VStack(alignment: .leading, spacing: 1) { Text(store.shop == .sub ? L("Il tuo sub") : (store.project.style ?? .scaffale).yours).font(.title.weight(.bold)).tracking(-0.5).foregroundStyle(Theme.ink); Text(L("\(num(store.shopBox.litres, 0)) litri, \(store.shopBox.wood == .betulla ? L("betulla") : store.shopBox.wood.name.lowercased()) \(num(store.shopBox.t * 10, 0)) mm")).font(.footnote).lineLimit(1).foregroundStyle(Theme.soft) } } else { projects.opacity(store.seat && compact ? 0 : 1).allowsHitTesting(!(store.seat && compact)) }
             Spacer(minLength: 0)
-            if !store.undoStack.isEmpty, focus == nil { round(L("Annulla"), "arrow.uturn.backward") { withAnimation { store.undo() } }.transition(.opacity).sensoryFeedback(.impact(weight: .light), trigger: store.undoStack.count) }
+            if !store.undoStack.isEmpty, focus == nil { round(L("Annulla l'ultima modifica"), "arrow.uturn.backward") { withAnimation { store.undo() } }.transition(.opacity).sensoryFeedback(.impact(weight: .light), trigger: store.undoStack.count) }
             if building { if !store.board { Button { store.open.toggle() } label: { named(store.open ? "cube.fill" : "square.3.layers.3d", store.open ? L("Rimonta") : L("Smonta")) }.buttonStyle(.plain).sensoryFeedback(.impact(weight: .medium), trigger: store.open) } }
             if store.seat { round(L("Esci dal divano"), "xmark") { store.sit(false) } } else if asking { if panel == nil { if store.canLeave { round(L("Chiudi"), "xmark") { withAnimation { store.leave() } } } else if store.project.ask == 0 { round(L("Costruisci"), "wrench.and.screwdriver") { withAnimation { store.go(.build) } } } } } else if focus == nil, !store.arranging { view }
         }
@@ -165,7 +171,7 @@ struct HomeView: View {
                 HStack(spacing: 6) { Text(store.name).font(.title.weight(.bold)).tracking(-0.5).minimumScaleFactor(0.7).lineLimit(1); Image(systemName: "chevron.down").font(.caption.weight(.bold)).foregroundStyle(Theme.soft) }.foregroundStyle(Theme.ink)
                 if !auto { Text(Units.area(r.x1 - r.x0, r.y1 - r.y0)).font(.footnote).monospacedDigit().foregroundStyle(Theme.soft) }
             }.frame(maxWidth: 230, alignment: .leading).contentShape(.rect)
-        }.buttonStyle(.plain).disabled(asking)
+        }.buttonStyle(.plain).disabled(asking).accessibilityLabel(Text(store.name)).accessibilityHint(Text(L("Cambia stanza, gestisci, impostazioni")))
     }
     /// La colonna di destra: la scheda in alto, all'altezza del titolo, e i tre nomi in fondo.
     private var rail: some View {
@@ -211,7 +217,7 @@ struct HomeView: View {
     private var arrange: some View {
         Sheetlet(title: L("Sposta"), say: store.top ? L("Dall'alto è più facile: tocca una cosa e trascinala. Gira la stanza per tornare in 3D.") : L("Tocca una cosa e trascinala.")) {
             HStack(spacing: 10) {
-                Menu { ForEach(FurnitureKind.allCases) { k in Button(k.name, systemImage: k.icon) { let id = UUID(); withAnimation { store.edit { $0.add(k, id: id) }; store.selected = .furniture(id) } } } } label: { Text(L("Aggiungi")).font(.body.weight(.semibold)).foregroundStyle(Theme.ink).frame(maxWidth: .infinity, minHeight: 54).key(false).contentShape(.rect) }.buttonStyle(.plain)
+                Menu { ForEach(FurnitureKind.allCases) { k in Button(k.name, systemImage: k.icon) { let id = UUID(); withAnimation { store.edit { $0.add(k, id: id) }; store.selected = .furniture(id) } } } } label: { Text(L("Aggiungi un mobile")).lineLimit(1).minimumScaleFactor(0.7).font(.body.weight(.semibold)).foregroundStyle(Theme.ink).frame(maxWidth: .infinity, minHeight: 54).key(false).contentShape(.rect) }.buttonStyle(.plain)
                 BigButton(title: L("Fine")) { withAnimation(.smooth) { store.arranging = false; store.top = false; store.panel = nil; store.mark("posto") } }
             }
         }
@@ -257,11 +263,14 @@ struct HomeView: View {
             case "arrange": store.arranging = true; DispatchQueue.main.asyncAfter(deadline: .now() + 1) { store.selected = store.project.room.furniture.first { $0.kind == .divano }.map { .furniture($0.id) } }
             case "rack": store.edit { p in p.add(.rack); if let m = Amps.all.first(where: { $0.name == "C 3050" }) { p.pick(m) } }; store.go(.room)
             case "card": store.selected = .speaker(0)
+            case "divano": store.sit(true)
             case "cardr": store.selected = .speaker(1)
             case "sub": store.selected = .sub(0)
             case "kef", "jbl", "klipsch", "genelec": let n = ["kef": "R3 Meta", "jbl": "L100 Classic", "klipsch": "RP-600M", "genelec": "8030C"][CommandLine.arguments[k + 1]]; store.edit { $0.speaker = Catalog.all.first { $0.name == n } ?? $0.speaker; $0.speakerFinish = n == "RP-600M" ? .legno : n == "R3 Meta" ? .bianco : .nero; $0.tidy() }; store.selected = .speaker(0)
             case "catalog": store.panel = .pickSpeaker
             case "torri": store.edit { $0.speaker = Catalog.all.first { $0.name == "RP-8000F" } ?? $0.speaker; $0.speakerZ = 0; $0.speakerFinish = .legno; $0.tidy() }; store.selected = .speaker(0)
+            case "gestisci": store.panel = .manage
+            case "impostazioni": store.panel = .settings
             case "todo": store.edit { $0.done = ["stanza", "casse", "sub"] }; store.panel = .todo
             case "ia": store.photo = true
             case "pannelli", "padedit": store.edit { p in p.resize(5, 4.6, 2.8); p.room.furniture.removeAll { $0.kind == .tv || $0.kind == .mobileTV }; p.room.openings = []; p.room.clouds = [Cloud(x: 2.5, y: 2.2)]
