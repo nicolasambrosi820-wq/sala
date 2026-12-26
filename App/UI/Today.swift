@@ -176,7 +176,7 @@ struct RecipesPage: View {
             Section {} footer: { Text((hard > 0 ? L("Diffusori, colonne e pannelli accordati qui non ci sono: vanno fatti al millimetro, conviene comprarli.") + "\n\n" : "") + L("Lana da 40 a 60 kg al metro cubo. Tagliala con guanti, mascherina e occhiali, e chiudila bene nella stoffa. Prova la stoffa: se ci soffi attraverso, va bene.")).font(.footnote).foregroundStyle(Theme.soft) }
         }
     }
-    private func how(_ q: Recipe) -> String {
+    private func how(_ q: PadRecipe) -> String {
         if q.slats > 0 { return L("\(q.slats) listelli lunghi \(cm(q.slat)) cm, uno ogni 4 cm, avvitati sul feltro.") }
         var n: [Int: Int] = [:]; for p in q.planks { n[Int((p * 100).rounded()), default: 0] += 1 }; let cut = n.sorted { $0.key > $1.key }.map { "\($0.value) × \($0.key) cm" }.joined(separator: ", ")
         return q.plank == 5 ? L("Telaio davanti: \(cut). Dietro, la lana tagliata a triangoli e impilata fino in cima.") : L("Telaio con assi larghe \(num(q.plank, 0)) cm: \(cut). Dentro la lana, sopra la stoffa tesa e graffettata dietro.")
