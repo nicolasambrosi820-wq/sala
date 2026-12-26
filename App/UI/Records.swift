@@ -53,7 +53,7 @@ struct RecordsPage: View {
             HStack(spacing: 6) { Text(r.name).font(.title2.weight(.bold)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.7); if r.loved == true { Image(systemName: "heart.fill").font(.subheadline).foregroundStyle(Theme.blue).accessibilityLabel(Text(L("Preferito"))) } }
             Text(sub(r)).font(.subheadline).foregroundStyle(r.dusty >= notes.book.washAfter ? Theme.near : Theme.soft).lineLimit(1).padding(.top, 3).padding(.bottom, 16)
             HStack(spacing: 10) {
-                BigButton(title: on ? L("Guardalo girare") : media == .vinile ? L("Metti sul piatto") : L("Ascolta"), icon: on ? "play.fill" : media.icon) { if on { store.startEvening() } else { play(r) } }
+                BigButton(title: on ? L("Guardalo girare") : media == .vinile ? L("Metti sul piatto") : media == .cd ? L("Metti nel lettore") : L("Metti nella piastra"), icon: on ? "play.fill" : media.icon) { if on { store.startEvening() } else { play(r) } }
                 RoundKey(icon: "pencil", name: L("Modifica")) { open = r }; adder { RoundFace(icon: "plus") }.accessibilityLabel(Text(L("Aggiungi")))
             }
         }.padding(.horizontal, 20).padding(.bottom, 18).contentTransition(.opacity).animation(.sala, value: now)
@@ -108,7 +108,7 @@ struct RecordsPage: View {
     private func read(_ i: UIImage) { busy = true; Task { let s = await Task.detached(priority: .userInitiated) { Reader.scan(i) }.value; busy = false; scan = s } }
     private func play(_ r: Record) {
         let p = store.project; notes.edit { $0.play(r.id, with: p.pieces, tubes: p.amp.model?.kind == .valvole) }; UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-        if !p.room.furniture.contains(where: { $0.racks.contains(media.player) }) { store.edit { $0.bring(media.player) } }; store.startEvening()
+        store.startRite(media)
     }
     /// Solo nelle prove: una parete di dorsi inventati, letta davvero.
     private func rehearse() { let i = Reader.sample(); if CommandLine.arguments.contains("letta") { read(i) } else { let s = Reader.scan(i); ScanSheet.keep(s, s.finds, .vinile) } }
