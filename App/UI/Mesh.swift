@@ -199,7 +199,7 @@ enum Surf {
         switch a.look { case .wood: tile(planks(hex), 1 / (2.4 * 0.62), 1 / (2.4 * 0.62)); case .tile, .brick, .cloth: tile(image(a.look, hex), 1, 1); case .glass: m.diffuse.contents = UIColor(hex: 0xDCEBF6); case .open: m.diffuse.contents = UIColor(hex: 0x9CC4EE); m.transparency = 0.1; default: break }
         for q in [m.multiply] { q.mappingChannel = 1; q.wrapS = .clamp; q.wrapT = .clamp }; m.multiply.contents = UIColor.white; m.diffuse.intensity = night ? 0.3 : 1
         // I pavimenti duri riflettono la stanza come quelli veri, di più se guardi radente. Moquette e tappeti no.
-        if floor { switch a.look { case .wood: return Gloss.current.polish(m, 0.3, 0.05); case .tile: return Gloss.current.polish(m, 0.1, 0.065); case .cloth, .open, .glass, .brick: break; default: return Gloss.current.polish(m, 0.45, 0.04) } }
+        if floor { switch a.look { case .wood: return Gloss.current.polish(m, 0.58, 0.045); case .tile: return Gloss.current.polish(m, 0.28, 0.06); case .cloth, .open, .glass, .brick: break; default: return Gloss.current.polish(m, 0.65, 0.04) } }
         return Gloss.current.warm(m, from: ground)
     }
     /// Da quanta luce arriva al colore dell'ombra: quasi neutra e mai nera. Troppo calda faceva sembrare sporchi i muri bianchi.

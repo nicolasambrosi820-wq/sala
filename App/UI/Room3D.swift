@@ -262,7 +262,7 @@ final class RoomView: StageView {
         guard let m, let r = room, let c = m.image(r) else { if let n = tintNode, let k = tintSkin { tintNode = nil; tintSkin = nil; RoomView.wash(n, k, to: 0, then: .removeFromParentNode()) }; setNeedsDisplay(); return }
         if tintNode == nil || tintNode?.name != "\(r.poly)" {
             tintNode?.removeFromParentNode(); let k = RoomView.film(); k.diffuse.contents = c
-            let n = SCNNode(Mesh.floor(r.poly, y: 0.03, k, scale: 1)); n.name = "\(r.poly)"; n.castsShadow = false; n.renderingOrder = 5; world.addChildNode(n); tintNode = n; tintSkin = k; RoomView.wash(n, k, to: 1)
+            let n = SCNNode(Mesh.floor(r.poly, y: 0.03, k, scale: 1)); n.name = "\(r.poly)"; n.castsShadow = false; n.renderingOrder = 5; world.addChildNode(n); tintNode = n; tintSkin = k; RoomView.wash(n, k, to: 0.7)
         }
         SCNTransaction.begin(); SCNTransaction.disableActions = true; tintSkin?.diffuse.contents = c; SCNTransaction.commit(); setNeedsDisplay()
     }
