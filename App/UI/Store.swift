@@ -269,8 +269,8 @@ struct Favorite: Codable, Identifiable {
         edit("domande") { if k == nil { $0.redo = nil } else if $0.ask == nil { $0.redo = true }; $0.ask = k }; panel = nil; selected = nil; arranging = k == 4; if k == nil { go(.better) }
     }
     /// Quello che hai costruito è già in uso?
-    var placed: Bool { let p = project; if let c = p.car { return shop == .sub ? c.sub && p.subModel == nil : c.frontW == p.mainWoofer }; return shop == .sub ? p.subModel == nil && !p.subs.isEmpty : p.speaker == p.mainLook }
-    func place() { let sub = shop == .sub; edit { p in if p.car != nil { if sub { p.car?.sub = true; p.subModel = nil } else { p.car?.frontW = p.mainWoofer; p.car?.front = p.mainWoofer.name }; return }; if sub { p.subModel = nil; if p.subs.isEmpty { p.subs.append(Sub(x: p.room.bounds.x1, y: p.room.bounds.y0)) } } else { p.speaker = p.mainLook; p.speakerZ = p.mainLook.form == "f" ? 0 : max(0.5, p.speakerZ) }; p.tidy() } }
+    var placed: Bool { let p = project; if let c = p.car { return shop == .sub ? c.sub && p.subModel == nil : c.frontW == p.mainWoofer }; return shop == .sub ? p.subModel == nil && !p.subs.isEmpty : { var a = p.speaker; a.look = p.mainLook.look; return a == p.mainLook }() }
+    func place() { let sub = shop == .sub; edit { p in if p.car != nil { if sub { p.car?.sub = true; p.subModel = nil } else { p.car?.frontW = p.mainWoofer; p.car?.front = p.mainWoofer.name }; return }; if sub { p.subModel = nil; p.subFinish = .legno; if p.subs.isEmpty { p.subs.append(Sub(x: p.room.bounds.x1, y: p.room.bounds.y0)) } } else { p.speaker = p.mainLook; p.speakerFinish = .legno; p.speakerZ = p.mainLook.form == "f" ? 0 : max(0.5, p.speakerZ) }; p.tidy() } }
     /// Segna un passo della guida come fatto, senza entrare in Annulla.
     func mark(_ id: String) { guard !project.done.contains(id) else { return }; project.done.append(id); save() }
     private(set) var fixes: [Project.Fix]?
@@ -312,7 +312,9 @@ struct Favorite: Codable, Identifiable {
         for (k, s) in b.subs.enumerated() { let to = Pt(x: s.x, y: s.y); if k >= a.subs.count { return Trail(from: nil, to: to, half: half + 0.12) }; let d = hypot(a.subs[k].x - s.x, a.subs[k].y - s.y); if d > 0.05 { return Trail(from: Pt(x: a.subs[k].x, y: a.subs[k].y), to: to, half: half) } }
         let gone = zip(a.speakers, b.speakers).filter { hypot($0.x - $1.x, $0.y - $1.y) > 0.05 }; if let f = gone.first { return Trail(from: f.0, to: f.1, half: b.speaker.w / 2000, more: gone.dropFirst().map { [$0.0, $0.1] }) }
         // Prima mancava proprio questo: se a spostarti sei tu, si deve vedere dove.
-        if hypot(a.ear.x - b.ear.x, a.ear.y - b.ear.y) > 0.05 { return Trail(from: a.ear, to: b.ear, half: 0.25, you: b.earZ) }
+        if hypot(a.ear.x - b.ear.x, a.ear.y - b.ear.y) > 0.05 { return Trail(from: a.ear, to: b.ear, half: 0.25, you: b.earZ, couch: b.room.furniture.first { f in
+                guard [.divano, .poltrona].contains(f.kind), let o = a.room.furniture.first(where: { $0.id == f.id }) else { return false }; return hypot(o.x - f.x, o.y - f.y) > 0.05
+            }.map { f in f.turns % 2 == 0 ? [f.x, f.y, f.w, f.d] : [f.x, f.y, f.d, f.w] }) }
         return nil
     }
     func compare() {

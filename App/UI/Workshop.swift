@@ -163,7 +163,7 @@ final class BoxView: StageView {
         case .passante: let n = SCNNode.rod(1.1 * k, 2 * k, dark, 0, 0, -k); n.eulerAngles.x = .pi / 2; plate.addChildNode(n)
         }
         part(plate, kx, ky, -D / 2 - 0.002, SIMD3(0, 0, -e * 1.5), 5)
-        for s in [-1.0, 1] { let flank = board(t, H - 0.002, D - 2 * t, m); if b.joint == .fresata { for y in Build.braceHeights(b, w, main: tw) { flank.addChildNode(.box(0.003, t, D - 2 * t, 0.0005, Surf.pbr(0x6B4F33, 0.85), -s * (t / 2 + 0.0005), (y - b.h / 2) * k, 0)) } }; if s > 0 { flank.name = "fianco" }; part(flank, s * (W / 2 - t / 2), 0, 0, SIMD3(s * e, 0, 0), 1); part(board(W - 2 * t, t, D - 2 * t, m), 0, s * (H / 2 - t / 2), 0, SIMD3(0, s * e, 0), s < 0 ? 1 : 2) }
+        for s in [-1.0, 1] { let flank = board(t, H - 0.002, D - 2 * t, m); if b.joint == .fresata { for y in Build.braceHeights(b, w, main: tw) { flank.addChildNode(.box(0.003, t, D - 2 * t, 0.0005, Surf.pbr(0x6B4F33, 0.85), -s * (t / 2 + 0.0005), (y - b.h / 2) * k, 0)) } }; if s > 0 { flank.name = "fianco" }; part(flank, s * (W / 2 - t / 2), 0, 0, SIMD3(s * e, 0, 0), 1); part(Dress.board(W - 2 * t, t, D - 2 * t, across: true), 0, s * (H / 2 - t / 2), 0, SIMD3(0, s * e, 0), s < 0 ? 1 : 2) }
         if band { let z = -D / 2 + t + (D - 2 * t) * b.rear; part(board(W - 2 * t, H - 2 * t, t, inner), 0, 0, z, SIMD3(0, 0, 0), 2); part(woofer(), 0, 0, z + t / 2, SIMD3(0, 0, e * 0.35), 2) }
         for y in Build.braceHeights(b, w, main: tw) { // cornice: quattro listelli, con la finestra per l'aria
             let g = SCNNode(), a = W - 2 * t, d = D - 2 * t, l = min(a, d) * 0.18

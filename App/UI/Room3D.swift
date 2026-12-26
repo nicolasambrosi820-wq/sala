@@ -7,7 +7,9 @@ struct Trail: Equatable { var from: Pt?; var to: Pt; var half: Double
     /// È la persona a spostarsi: altezza delle orecchie, così si vedono due segnaposto anche dietro al divano.
     var you: Double?
     /// Le altre cose da spostare insieme: partenza e arrivo.
-    var more: [[Pt]] = [] }
+    var more: [[Pt]] = []
+    /// Il divano che si sposta con te, dove arriva: centro, larghezza e profondità.
+    var couch: [Double]? = nil }
 final class RoomView: StageView {
     var onTapHit: (Hit) -> Void = { _ in }, onGrab: (Item) -> Void = { _ in }, onDrag: (Item, Pt) -> Pt = { $1 }, onDrop: () -> Void = {}, onHold: (Item) -> Void = { _ in }, current: (() -> Project)?
     private struct Side { var node: SCNNode; var n: SIMD3<Double>; var p: SIMD3<Double>; var a: Pt; var b: Pt; var skin: SCNMaterial }
@@ -228,7 +230,7 @@ final class RoomView: StageView {
         // Se la cassa si sposta, o la appoggi da un'altra parte, l'inquadratura la segue.
         let key = i.flatMap { k in p.position(k).map { "\(Int($0.x * 50)) \(Int($0.y * 50)) \(Int(shape(k, p).z * 50)) \(shape(k, p).b)" } } ?? ""; guard i != closeUp || key != spotKey && held == nil else { return }; closeUp = i; spotKey = key; clearAt = (9, 9); if !animated { aside(nil, p) }; rule.removeFromParentNode(); rule = SCNNode(); tags.forEach { $0.0.removeFromSuperview() }; tags = []
         guard let i, let q = p.position(i) else { steady = true; reframe(wide, animated: animated) { limits = 0.5...120; azLimit = .infinity; let a = aimHome; aim(az: a.0, el: a.1, dist: 1, target: SIMD3(0, 0, 0)) }; return }
-        let (b, z) = shape(i, p), low = z - max(0.26, b.h * 0.55), high = z + b.h + 0.04, w = max(0.3, max(b.w, b.d) * 0.5 + 0.16), c = wide.reduce(SIMD3<Double>(0, 0, 0), +) / Double(max(1, wide.count))
+        let (b, z) = shape(i, p), low = p.support(i) == nil && z < 1.3 ? -0.02 : z - max(0.26, b.h * 0.55), high = z + b.h + 0.04, w = max(0.3, max(b.w, b.d) * 0.5 + 0.16), c = wide.reduce(SIMD3<Double>(0, 0, 0), +) / Double(max(1, wide.count))
         let box = wide.map { v in SIMD3(q.x + (v.x > c.x ? w : -w), v.y > c.y ? high : low, q.y + (v.z > c.z ? w : -w)) }
         // Di tre quarti dal lato del frontale, da dove nessun mobile si mette in mezzo.
         let turn = Double(nodes[i]?.node.eulerAngles.y ?? 0), base = atan2(-ahead.x, -ahead.y); var best = (turn + 0.6, 0.3), score = 1e9, hidden = Set<Item>()
@@ -278,18 +280,20 @@ final class RoomView: StageView {
     private func near(_ a: Double) -> Double { atan2(sin(a), cos(a)) }
     /// Linee a terra fino ai due muri più vicini, con i centimetri.
     private func measure(_ p: Project) {
-        rule.removeFromParentNode(); guard let i = closeUp, let q = nodes[i]?.node.position else { return }; let (own, z) = shape(i, p), y0 = z < 0.12 ? 0.034 : z + 0.02; let x = Double(q.x), y = Double(q.z), r = p.room; rule = SCNNode()
+        rule.removeFromParentNode(); guard let i = closeUp, let q = nodes[i]?.node.position else { return }; let (own, z) = shape(i, p), low = p.support(i) == nil && z < 1.3, y0 = low ? 0.034 : z + 0.02; let x = Double(q.x), y = Double(q.z), r = p.room; rule = SCNNode()
         let near = r.poly.indices.compactMap { k -> (Double, Pt)? in let a = r.poly[k], b = r.poly[r.next(k)], l = r.length(k), t = ((x - a.x) * (b.x - a.x) + (y - a.y) * (b.y - a.y)) / max(1e-6, l * l); guard t > 0, t < 1 else { return nil }; let o = Pt(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t); return (hypot(o.x - x, o.y - y), o) }.sorted { $0.0 < $1.0 }.prefix(2).enumerated().filter { $0.offset == 0 || $0.element.0 < 1.5 }.map(\.element)
         func line(_ o: Pt, _ hex: UInt32, _ w: Double, _ h: Double) { let m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = UIColor(hex: hex); let n = SCNNode(Mesh.tube([SIMD3(x, h, y), SIMD3(o.x, h, o.y)], w, m, sides: 10)); n.castsShadow = false; rule.addChildNode(n) }
         for (k, o) in near.enumerated() {
-            line(o.1, 0xD9531E, z < 0.12 ? 0.006 : 0.0035, y0)
+            line(o.1, 0xD9531E, low ? 0.006 : 0.0035, y0)
             if tags.count <= k { let (v, t) = RoomView.sign(); addSubview(v); tags.append((v, t, SIMD3(0, 0, 0))) }
-            tags[k].1.text = "\(Int((max(0, o.0 - (k == 0 ? own.d : own.w) / 2) * 100).rounded())) cm"; if case .sub = i { tags[k].2 = SIMD3(o.1.x, own.h + 0.16, o.1.y) } else { let far = max(0.0001, o.0), t = min(1, max(k == 0 ? 0.5 : 0.62, (max(own.w, own.d) / 2 + 0.05) / far)); tags[k].2 = SIMD3(x + (o.1.x - x) * t, y0, y + (o.1.y - y) * t) }
+            // Dal fianco della cassa se il muro è di lato, dal retro se è dietro: conta la direzione, non chi è più vicino.
+            let far = max(0.0001, o.0), v = p.look, along = abs((o.1.x - x) * v.x + (o.1.y - y) * v.y) / far, half = along > 0.7 ? own.d / 2 : own.w / 2, t = (half + far) / 2 / far
+            tags[k].1.text = Units.long(max(0, o.0 - half)); tags[k].2 = SIMD3(x + (o.1.x - x) * t, y0, y + (o.1.y - y) * t)
         }
         while tags.count > near.count { tags.removeLast().0.removeFromSuperview() }; rule.opacity = CGFloat(signs); tags.forEach { $0.0.alpha = CGFloat(signs) }; world.addChildNode(rule); label()
     }
-    /// Centimetri scritti sulla scena: solo testo arancione, con un filo di chiaro dietro per leggerlo sempre.
-    private static func sign() -> (UIView, UILabel) { let v = UIView(frame: .zero), t = UILabel(); t.font = .systemFont(ofSize: 17, weight: .semibold); t.textAlignment = .center; t.textColor = UIColor(hex: 0xCB4A17); t.layer.shadowColor = Theme.stage(Surf.night).cgColor; t.layer.shadowRadius = 3; t.layer.shadowOpacity = 1; t.layer.shadowOffset = .zero; v.addSubview(t); v.isUserInteractionEnabled = false; return (v, t) }
+    /// Centimetri scritti sulla scena: su una targhetta piena, così si leggono sopra qualsiasi cosa.
+    private static func sign() -> (UIView, UILabel) { let v = UIView(frame: .zero), t = UILabel(); t.font = .systemFont(ofSize: 16, weight: .semibold); t.textAlignment = .center; t.textColor = UIColor(hex: Surf.night ? 0xF07A45 : 0xB84212); v.backgroundColor = UIColor(hex: Surf.night ? 0x232220 : 0xFFFFFF).withAlphaComponent(0.94); v.layer.cornerRadius = 9; v.layer.cornerCurve = .continuous; v.layer.shadowColor = UIColor.black.cgColor; v.layer.shadowOpacity = 0.12; v.layer.shadowRadius = 5; v.layer.shadowOffset = CGSize(width: 0, height: 2); v.addSubview(t); v.isUserInteractionEnabled = false; return (v, t) }
 
     // Lo spostamento da fare
     private var hintNode: SCNNode?, hintKey = "", hintSigns: [(UIView, UILabel, SIMD3<Double>)] = []
@@ -305,8 +309,16 @@ final class RoomView: StageView {
         if let a = h.from {
             let d = hypot(h.to.x - a.x, h.to.y - a.y), ux = (h.to.x - a.x) / max(0.01, d), uy = (h.to.y - a.y) / max(0.01, d), y = 0.034; var s = min(d * 0.3, h.you == nil ? h.half : 0.14)
             while s < d - 0.03 { let e = min(d, s + 0.075); g.addChildNode(SCNNode(Mesh.tube([SIMD3(a.x + ux * s, y, a.y + uy * s), SIMD3(a.x + ux * e, y, a.y + uy * e)], 0.011, ember, sides: 8))); s = e + 0.05 }
-            let far = d < 1 ? "\(d < 0.2 ? Int((d * 100).rounded()) : Int((d * 20).rounded()) * 5) cm" : String(format: "%.2f m", d).replacingOccurrences(of: ".", with: Lingua.italian ? "," : ".")
-            if let z = h.you { pin(a, ink, z, false); pin(h.to, ember, z, true); say(L("Tu"), SIMD3(a.x, z + 0.1, a.y), true); say(L("Siediti qui, \(far)"), SIMD3(h.to.x, z + 0.34, h.to.y)) }
+            let far = Units.long(d < 0.2 ? d : (d * 20).rounded() / 20)
+            if let z = h.you {
+                pin(h.to, ember, z, true); say(L("Siediti qui"), SIMD3(h.to.x, z + 0.2, h.to.y))
+                if let c = h.couch, c.count == 4 { // si sposta il divano, non solo la testa: sagoma d'arrivo e distanza a terra, di fianco
+                    g.addChildNode(SCNNode(Mesh.tube(Mesh.outline(c[2] + 0.06, c[3] + 0.06, 0.08).map { SIMD3($0.x + c[0], y, $0.z + c[1]) }, 0.011, ember, sides: 8)))
+                    let out = (abs(uy) > abs(ux) ? c[2] : c[3]) / 2 + 0.14, mid = r.bounds, q = Pt(x: c[0] - uy * out, y: c[1] + ux * out), sg = hypot(q.x - (mid.x0 + mid.x1) / 2, q.y - (mid.y0 + mid.y1) / 2) < hypot(2 * c[0] - q.x - (mid.x0 + mid.x1) / 2, 2 * c[1] - q.y - (mid.y0 + mid.y1) / 2) ? 1.0 : -1.0
+                    let e = SIMD3(c[0] - uy * out * sg, y, c[1] + ux * out * sg), b = SIMD3(e.x - ux * d, y, e.z - uy * d); g.addChildNode(SCNNode(Mesh.tube([b, e], 0.009, ember, sides: 8)))
+                    for m in [b, e] { g.addChildNode(SCNNode(Mesh.tube([SIMD3(m.x - uy * 0.08, y, m.z + ux * 0.08), SIMD3(m.x + uy * 0.08, y, m.z - ux * 0.08)], 0.009, ember, sides: 8))) }; say(far, (b + e) / 2)
+                } else { pin(a, ink, z, false); say(L("Tu"), SIMD3(a.x, z + 0.1, a.y), true); say(far, SIMD3((a.x + h.to.x) / 2, y, (a.y + h.to.y) / 2)) }
+            }
             else { g.addChildNode(SCNNode(Mesh.tube([SIMD3(h.to.x - uy * 0.1, y, h.to.y + ux * 0.1), SIMD3(h.to.x + uy * 0.1, y, h.to.y - ux * 0.1)], 0.011, ember, sides: 8))); say(far, SIMD3(h.to.x + ux * (h.half + 0.34), y, h.to.y + uy * (h.half + 0.34))); if !h.more.isEmpty { let ring = SCNTorus(ringRadius: h.half + 0.05, pipeRadius: 0.0075); ring.materials = [ember]; g.addChildNode(SCNNode(ring, h.to.x, y, h.to.y)) } }
         } else { let ring = SCNTorus(ringRadius: h.half, pipeRadius: 0.0075); ring.materials = [ember]; let n = SCNNode(geometry: ring); n.position = SCNVector3(h.to.x, 0.034, h.to.y); g.addChildNode(n) }
         g.enumerateChildNodes { n, _ in n.castsShadow = false; if n.renderingOrder == 0 { n.renderingOrder = 60 } }; world.addChildNode(g); hintNode = g; label(); setNeedsDisplay()
@@ -317,13 +329,30 @@ final class RoomView: StageView {
             px[(j * N + i) * 4] = UInt8(255 * (1 - 0.06 * k)); px[(j * N + i) * 4 + 1] = UInt8(255 * (1 - 0.52 * k)); px[(j * N + i) * 4 + 2] = UInt8(255 * (1 - 0.78 * k)) } }
         return Surf.bitmap(px, N, N)
     }
-    /// Dove sta la cassa sullo schermo: un numero scritto sopra i coni non si legge e la sporca.
-    private func cover() -> CGRect {
-        guard let i = closeUp, let p = current?(), let n = nodes[i]?.node.position else { return .null }; let (b, z) = shape(i, p), r = max(b.w, b.d) / 2; var o = CGRect.null
-        for x in [-r, r] { for k in [-r, r] { for y in [z, z + b.h] { let q = projectPoint(SCNVector3(Double(n.x) + x, y, Double(n.z) + k)); guard q.x.isFinite, q.y.isFinite else { continue }; o = o.union(CGRect(x: CGFloat(q.x), y: CGFloat(q.y), width: 1, height: 1)) } } }; return o.insetBy(dx: 8, dy: 0)
+    /// Dove stanno casse e sub sullo schermo: un numero scritto lì sopra non si legge e le sporca.
+    private func busy() -> [CGRect] {
+        guard let p = current?() else { return [] }; var all: [CGRect] = []
+        for (i, n) in nodes { switch i { case .speaker, .sub: break; case .extra where i == closeUp: break; default: continue }
+            let (b, z) = shape(i, p), r = max(b.w, b.d) / 2, at = n.node.position; var o = CGRect.null
+            for x in [-r, r] { for k in [-r, r] { for y in [z, z + b.h] { let q = projectPoint(SCNVector3(Double(at.x) + x, y, Double(at.z) + k)); guard q.x.isFinite, q.y.isFinite else { continue }; o = o.union(CGRect(x: CGFloat(q.x), y: CGFloat(q.y), width: 1, height: 1)) } } }; if !o.isNull { all.append(o.insetBy(dx: 4, dy: 2)) } }
+        return all
     }
+    private static let spots: [(Double, Double)] = [(0.0, 0.0), (0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (-1, 1), (1, -1), (-1, -1), (0, 2), (0, -2), (1, 2), (-1, 2), (1, -2), (-1, -2), (0, 3), (0, -3)]
     /// Prima che la vista abbia una misura i conti danno numeri impossibili: lì non si scrive niente, se no l'app si chiude.
-    private func label() { for h in hintSigns { let q = projectPoint(SCNVector3(h.2.x, h.2.y, h.2.z)), s = h.1.intrinsicContentSize; guard q.x.isFinite, q.y.isFinite else { h.0.isHidden = true; continue }; h.0.frame = CGRect(x: CGFloat(q.x) - s.width / 2, y: CGFloat(q.y) + 5, width: s.width, height: s.height); h.1.frame = h.0.bounds; h.0.isHidden = seated || closeUp != nil || bounds.height < 210 }; for t in tags { let q = projectPoint(SCNVector3(t.2.x, t.2.y, t.2.z)); guard q.x.isFinite, q.y.isFinite else { t.0.isHidden = true; continue }; let s = t.1.intrinsicContentSize, w = s.width + 22; t.0.frame = CGRect(x: min(max(4, CGFloat(q.x) - w / 2), max(4, bounds.width - w - 4)), y: CGFloat(q.y) - 40, width: w, height: 30); t.1.frame = t.0.bounds; t.0.isHidden = seated || t.0.frame.minY < 108 || cover().contains(CGPoint(x: t.0.frame.midX, y: t.0.frame.midY)) } }
+    private func label() {
+        guard !tags.isEmpty || !hintSigns.isEmpty else { return }; var taken = busy(); let W = bounds.width, H = bounds.height - CGFloat(sunk)
+        func put(_ v: UIView, _ t: UILabel, _ at: SIMD3<Double>, _ off: Bool) {
+            let q = projectPoint(SCNVector3(at.x, at.y, at.z)); guard !off, q.x.isFinite, q.y.isFinite, W > 80, H > 160 else { v.isHidden = true; return }
+            let s = t.intrinsicContentSize, w = s.width + 16, h = s.height + 8; var best = CGRect.zero, cost = CGFloat.infinity
+            // Il posto più vicino al suo punto dove non copre niente e non esce dallo schermo.
+            for (n, k) in RoomView.spots.enumerated() {
+                let x = min(max(6, CGFloat(q.x) - w / 2 + CGFloat(k.0) * (w * 0.6 + 6)), max(6, W - w - 6)), y = min(max(96, CGFloat(q.y) - h / 2 + CGFloat(k.1) * (h * 0.9)), max(96, H - h - 6)), f = CGRect(x: x, y: y, width: w, height: h)
+                let over = taken.reduce(CGFloat(0)) { let c = $1.intersection(f); return $0 + (c.isNull ? 0 : c.width * c.height) } / (w * h), v = over * 20 + CGFloat(n) * 0.3; if v < cost { cost = v; best = f }
+            }
+            v.frame = best; t.frame = v.bounds; v.isHidden = false; taken.append(best)
+        }
+        for h in hintSigns { put(h.0, h.1, h.2, seated || closeUp != nil || bounds.height < 210) }; for t in tags { put(t.0, t.1, t.2, seated) }
+    }
 
     /// Le pareti tra te e la stanza spariscono con dolcezza.
     override func moved() {
@@ -418,7 +447,7 @@ final class RoomView: StageView {
     /// Da seduti il telo dell'onda sta all'altezza degli occhi e non si vedrebbe: scende sotto di te.
     private func lower() { sightNode?.position.y = seated && (sightMode == .colpo || sightMode == .nota) ? -0.6 : 0 }
     private var sightMode: SightMode?
-    func seat(_ p: Project, _ on: Bool, animated: Bool) { let f = p.front; sit(on ? SIMD3(p.ear.x, p.earZ, p.ear.y) : nil, facing: atan2(f.x, f.y), animated: animated); lower(); guard on != watching else { return }; watching = on; if on { gyro.start { [weak self] a, b in self?.look(a, b) } } else { gyro.stop() } }
+    func seat(_ p: Project, _ on: Bool, animated: Bool) { let f = p.front; if on { span = p.speakers.map { q in let x = q.x - p.ear.x, y = q.y - p.ear.y, d = max(0.3, hypot(x, y)); return abs(near(atan2(x, y) - atan2(f.x, f.y))) + atan(p.speaker.w / 2000 / d) + 0.06 }.max() ?? 0 }; sit(on ? SIMD3(p.ear.x, p.earZ, p.ear.y) : nil, facing: atan2(f.x, f.y), animated: animated); lower(); guard on != watching else { return }; watching = on; if on { gyro.start { [weak self] a, b in self?.look(a, b) } } else { gyro.stop() } }
     private let gyro = Gyro(); private var watching = false
     override func didMoveToWindow() { super.didMoveToWindow(); if window == nil { gyro.stop(); watching = false } }
     // La scena del film

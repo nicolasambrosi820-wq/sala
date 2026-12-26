@@ -47,8 +47,12 @@ class StageView: SCNView {
     private(set) var inside = 0.0
     private var seatAt = SIMD3<Double>(0, 1, 0), lens = 66.0, fill = SCNLight()
     var seated: Bool { eye != nil }
+    /// Quanto spazio in basso è coperto dalla scheda.
+    var sunk: Double { inset }
+    /// Da seduti, mezzo angolo che serve per vedere intere tutte e due le casse.
+    var span = 0.0
     func sit(_ e: SIMD3<Double>?, facing a: Double, animated: Bool) {
-        if e != nil, eye == nil { yaw = a; pitch = CommandLine.arguments.contains("travi") ? 0.5 : -0.04; turned = (0, 0); lens = 66 }; let change = (e != nil) != (eye != nil); eye = e; guard change else { place(); return }; spin = .zero
+        if e != nil, eye == nil { yaw = a; pitch = CommandLine.arguments.contains("travi") ? 0.5 : 0; turned = (0, 0); lens = 66 }; let change = (e != nil) != (eye != nil); eye = e; guard change else { place(); return }; spin = .zero
         if animated, !UIAccessibility.isReduceMotionEnabled { wake() } else { inside = e == nil ? 0 : 1; place() }
     }
     func look(_ a: Double, _ b: Double) { guard seated else { return }; turned = (a, b); if link == nil { place() } }
@@ -92,8 +96,8 @@ class StageView: SCNView {
         rig.camera?.zNear = max(0.2, far * 0.22); rig.camera?.zFar = far * 3 + 25
         let v = inside * inside * (3 - 2 * inside); let lensNow = tele + (view() - tele) * v, reach = v > 0 ? far * tan(fovY / 2) / tan(lensNow * .pi / 360) : far; rig.camera?.fieldOfView = CGFloat(lensNow)
         var e = t + dir * reach, head = up
-        if v > 0 { // tra fuori e dentro la testa si passa volando, senza salti
-            let h: Double = max(1, Double(bounds.height)), half: Double = tan(view() * .pi / 360), a: Double = yaw + turned.0 - atan(side / h * half), b: Double = max(-1.2, min(1.2, pitch + turned.1)) - atan((inset - topInset * 0.5) / h * half), see = SIMD3(cos(b) * sin(a), sin(b), cos(b) * cos(a))
+        if v > 0 { // tra fuori e dentro la testa si passa volando, senza salti. Lo sguardo è in piano: se si inclina, i mobili sembrano cadere. È la vista intera che si alza, vedi `SalaApp`.
+            let h: Double = max(1, Double(bounds.height)), half: Double = tan(view() * .pi / 360), a: Double = yaw + turned.0 - atan(side / h * half), b: Double = max(-1.2, min(1.2, pitch + turned.1)), see = SIMD3(cos(b) * sin(a), sin(b), cos(b) * cos(a))
             e += (seatAt - e) * v; t += (seatAt + see * 2 - t) * v; head += (SIMD3(0, 1, 0) - head) * v; rig.camera?.zNear = 0.06 + max(0.14, reach * 0.22) * (1 - v)
         }
         SCNTransaction.begin(); SCNTransaction.disableActions = true
@@ -106,7 +110,7 @@ class StageView: SCNView {
         if l > most { let k = l > 1e-9 ? most / l : 0; target.x *= k; target.z *= k }
     }
     /// In verticale serve più campo per vedere tutte e due le casse.
-    private func view() -> Double { let wide = Double(bounds.width) / max(1, Double(bounds.height)); return max(30, min(100, lens + (wide < 0.8 ? 34 : 0))) }
+    private func view() -> Double { let wide = Double(bounds.width) / max(1, Double(bounds.height)); let least = span > 0 ? atan(tan(min(1.15, span)) / max(0.3, wide)) * 360 / .pi : 0; return max(30, min(118, max(66 + (wide < 0.8 ? 34 : 0), least) + lens - 66)) }
     /// La stanza vista come un tamburo tondo: girandola non cambia mai grandezza e non si sposta.
     private func drum(_ c: SIMD3<Double>) -> [SIMD3<Double>] {
         let R = (hull.map { hypot($0.x - c.x, $0.z - c.z) }.max() ?? 1) * 0.985, lo = hull.map(\.y).min() ?? 0, hi = hull.map(\.y).max() ?? 1; var o: [SIMD3<Double>] = []

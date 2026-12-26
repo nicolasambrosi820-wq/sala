@@ -47,6 +47,6 @@ struct Loc: ExpressibleByStringInterpolation {
         return o
     }
 }
-func L(_ s: Loc) -> String { s.text }
+func L(_ s: Loc) -> String { Units.turn(s.text) }
 /// Per un testo già pronto, di solito una parola sola.
 func Ld(_ s: String) -> String { Lingua.italian ? s : Lingua.table[s] ?? s }

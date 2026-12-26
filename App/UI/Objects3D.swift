@@ -142,8 +142,10 @@ enum Objects3D {
         m.diffuse.contents = i; m.diffuse.wrapS = .repeat; m.diffuse.wrapT = .repeat; m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 16; m.diffuse.contentsTransform = SCNMatrix4MakeScale(1.2, 1.2, 1); m.multiply.contents = UIColor(hex: 0xD0CECD); return m
     }
     static func stand(_ z: Double, _ m: SpeakerModel) -> SCNNode {
-        let g = SCNNode(), k = Gloss.current.skin(0x161616, 0.42), w = max(0.13, m.w / 1000 - 0.03), d = m.d / 1000 * 0.72, top = Mesh.shell(w, 0.01, d, 0.003, [], k, k), pole = Mesh.shell(min(0.075, w * 0.5), z - 0.02, 0.055, 0.004, [], k, k), foot = Mesh.shell(max(0.2, w + 0.05), 0.014, max(0.24, d + 0.05), 0.004, [], k, k)
-        top.position.y = Float(z - 0.01); pole.position.y = 0.013; g.add(top, pole, foot); return g
+        let g = SCNNode(), k = Gloss.current.skin(0x161616, 0.42), broad = m.w > 350, w = broad ? m.w / 1000 * 0.62 : max(0.13, m.w / 1000 - 0.03), d = m.d / 1000 * (broad ? 0.6 : 0.72), top = Mesh.shell(w, 0.01, d, 0.003, [], k, k), pole = Mesh.shell(min(0.075, w * 0.5), z - 0.02, 0.055, 0.004, [], k, k), foot = Mesh.shell(broad ? m.w / 1000 * 0.86 : max(0.2, w + 0.05), 0.014, max(broad ? m.d / 1000 : 0.24, d + 0.05), 0.004, [], k, k)
+        top.position.y = Float(z - 0.01); pole.position.y = 0.013; g.add(top, pole, foot)
+        // Sotto una cassa larga un palo solo pare in bilico: ne servono due.
+        if broad { let twin = pole.clone(); pole.position.x = Float(-w * 0.36); twin.position.x = Float(w * 0.36); g.addChildNode(twin) }; return g
     }
     static func furniture(_ f: Furniture, busy: Set<Int> = []) -> SCNNode {
         if f.round != true, let n = Stock.node(f) { return n }

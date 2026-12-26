@@ -37,7 +37,7 @@ enum Glow {
         }
         func box(_ i: Item, _ q: Pt) {
             let b = p.body(i), z = p.base(i), r: Double = max(b.w, b.d) / 2 * 0.92; put(q.x - r, q.y - r, z, q.x + r, q.y + r, z + b.h)
-            if case .speaker = i, p.support(i) == nil, z > 0.12 { put(q.x - 0.13, q.y - 0.13, 0, q.x + 0.13, q.y + 0.13, 0.024); put(q.x - 0.018, q.y - 0.018, 0, q.x + 0.018, q.y + 0.018, z) }
+            if case .speaker = i, p.flush != true, p.support(i) == nil, z > 0.12 { put(q.x - 0.13, q.y - 0.13, 0, q.x + 0.13, q.y + 0.13, 0.024); put(q.x - 0.018, q.y - 0.018, 0, q.x + 0.018, q.y + 0.018, z) }
         }
         for k in p.speakers.indices where want(.speaker(k)) { box(.speaker(k), p.speakers[k]) }
         for k in p.subs.indices where want(.sub(k)) { box(.sub(k), Pt(x: p.subs[k].x, y: p.subs[k].y)) }

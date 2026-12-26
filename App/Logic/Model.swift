@@ -62,7 +62,7 @@ enum Gear: String, Codable, CaseIterable, Identifiable {
     var name: String { switch self { case .vuoto: L("Niente"); case .giradischi: L("Giradischi"); case .cd: L("Lettore CD"); case .ampli: L("Amplificatore"); case .vinili: L("Vinili") } }
     /// Quota dei quattro ripiani dal basso e spazio libero sopra, col rack alto 84 cm.
     static let floors: [(y: Double, free: Double)] = [(0.068, 0.344), (0.438, 0.174), (0.638, 0.174), (0.838, 9)]
-    static let start: [Gear] = [.vinili, .ampli, .cd, .giradischi]
+    static let start: [Gear] = [.vuoto, .ampli, .vuoto, .vuoto]
     /// Il giradischi vuole aria sopra, i vinili ci stanno in piedi solo in basso.
     static func choices(_ level: Int) -> [Gear] { level == 0 ? [.vinili, .ampli, .cd, .vuoto] : level == 3 ? [.giradischi, .cd, .ampli, .vuoto] : [.ampli, .cd, .vuoto] }
     static let places = [L("In basso"), L("Secondo ripiano"), L("Terzo ripiano"), L("Sopra")]
@@ -472,12 +472,12 @@ struct Project: Codable, Equatable {
     var plan: [Step] = []
 
     /// Le casse costruite, come modello da mettere nella stanza.
-    var mainLook: SpeakerModel { let k = Project.grow(mainBox); return SpeakerModel(brand: "", name: L("Le tue casse"), h: mainBox.h * 10 * k, w: mainBox.w * 10 * k, d: mainBox.d * 10 * k, f3: max(15, Audio.f3(mainWoofer, mainBox).rounded()), order: mainBox.kind == .chiusa ? 2 : 4, cones: { let f = Build.front(mainBox, mainWoofer, main: true); return [Cone(mm: 25, y: f.tweeter / mainBox.h)] + Build.cones(mainBox, mainWoofer, main: true).reversed().map { Cone(mm: (mainWoofer.sd / .pi).squareRoot() * 22, y: $0 / mainBox.h) } }(), form: mainBox.h > 70 ? "f" : "s") }
+    var mainLook: SpeakerModel { let k = Project.grow(mainBox); return SpeakerModel(brand: "", name: L("Le tue casse"), h: mainBox.h * 10 * k, w: mainBox.w * 10 * k, d: mainBox.d * 10 * k, f3: max(15, Audio.f3(mainWoofer, mainBox).rounded()), order: mainBox.kind == .chiusa ? 2 : 4, cones: { let f = Build.front(mainBox, mainWoofer, main: true); return [Cone(mm: 25, y: f.tweeter / mainBox.h)] + Build.cones(mainBox, mainWoofer, main: true).reversed().map { Cone(mm: (mainWoofer.sd / .pi).squareRoot() * 22, y: $0 / mainBox.h) } }(), form: mainBox.h > 70 ? "f" : "s", look: "c=betulla") }
     /// La tromba ripiegata ingrandisce la cassa: il suo volume si aggiunge a quello della camera.
     static func grow(_ b: Box) -> Double { b.kind == .tromba ? cbrt((b.w * b.h * b.d / 1000 + Build.hornLitres(b) * 1.25) / (b.w * b.h * b.d / 1000)) : 1 }
     /// Il sub da disegnare: modello scelto o cassa progettata.
     var subLook: SpeakerModel {
-        subModel ?? SpeakerModel(brand: "", name: L("La tua cassa"), h: box.h * 10 * Project.grow(box), w: box.w * 10 * Project.grow(box), d: box.d * 10 * Project.grow(box), f3: 0, cones: box.kind == .passabanda ? [] : Build.cones(box, woofer, main: false).map { Cone(mm: (woofer.sd / .pi).squareRoot() * 2 * 10 * 1.1, y: $0 / box.h) })
+        subModel ?? SpeakerModel(brand: "", name: L("La tua cassa"), h: box.h * 10 * Project.grow(box), w: box.w * 10 * Project.grow(box), d: box.d * 10 * Project.grow(box), f3: 0, cones: box.kind == .passabanda ? [] : Build.cones(box, woofer, main: false).map { Cone(mm: (woofer.sd / .pi).squareRoot() * 2 * 10 * 1.1, y: $0 / box.h) }, look: "c=betulla")
     }
 }
 

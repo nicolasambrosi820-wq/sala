@@ -16,7 +16,7 @@ struct Dress {
         }
     }
     private static func nums(_ q: [String]) -> [Double] { (q.last ?? "").split(separator: ",").compactMap { Double($0) } }
-    static let woods: Set<String> = ["noce", "rovere", "ciliegio", "palissandro", "ebano", "rosso"]
+    static let woods: Set<String> = ["noce", "rovere", "ciliegio", "palissandro", "ebano", "rosso", "betulla"]
     var wood: String { body.flatMap { Dress.woods.contains($0) ? $0 : nil } ?? "rovere" }
     /// Corpo tutto tondo, senza un frontale piatto.
     var rounded: Bool { switch shape { case .cilindro, .ovale, .capsula, .sfera: true; default: false } }
@@ -42,6 +42,7 @@ struct Dress {
         switch n {
         case "pelle": return s.skin(0x1D1D1E, 0.5, map: image("pelle"), zoom: 11, shine: 0.05)
         case "noce", "ciliegio", "palissandro", "ebano", "rosso": return s.skin(0x6B442B, 0.46, map: image(n), shine: 0.012)
+        case "betulla": return s.skin(0xE2CDB2, 0.55, map: image("betulla"), zoom: 2.2, shine: 0.03)
         case "rovere": return s.skin(0xC8A070, 0.46, map: Surf.plank, shine: 0.014)
         case "lucido": return light ? s.skin(0xEFEFEC, 0.07) : s.skin(0x0A0B0C, 0.06)
         case "satin": return light ? s.skin(0xE9E9E6, 0.4) : s.skin(0x17181A, 0.4)
@@ -60,14 +61,17 @@ struct Dress {
         }
     }
     // Multistrato di betulla per le casse da costruire: facce chiare, bordi a strati.
-    static var ply: SCNMaterial { Gloss.current.skin(0xE2CDB2, 0.55, map: image("betulla"), zoom: 0.8, shine: 0.03) }
+    static var ply: SCNMaterial { Gloss.current.skin(0xE2CDB2, 0.55, map: image("betulla"), zoom: 2, shine: 0.03) }
     static var plyEdge: SCNMaterial { Gloss.current.skin(0xC9AA86, 0.6, map: image("strati"), zoom: 1, shine: 0.03) }
     /// Tavola con gli strati che corrono lungo i quattro bordi sottili.
-    static func board(_ a: Double, _ h: Double, _ d: Double) -> SCNNode {
+    /// Ogni tavola è tagliata da un punto diverso del foglio. `across`: la vena va da un fianco all'altro, come sul coperchio di una cassa vera.
+    private static var cuts = 0
+    static func board(_ a: Double, _ h: Double, _ d: Double, across: Bool = false) -> SCNNode {
+        cuts += 1; let du = CGFloat((Double(cuts) * 0.37).truncatingRemainder(dividingBy: 1)), dv = CGFloat((Double(cuts) * 0.61).truncatingRemainder(dividingBy: 1))
         var face = Mesh(), edge = Mesh(); let x = a / 2, y = h / 2, z = d / 2, thin = min(a, min(h, d)); func v(_ i: Double, _ j: Double, _ k: Double) -> SCNVector3 { SCNVector3(i, j, k) }
         for (n, p, ext) in [(SCNVector3(1, 0, 0), [v(x, -y, z), v(x, -y, -z), v(x, y, -z), v(x, y, z)], a), (SCNVector3(-1, 0, 0), [v(-x, -y, -z), v(-x, -y, z), v(-x, y, z), v(-x, y, -z)], a), (SCNVector3(0, 1, 0), [v(-x, y, z), v(x, y, z), v(x, y, -z), v(-x, y, -z)], h), (SCNVector3(0, -1, 0), [v(-x, -y, -z), v(x, -y, -z), v(x, -y, z), v(-x, -y, z)], h), (SCNVector3(0, 0, 1), [v(-x, -y, z), v(x, -y, z), v(x, y, z), v(-x, y, z)], d), (SCNVector3(0, 0, -1), [v(x, -y, -z), v(-x, -y, -z), v(-x, y, -z), v(x, y, -z)], d)] as [(SCNVector3, [SCNVector3], Double)] {
             let l1 = Double(hypot(hypot(p[1].x - p[0].x, p[1].y - p[0].y), p[1].z - p[0].z)), l2 = Double(hypot(hypot(p[3].x - p[0].x, p[3].y - p[0].y), p[3].z - p[0].z))
-            if ext <= thin * 1.001 { face.quad(p[0], p[1], p[2], p[3], n, l2 > l1 ? [CGPoint(x: 0, y: 0), CGPoint(x: 0, y: l1), CGPoint(x: l2, y: l1), CGPoint(x: l2, y: 0)] : [CGPoint(x: 0, y: 0), CGPoint(x: l1, y: 0), CGPoint(x: l1, y: l2), CGPoint(x: 0, y: l2)]) }
+            if ext <= thin * 1.001 { let uv: [CGPoint] = l2 > l1 && !across ? [CGPoint(x: 0, y: 0), CGPoint(x: 0, y: l1), CGPoint(x: l2, y: l1), CGPoint(x: l2, y: 0)] : [CGPoint(x: 0, y: 0), CGPoint(x: l1, y: 0), CGPoint(x: l1, y: l2), CGPoint(x: 0, y: l2)]; face.quad(p[0], p[1], p[2], p[3], n, uv.map { CGPoint(x: $0.x + du, y: $0.y + dv) }) }
             else { edge.quad(p[0], p[1], p[2], p[3], n, l1 < l2 ? [CGPoint(x: 0, y: 0), CGPoint(x: 0, y: 1), CGPoint(x: l2, y: 1), CGPoint(x: l2, y: 0)] : [CGPoint(x: 0, y: 0), CGPoint(x: l1, y: 0), CGPoint(x: l1, y: 1), CGPoint(x: 0, y: 1)]) }
         }
         let g = SCNNode(); g.add(SCNNode(face.geometry(ply)), SCNNode(edge.geometry(plyEdge))); return g
@@ -149,6 +153,8 @@ extension Objects3D {
     static func fill(_ f: Furniture, _ own: AmpModel?, _ level: Int?, _ g: SCNNode) {
         let k = f.h / FurnitureKind.rack.size.h
         for (n, q) in f.racks.enumerated() where q != .vuoto {
+            // Finché non scegli niente il mobile resta vuoto: gli apparecchi compaiono quando ci sono davvero.
+            if q == .ampli, own == nil, f.gear == nil { continue }
             let y = Gear.floors[n].y * k; var o: SCNNode?, deep = 0.0
             if q == .ampli, n == level, let own { o = amp(own); deep = min(0, (f.d - own.d / 1000) / 2 - 0.01) } else { o = Stock.piece("g_" + q.rawValue) }
             guard let o else { continue }; o.position = SCNVector3(0, y, deep); g.addChildNode(o)

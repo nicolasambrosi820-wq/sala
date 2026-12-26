@@ -56,7 +56,7 @@ struct HomeView: View {
             ZStack {
                 Theme.back.ignoresSafeArea()
                 if !staged, !auto { Sketch(room: store.project.room).frame(maxWidth: 420).padding(.top, 120).padding(.bottom, low + 20).padding(.trailing, wide ? column : 0).transition(.opacity).task { try? await Task.sleep(for: .milliseconds(60)); withAnimation(.easeOut(duration: 0.35)) { staged = true } } }
-                if staged || auto { Group { if auto { CarStage(inset: low, side: side) } else { RoomStage(inset: low, side: side) } }.ignoresSafeArea().padding(.trailing, wide ? column : 0).opacity(building ? 0 : 1).allowsHitTesting(!building).id(store.current).transition(.opacity) }
+                if staged || auto { Group { if auto { CarStage(inset: low, side: side) } else { RoomStage(inset: low, side: side).offset(y: store.seat ? -max(0, low - 40) / 2 : 0) } }.ignoresSafeArea().padding(.trailing, wide ? column : 0).opacity(building ? 0 : 1).allowsHitTesting(!building).id(store.current).transition(.opacity) }
                 if building {
                     Group {
                         if store.board { BoardStage(passive: p.passive, inset: low, side: side) }
@@ -200,7 +200,7 @@ struct HomeView: View {
         Button { withAnimation(.smooth(duration: 0.35)) { fold.toggle() } } label: { Capsule().fill(Theme.soft.opacity(0.4)).frame(width: 40, height: 5).frame(maxWidth: .infinity, minHeight: 24).contentShape(.rect) }
             .buttonStyle(.plain).simultaneousGesture(DragGesture(minimumDistance: 10).onEnded { v in withAnimation(.smooth(duration: 0.35)) { fold = v.translation.height > 0 } })
             .accessibilityLabel(Text(fold ? L("Mostra la scheda") : L("Abbassa la scheda")))
-            .onChange(of: store.tab) { _, _ in fold = false }.onChange(of: focus) { _, n in if n != nil { fold = false } }
+            .onChange(of: store.tab) { _, _ in fold = false }.onChange(of: store.seat, initial: true) { _, on in withAnimation(.smooth(duration: 0.35)) { fold = on } }.onChange(of: focus) { _, n in if n != nil { fold = false } }
     }
     private var arrange: some View {
         Sheetlet(title: L("Sposta"), say: store.top ? L("Dall'alto è più facile: tocca una cosa e trascinala. Gira la stanza per tornare in 3D.") : L("Tocca una cosa e trascinala.")) {
