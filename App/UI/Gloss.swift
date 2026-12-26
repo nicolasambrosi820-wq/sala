@@ -237,10 +237,13 @@ final class Gloss {
     """ + "if (cotto < 0.5) {\n" + grade + "}\n"
     /// Lo sviluppo, come in una foto: i mezzi toni prendono contrasto, i colori un filo di forza, bianco e nero restano dove sono.
     private static let grade = """
-    { float3 gFo = sqrt(clamp(_output.color.rgb, 0.0, 1.0));
+    { float3 gOltre = max(_output.color.rgb - 1.0, 0.0);
+    float3 gFo = sqrt(clamp(_output.color.rgb, 0.0, 1.0));
     gFo = mix(gFo, gFo * gFo * (3.0 - 2.0 * gFo), 0.3); gFo *= gFo;
     float gGr = dot(gFo, float3(0.3, 0.59, 0.11));
-    _output.color.rgb = clamp(mix(float3(gGr), gFo, 1.1), 0.0, 1.0); }
+    // Ombre un filo fredde, luci un filo calde, e quello che supera il bianco resta per l'alone.
+    gFo *= mix(float3(0.965, 0.99, 1.045), float3(1.018, 1.003, 0.972), smoothstep(0.04, 0.62, gGr));
+    _output.color.rgb = clamp(mix(float3(gGr), gFo, 1.1), 0.0, 1.0) + min(gOltre, 1.5); }
 
     """
 
