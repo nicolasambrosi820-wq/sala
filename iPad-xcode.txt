@@ -1,0 +1,150 @@
+    t =  1492.37s Checking existence of `StaticText (Element at index 30)`
+    t =  1492.49s Find the StaticText (Element at index 30)
+    t =  1492.64s Find the "Atmos" StaticText
+    t =  1492.77s Find the "Atmos" StaticText
+    t =  1492.90s Find the "Atmos" StaticText
+    t =  1493.07s Checking existence of `Button (Element at index 0)`
+    t =  1493.20s Find the Button (Element at index 0)
+    t =  1493.36s Get number of matches for: Descendants matching type NavigationBar
+    t =  1493.53s Get all elements bound by index for: Descendants matching type Button
+    t =  1493.65s Checking existence of `Button (Element at index 0)`
+    t =  1493.74s Find the Button (Element at index 0)
+    t =  1493.87s Find the "My room, 3.9 × 4 m" Button
+    t =  1493.97s Checking existence of `Button (Element at index 1)`
+    t =  1494.07s Find the Button (Element at index 1)
+    t =  1494.18s Find the "arrow.uturn.backward" Button
+    t =  1494.27s Checking existence of `Button (Element at index 2)`
+    t =  1494.37s Find the Button (Element at index 2)
+    t =  1494.50s Find the "View" Button
+    t =  1494.59s Checking existence of `Button (Element at index 3)`
+    t =  1494.68s Find the Button (Element at index 3)
+    t =  1494.79s Checking existence of `Button (Element at index 4)`
+    t =  1494.89s Find the Button (Element at index 4)
+    t =  1495.01s Checking existence of `Button (Element at index 5)`
+    t =  1495.10s Find the Button (Element at index 5)
+    t =  1495.23s Find the "Close" Button
+    t =  1495.33s Checking existence of `Button (Element at index 6)`
+    t =  1495.41s Find the Button (Element at index 6)
+    t =  1495.53s Find the "Centre, Generic" Button
+    t =  1495.63s Checking existence of `Button (Element at index 7)`
+    t =  1495.75s Find the Button (Element at index 7)
+    t =  1495.88s Find the "Surround, Generic" Button
+    t =  1496.00s Checking existence of `Button (Element at index 8)`
+    t =  1496.10s Find the Button (Element at index 8)
+    t =  1496.23s Find the "Film guide, Screen and receiver settings" Button
+    t =  1496.34s Checking existence of `Button (Element at index 9)`
+    t =  1496.43s Find the Button (Element at index 9)
+    t =  1496.53s Find the "2.0, Music" Button
+    t =  1496.63s Checking existence of `Button (Element at index 10)`
+    t =  1496.70s Find the Button (Element at index 10)
+    t =  1496.84s Find the "2.1, Music" Button
+    t =  1496.94s Checking existence of `Button (Element at index 11)`
+    t =  1497.05s Find the Button (Element at index 11)
+    t =  1497.19s Find the "3.1, Films" Button
+    t =  1497.36s Checking existence of `Button (Element at index 12)`
+    t =  1497.52s Find the Button (Element at index 12)
+    t =  1497.66s Find the "5.1, Films" Button
+    t =  1497.77s Checking existence of `Button (Element at index 13)`
+    t =  1497.86s Find the Button (Element at index 13)
+    t =  1498.01s Find the "7.1, Films" Button
+    t =  1498.18s Checking existence of `Button (Element at index 14)`
+    t =  1498.29s Find the Button (Element at index 14)
+    t =  1498.43s Find the "5.1.2, Atmos" Button
+    t =  1498.55s Checking existence of `Button (Element at index 15)`
+    t =  1498.67s Find the Button (Element at index 15)
+    t =  1498.83s Find the "5.1.4, Atmos" Button
+    t =  1498.98s Checking existence of `Button (Element at index 16)`
+    t =  1499.15s Find the Button (Element at index 16)
+    t =  1499.33s Find the "7.1.4, Atmos" Button
+    t =  1499.49s Checking existence of `Button (Element at index 17)`
+    t =  1499.68s Find the Button (Element at index 17)
+    t =  1499.85s Find the "7.2.4, Atmos" Button
+    t =  1499.99s Get all elements bound by index for: Descendants matching type Switch
+    t =  1500.13s Checking existence of `Switch (Element at index 0)`
+    t =  1500.27s Find the Switch (Element at index 0)
+    t =  1500.50s Find the "Phantom centre" Switch
+    t =  1500.65s Checking existence of `Switch (Element at index 1)`
+    t =  1500.79s Find the Switch (Element at index 1)
+    t =  1501.01s Find the "0" Switch
+    t =  1501.15s Find the "0" Switch
+    t =  1501.31s Get all elements bound by index for: Descendants matching type Button
+    t =  1501.42s Get all elements bound by index for: Descendants matching type Button
+    t =  1501.54s Checking existence of `Button (Element at index 0)`
+    t =  1501.64s Find the Button (Element at index 0)
+    t =  1501.77s Find the "My room, 3.9 × 4 m" Button
+    t =  1501.87s Checking existence of `Button (Element at index 1)`
+    t =  1501.97s Find the Button (Element at index 1)
+    t =  1502.12s Find the "arrow.uturn.backward" Button
+    t =  1502.25s Checking existence of `Button (Element at index 2)`
+    t =  1502.38s Find the Button (Element at index 2)
+    t =  1502.52s Find the "View" Button
+    t =  1502.64s Checking existence of `Button (Element at index 3)`
+    t =  1502.74s Find the Button (Element at index 3)
+    t =  1502.88s Checking existence of `Button (Element at index 4)`
+    t =  1502.99s Find the Button (Element at index 4)
+    t =  1503.17s Checking existence of `Button (Element at index 5)`
+    t =  1503.28s Find the Button (Element at index 5)
+    t =  1503.46s Find the "Close" Button
+    t =  1503.65s Checking existence of `Button (Element at index 6)`
+    t =  1503.78s Find the Button (Element at index 6)
+    t =  1503.96s Find the "Centre, Generic" Button
+    t =  1504.09s Checking existence of `Button (Element at index 7)`
+    t =  1504.22s Find the Button (Element at index 7)
+    t =  1504.39s Find the "Surround, Generic" Button
+    t =  1504.54s Checking existence of `Button (Element at index 8)`
+    t =  1504.67s Find the Button (Element at index 8)
+    t =  1504.85s Find the "Film guide, Screen and receiver settings" Button
+    t =  1504.97s Checking existence of `Button (Element at index 9)`
+    t =  1505.09s Find the Button (Element at index 9)
+    t =  1505.26s Find the "2.0, Music" Button
+    t =  1505.36s Checking existence of `Button (Element at index 10)`
+    t =  1505.47s Find the Button (Element at index 10)
+    t =  1505.59s Find the "2.1, Music" Button
+    t =  1505.69s Checking existence of `Button (Element at index 11)`
+    t =  1505.80s Find the Button (Element at index 11)
+    t =  1505.91s Find the "3.1, Films" Button
+    t =  1506.01s Checking existence of `Button (Element at index 12)`
+    t =  1506.11s Find the Button (Element at index 12)
+    t =  1506.25s Find the "5.1, Films" Button
+    t =  1506.36s Checking existence of `Button (Element at index 13)`
+    t =  1506.47s Find the Button (Element at index 13)
+    t =  1506.61s Find the "7.1, Films" Button
+    t =  1506.73s Checking existence of `Button (Element at index 14)`
+    t =  1506.86s Find the Button (Element at index 14)
+    t =  1507.02s Find the "5.1.2, Atmos" Button
+    t =  1507.12s Checking existence of `Button (Element at index 15)`
+    t =  1507.23s Find the Button (Element at index 15)
+    t =  1507.36s Find the "5.1.4, Atmos" Button
+    t =  1507.46s Checking existence of `Button (Element at index 16)`
+    t =  1507.59s Find the Button (Element at index 16)
+    t =  1507.77s Find the "7.1.4, Atmos" Button
+    t =  1507.93s Checking existence of `Button (Element at index 17)`
+    t =  1508.06s Find the Button (Element at index 17)
+    t =  1508.25s Find the "7.2.4, Atmos" Button
+    t =  1508.38s Get all elements bound by index for: Descendants matching type Switch
+    t =  1508.47s Checking existence of `Switch (Element at index 0)`
+    t =  1508.57s Find the Switch (Element at index 0)
+    t =  1508.71s Find the "Phantom centre" Switch
+    t =  1508.81s Checking existence of `Switch (Element at index 1)`
+    t =  1508.92s Find the Switch (Element at index 1)
+    t =  1509.04s Find the "0" Switch
+    t =  1509.15s Find the "0" Switch
+    t =  1509.27s Get all elements bound by index for: Descendants matching type Button
+    t =  1511.47s Tear Down
+Test Case '-[Tocco.Crawl testStanza]' passed (1513.404 seconds).
+Test Suite 'Crawl' passed at 2026-12-26 08:04:27.692.
+	 Executed 1 test, with 0 failures (0 unexpected) in 1513.404 (1513.407) seconds
+Test Suite 'Tocco.xctest' passed at 2026-12-26 08:04:27.694.
+	 Executed 1 test, with 0 failures (0 unexpected) in 1513.404 (1513.408) seconds
+Test Suite 'Selected tests' passed at 2026-12-26 08:04:27.694.
+	 Executed 1 test, with 0 failures (0 unexpected) in 1513.404 (1513.410) seconds
+2026-12-26 08:04:59.854 xcodebuild[1405:7737] [MT] IDETestOperationsObserverDebug: 1663.942 elapsed -- Testing started completed.
+2026-12-26 08:04:59.855 xcodebuild[1405:7737] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-26 08:04:59.855 xcodebuild[1405:7737] [MT] IDETestOperationsObserverDebug: 1663.942 sec, +1663.942 sec -- end
+
+Test session results, code coverage, and logs:
+	/tmp/dd/Logs/Test/Test-Tocco-2026.12.26_07-34-11-+0000.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started
