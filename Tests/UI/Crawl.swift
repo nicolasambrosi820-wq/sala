@@ -105,6 +105,30 @@ final class Crawl: XCTestCase {
         open(["-shot", "impostazioni"]); if down("Choose a folder in iCloud Drive") { sleep(4); shot("cartella") } else { note("MANCA: cartella") }
         note("mosse: finito")
     }
+    /// L'impianto: rack, cavi, dischi, sogni, serata e stanze da visitare, con i tocchi che si fanno davvero.
+    func testImpianto() {
+        let c = { (x: Double, y: Double) in self.app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)) }
+        func need(_ l: String, _ at: String, _ wait: UInt32 = 2) -> Bool { if tap(l) { sleep(wait); if !alive { note("CHIUSA: \(at) > \(l)"); return false }; look(at); return true }; note("MANCA: \(l) in \(at) \(targets())"); return false }
+        // Il rack: si tocca un ripiano, si trascina, si gira, si torna alla stanza.
+        open(["-shot", "componi"]); sleep(4); shot("rack"); for y in [0.2, 0.28, 0.36, 0.44] where !app.buttons["Done"].exists { c(0.5, y).tap(); sleep(2) }
+        if app.buttons["Done"].exists { shot("ripiano"); _ = need("Done", "ripiano") } else { note("RACK: toccando i ripiani non succede niente") }
+        c(0.5, 0.2).press(forDuration: 0.4, thenDragTo: c(0.5, 0.36)); sleep(2); shot("rack trascinato")
+        if need("Change cabinet", "rack", 5) { shot("mobili"); _ = tap("Close"); sleep(2) }
+        if need("Turn", "rack", 3) { shot("dietro"); for _ in 0..<5 where app.buttons["Next cable"].exists { _ = tap("Next cable"); sleep(2) }; shot("ultimo cavo"); _ = need("Back to the front", "dietro") }
+        if need("Back to the room", "rack") { if !app.buttons["Room"].exists { note("RACK: tornando non ci sono le tre voci") }; shot("di nuovo stanza") }
+        // I dischi: si sfogliano, uno va sul piatto e comincia la serata. La serata finisce con un tocco.
+        open(["-shot", "dischi"]); sleep(3); shot("dischi"); c(0.7, 0.45).press(forDuration: 0.05, thenDragTo: c(0.25, 0.45)); sleep(2); shot("dischi sfogliati")
+        if need("Put it on", "dischi", 6) { shot("serata"); sleep(4); if !app.buttons["End"].exists { c(0.5, 0.3).tap(); sleep(1) }; if need("End", "serata", 3) { shot("dopo la serata") } }
+        // I sogni: si comincia, si cambia, si torna al vero.
+        open(["-shot", "sogno"]); sleep(2); if need("Start dreaming", "sogni", 3) { shot("impianto dei sogni"); _ = tap("Close"); sleep(2); if need("Yours", "sogno in stanza", 2), !app.buttons["Dream"].exists { note("SOGNI: non si torna al sogno") }; shot("di nuovo il tuo") }
+        // In visita: si copia un pezzo e si torna a casa.
+        for r in ["Seventies living room", "Minimal", "The tube room", "Home cinema"] { open(["-shot", "esplora"]); sleep(2); let b = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", r)).firstMatch; guard b.waitForExistence(timeout: 5) else { note("MANCA: \(r)"); continue }
+            b.tap(); sleep(9); guard alive else { note("CHIUSA: \(r)"); continue }; shot(r); look(r); let s = app.buttons.matching(NSPredicate(format: "label CONTAINS ' ' AND NOT label BEGINSWITH 'Back'")).firstMatch; if s.exists { s.tap(); sleep(1) }
+            if tap("Copy and go home") || tap("Back home") { sleep(5); shot("casa dopo \(r)"); if app.buttons["Back home"].exists { note("VISITA: non si esce da \(r)") } } else { note("MANCA: tornare da \(r) \(targets())") } }
+        // Luci: la sera e la striscia si accendono dalla pagina.
+        open(["-shot", "luci"]); sleep(2); for l in ["Sunset", "Evening", "Light 4"] { if need(l, "luci", 1) { shot("luci " + l) } }
+        note("impianto: finito")
+    }
     /// Tocchi a caso, sempre gli stessi, per cercare chiusure improvvise.
     func testACaso() {
         var seed: UInt64 = 7; func r(_ k: Int) -> Int { seed = seed &* 6364136223846793005 &+ 1442695040888963407; return Int((seed >> 33) % UInt64(max(1, k))) }
