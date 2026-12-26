@@ -445,6 +445,8 @@ final class RoomView: StageView {
         put(.ear, "\(p.earZ)", p.ear, atan2(look2.x - p.ear.x, look2.y - p.ear.y)) { Objects3D.ear(p.earZ) }
         for (i, o) in nodes where !alive.contains(i) { fresh = true; nodes[i] = nil; let gone = o.node; SCNTransaction.begin(); SCNTransaction.animationDuration = 0.22; SCNTransaction.completionBlock = { gone.removeFromParentNode() }; gone.opacity = 0; SCNTransaction.commit() }
         if later { DispatchQueue.main.async { if self.later, let q = self.current?() { self.objects(q) } }; return }
+        // Chi si è montato dopo prende adesso quello che dipende dalla vista: il pallino nascosto, le lampade accese, le distanze.
+        if !settled { moved(); lamps(p); if closeUp != nil { measure(p) } }
         settled = true; if owed { owed = false; warm() }; if fresh { mirrorSoon() }
     }
     private func mark(_ i: Item?, _ p: Project) {
