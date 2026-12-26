@@ -8,7 +8,7 @@ jobs:
   mac:
     strategy:
       fail-fast: false
-      matrix: { include: [{ d: iPhone, m: macos-15-intel }] }
+      matrix: { include: [{ d: iPhone, m: macos-26 }] }
     name: ${{ matrix.d }} ${{ matrix.m }}
     runs-on: ${{ matrix.m }}
     timeout-minutes: 340
