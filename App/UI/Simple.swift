@@ -33,13 +33,14 @@ struct Actions: View {
 }
 /// Una scelta grande, con quello che c'è adesso.
 struct Tile: View {
+    @Environment(\.dynamicTypeSize) private var type
     var title: String, value: String, icon: String
     let action: () -> Void
     var body: some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 2) {
                 Image(systemName: icon).font(.title3).foregroundStyle(Theme.blue).frame(height: 28, alignment: .leading).padding(.bottom, 4)
-                Text(title).font(.body.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(1)
+                Text(title).font(.body.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(type.isAccessibilitySize ? 2 : 1).minimumScaleFactor(0.8)
                 Text(value).font(.subheadline).foregroundStyle(Theme.soft).lineLimit(1).minimumScaleFactor(0.8)
             }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).padding(14).background(Theme.ink.opacity(0.05), in: .rect(cornerRadius: 20)).contentShape(.rect(cornerRadius: 20))
         }.buttonStyle(.plain).accessibilityElement(children: .combine).accessibilityAddTraits(.isButton)
@@ -124,14 +125,14 @@ struct Todos: View {
             VStack(alignment: .leading, spacing: 6) {
                 VStack(alignment: .leading, spacing: 1) { Text(s.what).font(.body.weight(.semibold)).foregroundStyle(Theme.ink); Text(s.knobs == nil ? s.how : s.id == "eq" ? s.how : L("Sono le manopole dietro al sub. Se una manca, saltala.")).font(.subheadline).foregroundStyle(Theme.soft) }.fixedSize(horizontal: false, vertical: true)
                 if let k = s.knobs {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 92), spacing: 8)], spacing: 8) { ForEach(k.indices, id: \.self) { n in knob(k[n]) } }
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 92), spacing: 8)], spacing: 8) { ForEach(k.indices, id: \.self) { n in knob(k[n], both: s.id == "eq" || Lingua.italian) } }
                     if s.id == "eq" { ShareLink(item: k.map { "\($0.name)  \($0.value)  \($0.mark)" }.joined(separator: "\n")) { Label(L("Copia o manda i filtri"), systemImage: "square.and.arrow.up").font(.subheadline.weight(.medium)).foregroundStyle(Theme.blue).frame(minHeight: 32) }.buttonStyle(.plain) }
                 }
             }
         }.accessibilityElement(children: s.id == "eq" ? .contain : .combine)
     }
-    private func knob(_ k: Knob) -> some View {
-        VStack(alignment: .leading, spacing: 1) { Text(k.name).font(.footnote).foregroundStyle(Theme.soft); Text(k.value).font(.body.weight(.bold)).monospacedDigit().foregroundStyle(Theme.ink); if k.mark != k.name { Text(k.mark).font(.caption2).foregroundStyle(Theme.soft) } }
+    private func knob(_ k: Knob, both: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 1) { Text(k.name).font(.footnote).foregroundStyle(Theme.soft); Text(k.value).font(.body.weight(.bold)).monospacedDigit().foregroundStyle(Theme.ink); if both, k.mark != k.name { Text(k.mark).font(.caption2).foregroundStyle(Theme.soft) } }
             .lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 10).padding(.vertical, 7).background(Theme.ink.opacity(0.05), in: .rect(cornerRadius: 12))
     }
 }
