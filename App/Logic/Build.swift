@@ -306,17 +306,18 @@ extension Room {
         for i in poly.indices { let m = walls.indices.contains(i) ? walls[i].mid : 0.03; A += length(i) * h * m }
         for p in pads(\.mid) { A += max(0, p.s1 - p.s0) * max(0, min(h, p.z1) - p.z0) * max(0, p.a - (walls.indices.contains(p.wall) ? walls[p.wall].mid : 0.03)) }
         for o in openings { A += o.w * o.h * o.mid }; A += Double(clouds.count) * 0.72 * 1.2
-        for f in furniture { switch f.kind { case .letto: A += 1.6; case .lettoDoppio: A += 2.8; case .divano: A += 2.2; case .tappeto: A += max(0.3, min(3, f.w * f.d * 0.2)); case .libreria: A += 0.6; case .poltrona: A += 1; case .pouf: A += 0.6; case .sedia: A += 0.1; case .quadro, .lampada: break; default: A += 0.15 } }
+        // Un mobile duro assorbe comunque: volume alla due terzi, regola della norma EN 12354-6. E toglie aria alla stanza.
+        var full = 0.0; for f in furniture { switch f.kind { case .letto: A += 1.6; case .lettoDoppio: A += 2.8; case .divano: A += 2.2; case .tappeto: A += max(0.3, min(3, f.w * f.d * 0.2)); case .armadio, .libreria, .mobileTV, .comodino, .rack, .camino, .stufa: let v = f.w * f.d * f.h; full += v; A += max(f.kind == .libreria ? 0.6 : 0.15, pow(v, 2.0 / 3)); case .poltrona: A += 1; case .pouf: A += 0.6; case .sedia: A += 0.1; case .quadro, .lampada: break; default: A += 0.15 } }
         // Chi ascolta assorbe anche lui, circa mezzo metro quadro.
-        A += 0.5; return 0.161 * volume / max(0.1, A)
+        A += 0.5; return 0.161 * max(volume * 0.5, volume - full) / max(0.1, A)
     }
-    /// Quanto restano nell'aria i bassi, tra 40 e 125 Hz, con la stessa formula. Mobili e persone lì non assorbono quasi niente.
+    /// Quanto restano nell'aria i bassi, tra 40 e 125 Hz, con la stessa formula. Quanto assorbe ogni mobile è ricavato dal motore a onde, tra 63 e 125 Hz.
     var rumble: Double {
         var A = area * (floor.alpha + top.alpha); let h = volume / max(1, area)
         for i in poly.indices { A += length(i) * h * (walls.indices.contains(i) ? walls[i].alpha : 0.02) }
         for p in pads(\.low) { A += max(0, p.s1 - p.s0) * max(0, min(h, p.z1) - p.z0) * max(0, p.a - (walls.indices.contains(p.wall) ? walls[p.wall].alpha : 0.02)) }
         for o in openings { A += o.w * o.h * 0.15 }
-        for f in furniture { switch f.kind { case .letto: A += 0.6; case .lettoDoppio: A += 1; case .divano: A += 0.8; case .poltrona: A += 0.35; case .libreria, .armadio: A += 0.3; default: break } }
+        for f in furniture { switch f.kind { case .letto, .lettoDoppio: A += f.w * f.d * 1.5; case .divano: A += f.w * f.d * 1.7; case .poltrona, .pouf: A += f.w * f.d * 2.5; case .armadio, .libreria, .mobileTV, .comodino, .rack: A += pow(f.w * f.d * f.h, 2.0 / 3); default: break } }
         return min(4, 0.161 * volume / max(0.1, A * damp))
     }
     func onWall(_ i: Int, _ s: Double) -> Pt { let a = poly[i], b = poly[next(i)], l = max(1e-9, length(i)); return Pt(x: a.x + (b.x - a.x) * s / l, y: a.y + (b.y - a.y) * s / l) }
