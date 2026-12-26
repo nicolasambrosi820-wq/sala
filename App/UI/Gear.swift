@@ -8,10 +8,10 @@ extension Store {
     func openRack(_ id: UUID? = nil, back: Bool = false) {
         if project.rack == nil { edit { $0.bringDeck() } }; guard let f = id.flatMap({ i in project.room.furniture.first { $0.id == i } }) ?? project.rack else { return }; panel = nil; self.back = nil; selected = nil; arranging = false; top = false; sit(false); slot = nil; behind = back; wire = back ? project.wires.first?.id : nil; rack = f.id
     }
-    /// Mette su un disco, un CD o una cassetta guardando il gesto da vicino, poi si allarga sulla sala. Con Riduci movimento si va subito in sala.
+    /// Mette su un disco, un CD o una cassetta col dito, da vicino, poi si allarga sulla sala. Con VoiceOver, che non può trascinare, si va subito in sala.
     func startRite(_ m: Media) {
         if !project.room.furniture.contains(where: { $0.racks.contains(m.player) }) { edit { _ = $0.bring(m.player) } }
-        guard !UIAccessibility.isReduceMotionEnabled, let f = project.room.furniture.first(where: { $0.racks.contains(m.player) }) else { startEvening(); return }; openRack(f.id); rite = m
+        guard !UIAccessibility.isVoiceOverRunning, let f = project.room.furniture.first(where: { $0.racks.contains(m.player) }) else { startEvening(); return }; openRack(f.id); riteStep = 0; rite = m
     }
     func closeRack() { rite = nil; rack = nil; slot = nil; behind = false; wire = nil }
     /// Cambia solo l'aspetto: niente da ricalcolare.
@@ -198,8 +198,9 @@ struct RackCard: View {
         }
     }
     private func playing(_ m: Media) -> some View {
-        let b = Notebook.shared.book, r = b.records.first { $0.id == b.on ?? b.playing }
-        return Card { VStack(alignment: .leading, spacing: 4) { Text(r?.name ?? m.name).font(.title3.weight(.bold)).foregroundStyle(Theme.ink).lineLimit(1); if let a = r?.artist, !a.isEmpty { Text(a).font(.subheadline).foregroundStyle(Theme.soft).lineLimit(1) } } } foot: { BigButton(title: L("Vai alla sala"), icon: "sofa", main: false) { store.startEvening() } }
+        let b = Notebook.shared.book, r = b.records.first { $0.id == b.on ?? b.playing }, name = r?.name ?? m.name
+        let say = switch (m, store.riteStep) { case (.vinile, 0): L("Trascina il disco sul piatto"); case (.vinile, 1): L("Porta la puntina sul disco"); case (.cd, 0): L("Trascina il CD nel cassettino"); case (.cd, 1): L("Spingi dentro il cassettino"); case (.cassetta, 0): L("Trascina la cassetta nella piastra"); default: L("Buon ascolto") }
+        return Card { VStack(alignment: .leading, spacing: 4) { Text(say).font(.title3.weight(.bold)).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true).contentTransition(.opacity); Text(name).font(.subheadline).foregroundStyle(Theme.soft).lineLimit(1) } } foot: { BigButton(title: L("Vai alla sala"), icon: "sofa", main: false) { store.startEvening() } }
     }
     private func front(_ p: Project, _ f: Furniture) -> some View {
         let n = p.rackNotes(f), s = store.slot

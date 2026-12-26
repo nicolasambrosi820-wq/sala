@@ -28,6 +28,7 @@ struct Favorite: Codable, Identifiable {
     var rack: UUID?
     /// Il gesto in corso sul rack: il disco che si posa, il CD o la cassetta che entrano.
     var rite: Media?
+    var riteStep = 0
     var slot: Int?
     /// Quale collezione è aperta.
     var media = Media.vinile
