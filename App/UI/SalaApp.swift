@@ -269,7 +269,7 @@ struct HomeView: View {
             if let i = store.selected, i != .ear { Tools(seat: i, list: tools(i)) }
             HStack(spacing: 10) {
                 BigButton(title: asking ? L("Fatto") : L("Fine")) { withAnimation(.smooth) { if asking { store.selected = nil } else { store.selected = nil; store.arranging = false; store.top = false; store.panel = nil; store.mark("posto") } } }
-                Menu { ForEach(FurnitureKind.allCases) { k in Button(k.name, systemImage: k.icon) { let id = UUID(); withAnimation { store.edit { $0.add(k, id: id) }; store.selected = .furniture(id) } } } } label: { Image(systemName: "plus").font(.body.weight(.semibold)).foregroundStyle(Theme.ink).frame(width: 48, height: 48).background(Theme.ink.opacity(0.07), in: .circle).contentShape(.circle) }.buttonStyle(.plain).accessibilityLabel(Text(L("Aggiungi un mobile")))
+                RoundKey(icon: "plus", name: L("Aggiungi un mobile")) { store.back = nil; store.panel = .things }
             }
         }
     }

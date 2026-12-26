@@ -127,7 +127,7 @@ struct Todos: View {
         }.accessibilityElement(children: s.id == "eq" ? .contain : .combine)
     }
     private func knob(_ k: Knob) -> some View {
-        VStack(alignment: .leading, spacing: 1) { Text(k.name).font(.footnote).foregroundStyle(Theme.soft); Text(k.value).font(.body.weight(.bold)).monospacedDigit().foregroundStyle(Theme.ink); Text(k.mark).font(.caption2).foregroundStyle(Theme.soft) }
+        VStack(alignment: .leading, spacing: 1) { Text(k.name).font(.footnote).foregroundStyle(Theme.soft); Text(k.value).font(.body.weight(.bold)).monospacedDigit().foregroundStyle(Theme.ink); if k.mark != k.name { Text(k.mark).font(.caption2).foregroundStyle(Theme.soft) } }
             .lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 10).padding(.vertical, 7).background(Theme.ink.opacity(0.05), in: .rect(cornerRadius: 12))
     }
 }
