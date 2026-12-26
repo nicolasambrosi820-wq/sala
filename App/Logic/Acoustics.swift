@@ -14,6 +14,8 @@ func dB(_ x: Double) -> Double { 20 * log10(max(x, 1e-9)) }
 /// Risultato della simulazione: come si sentirebbe, dal punto d'ascolto, una cassa messa in ogni cella.
 struct Solution {
     var re: [Float], im: [Float], layers: [[Int32]], nx: Int, ny: Int, sx: Double, sy: Double, x0: Double, y0: Double
+    /// La stessa stanza ascoltata un po' più in là: due punti in diagonale, a circa 20 cm.
+    var around: [Solution] = []
     func cell(_ layer: Int, _ p: Pt) -> Int {
         let i0 = (p.x - x0) / sx - 0.5, j0 = (p.y - y0) / sy - 0.5
         let q = Int(j0.rounded()) * nx + Int(i0.rounded())
@@ -94,6 +96,13 @@ enum Sim {
         let ok = sala_run(Int32(g.cells.count), g.nb, g.K, g.loss, g.dx, Int32(src), Int32(rec.count), rec, Int32(nf), freqs, seconds, &re, &im, stop)
         return ok == 1 ? (re, im) : nil
     }
+    /// Come sopra, ma con quattro ascoltatori insieme: costa poco più di uno.
+    static func run(_ g: Grid, from src: [Int32], to rec: [Int32], seconds: Double = 1.2, stop: UnsafePointer<Int32>? = nil) -> [(re: [Float], im: [Float])]? {
+        let n = rec.count * nf, re = (0..<4).map { _ in UnsafeMutablePointer<Float>.allocate(capacity: n) }, im = (0..<4).map { _ in UnsafeMutablePointer<Float>.allocate(capacity: n) }; defer { (re + im).forEach { $0.deallocate() } }
+        let a = re.map { Optional($0) }, b = im.map { Optional($0) }
+        guard sala_run4(Int32(g.cells.count), g.nb, g.K, g.loss, g.dx, src, Int32(rec.count), rec, Int32(nf), freqs, seconds, a, b, stop) == 1 else { return nil }
+        return (0..<4).map { (Array(UnsafeBufferPointer(start: re[$0], count: n)), Array(UnsafeBufferPointer(start: im[$0], count: n))) }
+    }
     static func solve(_ p: Project, stop: UnsafePointer<Int32>? = nil) -> Solution? {
         let g = grid(p.room); guard g.cells.count > 20 else { return nil }
         var rec: [Int32] = [], layers: [[Int32]] = []
@@ -105,8 +114,11 @@ enum Sim {
             done[k] = map; layers.append(map)
         }
         for i in layers.indices.dropFirst() where layers[i].allSatisfy({ $0 < 0 }) { layers[i] = layers[0] }
-        guard !rec.isEmpty, let r = run(g, from: g.near(p.ear.x, p.ear.y, p.earZ), to: rec, stop: stop) else { return nil }
-        return Solution(re: r.re, im: r.im, layers: layers, nx: g.nx, ny: g.ny, sx: g.sx, sy: g.sy, x0: g.x0, y0: g.y0)
+        guard !rec.isEmpty else { return nil }
+        // Dove sei seduto e tre punti intorno a 20 cm. Chi cade fuori dalla stanza torna al centro.
+        let seats = [Pt(x: 0, y: 0), Pt(x: 0, y: 0.2), Pt(x: 0.173, y: -0.1), Pt(x: -0.173, y: -0.1)].map { d -> Pt in let q = Pt(x: p.ear.x + d.x, y: p.ear.y + d.y); return p.room.contains(q.x, q.y) ? q : p.ear }
+        guard let r = run(g, from: seats.map { Int32(g.near($0.x, $0.y, p.earZ)) }, to: rec, stop: stop) else { return nil }
+        var all = r.map { Solution(re: $0.re, im: $0.im, layers: layers, nx: g.nx, ny: g.ny, sx: g.sx, sy: g.sy, x0: g.x0, y0: g.y0) }; var one = all.removeFirst(); one.around = all; return one
     }
 }
 
@@ -231,7 +243,10 @@ static func panels(_ b: Box) -> [(String, Double, Double)] { Build.pieces(b).map
     }
 }
 
-struct Curve { var sum: [Double]; var sub: [Double]; var main: [Double]; var flat: Double { Audio.flatness(sum) }; var mean: Double { Audio.mean(Sim.freqs, sum) }
+struct Curve { var sum: [Double]; var sub: [Double]; var main: [Double]
+    /// La somma a circa 20 cm da dove sei seduto, per capire se il risultato regge quando ti muovi.
+    var side: [[Double]] = []
+    var flat: Double { Audio.flatness(sum) }; var mean: Double { Audio.mean(Sim.freqs, sum) }
     /// La curva come la senti: senza l'aumento che ogni stanza dà sopra i 100 Hz.
     var level: [Double] { zip(sum, Audio.rise(Sim.freqs, sum)).map { $0 - $1 } } }
 
@@ -243,14 +258,12 @@ extension Project {
         Sim.freqs.map { f in guard let m = subModel else { return Audio.response(woofer, box, f) }; return m.order == 4 ? Audio.filter(.lr4, high: true, m.f3 * 0.88, f) : Audio.filter(.lr2, high: true, m.f3 * 0.8, f) }
     }
     /// Parte fissa: casse, con crossover. Il fattore del sub è separato per provare in fretta tante posizioni.
-    func parts(_ s: Solution, split: Bool? = nil) -> (main: [Cx], gain: [Cx], eq: [Double]) {
+    /// Quello che fanno cassa, taglio, sub ed equalizzatore a ogni nota: non dipende da dove si ascolta.
+    func gains(split: Bool? = nil) -> (main: [Cx], sub: [Cx], eq: [Double]) {
         // Senza sub le casse suonano intere: tagliarle toglierebbe i bassi e basta.
-        let cut = filter.on && (split ?? !subs.isEmpty)
-        let cells = speakers.indices.map { s.cell(min(1 + $0, s.layers.count - 1), speakers[$0]) }, sr = subResponse(), x = filter
-        var main: [Cx] = [], gain: [Cx] = [], eqv: [Double] = []
+        let cut = filter.on && (split ?? !subs.isEmpty), sr = subResponse(), x = filter; var main: [Cx] = [], gain: [Cx] = [], eqv: [Double] = []
         for (i, f) in Sim.freqs.enumerated() {
-            let w = 2 * Double.pi * f; var m = cells.reduce(Cx(0)) { $0 + s.value($1, i) } * 0.5.squareRoot()
-            m = m * Audio.rolloff(speaker, f, low); if cut { m = m * Audio.filter(x.slope, high: true, x.fc, f) }
+            let w = 2 * Double.pi * f; var m = Audio.rolloff(speaker, f, low) * 0.5.squareRoot(); if cut { m = m * Audio.filter(x.slope, high: true, x.fc, f) }
             var g = sr[i]; if cut { g = g * Audio.filter(x.slope, high: false, x.fc, f) }
             if subModel == nil { g = g * Reach.gain(woofer, box, f) }
             let k = pow(10, x.gain / 20) * (x.invert ? -1 : 1), ph = -w * x.delay / 1000; g = g * Cx(k * cos(ph), k * sin(ph))
@@ -258,9 +271,15 @@ extension Project {
         }
         return (main, gain, eqv)
     }
+    func parts(_ s: Solution, split: Bool? = nil) -> (main: [Cx], gain: [Cx], eq: [Double]) {
+        let g = gains(split: split), cells = speakers.indices.map { s.cell(min(1 + $0, s.layers.count - 1), speakers[$0]) }
+        return (Sim.freqs.indices.map { i in cells.reduce(Cx(0)) { $0 + s.value($1, i) } * g.main[i] }, g.sub, g.eq)
+    }
     func curve(_ s: Solution) -> Curve {
-        let p = parts(s), c = subs.indices.map { subCell(s, $0) }; var out = Curve(sum: [], sub: [], main: [])
-        for i in 0..<Sim.nf { let b = c.reduce(Cx(0)) { $0 + s.value($1, i) } * p.gain[i]; out.sub.append(dB(b.abs * p.eq[i])); out.main.append(dB(p.main[i].abs * p.eq[i])); out.sum.append(dB((b + p.main[i]).abs * p.eq[i])) }
+        let g = gains(), a = speakers.indices.map { s.cell(min(1 + $0, s.layers.count - 1), speakers[$0]) }, c = subs.indices.map { subCell(s, $0) }; var out = Curve(sum: [], sub: [], main: [])
+        for i in 0..<Sim.nf { let m = a.reduce(Cx(0)) { $0 + s.value($1, i) } * g.main[i], b = c.reduce(Cx(0)) { $0 + s.value($1, i) } * g.sub[i]; out.sub.append(dB(b.abs * g.eq[i])); out.main.append(dB(m.abs * g.eq[i])); out.sum.append(dB((b + m).abs * g.eq[i])) }
+        // Stesse celle, stessi guadagni: cambia solo dove si ascolta.
+        out.side = s.around.map { t in (0..<Sim.nf).map { i in dB((a.reduce(Cx(0)) { $0 + t.value($1, i) } * g.main[i] + c.reduce(Cx(0)) { $0 + t.value($1, i) } * g.sub[i]).abs * g.eq[i]) } }
         return out
     }
     struct Heat { var v: [Double?]; var nx: Int; var ny: Int; var best: Pt?; var bestFlat: Double }

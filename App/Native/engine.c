@@ -27,6 +27,36 @@ int sala_run(int M, const int32_t *nb, const float *K, const float *loss, double
 end:
     free(a); free(b); free(c); free(c0); free(c1); free(c2); free(cs); free(sn); free(sr); free(si); return ok;
 }
+/* Quattro ascoltatori in un colpo solo: ogni cella tiene quattro pressioni vicine in memoria, cosi' costa quasi come uno. */
+typedef float v4 __attribute__((vector_size(16)));
+int sala_run4(int M, const int32_t *nb, const float *K, const float *loss, double dx, const int32_t *src, int nrec, const int32_t *rec, int nf, const double *freq, double T, float *const *re, float *const *im, const volatile int32_t *stop) {
+    const double L = 1.0 / sqrt(3.0), dt = dx * L / 343.0, sg = 0.0009, t0 = 5 * sg;
+    const int steps = (int)ceil(T / dt); int dec = (int)floor(0.00125 / dt); if (dec < 1) dec = 1;
+    const size_t cell = (size_t)(M + 1) * sizeof(v4), out = (size_t)nrec * nf * sizeof(v4); void *A = 0, *B = 0, *C = 0, *RR = 0, *II = 0; int ok = 1;
+    float *c0 = malloc(M * 4), *c1 = malloc(M * 4), *c2 = malloc(M * 4), *cs = malloc(nf * 4), *sn = malloc(nf * 4); double *sr = calloc(nf, 8), *si = calloc(nf, 8);
+    if (posix_memalign(&A, 64, cell) || posix_memalign(&B, 64, cell) || posix_memalign(&C, 64, cell) || posix_memalign(&RR, 64, out) || posix_memalign(&II, 64, out) || !c0 || !c1 || !c2 || !cs || !sn || !sr || !si) { ok = 0; goto end; }
+    memset(A, 0, cell); memset(B, 0, cell); memset(C, 0, cell); memset(RR, 0, out); memset(II, 0, out);
+    {
+        v4 *a = A, *b = B, *c = C, *Rr = RR, *Ii = II;
+        for (int m = 0; m < M; m++) { float d = 1.f / (1.f + loss[m]); c0[m] = d / 3.f; c1[m] = (2.f - K[m] / 3.f) * d; c2[m] = (loss[m] - 1.f) * d; }
+        for (int n = 0; n < (int)ceil(10 * sg / dt); n++) { double t = n * dt, u = (t - t0) / sg, s = -u * exp(-u * u / 2); for (int f = 0; f < nf; f++) { double w = 2 * M_PI * freq[f] * t; sr[f] += s * cos(w); si[f] -= s * sin(w); } }
+        for (int n = 0; n < steps; n++) {
+            if (stop && *stop) { ok = 0; break; }
+            const double t = n * dt; const int32_t *q = nb;
+            for (int m = 0; m < M; m++, q += 6) c[m] = c0[m] * (b[q[0]] + b[q[1]] + b[q[2]] + b[q[3]] + b[q[4]] + b[q[5]]) + c1[m] * b[m] + c2[m] * a[m];
+            if (t < 10 * sg) { double u = (t - t0) / sg; float g = (float)(-u * exp(-u * u / 2)); for (int k = 0; k < 4; k++) c[src[k]][k] += g; }
+            c[M] = (v4){0, 0, 0, 0}; v4 *o = a; a = b; b = c; c = o;
+            if (n % dec == 0) {
+                const double u = t / T, win = u < .7 ? 1 : .5 + .5 * cos(M_PI * (u - .7) / .3), tt = t + dt;
+                for (int f = 0; f < nf; f++) { double w = 2 * M_PI * freq[f] * tt; cs[f] = (float)(cos(w) * win); sn[f] = (float)(sin(w) * win); }
+                for (int r = 0; r < nrec; r++) { const v4 p = b[rec[r]]; v4 *R = Rr + (size_t)r * nf, *I = Ii + (size_t)r * nf; for (int f = 0; f < nf; f++) { R[f] += p * cs[f]; I[f] -= p * sn[f]; } }
+            }
+        }
+        if (ok) { const double ref = dx * 3 / (4 * M_PI); for (int f = 0; f < nf; f++) { const float d = (float)(dec / ((sr[f] * sr[f] + si[f] * si[f]) * ref)), x = (float)sr[f] * d, y = (float)si[f] * d; for (int r = 0; r < nrec; r++) { const size_t o = (size_t)r * nf + f; const v4 P = Rr[o], Q = Ii[o], X = P * x + Q * y, Y = Q * x - P * y; for (int k = 0; k < 4; k++) { re[k][o] = X[k]; im[k][o] = Y[k]; } } } }
+    }
+end:
+    free(A); free(B); free(C); free(RR); free(II); free(c0); free(c1); free(c2); free(cs); free(sn); free(sr); free(si); return ok;
+}
 void sala_fft(double *re, double *im, int n, int inverse) {
     for (int i = 1, j = 0; i < n; i++) { int b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { double t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
     double *wr = malloc(sizeof(double) * (n / 2 + 1)), *wi = malloc(sizeof(double) * (n / 2 + 1)); if (!wr || !wi) { free(wr); free(wi); return; }

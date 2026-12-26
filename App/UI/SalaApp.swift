@@ -141,6 +141,7 @@ struct HomeView: View {
         return Menu {
             Section { ForEach(store.entries) { e in Button(e.name, systemImage: e.id == store.current ? "checkmark" : e.car ? "car" : "cube") { withAnimation { store.openProject(e.id) } } } }
             Section { Button(L("Nuova stanza"), systemImage: "plus") { withAnimation { store.newProject() } }; Button(L("Nuova stanza da una foto"), systemImage: "photo") { store.photoNew = true; store.photo = true }; Button(L("Nuova auto"), systemImage: "car") { withAnimation { store.newCar() } } }
+            Section { Menu { Section(L("Misure stimate da foto e articoli")) { ForEach(Famous.allCases) { q in Button(q.name, systemImage: q.icon) { withAnimation { store.open(q) } } } } } label: { Label(L("Entra in uno studio famoso"), systemImage: "music.mic") } }
             files
         } label: {
             VStack(alignment: .leading, spacing: 1) {
@@ -317,6 +318,7 @@ struct HomeView: View {
             case "p_incrocio": store.openShop(.casse); store.board = true; store.panel = .step(.incrocio)
             case "b1", "b2", "b3", "b4", "b5": store.edit { $0.phaseSub = Int(CommandLine.arguments[k + 1].dropFirst()) ?? 0; $0.stepSub = 4 }; store.openShop(.sub)
             case "ampli": store.edit { p in if let m = Amps.all.first(where: { $0.name == "PM6007" }) { p.pick(m) } }; store.panel = .amp
+            case let q where q.hasPrefix("studio_"): if let s = Famous(rawValue: String(q.dropFirst(7))) { store.edit { $0 = s.project } }; store.go(.better)
             case "attic": store.edit { $0.room.poly = RoomShape.elle.points(5, 4); $0.room.walls = [.mattone, .vetro, .muro, .legno, .tenda, .muro]; $0.room.ceiling.kind = .slope; $0.speakerFinish = .legno; $0.room.furniture.append(Furniture(kind: .divano, x: 1.2, y: 3)); $0.room.furniture.append(Furniture(kind: .libreria, x: 4.5, y: 0.2)); $0.tidy() }
             case "nuovi", "nuovisera": store.edit { p in p.resize(5.2, 5, 2.7); p.subs = []; p.room.furniture.removeAll { $0.kind == .tappeto || $0.kind == .tv || $0.kind == .mobileTV }; func put(_ k: FurnitureKind, _ x: Double, _ y: Double, _ t: Int, _ f: (inout Furniture) -> Void = { _ in }) { var q = Furniture(kind: k, x: x, y: y, turns: t); f(&q); p.room.furniture.append(q) }
                 put(.camino, 2.6, 0.24, 0); put(.specchio, 2.6, 0.02, 0) { $0.z = 1.4; $0.round = true; $0.w = 0.8; $0.h = 0.8 }; put(.termosifone, 5.14, 3.4, 1); put(.mensola, 1.1, 0.13, 0) { $0.z = 1.5 }; put(.piantana, 0.35, 0.4, 0); put(.applique, 4.3, 0.07, 0); put(.tappeto, 2.6, 2.2, 0) { $0.round = true; $0.w = 2.2; $0.d = 2.2 }; put(.tavolo, 0.9, 2.5, 0) { $0.round = true; $0.w = 0.9; $0.d = 0.9 }

@@ -235,7 +235,7 @@ struct RoomPanel: View {
             Section(L("Soffitto")) {
                 Picker(L("Forma"), selection: store.bind(\.room.ceiling.kind)) { ForEach(CeilingKind.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented)
                 NumberRow(label: r.ceiling.kind == .flat ? L("Altezza") : L("Punto più alto"), unit: "m", value: store.number(\.room.ceiling.high, 1.8...6), range: 1.8...6)
-                if r.ceiling.kind != .flat { NumberRow(label: L("Punto più basso"), unit: "m", value: store.number(\.room.ceiling.low, 0.8...6), range: 0.8...6); Toggle(L("Pendenza sull'altro lato"), isOn: Binding(get: { !store.project.room.ceiling.alongX }, set: { v in store.edit { $0.room.ceiling.alongX = !v; $0.tidy() } })) }
+                if r.ceiling.kind != .flat { NumberRow(label: L("Punto più basso"), unit: "m", value: store.number(\.room.ceiling.low, 0.8...6), range: 0.8...6); if r.ceiling.kind != .press { Toggle(L("Pendenza sull'altro lato"), isOn: Binding(get: { !store.project.room.ceiling.alongX }, set: { v in store.edit { $0.room.ceiling.alongX = !v; $0.tidy() } })) } }
                 Stepper(r.ceiling.beams.map { $0 > 0 ? L("Travi a vista: \($0)") : L("Travi a vista: nessuna") } ?? L("Travi a vista: nessuna"), value: Binding(get: { store.project.room.ceiling.beams ?? 0 }, set: { v in store.edit("travi") { $0.room.ceiling.beams = v > 0 ? v : nil } }), in: 0...12)
                 if (r.ceiling.beams ?? 0) > 0 { ColorRow(label: L("Colore delle travi"), start: 0x8A6242, value: store.bind(\.room.ceiling.beamColor)) }
             }
@@ -576,6 +576,7 @@ struct SpeakersPage: View {
             }
             Section { AimRow().padding(.vertical, 4) } header: { Text(L("Come sono girate")) }
             Section { if let f = p.support(.speaker(0)) { LabeledContent(L("Appoggiate su"), value: f.kind.name.lowercased()) } else { NumberRow(label: L("Altezza da terra"), unit: "m", value: store.number(\.speakerZ, 0...2.5), range: 0...2.5) }; NumberRow(label: L("Altezza delle tue orecchie"), unit: "m", value: store.number(\.earZ, 0.4...2.2), range: 0.4...2.2) }
+            if p.speakers.count == 2 { Section { Toggle(L("Incassate nel muro"), isOn: Binding(get: { store.project.flush == true }, set: { v in store.edit { $0.embed(v) } })) } footer: { Text(L("Come negli studi: a filo della parete, rivolte verso di te. Quella parete non fa più rimbalzi.")) } }
             Section { Button(L("Siediti alla distanza giusta"), systemImage: "triangle") { triangle() } }
             Details {
                 LabeledContent(L("Tra le casse"), value: "\(num(d(p.speakers[0], p.speakers[1]), 2)) m"); LabeledContent(L("Tu e la sinistra"), value: "\(num(d(p.speakers[0], p.ear), 2)) m"); LabeledContent(L("Tu e la destra"), value: "\(num(d(p.speakers[1], p.ear), 2)) m"); LabeledContent(L("Scendono fino a"), value: "\(num(p.speaker.f3 * p.low, 0)) Hz")

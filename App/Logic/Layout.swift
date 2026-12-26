@@ -106,7 +106,7 @@ extension Project {
     var stand: Double { speakers.isEmpty ? speakerZ : base(.speaker(0)) }
     var lift: Double { speakers.isEmpty ? 0 : base(.speaker(0)) + brightAt - earZ }
     /// Lo stesso visto da dove sei seduto, in gradi: da vicino pochi centimetri contano, da lontano no.
-    var steep: Double { guard let d = speakers.map({ hypot($0.x - ear.x, $0.y - ear.y) }).min(), car == nil else { return 0 }; return atan(abs(lift) / max(0.4, d)) * 180 / .pi }
+    var steep: Double { guard let d = speakers.map({ hypot($0.x - ear.x, $0.y - ear.y) }).min(), car == nil, flush != true else { return 0 }; return atan(abs(lift) / max(0.4, d)) * 180 / .pi }
     /// Le stesse casse con gli alti all'altezza delle orecchie. Vuoto se stanno già bene o se non si possono alzare.
     var level: Project? {
         // Su due mensole si spostano le mensole, casse comprese.
@@ -146,7 +146,7 @@ extension Project {
     }
     /// Quanta aria serve: mezzo metro per una torre, meno per le casse piccole, pochissima per i monitor attivi. In una stanza piccola si chiede quello che si può.
     var airNeed: (back: Double, side: Double) {
-        guard speakers.count == 2, car == nil, support(.speaker(0)) == nil else { return (0, 0) }; let v = look, deep = ray(ear, v) + ray(ear, (-v.x, -v.y)), wide = ray(ear, (-v.y, v.x)) + ray(ear, (v.y, -v.x))
+        guard speakers.count == 2, car == nil, flush != true, support(.speaker(0)) == nil else { return (0, 0) }; let v = look, deep = ray(ear, v) + ray(ear, (-v.x, -v.y)), wide = ray(ear, (-v.y, v.x)) + ray(ear, (v.y, -v.x))
         let w: Double = speaker.active && speaker.form != "f" ? 0.15 : speaker.form == "f" ? 0.5 : speaker.h > 320 ? 0.35 : 0.25; return (min(w, deep * 0.12), min(speaker.form == "f" ? 0.5 : 0.35, wide * 0.1))
     }
     /// Da 0, c'è tutta l'aria che serve, a 1, appoggiate al muro. Dietro conta di più.
@@ -163,5 +163,15 @@ extension Project {
         for n in 1...3 { let k = Double(n); let fx: Double = 343 * k / (2 * w), fy: Double = 343 * k / (2 * l), px: Double = cos(k * Double.pi * (ear.x - b.x0) / w), py: Double = cos(k * Double.pi * (ear.y - b.y0) / l); o.append((L("larghezza"), fx, abs(px))); o.append((L("profondità"), fy, abs(py))) }
         if room.ceiling.kind == .flat { o.append((L("altezza"), 343 / (2 * h), abs(cos(.pi * earZ / h)))) }
         return o.filter { $0.hz < 130 }.sorted { $0.hz < $1.hz }
+    }
+}
+
+extension Project {
+    /// Porta le due casse a filo della parete che hanno alle spalle, o le lascia libere.
+    mutating func embed(_ on: Bool) {
+        guard on, speakers.count == 2 else { flush = nil; tidy(); return }
+        let m = Pt(x: (speakers[0].x + speakers[1].x) / 2, y: (speakers[0].y + speakers[1].y) / 2), b = room.bounds, v = Pt(x: m.x - ear.x, y: m.y - ear.y), gap = speaker.d / 2000 + 0.01
+        for i in 0...1 { if abs(v.y) >= abs(v.x) { speakers[i].y = v.y < 0 ? b.y0 + gap : b.y1 - gap } else { speakers[i].x = v.x < 0 ? b.x0 + gap : b.x1 - gap } }
+        flush = true
     }
 }

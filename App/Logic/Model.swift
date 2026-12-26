@@ -3,9 +3,9 @@ import Foundation
 struct Pt: Codable, Equatable, Hashable { var x: Double; var y: Double }
 
 enum CeilingKind: String, Codable, CaseIterable, Identifiable {
-    case flat, slope, gable
+    case flat, slope, gable, press
     var id: String { rawValue }
-    var name: String { switch self { case .flat: L("Piano"); case .slope: L("Mansarda"); case .gable: L("Due falde") } }
+    var name: String { switch self { case .flat: L("Piano"); case .slope: L("Mansarda"); case .gable: L("Due falde"); case .press: L("Da regia") } }
 }
 struct Ceiling: Codable, Equatable { var kind = CeilingKind.flat; var high = 3.0; var low = 1.6; var alongX = true
     /// Travi a vista: quante sono e di che colore. Corrono lungo la pendenza, o per il lato corto se il soffitto è piano.
@@ -14,25 +14,25 @@ struct Ceiling: Codable, Equatable { var kind = CeilingKind.flat; var high = 3.0
 
 enum Look: String { case plain, wood, cloth, tile, brick, glass, open }
 enum Mat: String, Codable, CaseIterable, Identifiable {
-    case muro, mattone, gesso, vetro, legno, parquet, piastrelle, moquette, tenda, trappola, aperto
+    case muro, mattone, gesso, vetro, legno, parquet, piastrelle, moquette, tenda, trappola, aperto, fonda
     var id: String { rawValue }
     var name: String {
         switch self {
         case .muro: L("Muro intonacato"); case .mattone: L("Mattone o cemento"); case .gesso: L("Cartongesso"); case .vetro: L("Finestra o vetro"); case .legno: L("Pannelli di legno"); case .parquet: L("Parquet")
-        case .piastrelle: L("Piastrelle"); case .moquette: L("Moquette o tappeto"); case .tenda: L("Tenda pesante"); case .trappola: L("Pannelli per bassi"); case .aperto: L("Aperto")
+        case .piastrelle: L("Piastrelle"); case .moquette: L("Moquette o tappeto"); case .tenda: L("Tenda pesante"); case .trappola: L("Pannelli per bassi"); case .aperto: L("Aperto"); case .fonda: L("Trappola profonda da studio")
         }
     }
     /// Assorbimento tipico a 125 Hz, valori da manuale.
     var alpha: Double {
-        switch self { case .muro: 0.02; case .mattone: 0.01; case .gesso: 0.25; case .vetro: 0.2; case .legno: 0.28; case .parquet: 0.12; case .piastrelle: 0.01; case .moquette: 0.04; case .tenda: 0.1; case .trappola: 0.6; case .aperto: 0.99 }
+        switch self { case .muro: 0.02; case .mattone: 0.01; case .gesso: 0.25; case .vetro: 0.2; case .legno: 0.28; case .parquet: 0.12; case .piastrelle: 0.01; case .moquette: 0.04; case .tenda: 0.1; case .trappola: 0.6; case .aperto: 0.99; case .fonda: 0.85 }
     }
     /// Assorbimento a 500 Hz: serve per il rimbombo.
-    var mid: Double { switch self { case .muro: 0.03; case .mattone: 0.03; case .gesso: 0.05; case .vetro: 0.06; case .legno: 0.1; case .parquet: 0.07; case .piastrelle: 0.015; case .moquette: 0.2; case .tenda: 0.5; case .trappola: 0.9; case .aperto: 1 } }
+    var mid: Double { switch self { case .muro: 0.03; case .mattone: 0.03; case .gesso: 0.05; case .vetro: 0.06; case .legno: 0.1; case .parquet: 0.07; case .piastrelle: 0.015; case .moquette: 0.2; case .tenda: 0.5; case .trappola: 0.9; case .aperto: 1; case .fonda: 0.95 } }
     var hex: UInt32 {
-        switch self { case .muro: 0xE7E4DD; case .mattone: 0xC98F74; case .gesso: 0xEFEBE5; case .vetro: 0xCFE6F2; case .legno: 0xC79C6B; case .parquet: 0xC29C72; case .piastrelle: 0xE9EAE9; case .moquette: 0xCFD2D6; case .tenda: 0xB9C0CC; case .trappola: 0x7D848E; case .aperto: 0xFFFFFF }
+        switch self { case .muro: 0xE7E4DD; case .mattone: 0xC98F74; case .gesso: 0xEFEBE5; case .vetro: 0xCFE6F2; case .legno: 0xC79C6B; case .parquet: 0xC29C72; case .piastrelle: 0xE9EAE9; case .moquette: 0xCFD2D6; case .tenda: 0xB9C0CC; case .trappola: 0x7D848E; case .aperto: 0xFFFFFF; case .fonda: 0x5E5148 }
     }
     var look: Look {
-        switch self { case .muro, .gesso: .plain; case .mattone: .brick; case .vetro: .glass; case .legno, .parquet: .wood; case .piastrelle: .tile; case .moquette, .tenda, .trappola: .cloth; case .aperto: .open }
+        switch self { case .muro, .gesso: .plain; case .mattone: .brick; case .vetro: .glass; case .legno, .parquet: .wood; case .piastrelle: .tile; case .moquette, .tenda, .trappola, .fonda: .cloth; case .aperto: .open }
     }
 }
 
@@ -72,6 +72,8 @@ struct Furniture: Codable, Equatable, Identifiable {
     var id = UUID(); var kind: FurnitureKind; var x: Double; var y: Double; var turns = 0
     var w = 0.0, d = 0.0, h = 0.0, z = 0.0, shelves = 5, low = 0.0
     var color: UInt32?
+    /// Banco da regia: il piano è inclinato e manda il rimbalzo sopra la testa. Fa comunque ombra a quello del pavimento.
+    var raked: Bool?
     /// Tappeto, tavolo o specchio tondo.
     var round: Bool?
     var gear: [Gear]?
@@ -215,8 +217,25 @@ struct Room: Codable, Equatable {
     func height(_ x: Double, _ y: Double) -> Double {
         let c = ceiling, b = bounds
         if c.kind == .flat { return c.high }
+        // Alto sopra i monitor, scende verso chi ascolta e poi resta basso: le regie degli anni 70.
+        if c.kind == .press { let u = min(1, (y - b.y0) / max(0.01, b.y1 - b.y0) / 0.66); return c.high + (c.low - c.high) * max(0, u) }
         let t = c.alongX ? (x - b.x0) / max(0.01, b.x1 - b.x0) : (y - b.y0) / max(0.01, b.y1 - b.y0)
         return c.kind == .slope ? c.low + (c.high - c.low) * t : c.low + (c.high - c.low) * (1 - abs(2 * t - 1))
+    }
+    /// Le falde del soffitto come piani z = x·gx + y·gy + z0.
+    var slopes: [SIMD3<Double>] {
+        let c = ceiling, b = bounds, W = max(0.01, b.x1 - b.x0), D = max(0.01, b.y1 - b.y0)
+        func plane(_ z0: Double, _ z1: Double, _ t0: Double, _ t1: Double) -> SIMD3<Double> { let g = (z1 - z0) / (t1 - t0); return c.alongX ? SIMD3(g / W, 0, z0 - g * t0 - g / W * b.x0) : SIMD3(0, g / D, z0 - g * t0 - g / D * b.y0) }
+        switch c.kind {
+        case .flat: return [SIMD3(0, 0, c.high)]
+        case .slope: return [plane(c.low, c.high, 0, 1)]
+        case .gable: return [plane(c.low, c.high, 0, 0.5), plane(c.high, c.low, 0.5, 1)]
+        case .press: let g = (c.low - c.high) / 0.66 / D; return [SIMD3(0, g, c.high - g * b.y0), SIMD3(0, 0, c.low)]
+        }
+    }
+    func slope(at x: Double, _ y: Double) -> Int {
+        let b = bounds, u = (x - b.x0) / max(0.01, b.x1 - b.x0), v = (y - b.y0) / max(0.01, b.y1 - b.y0)
+        switch ceiling.kind { case .flat, .slope: return 0; case .gable: return (ceiling.alongX ? u : v) < 0.5 ? 0 : 1; case .press: return v < 0.66 ? 0 : 1 }
     }
     func next(_ i: Int) -> Int { (i + 1) % poly.count }
     func length(_ i: Int) -> Double { let a = poly[i], b = poly[next(i)]; return hypot(b.x - a.x, b.y - a.y) }
@@ -433,6 +452,8 @@ struct Project: Codable, Equatable {
     var extras: [Extra] = []
     var amp = Amp()
     /// Senza centrale: le voci le fanno sinistra e destra.
+    /// Casse incassate nella parete dietro, a filo e inclinate verso chi ascolta, come nelle regie.
+    var flush: Bool?
     var phantom = false
     var surround = Surround()
     var sens = 87.0
@@ -463,6 +484,7 @@ extension Project {
     /// Verso dove guarda la cassa, in radianti. Zero è verso il basso della pianta, come per i mobili.
     func yaw(_ k: Int) -> Double {
         guard speakers.indices.contains(k) else { return 0 }; let s = speakers[k], to = atan2(ear.x - s.x, ear.y - s.y), f = front, flat = (atan2(-f.x, -f.y) / (.pi / 2)).rounded() * .pi / 2
+        if flush == true { return flat } // incassata: sta dritta nella parete
         switch aim ?? .verso { case .verso: return to; case .dritte: return flat; case .angolo: let d = atan2(sin(to - flat), cos(to - flat)), a = (aimAngle ?? 15) * .pi / 180; return flat + (d < 0 ? -a : a) }
     }
     func position(_ i: Item) -> Pt? {
@@ -504,7 +526,7 @@ extension Project {
         switch i {
         case .ear: return (0.12, 0.12)
         case .extra(let c): if let f = support(i) { let b = body(i); return f.turns % 2 == 1 ? (b.d / 2, b.w / 2) : (b.w / 2, b.d / 2) }; guard c == "c" else { return (0.11, 0.11) }; let s = centreSize, f = front; return abs(f.y) >= abs(f.x) ? (s.w / 2, s.d / 2) : (s.d / 2, s.w / 2)
-        case .speaker(let n): if let f = support(i) { return f.turns % 2 == 1 ? (speaker.d / 2000, speaker.w / 2000) : (speaker.w / 2000, speaker.d / 2000) }; _ = n; let r = max(speaker.w, speaker.d) / 2000; return (r, r)
+        case .speaker(let n): if let f = support(i) { return f.turns % 2 == 1 ? (speaker.d / 2000, speaker.w / 2000) : (speaker.w / 2000, speaker.d / 2000) }; _ = n; if flush == true { let v = front; return abs(v.y) >= abs(v.x) ? (speaker.w / 2000, speaker.d / 2000) : (speaker.d / 2000, speaker.w / 2000) }; let r = max(speaker.w, speaker.d) / 2000; return (r, r)
         case .sub(let n): let m = subLook, t = support(i).map { $0.turns % 2 } ?? (subs.indices.contains(n) ? subs[n].turns % 2 : 0); return t == 1 ? (m.d / 2000, m.w / 2000) : (m.w / 2000, m.d / 2000)
         case .furniture(let id):
             guard let f = room.furniture.first(where: { $0.id == id }) else { return (0.1, 0.1) }

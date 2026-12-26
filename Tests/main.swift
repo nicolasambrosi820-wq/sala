@@ -365,4 +365,10 @@ do { // curve vere dei produttori
     var p = Project.start; let c0 = Chamber(box: p.mainBox, woofer: p.mainWoofer, passive: p.passive).measure(); p.passive.step = 4.5; let c1 = Chamber(box: p.mainBox, woofer: p.mainWoofer, passive: p.passive).measure(), lo = { (r: Chamber.Report) -> Double in Chamber.Report.mean(r.front, 150, 250) - Chamber.Report.mean(r.front, 3000, 8000) }
     check("compensazione rialza i bassi", lo(c1) - lo(c0) > 2.5 && lo(c1) - lo(c0) < 4.6, lo(c1) - lo(c0)); let c2 = Chamber(box: p.mainBox, woofer: p.mainWoofer, passive: p.passive, low: t, high: t).measure(); check("con le curve vere", c2.front.allSatisfy(\.isFinite) && c2.front != c1.front, "")
 }
+do { // studi famosi: devono stare in piedi da soli
+    for q in Famous.allCases { let p = q.project; var t = p; t.tidy(); let dentro = (p.speakers + [p.ear]).allSatisfy { p.room.contains($0.x, $0.y) }, fermo = zip(p.speakers, t.speakers).allSatisfy { hypot($0.x - $1.x, $0.y - $1.y) < 0.06 } && hypot(p.ear.x - t.ear.x, p.ear.y - t.ear.y) < 0.06
+        let c = Score(p, p.curve(Sim.solve(p)!)); check("studio \(q.rawValue)", dentro && (q == .cameretta || fermo && p.wrong == nil) && (50...95).contains(c.total), (c.total, c.parts.map { "\($0.id) \($0.points)" }, dentro, fermo, p.wrong as Any, t.speakers)) }
+    var e = Project.start; e.embed(true); check("incassate a filo", e.flush == true && e.speakers.allSatisfy { abs($0.y - e.speaker.d / 2000) < 0.03 }, e.speakers); e.embed(false); check("libere di nuovo", e.flush == nil && e.airAround.back > 0, e.speakers)
+    var g = Project.start; g.room.ceiling = Ceiling(kind: .slope, high: 3.2, low: 2.2); check("la mansarda rimanda il suono", Wave.echoes(g).contains { $0.place == L("Soffitto") }, "")
+}
 print(bad == 0 ? "TUTTO BENE" : "\(bad) ERRORI"); exit(bad == 0 ? 0 : 1)

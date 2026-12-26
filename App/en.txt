@@ -1514,3 +1514,17 @@ Fermano il rimbalzo dall'alto, tra te e le casse	They stop the reflection from a
 Woofer e tweeter qui sono perfetti: vedi solo cosa fanno il mobile e il crossover. Per sapere come suona davvero, carica le curve vere più sotto.	Here the woofer and tweeter are perfect: you only see what the cabinet and crossover do. To know how it really sounds, load the real curves below.
 Casse, sub e divano si influenzano a vicenda. Li ho provati insieme nella tua stanza: questa è la combinazione che suona meglio.	Speakers, sub and sofa affect each other. I tried them together in your room: this is the combination that sounds best.
 Voci	Voices
+Da regia	Studio
+Trappola profonda da studio	Deep studio trap
+Qui i bassi vanno bene, ma se ti sposti di 20 cm cambiano.	The bass is good right here, but it changes if you move 20 cm.
+Le casse respirano, ma muri, soffitto o pavimento rimandano ancora troppo suono.	The speakers have room, but walls, ceiling or floor still send back too much sound.
+Incassate nel muro	Built into the wall
+Come negli studi: a filo della parete, rivolte verso di te. Quella parete non fa più rimbalzi.	Like in studios: level with the wall, facing you. That wall no longer reflects.
+Regia di Los Angeles, 1982	Los Angeles control room, 1982
+Regia sul lago, 1978	Lakeside control room, 1978
+Regia di Londra, anni 60	London control room, 1960s
+Cameretta con studio, 2019	Bedroom studio, 2019
+Misure stimate da foto e articoli	Sizes estimated from photos and articles
+Entra in uno studio famoso	Step into a famous studio
+Monitor da regia	Studio wall monitor
+Monitor coassiale	Coaxial monitor

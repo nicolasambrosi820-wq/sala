@@ -151,6 +151,7 @@ struct Favorite: Codable, Identifiable {
     private func add(_ s: Saved) { let id = UUID().uuidString; guard let d = try? JSONEncoder().encode(s) else { return }; try? d.write(to: Self.file(id), options: .atomic); entries.append(Entry(id: id, name: s.name ?? L("Progetto"), car: s.project.car != nil)); show(id) }
     private func free(_ n: String) -> String { var k = 2, r = n; while entries.contains(where: { $0.name == r }) { r = "\(n) \(k)"; k += 1 }; return r }
     func newProject() { add(Saved(name: free(L("Nuova stanza")), project: .fresh)) }
+    func open(_ s: Famous) { add(Saved(name: free(s.name), project: s.project)) }
     func newCar() { var p = Project(); p.car = Car(); p.box = Build.sized(p.box, litres: 30); p.box.back = .vaschetta; p.box.watt = 300; panel = nil; add(Saved(name: free(L("La mia auto")), project: p)) }
     func duplicate() { flush(); add(Saved(name: free(name + L(" copia")), project: project, reference: reference, takes: takes)) }
     func rename(_ n: String) { let t = n.trimmingCharacters(in: .whitespacesAndNewlines); guard !t.isEmpty, let k = entries.firstIndex(where: { $0.id == current }) else { return }; entries[k].name = t; save() }
