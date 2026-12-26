@@ -68,10 +68,11 @@ import SwiftUI
             r = SCNRenderer(device: d, options: nil); r.scene = v.scene; let c = SCNCamera(); c.projectionDirection = .vertical; c.fieldOfView = 34; c.zNear = 0.1; c.zFar = 20; cam.camera = c; v.scene?.rootNode.addChildNode(cam); r.pointOfView = cam
         }
         func shot(_ t: Double, _ k: Double) -> UIImage {
-            let down = Clip.ease(k / 0.34), swing = Clip.ease((k - 0.40) / 0.26), drop = Clip.ease((k - 0.68) / 0.14), lift = 0.009 * (Clip.ease((k - 0.36) / 0.06) - drop), turn = max(0, k - 0.34) * 4.8 * 33.333 / 60 * 2 * .pi
+            let down: Double = Clip.ease(k / 0.34), swing: Double = Clip.ease((k - 0.40) / 0.26), drop: Double = Clip.ease((k - 0.68) / 0.14), up: Double = Clip.ease((k - 0.36) / 0.06), lift: Double = 0.009 * (up - drop), turn: Double = max(0, k - 0.34) * 16.755
+            let dy: Double = Double(home.y) + (1 - down) * 0.16, dz: Double = Double(home.z) + (1 - down) * 0.10
             SCNTransaction.begin(); SCNTransaction.disableActions = true
-            disc.position = SCNVector3(Double(home.x), Double(home.y) + (1 - down) * 0.16, Double(home.z) + (1 - down) * 0.10); for n in plate { n.eulerAngles.y = Float(-turn) }; arm.eulerAngles.y = Float(0.06 + (Objects3D.lead - 0.06) * swing); arm.position.y = rest + Float(lift)
-            let q = Clip.ease(k), az = 0.62 - 0.34 * q, el = 0.62 - 0.14 * q, far = 1.55 - 0.42 * q, x = Double(mid.x) + 0.05, y = Double(mid.y), z = Double(mid.z); cam.position = SCNVector3(x + far * cos(el) * sin(az), y + far * sin(el), z + far * cos(el) * cos(az)); cam.look(at: SCNVector3(x, y - 0.02, z)); SCNTransaction.commit(); SCNTransaction.flush()
+            disc.position = SCNVector3(Double(home.x), dy, dz); for n in plate { n.eulerAngles.y = Float(-turn) }; arm.eulerAngles.y = Float(0.06 + (Objects3D.lead - 0.06) * swing); arm.position.y = rest + Float(lift)
+            let q: Double = Clip.ease(k), az: Double = 0.62 - 0.34 * q, el: Double = 0.62 - 0.14 * q, far: Double = 1.55 - 0.42 * q, x: Double = Double(mid.x) + 0.05, y = Double(mid.y), z = Double(mid.z), flat: Double = far * cos(el), cx: Double = x + flat * sin(az), cy: Double = y + far * sin(el), cz: Double = z + flat * cos(az); cam.position = SCNVector3(cx, cy, cz); cam.look(at: SCNVector3(x, y - 0.02, z)); SCNTransaction.commit(); SCNTransaction.flush()
             return r.snapshot(atTime: t, with: Clip.size, antialiasingMode: .multisampling4X)
         }
     }
