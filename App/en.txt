@@ -976,7 +976,6 @@ Su misura	Custom
 Aggiungi un sub al posto giusto	Add a sub in the right place
 Sceglie posto, livello e ritardo per dove ascolti.	Picks position, level and delay for where you listen.
 Quanti: {}	How many: {}
-Mostra dove suona meglio	Show where it sounds best
 Verde dove il sub suona meglio per te.	Green is where the sub sounds best for you.
 Già pronto	Ready-made
 Lo costruisco	I'll build it
@@ -1594,7 +1593,6 @@ Si cambia nelle Impostazioni del telefono, alla voce Sala.	Change it in your pho
 Cancella stanze, auto, misure e preferiti.	Deletes rooms, cars, measurements and favourites.
 Gestisci	Manage
 Impostazioni	Settings
-Colora il pavimento: verde dove il sub suona meglio per te.	Colours the floor: green where the sub sounds best for you.
 Nuovo progetto	New project
 La linea spessa arriva diretta a te. Le altre toccano qualcosa prima: più sono rosse, più sporcano voci e strumenti. In verde quelle che hai già calmato.	The thick line reaches you directly. The others touch something first: the redder they are, the more they blur voices and instruments. In green, the ones you've already tamed.
 Il colpo parte dalle casse, ti raggiunge e torna indietro dai muri.	The hit leaves the speakers, reaches you and comes back from the walls.
@@ -1623,3 +1621,5 @@ Metti una trappola per i bassi in un angolo.	Put a bass trap in one corner.
 Metti {} trappole per i bassi negli angoli.	Put {} bass traps in the corners.
 Metti un pannello dove il suono rimbalza.	Put a panel where the sound bounces.
 Metti {} pannelli dove il suono rimbalza.	Put {} panels where the sound bounces.
+Sul pavimento, verde è dove il sub suona meglio per te. Il pulsante sceglie anche livello e ritardo.	On the floor, green is where the sub sounds best for you. The button also picks level and delay.
+Colora il pavimento	Colour the floor

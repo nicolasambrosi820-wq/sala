@@ -716,21 +716,25 @@ struct FreeSize: View {
 
 struct SubPage: View {
     @Environment(Store.self) private var store
+    @State private var shown = true
     var body: some View {
         let p = store.project
         Page(title: L("Sub")) {
-            Section { MainButton(title: p.subs.isEmpty ? L("Aggiungi un sub al posto giusto") : L("Trova il posto migliore"), icon: "wand.and.sparkles") { withAnimation { store.optimize() } }.disabled(store.solution == nil) } footer: { Text(store.note ?? L("Sceglie posto, livello e ritardo per dove ascolti.")).font(.footnote).foregroundStyle(Theme.soft) }
-            if !p.subs.isEmpty { Section { Toggle(L("Mostra dove suona meglio"), isOn: Binding(get: { store.heat != nil }, set: { _ in store.toggleHeat() })).disabled(store.solution == nil) } footer: { Text(L("Colora il pavimento: verde dove il sub suona meglio per te.")).font(.footnote).foregroundStyle(Theme.soft) } }
+            // Un comando solo: aprendo la pagina il pavimento mostra già dove suona meglio, il pulsante ci mette il sub.
+            Section { MainButton(title: p.subs.isEmpty ? L("Aggiungi un sub al posto giusto") : L("Trova il posto migliore"), icon: "wand.and.sparkles") { withAnimation { store.optimize() } }.disabled(store.solution == nil) } footer: { Text(store.note ?? (p.subs.isEmpty ? L("Sceglie posto, livello e ritardo per dove ascolti.") : L("Sul pavimento, verde è dove il sub suona meglio per te. Il pulsante sceglie anche livello e ritardo."))).font(.footnote).foregroundStyle(Theme.soft) }
             Section {
                 Stepper(L("Quanti: \(p.subs.count)"), value: Binding(get: { store.project.subs.count }, set: setCount), in: 0...4)
                 if !p.subs.isEmpty { kind(p) }
             }
             if !p.subs.isEmpty {
-                Details { tuning; keep(p) }
+                Details { Toggle(L("Colora il pavimento"), isOn: Binding(get: { store.heat != nil }, set: { on in shown = on; store.toggleHeat() })).disabled(store.solution == nil); tuning; keep(p) }
             }
         }
+        .task(id: "\(store.solution == nil) \(p0)") { try? await Task.sleep(for: .milliseconds(450)); if !Task.isCancelled, shown, store.heat == nil, store.solution != nil, !store.project.subs.isEmpty { store.toggleHeat() } }
         .onDisappear { store.clearHeat() }
     }
+    /// Cambia quando il sub si sposta o se ne aggiunge uno: allora i colori si rifanno.
+    private var p0: String { store.project.subs.map { "\($0.x) \($0.y)" }.joined(separator: " ") }
     @ViewBuilder private func kind(_ p: Project) -> some View {
         Picker(L("Tipo"), selection: Binding(get: { p.subModel == nil }, set: { own in store.edit { $0.subModel = own ? nil : Catalog.subs[0]; $0.tidy() } })) { Text(L("Già pronto")).tag(false); Text(L("Lo costruisco")).tag(true) }.pickerStyle(.segmented)
         if let m = p.subModel { NavigationLink { CatalogView(title: L("Modelli"), list: Catalog.subs, current: m) { n in store.edit { $0.subModel = n; $0.tidy() } } } label: { LabeledContent(L("Modello")) { Text(m.label).lineLimit(1) } } } else { Button(L("Apri in Costruisci"), systemImage: "hammer") { store.openShop(.sub) } }
