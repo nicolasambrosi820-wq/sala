@@ -1,0 +1,150 @@
+    t =   942.43s Find the "What are you building?" StaticText
+    t =   942.51s Find the "What are you building?" StaticText
+    t =   942.59s Checking existence of `StaticText (Element at index 3)`
+    t =   942.70s Find the StaticText (Element at index 3)
+    t =   942.79s Find the "Bass only, added to your speakers." StaticText
+    t =   942.87s Find the "Bass only, added to your speakers." StaticText
+    t =   942.93s Find the "Bass only, added to your speakers." StaticText
+    t =   943.02s Checking existence of `StaticText (Element at index 4)`
+    t =   943.10s Find the StaticText (Element at index 4)
+    t =   943.20s Find the "Eminence LAB 12" StaticText
+    t =   943.27s Find the "Eminence LAB 12" StaticText
+    t =   943.36s Find the "Eminence LAB 12" StaticText
+    t =   943.43s Checking existence of `StaticText (Element at index 5)`
+    t =   943.51s Find the StaticText (Element at index 5)
+    t =   943.61s Find the "Reaches 41 Hz, 40 × 45 × 40 cm" StaticText
+    t =   943.73s Find the "Reaches 41 Hz, 40 × 45 × 40 cm" StaticText
+    t =   943.81s Find the "Reaches 41 Hz, 40 × 45 × 40 cm" StaticText
+    t =   943.88s Checking existence of `StaticText (Element at index 6)`
+    t =   943.95s Find the StaticText (Element at index 6)
+    t =   944.03s Find the "Take apart" StaticText
+    t =   944.11s Find the "Take apart" StaticText
+    t =   944.18s Find the "Take apart" StaticText
+    t =   944.27s Checking existence of `StaticText (Element at index 7)`
+    t =   944.34s Find the StaticText (Element at index 7)
+    t =   944.44s Find the "Sound" StaticText
+    t =   944.53s Find the "Sound" StaticText
+    t =   944.60s Find the "Sound" StaticText
+    t =   944.66s Checking existence of `StaticText (Element at index 8)`
+    t =   944.73s Find the StaticText (Element at index 8)
+    t =   944.83s Find the "Room" StaticText
+    t =   944.94s Find the "Room" StaticText
+    t =   945.25s Find the "Room" StaticText
+    t =   945.32s Checking existence of `StaticText (Element at index 9)`
+    t =   945.39s Find the StaticText (Element at index 9)
+    t =   945.49s Find the "Build" StaticText
+    t =   945.61s Find the "Build" StaticText
+    t =   945.69s Find the "Build" StaticText
+    t =   945.77s Checking existence of `Button (Element at index 0)`
+    t =   945.85s Get all elements bound by index for: Descendants matching type Button
+    t =   945.92s Checking existence of `Button (Element at index 0)`
+    t =   945.99s Find the Button (Element at index 0)
+    t =   946.13s Find the "Take apart" Button
+    t =   946.20s Checking existence of `Button (Element at index 1)`
+    t =   946.26s Find the Button (Element at index 1)
+    t =   946.35s Find the "Lower the card" Button
+    t =   946.41s Checking existence of `Button (Element at index 2)`
+    t =   946.48s Find the Button (Element at index 2)
+    t =   946.57s Find the "Other ideas" Button
+    t =   946.64s Checking existence of `Button (Element at index 3)`
+    t =   946.73s Find the Button (Element at index 3)
+    t =   946.82s Find the "Next" Button
+    t =   946.91s Checking existence of `Button (Element at index 4)`
+    t =   946.97s Find the Button (Element at index 4)
+    t =   947.08s Find the "Sound" Button
+    t =   947.14s Checking existence of `Button (Element at index 5)`
+    t =   947.23s Find the Button (Element at index 5)
+    t =   947.33s Find the "Room" Button
+    t =   947.40s Checking existence of `Button (Element at index 6)`
+    t =   947.45s Find the Button (Element at index 6)
+    t =   947.57s Find the "Build" Button
+    t =   947.64s Checking existence of `Button (Element at index 7)`
+    t =   947.71s Find the Button (Element at index 7)
+    t =   947.81s Find the "Tower" Button
+    t =   947.88s Checking existence of `Button (Element at index 8)`
+    t =   947.93s Find the Button (Element at index 8)
+    t =   948.03s Find the "Bookshelf" Button
+    t =   948.10s Checking existence of `Button (Element at index 9)`
+    t =   948.18s Find the Button (Element at index 9)
+    t =   948.28s Find the "Monitor" Button
+    t =   948.36s Checking existence of `Button (Element at index 10)`
+    t =   948.43s Find the Button (Element at index 10)
+    t =   948.58s Find the "Sub" Button
+    t =   948.65s Checking existence of `Button (Element at index 11)`
+    t =   948.72s Find the Button (Element at index 11)
+    t =   948.83s Find the "Small" Button
+    t =   948.90s Checking existence of `Button (Element at index 12)`
+    t =   948.98s Find the Button (Element at index 12)
+    t =   949.07s Find the "Medium" Button
+    t =   949.15s Checking existence of `Button (Element at index 13)`
+    t =   949.24s Find the Button (Element at index 13)
+    t =   949.34s Find the "Large" Button
+    t =   949.40s Get all elements bound by index for: Descendants matching type Switch
+    t =   949.47s Get all elements bound by index for: Descendants matching type Button
+    t =   949.54s Checking existence of `Button (Element at index 0)`
+    t =   949.61s Find the Button (Element at index 0)
+    t =   949.70s Find the "Tower" Button
+    t =   949.79s Checking existence of `Button (Element at index 1)`
+    t =   949.86s Find the Button (Element at index 1)
+    t =   949.96s Find the "Bookshelf" Button
+    t =   950.03s Checking existence of `Button (Element at index 2)`
+    t =   950.10s Find the Button (Element at index 2)
+    t =   950.19s Find the "Monitor" Button
+    t =   950.26s Checking existence of `Button (Element at index 3)`
+    t =   950.33s Find the Button (Element at index 3)
+    t =   950.42s Find the "Sub" Button
+    t =   950.49s Checking existence of `Button (Element at index 4)`
+    t =   950.54s Find the Button (Element at index 4)
+    t =   950.63s Find the "Small" Button
+    t =   950.70s Checking existence of `Button (Element at index 5)`
+    t =   950.77s Find the Button (Element at index 5)
+    t =   950.88s Find the "Medium" Button
+    t =   950.95s Checking existence of `Button (Element at index 6)`
+    t =   951.03s Find the Button (Element at index 6)
+    t =   951.12s Find the "Large" Button
+    t =   951.21s Terminate com.nicolasambrosi.sala:40924
+    t =   952.22s Open com.nicolasambrosi.sala
+    t =   952.23s     Launch com.nicolasambrosi.sala
+2026-12-26 08:06:22.213 xcodebuild[1399:8173] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-26 08:06:22.213 xcodebuild[1399:8173] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =   952.69s         Setting up automation session
+    t =   954.76s         Wait for com.nicolasambrosi.sala to idle
+    t =   957.37s Waiting 20.0s for Button (First Match) to exist
+    t =   958.40s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   958.41s         Checking existence of `Button (First Match)`
+    t =   962.16s Get all elements bound by index for: Elements matching predicate 'label == "Build"'
+    t =   962.63s Checking existence of `Button (Element at index 0)`
+    t =   962.81s Find the Button (Element at index 0)
+    t =   963.10s Tap "Build" Button
+    t =   963.10s     Wait for com.nicolasambrosi.sala to idle
+    t =   963.11s     Find the "Build" Button
+    t =   963.31s     Check for interrupting elements affecting "Build" Button
+    t =   963.60s     Synthesize event
+    t =   963.95s     Wait for com.nicolasambrosi.sala to idle
+    t =   965.04s Get all elements bound by index for: Elements matching predicate 'label == "Large"'
+    t =   965.29s Checking existence of `Button (Element at index 0)`
+    t =   965.36s Find the Button (Element at index 0)
+    t =   965.48s Tap "Large" Button
+    t =   965.48s     Wait for com.nicolasambrosi.sala to idle
+    t =   965.48s     Find the "Large" Button
+    t =   965.56s     Check for interrupting elements affecting "Large" Button
+    t =   965.66s     Synthesize event
+    t =   966.06s     Wait for com.nicolasambrosi.sala to idle
+    t =   969.09s Tear Down
+Test Case '-[Tocco.Crawl testCostruisci]' passed (970.764 seconds).
+Test Suite 'Crawl' passed at 2026-12-26 08:06:40.748.
+	 Executed 1 test, with 0 failures (0 unexpected) in 970.764 (970.769) seconds
+Test Suite 'Tocco.xctest' passed at 2026-12-26 08:06:40.749.
+	 Executed 1 test, with 0 failures (0 unexpected) in 970.764 (970.771) seconds
+Test Suite 'Selected tests' passed at 2026-12-26 08:06:40.750.
+	 Executed 1 test, with 0 failures (0 unexpected) in 970.764 (970.775) seconds
+2026-12-26 08:06:43.803 xcodebuild[1399:8173] [MT] IDETestOperationsObserverDebug: 1160.741 elapsed -- Testing started completed.
+2026-12-26 08:06:43.803 xcodebuild[1399:8173] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-26 08:06:43.803 xcodebuild[1399:8173] [MT] IDETestOperationsObserverDebug: 1160.741 sec, +1160.741 sec -- end
+
+Test session results, code coverage, and logs:
+	/tmp/dd/Logs/Test/Test-Tocco-2026.12.26_07-42-54-+0000.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started

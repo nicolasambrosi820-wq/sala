@@ -1,0 +1,13 @@
+== Build: ["Take apart", "Lower the card", "Other ideas", "Next", "Sound", "Room", "Build", "Tower", "Bookshelf", "Monitor", "Sub", "Small", "Medium", "Large"]
+  Take apart: ["Close it"]
+  Lower the card: ["Show the card"]
+  Other ideas: ["Sheet Grabber", "SB Acoustics SB34SWNRX-S75-6, One 12 inch woofer, Reaches 29 Hz, 112 dB, 38 × 54 × 44 cm", "SB Acoustics SB34SWPL76-3-DV, One 12 inch woofer, Reaches 22 Hz, 112 dB, 38 × 54 × 44 cm", "SB Acoustics SB34SWPL76-4, One 12 inch woofer, Reaches 21 Hz, 112 dB, 38 × 54 × 44 cm"]
+  Next: ["Cancel", "Driver, Eminence LAB 12", "Box, Sealed, 46 litres", "Compare box types", "See the air move", "How it sounds", "1", "2"]
+  Tower: ["Cancel"]
+  Bookshelf: ["Cancel"]
+  Monitor: ["Cancel"]
+  Sub: []
+  Small: ["Cancel"]
+  Medium: []
+  Large: ["Cancel"]
+FINITO in 967 s, 31 foto
