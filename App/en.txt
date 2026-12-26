@@ -2088,3 +2088,9 @@ Vuole aria sopra: mettilo sul piano più alto.	It needs room above: put it on th
 {} ore finora	{} hours so far
 {} titoli	{} titles
 È troppo largo per questo ripiano.	Too wide for this shelf.
+Al preamplificatore serve un finale: da solo non muove le casse.	The preamp needs a power amp: it can't drive speakers alone.
+Al finale serve un preamplificatore: è lui che regola il volume.	The power amp needs a preamp: that's what sets the volume.
+Manca un pezzo	One piece is missing
+Metti nel lettore	Put it in the player
+Metti nella piastra	Put it in the deck
+Vai alla sala	Go to the room

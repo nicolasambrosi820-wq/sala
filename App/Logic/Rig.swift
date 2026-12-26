@@ -78,6 +78,13 @@ extension Project {
             return nil
         }
     }
+    /// Il pezzo senza cui l'impianto non suona, se manca.
+    var missing: String? {
+        let g = Set(room.furniture.flatMap(\.racks)); guard amp.model == nil, !g.contains(.ampli) else { return nil }
+        if g.contains(.pre), !g.contains(.finale) { return L("Al preamplificatore serve un finale: da solo non muove le casse.") }
+        if g.contains(.finale), !g.contains(.pre) { return L("Al finale serve un preamplificatore: è lui che regola il volume.") }
+        return nil
+    }
     /// Il mobile che mette l'app nasce già giusto: se l'ampli è troppo alto per il ripiano normale, si prende quello alto, che ha un vano più grande.
     private mutating func roomy(_ k: Int) {
         let was = room.furniture[k]; guard rackNotes(was).contains(where: \.bad) else { return }; let s = Cabinet.torre.size

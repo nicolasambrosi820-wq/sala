@@ -39,6 +39,8 @@ extension Objects3D {
         case .cassette:
             let x = -w * 0.2, y = cy + H * 0.06; pane(x, y, 0.128, H * 0.7, plain(0x0A0B0D)); at(.box(0.100, 0.063, 0.003, 0.002, s.skin(0xD8D2C4, 0.5), 0, 0, 0), x, y, F + 0.0052); at(.box(0.088, 0.030, 0.0012, 0.001, s.skin(0xC8553D, 0.55), 0, 0, 0), x, y + 0.010, F + 0.0068); at(.box(0.050, 0.014, 0.0012, 0.004, s.skin(0x2A2623, 0.3), 0, 0, 0), x, y + 0.002, F + 0.0074)
             for k in [-1.0, 1] { at(turning(0.0085, 0.002, s.skin(0xF2EFE8, 0.4), s.skin(0x3A3632, 0.5), 5), x + k * 0.021, y + 0.002, F + 0.0082) }
+            // La cassetta è un pezzo solo: entra ed esce intera.
+            let tape = SCNNode(); tape.name = "cassetta"; for n in g.childNodes.suffix(5) { tape.addChildNode(n) }; g.addChildNode(tape)
             pane(w * 0.16, cy + H * 0.2, w * 0.36, H * 0.24, bars(rows: 2)); for i in 0..<7 { key(w * (0.02 + Double(i) * 0.049), cy - H * 0.06, 0.017, 0.011, dark) }; for i in 0..<3 { dial(w * (0.08 + Double(i) * 0.11), foot + H * 0.17, H * 0.085, 0.010) }; key(-w * 0.43, foot + H * 0.2, 0.014, 0.020)
         case .bobine:
             let y = foot + H * 0.67, r = 0.0885; at(Mesh.shell(w * 0.94, H * 0.96, 0.003, 0.006, [], black, black), 0, foot + H * 0.02, F + 0.001)
