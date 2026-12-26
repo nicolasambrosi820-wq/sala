@@ -87,9 +87,14 @@ struct FloorView: View {
     static var can: Bool { ARWorldTrackingConfiguration.isSupported }
     private var target: Project { store.project.plan.contains { !$0.done } ? store.project : store.best?.project ?? store.project }
     private var wall: (a: Pt, b: Pt)? {
-        let p = target, r = p.room; guard !p.speakers.isEmpty else { return nil }; let m = Pt(x: p.speakers.map(\.x).reduce(0, +) / Double(p.speakers.count), y: p.speakers.map(\.y).reduce(0, +) / Double(p.speakers.count)), v = (m.x - p.ear.x, m.y - p.ear.y)
+        let p = target, r = p.room, n = Double(p.speakers.count); guard n > 0 else { return nil }; let sx: Double = p.speakers.reduce(0) { $0 + $1.x }, sy: Double = p.speakers.reduce(0) { $0 + $1.y }; let m = Pt(x: sx / n, y: sy / n), v: (Double, Double) = (m.x - p.ear.x, m.y - p.ear.y)
         // Il muro dietro le casse: quello più vicino fra quelli davanti a chi ascolta.
-        return r.poly.indices.map { (a: r.poly[$0], b: r.poly[r.next($0)]) }.filter { w in ((w.a.x + w.b.x) / 2 - m.x) * v.0 + ((w.a.y + w.b.y) / 2 - m.y) * v.1 > 0 && hypot(w.a.x - w.b.x, w.a.y - w.b.y) > 0.8 }.min { Sim.segment(m.x, m.y, $0.a, $0.b) < Sim.segment(m.x, m.y, $1.a, $1.b) }
+        var best: (a: Pt, b: Pt)?, near = 9e9
+        for k in r.poly.indices {
+            let a: Pt = r.poly[k], b: Pt = r.poly[r.next(k)], cx: Double = (a.x + b.x) / 2 - m.x, cy: Double = (a.y + b.y) / 2 - m.y; guard cx * v.0 + cy * v.1 > 0, hypot(a.x - b.x, a.y - b.y) > 0.8 else { continue }
+            let d: Double = Sim.segment(m.x, m.y, a, b); if d < near { near = d; best = (a, b) }
+        }
+        return best
     }
     private var marks: [(name: String, at: Pt, blue: Bool)] { let p = target; return p.speakers.enumerated().map { ($0.offset == 0 ? L("Cassa sinistra") : L("Cassa destra"), $0.element, true) } + p.subs.map { ("Sub", Pt(x: $0.x, y: $0.y), true) } + [(L("Tu"), p.ear, false)] }
     var body: some View {

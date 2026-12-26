@@ -1709,3 +1709,32 @@ Scegli la stessa cartella su tutti e due: le stanze si aggiornano quando apri e 
 Aggiornato: 	Updated: 
 Se cambi la stessa stanza su tutti e due, le tengo entrambe.	If you change the same room on both, I keep both versions.
  (altro dispositivo)	 (other device)
+Casse d'esempio. Scegli le tue	Example speakers. Pick yours
+Misura per vedere se nella stanza vera è andata così, oppure vai avanti.	Measure to see if it went this way in the real room, or move on.
+Prossima mossa	Next move
+Voto da {} a {}	Score from {} to {}
+Con la fotocamera, nel punto giusto	With the camera, in the right spot
+Annulla la mossa	Undo the move
+Rimette tutto com'era	Puts everything back
+Questa mossa	This move
+Non posso farla	I can't do it
+Ne cerco un'altra	I'll look for another
+Perché questa mossa	Why this move
+Ascolta prima e dopo	Listen before and after
+Con un brano tuo, in cuffia	With your own track, on headphones
+Col microfono, 10 secondi	With the microphone, 10 seconds
+Guarda le onde	See the waves
+Il suono che si muove nella stanza	Sound moving through the room
+Come suona a chi ti sta accanto	How it sounds to the people next to you
+Curva, equalizzatore, pannelli	Curve, equaliser, panels
+Porta i tweeter all'altezza delle orecchie	Bring the tweeters to ear height
+Tutte le opzioni	All options
+Finitura, altezza, livello	Finish, height, level
+Non hai il metro? Scansiona la stanza	No tape measure? Scan the room
+Non hai il metro? Usa una foto	No tape measure? Use a photo
+Misure e foglio di taglio	Sizes and cutting sheet
+Cambia stanza o creane una	Switch room or make a new one
+Solo la stanza	Room only
+Condividi e gestisci	Share and manage
+Vista e impostazioni	View and settings
+Modificata	Edited

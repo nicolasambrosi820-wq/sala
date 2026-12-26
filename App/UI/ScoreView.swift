@@ -43,7 +43,6 @@ struct ScorePage: View {
                             if up.isEmpty, amp == nil { Text(L("Con quello che hai è già messo al meglio.")).font(.callout).foregroundStyle(Theme.soft).padding(.vertical, 10) }
                         } else { HStack(spacing: 10) { ProgressView(); Text(L("Provo ogni mossa nella tua stanza")).font(.callout).foregroundStyle(Theme.soft) }.padding(.vertical, 14) }
                     }
-                    SofaSection(close: close)
                     ExamList(toMove: { close(); store.go(.better) })
                     VStack(alignment: .leading, spacing: 16) {
                         Text(L("Da cosa è fatto")).font(.title2.weight(.bold)).foregroundStyle(Theme.ink)
@@ -54,7 +53,6 @@ struct ScorePage: View {
                             }.accessibilityElement(children: .combine)
                         }
                     }
-                    VStack(alignment: .leading, spacing: 4) { ShareImage(wide: true); ReportButton(); Button { store.panel = .story } label: { HStack(spacing: 13) { Image(systemName: "clock.arrow.circlepath").frame(width: 28); Text(L("Storia della stanza")); Spacer(minLength: 0) }.foregroundStyle(Theme.ink).frame(minHeight: 44).contentShape(.rect) }.buttonStyle(.plain) }
                     if store.project.amp.model == nil, !store.project.speaker.active { Text(L("Scegli il tuo ampli per contare anche la potenza.")).font(.footnote).foregroundStyle(Theme.soft) }
                 }.padding(.horizontal, 24).padding(.top, 8).padding(.bottom, 32).frame(maxWidth: .infinity, alignment: .leading)
             }.scrollIndicators(.hidden).background(Theme.form).onAppear { store.panelNeed = 0 }

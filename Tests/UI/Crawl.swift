@@ -77,13 +77,25 @@ final class Crawl: XCTestCase {
         // Girare la vista non deve spostare niente.
         open([]); _ = tap("Room"); sleep(2); let c = { (x: Double, y: Double) in self.app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)) }
         for (a, b) in [((0.3, 0.3), (0.7, 0.32)), ((0.5, 0.36), (0.3, 0.28)), ((0.62, 0.3), (0.4, 0.34))] { c(a.0, a.1).press(forDuration: 0.05, thenDragTo: c(b.0, b.1)); usleep(600_000) }
-        shot("vista girata"); if app.buttons["Undo"].exists { note("SPOSTATO: girando la vista qualcosa si è mosso") }
+        shot("vista girata"); if app.buttons["View and settings"].value as? String == "Edited" { note("SPOSTATO: girando la vista qualcosa si è mosso") }
         // Nel modo Sposta invece sì.
         if tap("Move speakers and furniture") { sleep(2); shot("sposta"); for y in [0.45, 0.4, 0.35, 0.3, 0.25] where !app.buttons["Undo"].exists { c(0.5, y).press(forDuration: 0.15, thenDragTo: c(0.62, y + 0.06)); usleep(900_000) }; shot("spostato"); if !app.buttons["Undo"].exists { note("FERMO: nel modo Sposta non si muove niente") } } else { note("MANCA: Move speakers and furniture") }
         // Gestisci: l'immagine è pronta prima del tocco, il foglio si apre.
         open(["-shot", "gestisci"]); let share = app.buttons["Share an image"]; if share.waitForExistence(timeout: 25) { share.tap(); sleep(4); shot("condividi"); if app.otherElements["ActivityListView"].exists == false, app.sheets.count + app.popovers.count == 0 { note("CONDIVIDI: il foglio non si vede") } } else { shot("condividi mai pronto"); note("CONDIVIDI: immagine mai pronta") }
         open(["-shot", "gestisci"]); if tap("Open a file") { sleep(5); shot("apri file") } else { note("MANCA: Open a file") }
         open(["-shot", "listen"]); if tap("Choose your own track") { sleep(5); shot("scegli brano") } else { note("MANCA: scegli brano \(targets())") }
+        // Il primo risultato con tre misure sole, contando i secondi, poi le casse vere.
+        open(["-shot", "ask0"]); sleep(2); shot("prime misure"); let go = Date()
+        if tap("See how it sounds") {
+            let ring = app.buttons.matching(NSPredicate(format: "label CONTAINS 'example speakers'")).firstMatch; if ring.waitForExistence(timeout: 40) { note("PRIMO RISULTATO in \(Int(Date().timeIntervalSince(go))) s") } else { note("PRIMO RISULTATO: non arriva") }; shot("primo risultato")
+            if ring.exists { ring.tap(); sleep(3); shot("scegli casse") }
+        } else { note("MANCA: See how it sounds") }
+        // Il voto: divano intero e relazione.
+        func down(_ l: String) -> Bool { for _ in 0..<9 { if app.buttons[l].exists, app.buttons[l].isHittable { app.buttons[l].tap(); return true }; app.swipeUp() }; return false }
+        open(["-shot", "altro"]); sleep(9); shot("altro"); if down("For the whole sofa, How it sounds to the people next to you") || down("For the whole sofa") { sleep(1) }
+        if down("Check every seat") { sleep(20); shot("divano intero") } else { note("MANCA: Check every seat") }
+        open(["-shot", "gestisci"]); sleep(6); if down("Make a PDF report") { let s = app.buttons["Share the report"]; if s.waitForExistence(timeout: 20) { s.tap(); sleep(4); shot("relazione") } else { note("RELAZIONE: mai pronta") } } else { note("MANCA: Make a PDF report") }
+        open(["-shot", "impostazioni"]); if down("Choose a folder in iCloud Drive") { sleep(4); shot("cartella") } else { note("MANCA: cartella") }
         note("mosse: finito")
     }
     /// Tocchi a caso, sempre gli stessi, per cercare chiusure improvvise.
