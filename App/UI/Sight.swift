@@ -79,24 +79,24 @@ enum Sight3D {
         }))
         n.renderingOrder = 30; n.castsShadow = false; return n
     }
-    /// Fasce chiare e scure che corrono via dalla cassa: il disegno si ripete, così il movimento non ha mai uno stacco.
+    /// Archi sottili che corrono via dalla cassa, su un velo appena visibile: le fasce larghe, dove due casse si incrociano, facevano solo macchie. il disegno si ripete, così il movimento non ha mai uno stacco.
     private static let bands: UIImage = {
         let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = false
-        return UIGraphicsImageRenderer(size: CGSize(width: 4, height: 256), format: f).image { x in
-            for i in 0..<256 { let q: Double = 0.5 + 0.5 * cos(Double(i) / 64 * 2 * Double.pi), a: Double = 0.16 + 0.62 * q * q; UIColor(hex: 0x2E74F2).withAlphaComponent(CGFloat(a)).setFill(); x.fill(CGRect(x: 0, y: i, width: 4, height: 1)) }
+        return UIGraphicsImageRenderer(size: CGSize(width: 4, height: 512), format: f).image { x in
+            for i in 0..<512 { let q: Double = 0.5 + 0.5 * cos(Double(i) / 128 * 2 * Double.pi), a: Double = 0.07 + 0.88 * pow(q, 14); UIColor(hex: 0x2E74F2).withAlphaComponent(CGFloat(a)).setFill(); x.fill(CGRect(x: 0, y: i, width: 4, height: 1)) }
         }
     }()
     /// Vicino alla cassa pieno, lontano sfuma. Da sinistra a destra cresce con quanto suono va da quella parte.
     private static let fade: UIImage = {
         let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = false
         return UIGraphicsImageRenderer(size: CGSize(width: 32, height: 64), format: f).image { x in
-            for i in 0..<64 { for j in 0..<32 { let v: Double = Double(i) / 63, u: Double = Double(j) / 31, a: Double = min(1, v * 10) * pow(1 - v, 0.8) * (0.25 + 0.75 * u); UIColor.white.withAlphaComponent(CGFloat(a)).setFill(); x.fill(CGRect(x: j, y: i, width: 1, height: 1)) } }
+            for i in 0..<64 { for j in 0..<32 { let v: Double = Double(i) / 63, u: Double = Double(j) / 31, a: Double = min(1, v * 10) * pow(1 - v, 0.6) * (0.1 + 0.9 * u); UIColor.white.withAlphaComponent(CGFloat(a)).setFill(); x.fill(CGRect(x: j, y: i, width: 1, height: 1)) } }
         }
     }()
     /// Un ventaglio per cassa, all'altezza da cui esce il suono: è lungo dove ne va tanto e si ferma ai muri.
     static func beams(_ p: Project, _ hz: Double) -> SCNNode {
         let all = SCNNode(), cone = Beam.cone(p), U = 96, V = 14, m = SCNMaterial()
-        m.lightingModel = .constant; m.isDoubleSided = true; m.writesToDepthBuffer = false; m.diffuse.contents = bands; m.diffuse.wrapT = .repeat; m.diffuse.wrapS = .clamp; m.transparent.contents = fade; m.transparent.wrapT = .clamp; m.transparent.wrapS = .clamp; m.transparencyMode = .aOne
+        m.lightingModel = .constant; m.isDoubleSided = true; m.writesToDepthBuffer = false; m.diffuse.contents = bands; m.diffuse.wrapT = .repeat; m.diffuse.wrapS = .clamp; m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 8; m.transparent.contents = fade; m.transparent.wrapT = .clamp; m.transparent.wrapS = .clamp; m.transparencyMode = .aOne
         for n in p.speakers.indices {
             let s = p.speakers[n], dx: Double = p.ear.x - s.x, dy: Double = p.ear.y - s.y, tall: Double = p.speaker.h / 1000, y: Double = p.base(.speaker(n)) + tall * (hz < 2500 ? 0.5 : 0.82), far: Double = min(3.4, max(1.8, hypot(dx, dy) * 1.15)), toward: Double = Beam.toward(p, n)
             var pts: [SCNVector3] = [], uv: [CGPoint] = [], idx: [Int32] = []
