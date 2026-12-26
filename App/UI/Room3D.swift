@@ -29,7 +29,7 @@ final class RoomView: StageView {
     /// Solo per le foto di controllo: la stanza girata di tanti gradi.
     private static let spun: Double = { let a = CommandLine.arguments; return a.firstIndex(of: "giro").flatMap { a.indices.contains($0 + 1) ? Double(a[$0 + 1]) : nil }.map { $0 * .pi / 180 } ?? 0 }()
     /// Di tre quarti, con le casse in fondo: la vista del disegno. Da qui si gira tutto intorno, a 360 gradi.
-    func frame(animated: Bool) { steady = true; limits = 0.5...120; azLimit = .infinity; let a = aimHome; go(az: a.0, el: a.1, dist: 1, target: SIMD3(0, 0, 0), animated: animated) }
+    func frame(animated: Bool) { steady = true; limits = 0.5...120; azLimit = .infinity; if let c = cosyAz, !partyKey.isEmpty { go(az: c, el: 0.34, dist: 0.78, target: SIMD3(0, 0, 0), animated: animated); return }; let a = aimHome; go(az: a.0, el: a.1, dist: 1, target: SIMD3(0, 0, 0), animated: animated) }
     private var aimHome: (Double, Double) { (az + near((top ? 0 : atan2(-ahead.x, -ahead.y) + 0.78 * hand + RoomView.spun) - az), top ? 1.5 : 0.48) }
     private var lastSize = CGSize.zero
     override func layoutSubviews() {
@@ -429,12 +429,14 @@ final class RoomView: StageView {
     }
     // Serata
     private var partyLink: CADisplayLink?, partyLast = 0.0, partyTime = 0.0, partyKey = ""
+    /// Il lato della serata col camino: se lo schermo si ridispone si torna lì, non alla vista di casa.
+    private var cosyAz: Double?
     /// Il piatto gira a 33 giri, i coni si muovono, la vista gira piano. Trenta fotogrammi bastano e il telefono resta freddo. La vista va e viene piano, senza finire dietro un muro.
     func evening(_ on: Bool, _ p: Project) {
         let k = on ? "\(p.speaker)\(p.subModel?.id ?? "")\(p.subs.count)\(p.turntable.id)\(disc?.id.uuidString ?? "")\(nodes.count)" : ""; guard k != partyKey else { return }; let was = partyKey.isEmpty; partyKey = k; glowing(p); gloss.fire(on && !UIAccessibility.isReduceMotionEnabled && p.room.furniture.contains { $0.kind == .camino })
         world.enumerateChildNodes { n, _ in if n.name == "piatto" || n.name == "bobina" { n.removeAllActions(); if on { n.runAction(.repeatForever(.rotateBy(x: 0, y: -2 * .pi, z: 0, duration: n.name == "bobina" ? 3.4 : 60 / 33.333))) } } }
         for (i, o) in nodes { switch i { case .speaker: beat(o.node, p.speaker, on); case .sub: beat(o.node, p.subLook, on); default: break } }
-        if on, was { let l = CADisplayLink(target: self, selector: #selector(stroll)); l.preferredFrameRateRange = CAFrameRateRange(minimum: 24, maximum: 30, preferred: 30); l.add(to: .main, forMode: .common); partyLink = l; partyLast = 0; partyTime = 0; preferredFramesPerSecond = 30; go(az: cosySide(p), el: 0.34, dist: 0.78, target: target, animated: true) }
+        if on, was { let l = CADisplayLink(target: self, selector: #selector(stroll)); l.preferredFrameRateRange = CAFrameRateRange(minimum: 24, maximum: 30, preferred: 30); l.add(to: .main, forMode: .common); partyLink = l; partyLast = 0; partyTime = 0; preferredFramesPerSecond = 30; cosyAz = p.room.furniture.contains { $0.kind == .camino } ? cosySide(p) : nil; go(az: cosyAz ?? az, el: 0.34, dist: 0.78, target: target, animated: true) }
         if !on { partyLink?.invalidate(); partyLink = nil; preferredFramesPerSecond = 60; frame(animated: true) }; run()
     }
     /// Da dove guardare la serata: col camino, il lato che lo mostra insieme all'impianto. Il muro davanti a chi guarda è tagliato, e quello che ci sta contro non si vede.
