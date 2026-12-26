@@ -49,7 +49,7 @@ struct Sheetlet<C: View, F: View>: View {
     @ViewBuilder var foot: () -> F
     var body: some View {
         VStack(alignment: .leading, spacing: slim ? 11 : 16) { Fitted(limit: room - (F.self == EmptyView.self ? 24 : 108)) { text }; foot() }
-        .padding(.horizontal, slim ? 20 : 24).padding(.top, slim ? 2 : 14).padding(.bottom, slim ? 8 : 14).frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, Theme.rim).padding(.top, slim ? 2 : 14).padding(.bottom, slim ? 8 : 14).frame(maxWidth: .infinity, alignment: .leading)
     }
     private var text: some View {
         VStack(alignment: .leading, spacing: slim ? 11 : 16) {
