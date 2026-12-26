@@ -1,0 +1,150 @@
+    t =   627.00s Find the "702 S2" StaticText
+    t =   627.15s Find the "702 S2" StaticText
+    t =   627.37s Find the "702 S2" StaticText
+    t =   627.54s Checking existence of `StaticText (Element at index 25)`
+    t =   627.70s Find the StaticText (Element at index 25)
+    t =   627.85s Find the "B&W" StaticText
+    t =   627.98s Find the "B&W" StaticText
+    t =   628.18s Find the "B&W" StaticText
+    t =   628.33s Checking existence of `StaticText (Element at index 26)`
+    t =   628.51s Find the StaticText (Element at index 26)
+    t =   628.71s Find the "109 × 20 × 37 cm" StaticText
+    t =   628.92s Find the "109 × 20 × 37 cm" StaticText
+    t =   629.10s Find the "109 × 20 × 37 cm" StaticText
+    t =   629.25s Checking existence of `StaticText (Element at index 27)`
+    t =   629.40s Find the StaticText (Element at index 27)
+    t =   629.57s Find the "805 D4" StaticText
+    t =   629.73s Find the "805 D4" StaticText
+    t =   629.96s Find the "805 D4" StaticText
+    t =   630.11s Checking existence of `StaticText (Element at index 28)`
+    t =   630.24s Find the StaticText (Element at index 28)
+    t =   630.41s Find the "B&W" StaticText
+    t =   630.61s Find the "B&W" StaticText
+    t =   630.76s Find the "B&W" StaticText
+    t =   630.90s Checking existence of `StaticText (Element at index 29)`
+    t =   631.10s Find the StaticText (Element at index 29)
+    t =   631.33s Find the "44 × 24 × 37 cm" StaticText
+    t =   631.53s Find the "44 × 24 × 37 cm" StaticText
+    t =   631.71s Find the "44 × 24 × 37 cm" StaticText
+    t =   631.87s Checking existence of `StaticText (Element at index 30)`
+    t =   632.02s Find the StaticText (Element at index 30)
+    t =   632.24s Find the "Q150" StaticText
+    t =   632.49s Find the "Q150" StaticText
+    t =   632.72s Find the "Q150" StaticText
+    t =   632.88s Checking existence of `StaticText (Element at index 31)`
+    t =   633.11s Find the StaticText (Element at index 31)
+    t =   633.29s Find the "KEF" StaticText
+    t =   633.46s Find the "KEF" StaticText
+    t =   633.63s Find the "KEF" StaticText
+    t =   633.82s Checking existence of `StaticText (Element at index 32)`
+    t =   633.97s Find the StaticText (Element at index 32)
+    t =   634.17s Find the "30 × 18 × 28 cm" StaticText
+    t =   634.34s Find the "30 × 18 × 28 cm" StaticText
+    t =   634.52s Find the "30 × 18 × 28 cm" StaticText
+    t =   634.69s Checking existence of `StaticText (Element at index 33)`
+    t =   635.00s Find the StaticText (Element at index 33)
+    t =   635.17s Find the "Q350" StaticText
+    t =   635.32s Find the "Q350" StaticText
+    t =   635.47s Find the "Q350" StaticText
+    t =   635.66s Checking existence of `StaticText (Element at index 34)`
+    t =   635.82s Find the StaticText (Element at index 34)
+    t =   636.03s Find the "KEF" StaticText
+    t =   636.21s Find the "KEF" StaticText
+    t =   636.41s Find the "KEF" StaticText
+    t =   636.60s Checking existence of `StaticText (Element at index 35)`
+    t =   636.77s Find the StaticText (Element at index 35)
+    t =   636.97s Find the "36 × 21 × 31 cm" StaticText
+    t =   637.12s Find the "36 × 21 × 31 cm" StaticText
+    t =   637.28s Find the "36 × 21 × 31 cm" StaticText
+    t =   637.44s Checking existence of `Button (Element at index 0)`
+    t =   637.57s Find the Button (Element at index 0)
+    t =   637.72s Get number of matches for: Descendants matching type NavigationBar
+    t =   637.85s Get all elements bound by index for: Descendants matching type Button
+    t =   638.17s Checking existence of `Button (Element at index 0)`
+    t =   638.28s Find the Button (Element at index 0)
+    t =   638.40s Find the "Sheet Grabber" Button
+    t =   638.55s Checking existence of `Button (Element at index 1)`
+    t =   638.66s Find the Button (Element at index 1)
+    t =   638.82s Find the "BackButton" Button
+    t =   638.98s Checking existence of `Button (Element at index 2)`
+    t =   639.11s Find the Button (Element at index 2)
+    t =   639.30s Checking existence of `Button (Element at index 3)`
+    t =   639.44s Find the Button (Element at index 3)
+    t =   639.70s Checking existence of `Button (Element at index 4)`
+    t =   639.88s Find the Button (Element at index 4)
+    t =   640.11s Checking existence of `Button (Element at index 5)`
+    t =   640.25s Find the Button (Element at index 5)
+    t =   640.44s Checking existence of `Button (Element at index 6)`
+    t =   640.59s Find the Button (Element at index 6)
+    t =   640.72s Find the "These are mine" Button
+    t =   640.84s Checking existence of `Button (Element at index 7)`
+    t =   640.96s Find the Button (Element at index 7)
+    t =   641.10s Checking existence of `Button (Element at index 8)`
+    t =   641.26s Find the Button (Element at index 8)
+    t =   641.42s Find the "685 S2, B&W, 34 × 19 × 32 cm, Size checked" Button
+    t =   641.56s Checking existence of `Button (Element at index 9)`
+    t =   641.68s Find the Button (Element at index 9)
+    t =   641.83s Find the "607 S3, B&W, 30 × 16 × 21 cm, Size checked" Button
+    t =   641.95s Checking existence of `Button (Element at index 10)`
+    t =   642.06s Find the Button (Element at index 10)
+    t =   642.19s Find the "606 S3, B&W, 34 × 19 × 30 cm, Size checked" Button
+    t =   642.37s Checking existence of `Button (Element at index 11)`
+    t =   642.49s Find the Button (Element at index 11)
+    t =   642.63s Find the "685, B&W, 34 × 20 × 33 cm, Size checked" Button
+    t =   642.76s Checking existence of `Button (Element at index 12)`
+    t =   642.90s Find the Button (Element at index 12)
+    t =   643.07s Find the "686, B&W, 26 × 17 × 28 cm, Size checked" Button
+    t =   643.19s Checking existence of `Button (Element at index 13)`
+    t =   643.36s Find the Button (Element at index 13)
+    t =   643.49s Find the "686 S2, B&W, 32 × 16 × 23 cm, Size checked" Button
+    t =   643.62s Checking existence of `Button (Element at index 14)`
+    t =   643.75s Find the Button (Element at index 14)
+    t =   643.93s Checking existence of `Button (Element at index 15)`
+    t =   644.06s Find the Button (Element at index 15)
+    t =   644.21s Checking existence of `Button (Element at index 16)`
+    t =   644.34s Find the Button (Element at index 16)
+    t =   644.47s Checking existence of `Button (Element at index 17)`
+    t =   644.58s Find the Button (Element at index 17)
+    t =   644.74s Checking existence of `Button (Element at index 18)`
+    t =   644.90s Find the Button (Element at index 18)
+    t =   645.09s Find the "All" Button
+    t =   645.21s Checking existence of `Button (Element at index 19)`
+    t =   645.34s Find the Button (Element at index 19)
+    t =   645.61s Find the "B&W" Button
+    t =   645.77s Checking existence of `Button (Element at index 20)`
+    t =   645.95s Find the Button (Element at index 20)
+    t =   646.18s Find the "KEF" Button
+    t =   646.34s Checking existence of `Button (Element at index 21)`
+    t =   646.46s Find the Button (Element at index 21)
+    t =   646.64s Find the "Dali" Button
+    t =   646.78s Checking existence of `Button (Element at index 22)`
+    t =   646.91s Find the Button (Element at index 22)
+    t =   647.11s Find the "Focal" Button
+    t =   647.30s Checking existence of `Button (Element at index 23)`
+    t =   647.44s Find the Button (Element at index 23)
+    t =   647.61s Find the "JBL" Button
+    t =   647.76s Checking existence of `Button (Element at index 24)`
+    t =   647.91s Find the Button (Element at index 24)
+    t =   648.22s Requesting snapshot of accessibility hierarchy for app with pid 26079
+<unknown>:0: error: -[Tocco.Crawl testStanza] : Failed to determine hittability of "Klipsch" Button: Activation point invalid and no suggested hit points based on element frame
+    t =   648.65s Tear Down
+Test Case '-[Tocco.Crawl testStanza]' failed (649.779 seconds).
+Test Suite 'Crawl' failed at 2026-12-26 07:52:15.054.
+	 Executed 1 test, with 1 failure (0 unexpected) in 649.779 (649.784) seconds
+Test Suite 'Tocco.xctest' failed at 2026-12-26 07:52:15.055.
+	 Executed 1 test, with 1 failure (0 unexpected) in 649.779 (649.786) seconds
+Test Suite 'Selected tests' failed at 2026-12-26 07:52:15.056.
+	 Executed 1 test, with 1 failure (0 unexpected) in 649.779 (649.787) seconds
+2026-12-26 07:52:49.415 xcodebuild[1288:7319] [MT] IDETestOperationsObserverDebug: 862.891 elapsed -- Testing started completed.
+2026-12-26 07:52:49.415 xcodebuild[1288:7319] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-26 07:52:49.415 xcodebuild[1288:7319] [MT] IDETestOperationsObserverDebug: 862.891 sec, +862.891 sec -- end
+
+Test session results, code coverage, and logs:
+	/tmp/dd/Logs/Test/Test-Tocco-2026.12.26_07-33-58-+0000.xcresult
+
+Failing tests:
+	Crawl.testStanza()
+
+** TEST FAILED **
+
+Testing started

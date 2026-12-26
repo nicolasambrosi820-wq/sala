@@ -1,0 +1,14 @@
+== Room: ["My room, 3.9 × 4 m", "View", "Lower the card", "Speakers, B&W 685 S2", "Sub, Built by you", "Amp, Not chosen", "Surround, No, just stereo", "Room, 3.9 × 4 m", "To do, 1 of 7", "Move speakers and furniture", "Sound", "Room", "Build"]
+  My room, 3.9 × 4 m: ["My room", "New room", "New room from a photo", "New car", "Step into a famous studio", "Rename", "Duplicate", "Share an image", "Share the project", "Open a file"]
+NON SI TOCCA: Room > My room, 3.9 × 4 m > Rename
+NON SI TOCCA: Room > My room, 3.9 × 4 m > Duplicate
+NON SI TOCCA: Room > My room, 3.9 × 4 m > Share an image
+NON SI TOCCA: Room > My room, 3.9 × 4 m > Share the project
+  View: ["In 3D", "From above", "From the sofa"]
+SENZA NOME: pulsante a (24.0, 53.0, 230.0, 51.66666666666667)
+  Lower the card: ["Show the card"]
+  Speakers, B&W 685 S2: ["Sheet Grabber", "Model, B&W 685 S2", "Black", "White", "Wood", "Straight", "Towards you", "Angle", "Remove", "Add"]
+SENZA NOME: pulsante a (347.6666666666667, 740.0, 10.333333333333258, 14.0)
+SENZA NOME: pulsante a (297.0, 547.3333333333333, 63.0, 28.0)
+SENZA NOME: pulsante a (347.6666666666667, 740.0, 10.333333333333258, 14.0)
+SENZA NOME: pulsante a (297.0, 547.3333333333333, 63.0, 28.0)
