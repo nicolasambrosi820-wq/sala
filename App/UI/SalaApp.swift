@@ -158,8 +158,9 @@ struct HomeView: View {
     }
     private func round(_ t: String, _ icon: String, _ f: @escaping () -> Void) -> some View { Button(action: f) { disc(icon) }.buttonStyle(.plain).accessibilityLabel(Text(t)) }
     /// Un'icona che da sola non si capisce porta scritto sotto cosa fa.
-    private func named(_ icon: String, _ t: String) -> some View { VStack(spacing: 2) { Image(systemName: icon).font(.body.weight(.medium)).frame(height: 24); Text(t).font(.caption.weight(.medium)).lineLimit(1) }.foregroundStyle(Theme.ink).frame(minWidth: 52, minHeight: 44).padding(.horizontal, Theme.fresh ? 7 : 0).padding(.vertical, Theme.fresh ? 2 : 0).contentShape(.rect).glassEffect(Theme.fresh ? .regular.interactive() : .identity, in: .rect(cornerRadius: 18)) }
-    private func disc(_ icon: String) -> some View { Image(systemName: icon).font(.title3.weight(.medium)).foregroundStyle(Theme.ink).frame(width: 44, height: 44).contentShape(.rect).glassEffect(Theme.fresh ? .regular.interactive() : .identity, in: .circle) }
+    private func named(_ icon: String, _ t: String) -> some View { VStack(spacing: 2) { Image(systemName: icon).font(.body.weight(.medium)).frame(height: 24); Text(t).font(.caption.weight(.medium)).lineLimit(1) }.foregroundStyle(Theme.ink).frame(minWidth: 52, minHeight: 44).padding(.horizontal, Theme.fresh ? 7 : 0).padding(.vertical, Theme.fresh ? 2 : 0).contentShape(.rect).glassEffect(Theme.fresh ? .regular.interactive() : .identity, in: .rect(cornerRadius: 18)).dynamicTypeSize(...DynamicTypeSize.xLarge).accessibilityShowsLargeContentViewer() }
+    /// Come nelle barre di iOS: qui le icone non crescono, ma tenendo premuto si vedono grandi.
+    private func disc(_ icon: String) -> some View { Image(systemName: icon).font(.title3.weight(.medium)).foregroundStyle(Theme.ink).frame(width: 44, height: 44).contentShape(.rect).glassEffect(Theme.fresh ? .regular.interactive() : .identity, in: .circle).dynamicTypeSize(...DynamicTypeSize.xLarge).accessibilityShowsLargeContentViewer() }
     /// L'unico tasto in alto: come guardare la stanza, annullare, condividere, impostazioni.
     @ViewBuilder private var menu: some View {
         if !building {
@@ -474,6 +475,6 @@ struct BoardStage: UIViewRepresentable {
     var passive: Passive, inset: Double, side: Double
     @Environment(Store.self) private var store
     @Environment(\.colorScheme) private var scheme
-    func makeUIView(context: Context) -> BoardView { let v = BoardView(), s = store; v.topInset = 100; v.setInset(inset, side: side, animated: false); v.onPart = { s.part = $0 }; return v }
+    func makeUIView(context: Context) -> BoardView { let v = BoardView(), s = store; v.topInset = context.environment.dynamicTypeSize.isAccessibilitySize ? 132 : 100; v.setInset(inset, side: side, animated: false); v.onPart = { s.part = $0 }; return v }
     func updateUIView(_ v: BoardView, context: Context) { v.night(scheme == .dark); v.show(passive, selected: store.part); if v.setInset(inset, side: side, animated: true) { v.frame(animated: true) } }
 }
