@@ -116,7 +116,7 @@ struct TodoPage: View {
         case "casse": store.panel = .pickSpeaker
         case "sub": store.panel = .sub
         case "ampli": store.panel = .pickAmp
-        case "posto": close(); store.mark("posto"); withAnimation(.smooth) { store.go(.room); store.arranging = true; store.top = true }
+        case "posto": close(); withAnimation(.smooth) { store.go(.room); store.arranging = true; store.top = true }
         case "misura": store.panel = .measure
         default: close(); store.mark("consigli"); store.go(.better)
         }

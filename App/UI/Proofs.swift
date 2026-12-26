@@ -153,7 +153,7 @@ struct SofaSection: View {
 // MARK: Relazione
 /// Due pagine A4 da mandare all'installatore o a un forum: la stanza, i numeri, le misure e la mossa.
 enum Report {
-    @MainActor static func make(_ store: Store) -> URL? {
+    static func make(_ store: Store) -> URL? {
         guard let s = store.score, let c = store.curve else { return nil }
         let p = store.project, b = p.room.bounds, W = 595.0, H = 842.0, m = 44.0, ink = UIColor(hex: 0x111214), soft = UIColor(hex: 0x5F646C), blue = UIColor(hex: 0x0A62DE), u = URL.temporaryDirectory.appending(path: "Sala.pdf"), light = UITraitCollection(userInterfaceStyle: .light)
         let r = UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: W, height: H)); var y = m
