@@ -7,7 +7,7 @@ jobs:
   foto:
     strategy:
       fail-fast: false
-      matrix: { d: [iPhone, iPad] }
+      matrix: { d: [A, B, C, iPad] }
     runs-on: macos-26
     timeout-minutes: 50
     steps:

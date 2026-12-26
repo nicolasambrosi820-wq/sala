@@ -19,4 +19,8 @@ run() { d=$1; n=$2; shift 2
   done
   find ~/Library/Logs/DiagnosticReports -name 'Sala*.ips' -exec cp {} shots/ \; 2>/dev/null; xcrun simctl shutdown $d; }
 if [ "$1" = x ]; then :; fi
-case $W in iPhone) run $P iphone home "home -nuovo" "home -nuovo sera" "room -nuovo" "divano -nuovo" "gestisci -nuovo" "card -nuovo" "catalog -nuovo";; *) run $T ipad "home -nuovo" "home -nuovo sera" "card -nuovo";; esac
+case $W in
+A) run $P iphone home "home sera" stanza select build aria onda nota;;
+B) run $P iphone room impostazioni gestisci pick measure improve mossa voto welcome;;
+C) run $P iphone alti rimbalzi labirinto siediti trappole ask0 plan listen tools;;
+*) run $T ipad home "home sera" room select aria nota;; esac
