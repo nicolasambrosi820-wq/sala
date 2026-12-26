@@ -367,7 +367,7 @@ enum Objects3D {
         return g
     }
     /// La stoffa dei pannelli: si vede la trama solo da vicino.
-    private static var wrap: SCNMaterial { Gloss.current.skin(0xD9D2C6, 0.96, shine: 0.02, cloth: 0.8) }
+    private static var wrap: SCNMaterial { Gloss.current.skin(0xEFE9DE, 0.96, shine: 0.02, cloth: 0.45) }
     /// Pannello che assorbe, come quelli veri: lana tutta rivestita di stoffa, senza cornice. Se è alto è fatto di due pezzi. Quello accordato ha davanti una membrana di legno.
     static func panel(_ w: Double, _ h: Double, _ d: Double, parts: Int = 1, wood: Bool = false) -> SCNNode {
         let g = SCNNode(), cloth = wrap, H: Double = (h - Double(parts - 1) * 0.006) / Double(parts)
