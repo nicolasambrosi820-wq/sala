@@ -431,7 +431,7 @@ do {
 }
 // Le stanze casuali che una volta fallivano: numero della stanza nel generatore, sempre la stessa.
 do {
-    let vecchie = [47, 56, 89, 137, 143, 177, 213, 218, 273, 294, 601, 616, 721, 765, 830, 834, 856, 1065, 1683, 1714, 1785, 1889, 1890, 1936], lock = NSLock(); var guai: [String] = []
+    let vecchie = [47, 56, 89, 137, 143, 177, 213, 218, 273, 294, 601, 616, 721, 765, 830, 834, 856, 1065, 1683, 1714, 1785, 1889, 1890, 1936, 12673, 13237, 19614], lock = NSLock(); var guai: [String] = []
     DispatchQueue.concurrentPerform(iterations: vecchie.count) { k in let g = Prova.una(vecchie[k]).guai; lock.lock(); guai += g.map { "#\($0.n) \($0.tipo) \($0.quanto)" }; lock.unlock() }
     check("stanze che una volta fallivano", guai.isEmpty, guai)
 }
