@@ -5,7 +5,16 @@ struct Slice { var nx: Int, ny: Int, sx: Double, sy: Double, x0: Double, y0: Dou
 /// Il colpo che parte dalle casse e rimbalza: una pressione per cella e per istante.
 struct Pulse { var slice: Slice; var frames: Int; var dt: Double; var data: [Float]; var peak: [Float] }
 /// Una nota tenuta: ampiezza e fase in ogni punto, per tutte le frequenze.
-struct Tones { var slice: Slice; var re: [Float]; var im: [Float] }
+struct Tones { var slice: Slice; var re: [Float]; var im: [Float]
+    /// Pressione in un punto qualsiasi, mescolando i quattro quadretti intorno. Dove c'è un muro vale il quadretto in cui sei.
+    func db(_ p: Pt, _ f: Int) -> Double? {
+        func cell(_ i: Int, _ j: Int) -> Int? { guard i >= 0, j >= 0, i < slice.nx, j < slice.ny else { return nil }; let c = Int(slice.map[j * slice.nx + i]); return c < 0 ? nil : c }
+        let x = (p.x - slice.x0) / slice.sx, y = (p.y - slice.y0) / slice.sy; guard x >= 0, y >= 0, let own = cell(Int(x), Int(y)) else { return nil }
+        let i = Int((x - 0.5).rounded(.down)), j = Int((y - 0.5).rounded(.down)), u = x - 0.5 - Double(i), v = y - 0.5 - Double(j); var a = 0.0, b = 0.0
+        for (di, dj, g) in [(0, 0, (1 - u) * (1 - v)), (1, 0, u * (1 - v)), (0, 1, (1 - u) * v), (1, 1, u * v)] { let o = (cell(i + di, j + dj) ?? own) * Sim.nf + f; a += g * Double(re[o]); b += g * Double(im[o]) }
+        return 10 * log10(max(1e-20, a * a + b * b))
+    }
+}
 /// Un rimbalzo: da quale cassa, dove tocca, quanto ritarda e quanto è più debole del suono diretto.
 struct Echo: Identifiable { var speaker: Int; var place: String; var wall: Int?; var along = 0.0; var top = false; var thing: FurnitureKind?; var from: SIMD3<Double>; var hit: SIMD3<Double>; var ms: Double; var db: Double; var calm = false
     /// Lì c'è già qualcosa di morbido, oppure è debole di suo: niente da fare.
@@ -144,23 +153,25 @@ enum Wave {
 /// Una nota in tutta la stanza: quanto è forte in ogni punto rispetto alla media, in dB.
 struct NoteMap {
     var slice: Slice; var db: [Double]; var base = 0.0
+    private var wave: Tones, mix: [(Int, Double)] = [], shift = 0.0
     /// Stessi decibel della curva: zero è il livello medio dove ascolti.
-    func level(_ mean: Double) -> NoteMap { var m = self; m.db = db.map { $0 + base - mean }; return m }
+    func level(_ mean: Double) -> NoteMap { var m = self; m.shift = base - mean; m.db = db.map { $0 - shift + m.shift }; return m }
     /// La stessa scala della curva e del voto: zero è il volume medio dei bassi dove ascolti, non la media di tutta la stanza, che è gonfiata dai punti vicino alle casse e ai muri.
     init(_ w: Tones, _ hz: Double, from ear: Pt) {
-        self.init(w, hz); let i = Int((ear.x - slice.x0) / slice.sx), j = Int((ear.y - slice.y0) / slice.sy); guard i >= 0, j >= 0, i < slice.nx, j < slice.ny else { return }; let c = Int(slice.map[j * slice.nx + i]); guard c >= 0 else { return }
-        let d = (0..<Sim.nf).map { f -> Double in let a = Double(w.re[c * Sim.nf + f]), b = Double(w.im[c * Sim.nf + f]); return 10 * log10(max(1e-20, a * a + b * b)) }; let k = Sim.freqs.indices.min { abs(log(Sim.freqs[$0] / hz)) < abs(log(Sim.freqs[$1] / hz)) } ?? 0; self = level(Audio.mean(Sim.freqs, d) + Audio.rise(Sim.freqs, d)[k])
+        self.init(w, hz); let d = Sim.freqs.indices.compactMap { w.db(ear, $0) }; guard d.count == Sim.nf else { return }
+        let k = Self.nearest(hz); self = level(Audio.mean(Sim.freqs, d) + Audio.rise(Sim.freqs, d)[k])
     }
+    private static func nearest(_ hz: Double) -> Int { Sim.freqs.indices.min { abs(log(Sim.freqs[$0] / hz)) < abs(log(Sim.freqs[$1] / hz)) } ?? 0 }
     init(_ w: Tones, _ hz: Double) {
-        slice = w.slice; let k = Sim.freqs.indices.min { abs(log(Sim.freqs[$0] / hz)) < abs(log(Sim.freqs[$1] / hz)) } ?? 0, near = max(0, k - 1)...min(Sim.nf - 1, k + 1)
+        slice = w.slice; wave = w; let k = Self.nearest(hz), near = max(0, k - 1)...min(Sim.nf - 1, k + 1)
         // Le note vicine contano come nella curva (1 4 6 4 1): così titolo, curva e pavimento danno lo stesso giudizio.
-        let mix = [(-2, 1.0), (-1, 4.0), (0, 6.0), (1, 4.0), (2, 1.0)].map { (max(0, min(Sim.nf - 1, k + $0.0)), $0.1 / 16) }
-        let e = (0..<w.slice.count).map { c -> Double in near.map { f in let o = c * Sim.nf + f, a = Double(w.re[o]), b = Double(w.im[o]); return a * a + b * b }.reduce(0, +) }, m = max(1e-20, e.reduce(0, +) / Double(max(1, e.count))); let whole = 10 * log10(m / Double(near.count)); base = whole
-        db = (0..<w.slice.count).map { c -> Double in var v = 0.0; for (f, g) in mix { let o = c * Sim.nf + f, a = Double(w.re[o]), b = Double(w.im[o]); v += g * 10 * log10(max(1e-20, a * a + b * b)) }; return v - whole }
+        let blend: [(Int, Double)] = [(-2, 1.0), (-1, 4.0), (0, 6.0), (1, 4.0), (2, 1.0)].map { (max(0, min(Sim.nf - 1, k + $0.0)), $0.1 / 16) }
+        let e = (0..<w.slice.count).map { c -> Double in near.map { f in let o = c * Sim.nf + f, a = Double(w.re[o]), b = Double(w.im[o]); return a * a + b * b }.reduce(0, +) }, m = max(1e-20, e.reduce(0, +) / Double(max(1, e.count))), whole = 10 * log10(m / Double(near.count))
+        mix = blend; base = whole
+        db = (0..<w.slice.count).map { c -> Double in var v = 0.0; for (f, g) in blend { let o = c * Sim.nf + f, a = Double(w.re[o]), b = Double(w.im[o]); v += g * 10 * log10(max(1e-20, a * a + b * b)) }; return v - whole }
     }
-    func at(_ p: Pt) -> Double? {
-        let i = Int((p.x - slice.x0) / slice.sx), j = Int((p.y - slice.y0) / slice.sy); guard i >= 0, j >= 0, i < slice.nx, j < slice.ny else { return nil }; let c = slice.map[j * slice.nx + i]; return c >= 0 ? db[Int(c)] : nil
-    }
+    /// Il valore nel punto esatto, non quello del quadretto più vicino: in un buco stretto cinque centimetri sono tre decibel.
+    func at(_ p: Pt) -> Double? { var v = 0.0; for (f, g) in mix { guard let d = wave.db(p, f) else { return nil }; v += g * d }; return v - base + shift }
     enum State { case boom, good, gone; var name: String { switch self { case .boom: L("rimbomba"); case .good: L("si sente bene"); case .gone: L("sparisce") } } }
     static func state(_ v: Double) -> State { v > 4 ? .boom : v < -5 ? .gone : .good }
 }

@@ -143,7 +143,7 @@ final class RoomView: StageView {
     private func lamps(_ p: Project) {
         let tubes = p.amp.model?.kind == .valvole, near = p.racked?.id, host = p.ampHost
         var l: [SCNVector4] = []; if Surf.night, tubes, let n = ampNode { n.enumerateChildNodes { c, _ in if let u = c as? Objects3D.Lume { let q = u.worldPosition; l.append(SCNVector4(q.x, q.y, q.z, Float(u.power))) } } }
-        if Surf.night { for f in p.room.furniture where [.lampada, .piantana, .applique, .camino].contains(f.kind) || tubes && (f.id == near || f.id == host) { guard let n = nodes[.furniture(f.id)]?.node else { continue }; n.enumerateChildNodes { c, _ in if let u = c as? Objects3D.Lume { let q = u.worldPosition; l.append(SCNVector4(q.x, q.y, q.z, Float(u.power))) } } } }
+        if Surf.night { for f in p.room.furniture where [.lampada, .piantana, .applique, .camino].contains(f.kind) || f.racks.contains(.lume) || tubes && (f.id == near || f.id == host) { guard let n = nodes[.furniture(f.id)]?.node else { continue }; n.enumerateChildNodes { c, _ in if let u = c as? Objects3D.Lume { let q = u.worldPosition; l.append(SCNVector4(q.x, q.y, q.z, Float(u.power))) } } } }
         gloss.light(l); glowing(p)
     }
     private func relight(_ p: Project, fast: Bool) {
@@ -420,23 +420,30 @@ final class RoomView: StageView {
     private var dusk = false, stripNode: SCNNode?, stripKey = ""
     /// Tramonto e striscia di luce. Di giorno la striscia si vede poco, come nella realtà.
     private func glowing(_ p: Project) {
-        let m = p.air, late = m.sky == .tramonto && !Surf.night, l = p.stripLine, key = "\(m)\(Surf.night)\(l.p)\(l.w)\(l.z)"; guard key != stripKey else { return }; stripKey = key
+        let m = p.air, late = m.sky == .tramonto && !Surf.night, l = p.stripLine, cosy = !partyKey.isEmpty, key = "\(m)\(Surf.night)\(l.p)\(l.w)\(l.z)\(cosy)"; guard key != stripKey else { return }; stripKey = key
         if late != dusk { dusk = late; sunNode?.geometry?.materials.first?.multiply.contents = UIColor(hex: late ? 0xFF9A55 : 0xFFFFFF) }
-        sun.light?.color = UIColor(hex: Surf.night ? 0xC3D0F0 : late ? 0xFFB070 : 0xFFF8F0); gloss.tint(late ? SCNVector3(1.0, 0.85, 0.70) : SCNVector3(1, 1, 1)); stripNode?.removeFromParentNode(); stripNode = nil
-        guard let c = m.strip else { gloss.strip(nil); return }; let a = SCNVector3(l.p.x - l.along.x * l.w / 2, l.z, l.p.y - l.along.y * l.w / 2), b = SCNVector3(l.p.x + l.along.x * l.w / 2, l.z, l.p.y + l.along.y * l.w / 2), k = Double(Surf.night ? 1.0 : 0.22), rgb = SCNVector3(Double(c >> 16 & 255) / 255, Double(c >> 8 & 255) / 255, Double(c & 255) / 255)
-        gloss.strip((a, b, SCNVector4(rgb.x, rgb.y, rgb.z, Float(k)))); let q = SCNMaterial(); q.lightingModel = .constant; q.diffuse.contents = UIColor(hex: c); q.emission.contents = UIColor(white: 0.25, alpha: 1); let n = SCNNode(Mesh.tube([SIMD3(Double(a.x), Double(a.y), Double(a.z)), SIMD3(Double(b.x), Double(b.y), Double(b.z))], 0.006, q, sides: 8)); n.castsShadow = false; world.addChildNode(n); stripNode = n
+        sun.light?.color = UIColor(hex: Surf.night ? 0xC3D0F0 : late ? 0xFFB070 : 0xFFF8F0); gloss.tint(cosy ? SCNVector3(1.0, 0.86, 0.70) : late ? SCNVector3(1.0, 0.85, 0.70) : SCNVector3(1, 1, 1)); stripNode?.removeFromParentNode(); stripNode = nil
+        // Di sera, senza una striscia tua, dietro l'impianto resta un chiarore caldo: è la luce della serata, non un oggetto.
+        guard let c = m.strip ?? (cosy ? 0xFFA24A : nil) else { gloss.strip(nil); return }; let a = SCNVector3(l.p.x - l.along.x * l.w / 2, l.z, l.p.y - l.along.y * l.w / 2), b = SCNVector3(l.p.x + l.along.x * l.w / 2, l.z, l.p.y + l.along.y * l.w / 2), k = Double(Surf.night ? 1.0 : 0.22), rgb = SCNVector3(Double(c >> 16 & 255) / 255, Double(c >> 8 & 255) / 255, Double(c & 255) / 255)
+        gloss.strip((a, b, SCNVector4(rgb.x, rgb.y, rgb.z, Float(k)))); guard m.strip != nil else { return }; let q = SCNMaterial(); q.lightingModel = .constant; q.diffuse.contents = UIColor(hex: c); q.emission.contents = UIColor(white: 0.25, alpha: 1); let n = SCNNode(Mesh.tube([SIMD3(Double(a.x), Double(a.y), Double(a.z)), SIMD3(Double(b.x), Double(b.y), Double(b.z))], 0.006, q, sides: 8)); n.castsShadow = false; world.addChildNode(n); stripNode = n
     }
     // Serata
-    private var partyLink: CADisplayLink?, partyLast = 0.0, partyKey = ""
-    /// Il piatto gira a 33 giri, i coni si muovono, la vista gira piano. Trenta fotogrammi bastano e il telefono resta freddo.
+    private var partyLink: CADisplayLink?, partyLast = 0.0, partyTime = 0.0, partyKey = ""
+    /// Il piatto gira a 33 giri, i coni si muovono, la vista gira piano. Trenta fotogrammi bastano e il telefono resta freddo. La vista va e viene piano, senza finire dietro un muro.
     func evening(_ on: Bool, _ p: Project) {
-        let k = on ? "\(p.speaker)\(p.subModel?.id ?? "")\(p.subs.count)\(p.turntable.id)\(disc?.id.uuidString ?? "")\(nodes.count)" : ""; guard k != partyKey else { return }; let was = partyKey.isEmpty; partyKey = k
-        world.enumerateChildNodes { n, _ in if n.name == "piatto" { n.removeAllActions(); if on { n.runAction(.repeatForever(.rotateBy(x: 0, y: -2 * .pi, z: 0, duration: 60 / 33.333))) } } }
+        let k = on ? "\(p.speaker)\(p.subModel?.id ?? "")\(p.subs.count)\(p.turntable.id)\(disc?.id.uuidString ?? "")\(nodes.count)" : ""; guard k != partyKey else { return }; let was = partyKey.isEmpty; partyKey = k; glowing(p); gloss.fire(on && !UIAccessibility.isReduceMotionEnabled && p.room.furniture.contains { $0.kind == .camino })
+        world.enumerateChildNodes { n, _ in if n.name == "piatto" || n.name == "bobina" { n.removeAllActions(); if on { n.runAction(.repeatForever(.rotateBy(x: 0, y: -2 * .pi, z: 0, duration: n.name == "bobina" ? 3.4 : 60 / 33.333))) } } }
         for (i, o) in nodes { switch i { case .speaker: beat(o.node, p.speaker, on); case .sub: beat(o.node, p.subLook, on); default: break } }
-        if on, was { let l = CADisplayLink(target: self, selector: #selector(stroll)); l.preferredFrameRateRange = CAFrameRateRange(minimum: 24, maximum: 30, preferred: 30); l.add(to: .main, forMode: .common); partyLink = l; partyLast = 0; preferredFramesPerSecond = 30; go(el: 0.34, dist: 0.78, target: target, animated: true) }
+        if on, was { let l = CADisplayLink(target: self, selector: #selector(stroll)); l.preferredFrameRateRange = CAFrameRateRange(minimum: 24, maximum: 30, preferred: 30); l.add(to: .main, forMode: .common); partyLink = l; partyLast = 0; partyTime = 0; preferredFramesPerSecond = 30; go(az: cosySide(p), el: 0.34, dist: 0.78, target: target, animated: true) }
         if !on { partyLink?.invalidate(); partyLink = nil; preferredFramesPerSecond = 60; frame(animated: true) }; run()
     }
-    @objc private func stroll(_ l: CADisplayLink) { let d = partyLast > 0 ? min(0.1, l.targetTimestamp - partyLast) : 0; partyLast = l.targetTimestamp; guard !flying, !UIAccessibility.isReduceMotionEnabled else { return }; az += d * 0.05; place() }
+    /// Da dove guardare la serata: col camino, il lato che lo mostra insieme all'impianto. Il muro davanti a chi guarda è tagliato, e quello che ci sta contro non si vede.
+    private func cosySide(_ p: Project) -> Double {
+        guard let f = p.room.furniture.first(where: { $0.kind == .camino }) else { return az }
+        let n: Pt = [Pt(x: 0, y: 1), Pt(x: -1, y: 0), Pt(x: 0, y: -1), Pt(x: 1, y: 0)][((f.turns % 4) + 4) % 4], w = p.front; var x = n.x - w.x * 0.9, y = n.y - w.y * 0.9
+        if hypot(x, y) < 0.3 { x = n.x + 0.6 * abs(n.y); y = n.y + 0.6 * abs(n.x) }; let to = atan2(x, y); return to + 2 * .pi * ((az - to) / (2 * .pi)).rounded()
+    }
+    @objc private func stroll(_ l: CADisplayLink) { let d = partyLast > 0 ? min(0.1, l.targetTimestamp - partyLast) : 0; partyLast = l.targetTimestamp; guard !flying, !UIAccessibility.isReduceMotionEnabled else { return }; let was = 0.42 * sin(partyTime * 0.09); partyTime += d; az += 0.42 * sin(partyTime * 0.09) - was; place() }
     /// I coni dei modelli veri avanzano e tornano di pochi millimetri: si muovono i vertici, senza rifare la cassa.
     private func beat(_ n: SCNNode, _ m: SpeakerModel, _ on: Bool) {
         let c = m.cones.filter { $0.mm > 90 && ($0.kind == nil || $0.kind == .coax) }.prefix(3).map { q in SCNVector4(((q.x ?? 0.5) - 0.5) * m.w / 1000, q.y * m.h / 1000, q.mm / 2000, m.d / 2000 - 0.09) }; guard !c.isEmpty else { return }
@@ -494,7 +501,7 @@ final class RoomView: StageView {
         let spot = p.ampSpot, host = spot?.on, slot = spot?.u ?? 0
         for f in p.room.furniture {
             var busy = Set(p.rests.values.filter { $0.on == f.id && $0.level >= 0 }.map(\.level)); if let q = spot, q.on == f.id, q.level >= 0 { busy.insert(q.level) }
-            put(.furniture(f.id), "\(f.kind)\(f.w)\(f.d)\(f.h)\(f.z)\(f.shelves)\(f.low)\(f.color ?? 0)\(f.round == true)\(f.made ?? "")\(f.quiet == true)\([.camino, .piantana, .applique].contains(f.kind) && Surf.night)\(f.racks)\(f.kind == .rack ? "\(f.frame)\(f.racks.contains(.giradischi) ? "\(p.turntable.id)\(p.deckHue ?? 0)\(disc?.id.uuidString ?? "")\(disc?.cover == nil)" : "")" : "")\(f.id == p.racked?.id || f.id == host ? p.amp.model.map { Cotta.ready($0) } ?? true : true)\(f.id == p.racked?.id ? p.amp.model?.id ?? "" : "")\(busy.sorted())\(f.kind == .lampada && Surf.night)\(f.id == host ? "\(p.amp.model?.id ?? "")\(slot)\(spot?.level ?? -1)" : "")", Pt(x: f.x, y: f.y), -Double(f.turns) * .pi / 2) { let g = SCNNode(), own = f.made.flatMap(Cotta.piece), n = own.map { f.quiet == true ? SCNNode() : $0 } ?? Objects3D.furniture(f, busy: busy); n.position.y = Float(f.z); g.addChildNode(n); if f.kind == .rack { Objects3D.fill(f, p, g, disc) }; if f.id == host, let m = p.amp.model { let a = Objects3D.amp(m); a.position = SCNVector3(slot, spot?.y ?? f.z + f.h, max(0, min(0, (f.d - m.d / 1000) / 2))); g.addChildNode(a) }; return g }
+            put(.furniture(f.id), "\(f.kind)\(f.w)\(f.d)\(f.h)\(f.z)\(f.shelves)\(f.low)\(f.color ?? 0)\(f.round == true)\(f.made ?? "")\(f.quiet == true)\([.camino, .piantana, .applique].contains(f.kind) && Surf.night)\(f.racks)\(f.toneKey)\(f.racks.contains(.lume) && Surf.night)\(f.kind == .rack ? "\(f.frame)\(f.racks.contains(.giradischi) ? "\(p.turntable.id)\(p.deckHue ?? 0)\(disc?.id.uuidString ?? "")\(disc?.cover == nil)" : "")" : "")\(f.id == p.racked?.id || f.id == host ? p.amp.model.map { Cotta.ready($0) } ?? true : true)\(f.id == p.racked?.id ? p.amp.model?.id ?? "" : f.kind == .rack && p.amp.model != nil && p.racked == nil ? "altrove" : "")\(busy.sorted())\(f.kind == .lampada && Surf.night)\(f.id == host ? "\(p.amp.model?.id ?? "")\(slot)\(spot?.level ?? -1)" : "")", Pt(x: f.x, y: f.y), -Double(f.turns) * .pi / 2) { let g = SCNNode(), own = f.made.flatMap(Cotta.piece), n = own.map { f.quiet == true ? SCNNode() : $0 } ?? Objects3D.furniture(f, busy: busy); n.position.y = Float(f.z); g.addChildNode(n); if f.kind == .rack { Objects3D.fill(f, p, g, disc) }; if f.id == host, let m = p.amp.model { let a = Objects3D.amp(m); a.position = SCNVector3(slot, spot?.y ?? f.z + f.h, max(0, min(0, (f.d - m.d / 1000) / 2))); g.addChildNode(a) }; return g }
         }
         let down = p.ampFloor, sig = down.map { "\(p.amp.model.map { Cotta.ready($0) } ?? true)\(p.amp.model?.id ?? "")\($0.p)\($0.turns)" } ?? ""
         if sig != ampSig, !full() { ampSig = sig; ampNode?.removeFromParentNode(); ampNode = nil; fresh = true; if let f = down, let m = p.amp.model { let g = Objects3D.amp(m); g.position = SCNVector3(f.p.x, 0, f.p.y); g.eulerAngles.y = Float(-Double(f.turns) * .pi / 2); world.addChildNode(g); ampNode = g } }
@@ -582,5 +589,8 @@ final class RoomView: StageView {
         let q = onDrag(h.0, Pt(x: g.x - h.1.x, y: g.y - h.1.y)); SCNTransaction.begin(); SCNTransaction.disableActions = true; n.position = SCNVector3(q.x, 0, q.y); SCNTransaction.commit(); setNeedsDisplay(); if let p = current?() { relight(p, fast: true); if closeUp != nil { measure(p) } }
     }
     override func drop() { held = nil; onDrop(); if let p = current?() { relight(p, fast: false) } }
-    override func tap(_ p: CGPoint) { onTapHit(hit(p).0) }
+    /// Toccare i dischi, i CD o le cassette apre la collezione, se la vedi davvero sotto il dito.
+    var onMedia: (Media) -> Void = { _ in }
+    private func media(_ p: CGPoint) -> Media? { guard !arranging, let h = hitTest(p, options: [.searchMode: SCNHitTestSearchMode.closest.rawValue, .ignoreHiddenNodes: true]).first else { return nil }; var n: SCNNode? = h.node; while let q = n { if let s = q.name, s.hasPrefix("raccolta ") { return Media(rawValue: String(s.dropFirst(9))) }; n = q.parent }; return nil }
+    override func tap(_ p: CGPoint) { if let m = media(p) { onMedia(m) } else { onTapHit(hit(p).0) } }
 }

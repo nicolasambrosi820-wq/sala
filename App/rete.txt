@@ -1,4 +1,4 @@
-https://raw.githubusercontent.com/nicolasambrosi820-wq/sala/38a8c736e187d5b6877c9b61fb6ec1395b354bf2/
+https://raw.githubusercontent.com/nicolasambrosi820-wq/sala-modelli/38a8c736e187d5b6877c9b61fb6ec1395b354bf2/
 Accuphase_E_280 272491 193334
 Acoustic_Research_AR_LST 25804 71362
 Adam_Audio_A7V 259727 210270
