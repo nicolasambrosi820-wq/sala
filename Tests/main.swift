@@ -375,7 +375,7 @@ do { // studi famosi: devono stare in piedi da soli
 do {
     check("nome vuoto, nessun modello", " ".fileName.isEmpty && "".fileName.isEmpty && "B&W 685 S2".fileName == "B_W_685_S2")
     let p = Project.start, names = p.room.poly.indices.map { p.side($0) }; check("quattro muri, quattro nomi", Set(names).count == 4 && Set(Side.allCases.map(\.name)).count == 4 && Set(Side.allCases.map(\.from)).count == 4, names)
-    check("il muro dietro è uno solo", !p.tape(.speaker(0)).isEmpty && p.tape(.speaker(0)).contains(Side.front.from) && p.tape(.ear).contains(Side.back.from), (p.tape(.speaker(0)), p.tape(.ear)))
+    check("il muro dietro è uno solo", !p.tape(.speaker(0)).isEmpty && p.tape(.speaker(0)).contains("dal muro dietro") && p.tape(.ear).contains("spalle") && !p.tape(.ear).contains("dietro"), (p.tape(.speaker(0)), p.tape(.ear)))
 }
 if let d = try? Data(contentsOf: URL(fileURLWithPath: "App/drivers.json")) {
     let all = try! JSONDecoder().decode([Driver].self, from: d)

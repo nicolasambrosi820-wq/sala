@@ -38,12 +38,17 @@ extension Project {
         return room.poly.indices.filter { side($0) == s && room.length($0) > 0.02 }.count > 1 ? L("\(t), lungo \(Self.one(room.length(k))) m") : t
     }
     /// Dove mettere un oggetto, col metro: la distanza dal suo bordo ai due muri che servono.
-    func tape(_ i: Item) -> String { reach(i).map { v in v.1 < 0.03 ? L("attaccato: 0 cm \(v.0.from)") : L("\(Int((v.1 * 100).rounded())) cm \(v.0.from)") }.joined(separator: ", ") }
+    func tape(_ i: Item) -> String { reach(i).map { v in let w = near(i, v.0); return v.1 < 0.03 ? L("attaccato: 0 cm \(w)") : L("\(Int((v.1 * 100).rounded())) cm \(w)") }.joined(separator: ", ") }
+    /// Il muro dietro le casse e quello dietro di te sono due: nomi corti, ma mai uguali. Si capisce anche in tre parole; di lato basta dire da che parte.
+    private func near(_ i: Item, _ s: Side) -> String {
+        if s == .left { return L("da sinistra") }; if s == .right { return L("da destra") }
+        if case .speaker = i, s == .front { return L("dal muro dietro") }; return i == .ear && s == .back ? L("dal muro alle tue spalle") : s.from
+    }
     /// Le due casse in una riga sola, quando le distanze sono le stesse a specchio.
     private var pair: String? {
         guard speakers.count == 2 else { return nil }; let a = reach(.speaker(0)), b = reach(.speaker(1)); func cm(_ v: Double) -> Int { Int((v * 100).rounded()) }
         guard a.count == 2, b.count == 2, a[0].0 == b[0].0, abs(cm(a[0].1) - cm(b[0].1)) <= 1, a[1].0 != b[1].0, abs(cm(a[1].1) - cm(b[1].1)) <= 1 else { return nil }
-        return L("\(cm(a[0].1)) cm \(a[0].0.from), \(cm(a[1].1)) cm dal muro di fianco, tutte e due")
+        return L("\(cm(a[0].1)) cm \(near(.speaker(0), a[0].0)), \(cm(a[1].1)) cm di lato, tutte e due")
     }
     private func reach(_ i: Item) -> [(Side, Double)] {
         guard let q = position(i) else { return [] }; let (a, b) = half(i); var best: [(Side, Double)] = []
