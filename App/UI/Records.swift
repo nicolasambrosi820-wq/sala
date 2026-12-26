@@ -252,20 +252,27 @@ struct RecordEditor: View {
     @Environment(\.dismiss) private var dismiss
     @FocusState private var typing: Bool
     private var notes: Notebook { .shared }
+    private var vinyl: Bool { record.kind == .vinile }
+    private var heading: String { switch record.kind { case .vinile: L("Disco"); case .cd: L("CD"); case .cassetta: L("Cassetta") } }
     var body: some View {
-        let vinyl = record.kind == .vinile
         NavigationStack {
-            Form {
-                Section { Sleeve(record: record).frame(width: 190 * record.kind.shape, height: 190).clipShape(.rect(cornerRadius: 6)).shadow(color: .black.opacity(0.2), radius: 10, y: 5).frame(maxWidth: .infinity) }.listRowBackground(Color.clear)
-                Section { TextField(L("Titolo"), text: $record.title).focused($typing); TextField(L("Artista"), text: $record.artist); TextField(L("Anno"), value: $record.year, format: .number.grouping(.never)).keyboardType(.numberPad) }
-                Section { Toggle(L("Preferito"), isOn: Binding(get: { record.loved == true }, set: { record.loved = $0 ? true : nil })); TextField(L("In prestito a"), text: text(\.lent)); TextField(L("Note"), text: text(\.note), axis: .vertical).lineLimit(1...5) }
-                Section { Stepper(L("Dura \(num(record.minutes, 0)) minuti"), value: $record.minutes, in: 10...120, step: 5); if vinyl, record.dusty > 0 { Button(L("L'ho pulito"), systemImage: "drop") { withAnimation { record.dusty = 0 } } } } footer: { if vinyl { Text(L("I minuti servono a contare le ore della puntina.")).font(.footnote) } }
-                Section { Button(L("Togli dalla libreria"), systemImage: "trash", role: .destructive) { notes.remove(record); dismiss() } }
-            }
-            .navigationTitle(vinyl ? L("Disco") : record.kind == .cd ? L("CD") : L("Cassetta")).navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(L("Fatto")) { notes.edit { b in if let k = b.records.firstIndex(where: { $0.id == record.id }) { b.records[k] = record } }; dismiss() } } }
-            .onAppear { if record.title.isEmpty { typing = true } }
+            Form { picture; names; mine; length; Section { Button(L("Togli dalla libreria"), systemImage: "trash", role: .destructive) { notes.remove(record); dismiss() } } }
+                .navigationTitle(heading).navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .confirmationAction) { Button(L("Fatto"), action: save) } }
+                .onAppear { if record.title.isEmpty { typing = true } }
         }
+    }
+    private func save() { let r = record; notes.edit { b in if let k = b.records.firstIndex(where: { $0.id == r.id }) { b.records[k] = r } }; dismiss() }
+    private var picture: some View { let wide: Double = 190 * record.kind.shape; return Section { Sleeve(record: record).frame(width: wide, height: 190).clipShape(.rect(cornerRadius: 6)).shadow(color: .black.opacity(0.2), radius: 10, y: 5).frame(maxWidth: .infinity) }.listRowBackground(Color.clear) }
+    private var year: Binding<String> { Binding<String>(get: { record.year.map(String.init) ?? "" }, set: { record.year = Int($0.filter(\.isNumber).prefix(4)) }) }
+    private var names: some View { Section { TextField(L("Titolo"), text: $record.title).focused($typing); TextField(L("Artista"), text: $record.artist); TextField(L("Anno"), text: year).keyboardType(.numberPad) } }
+    private var loved: Binding<Bool> { Binding<Bool>(get: { record.loved == true }, set: { record.loved = $0 ? true : nil }) }
+    private var mine: some View { Section { Toggle(L("Preferito"), isOn: loved); TextField(L("In prestito a"), text: text(\.lent)); TextField(L("Note"), text: text(\.note), axis: .vertical).lineLimit(1...5) } }
+    private var length: some View {
+        Section {
+            Stepper(L("Dura \(num(record.minutes, 0)) minuti"), value: $record.minutes, in: 10...120, step: 5)
+            if vinyl, record.dusty > 0 { Button(L("L'ho pulito"), systemImage: "drop") { withAnimation { record.dusty = 0 } } }
+        } footer: { if vinyl { Text(L("I minuti servono a contare le ore della puntina.")).font(.footnote) } }
     }
     private func text(_ k: WritableKeyPath<Record, String?>) -> Binding<String> { Binding(get: { record[keyPath: k] ?? "" }, set: { record[keyPath: k] = $0.isEmpty ? nil : $0 }) }
 }
