@@ -2094,3 +2094,9 @@ Manca un pezzo	One piece is missing
 Metti nel lettore	Put it in the player
 Metti nella piastra	Put it in the deck
 Vai alla sala	Go to the room
+Trascina il disco sul piatto	Drag the record onto the platter
+Porta la puntina sul disco	Bring the needle to the record
+Trascina il CD nel cassettino	Drag the CD onto the tray
+Spingi dentro il cassettino	Push the tray in
+Trascina la cassetta nella piastra	Drag the cassette into the deck
+Buon ascolto	Enjoy
