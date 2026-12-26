@@ -33,13 +33,14 @@ struct Actions: View {
 }
 /// Una scelta grande, con quello che c'è adesso.
 struct Tile: View {
+    @Environment(\.dynamicTypeSize) private var type
     var title: String, value: String, icon: String
     let action: () -> Void
     var body: some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 2) {
                 Image(systemName: icon).font(.title3).foregroundStyle(Theme.blue).frame(height: 28, alignment: .leading).padding(.bottom, 4)
-                Text(title).font(.body.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(1)
+                Text(title).font(.body.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(type.isAccessibilitySize ? 2 : 1).minimumScaleFactor(0.8)
                 Text(value).font(.subheadline).foregroundStyle(Theme.soft).lineLimit(1).minimumScaleFactor(0.8)
             }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).padding(14).background(Theme.ink.opacity(0.05), in: .rect(cornerRadius: 20)).contentShape(.rect(cornerRadius: 20))
         }.buttonStyle(.plain).accessibilityElement(children: .combine).accessibilityAddTraits(.isButton)
