@@ -111,17 +111,19 @@ struct Cabin {
     /// Il colpo che parte dalle porte e, se c'è, dal sub: all'altezza delle orecchie.
     static func pulse(_ c: Car, seconds: Double = 0.022) -> Pulse? {
         let q = inside(c), g = Sim.grid(room(c)); guard g.cells.count > 20 else { return nil }; let (s, rec) = Wave.slice(g, q.h * 0.62); guard !rec.isEmpty else { return nil }
-        var src = [Int32(g.near(0.42, 0.05, 0.28)), Int32(g.near(0.42, q.w - 0.05, 0.28))]; if c.sub { src.append(Int32(g.near(q.l - 0.25, q.w / 2, 0.25))) }
-        let step = g.dx / 3.0.squareRoot() / 343, every = max(1, Int((0.00012 / step).rounded())), frames = min(240, Int(seconds / (step * Double(every)))); var out = [Float](repeating: 0, count: frames * rec.count)
-        let dt = sala_movie(Int32(g.cells.count), g.nb, g.K, g.loss, g.dx, Int32(src.count), src, Int32(rec.count), rec, Int32(every), Int32(frames), &out); guard dt > 0 else { return nil }
+        var src = [g.spread(0.42, 0.05, 0.28), g.spread(0.42, q.w - 0.05, 0.28)]; if c.sub { src.append(g.spread(q.l - 0.25, q.w / 2, 0.25)) }
+        let step = g.dt, every = max(1, Int((0.00012 / step).rounded())), frames = min(240, Int(seconds / (step * Double(every)))); var out = [Float](repeating: 0, count: frames * rec.count)
+        let dt = Wave.movie(g, src, rec.map { $0.c[1] }, every: every, frames: frames, &out); guard dt > 0 else { return nil }
         let peak = (0..<frames).map { f -> Float in var m: Float = 0; for i in (f * rec.count)..<((f + 1) * rec.count) { m = max(m, abs(out[i])) }; return m }
         return Pulse(slice: s, frames: frames, dt: dt, data: out, peak: peak)
     }
     private static func solve(_ c: Car) -> Cabin {
-        let q = inside(c), g = Sim.grid(room(c)), ear = g.near(1.05, q.w * 0.27, q.h * 0.78), door = 0.42, back: (Double, Double) = c.spec?.side == true ? (1.72, 0.5) : (1.55, 0.3)
-        let at: [Int] = [g.near(door, 0.05, 0.28), g.near(door, q.w - 0.05, 0.28), g.near(min(q.l - 0.1, back.0), 0.05, back.1), g.near(min(q.l - 0.1, back.0), q.w - 0.05, back.1), g.near(q.l - 0.25, q.w / 2, 0.25)]
-        guard let h = Sim.run(g, from: ear, to: at.map { Int32($0) }, seconds: 0.6) else { let one = [Cx](repeating: Cx(1), count: Sim.nf); return Cabin(front: one, rear: one, sub: one) }
-        func v(_ k: Int, _ i: Int) -> Cx { Cx(Double(h.re[k * Sim.nf + i]), Double(h.im[k * Sim.nf + i])) }
+        let q = inside(c), g = Sim.grid(room(c)), door = 0.42, back: (Double, Double) = c.spec?.side == true ? (1.72, 0.5) : (1.55, 0.3)
+        // Le cinque sorgenti partono dai loro punti esatti e si ascoltano tutte dall'orecchio.
+        let at = [(door, 0.05, 0.28), (door, q.w - 0.05, 0.28), (min(q.l - 0.1, back.0), 0.05, back.1), (min(q.l - 0.1, back.0), q.w - 0.05, back.1), (q.l - 0.25, q.w / 2, 0.25)].map { g.spread($0.0, $0.1, $0.2) }
+        let used = Array(Set(at.flatMap { $0.map(\.0) })), place = Dictionary(uniqueKeysWithValues: used.enumerated().map { ($1, $0) })
+        guard let h = Sim.run(g, from: g.spread(1.05, q.w * 0.27, q.h * 0.78), to: used.map { Sim.Ear(Int($0)) }, seconds: 0.6) else { let one = [Cx](repeating: Cx(1), count: Sim.nf); return Cabin(front: one, rear: one, sub: one) }
+        func v(_ k: Int, _ i: Int) -> Cx { at[k].reduce(Cx(0)) { let o = place[$1.0]! * Sim.nf + i; return $0 + Cx(Double(h.re[o]), Double(h.im[o])) * Double($1.1) } }
         let half = 0.5.squareRoot(), idx = 0..<Sim.nf
         return Cabin(front: idx.map { (v(0, $0) + v(1, $0)) * half }, rear: idx.map { (v(2, $0) + v(3, $0)) * half }, sub: idx.map { v(4, $0) })
     }

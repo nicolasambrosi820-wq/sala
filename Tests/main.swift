@@ -5,8 +5,8 @@ func check(_ n: String, _ ok: Bool, _ v: Any = "") { print(ok ? "ok  " : "ERR ",
 
 // Stanza vuota 4x3x3: i primi picchi devono cadere sui modi teorici.
 var r = Room(); r.furniture = []
-let g = Sim.grid(r), src = g.near(0.2, 0.2, 0.2), rec = g.near(3.8, 2.8, 2.8)
-let a = Sim.run(g, from: src, to: [Int32(rec)])!, b = Sim.run(g, from: rec, to: [Int32(src)])!
+let g = Sim.grid(r), src = g.near(0.2, 0.2, 0.2), rec = g.near(3.8, 2.8, 2.8), one = { (m: Int) in [(Int32(m), Float(1))] }
+let a = Sim.run(g, from: one(src), to: [Sim.Ear(rec)])!, b = Sim.run(g, from: one(rec), to: [Sim.Ear(src)])!
 let d = (0..<Sim.nf).map { dB(Double(hypot(a.re[$0], a.im[$0]))) }, e = (0..<Sim.nf).map { dB(Double(hypot(b.re[$0], b.im[$0]))) }
 let pk = (1..<(Sim.nf - 1)).filter { d[$0] > d[$0 - 1] && d[$0] > d[$0 + 1] }.map { Sim.freqs[$0] }
 check("primo modo 42.9 Hz", abs(pk[0] - 42.9) < 1.2, pk.prefix(3)); check("secondo modo 57.2 Hz", abs(pk[1] - 57.2) < 1.6)

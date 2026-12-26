@@ -1,11 +1,14 @@
 #ifndef SALA_ENGINE_H
 #define SALA_ENGINE_H
 #include <stdint.h>
-/* Onde nella stanza (FDTD). nb: 6 vicini per cella, M = cella finta. Restituisce re/im [nrec*nf] riferiti a 1 m in campo libero. */
-int sala_run(int M, const int32_t *nb, const float *K, const float *loss, double dx, int src, int nrec, const int32_t *rec, int nf, const double *freq, double T, float *re, float *im, const volatile int32_t *stop);
-int sala_run4(int M, const int32_t *nb, const float *K, const float *loss, double dx, const int32_t *src, int nrec, const int32_t *rec, int nf, const double *freq, double T, float *const *re, float *const *im, const volatile int32_t *stop);
+/* Onde nella stanza (FDTD). nb: 6 vicini per cella (+x -x +y -y +z -z), M = cella finta. h: lati della cella. K: somma dei pesi dei lati aperti.
+   La sorgente e' sparsa su ns celle coi pesi sw, ogni punto d'ascolto e' la media pesata di 4 celle. Restituisce re/im [nrec*nf] riferiti a 1 m in campo libero. */
+int sala_run(int M, const int32_t *nb, const float *K, const float *loss, const double *h, int ns, const int32_t *src, const float *sw, int nrec, const int32_t *rec, const float *rw, int nf, const double *freq, double T, float *re, float *im, const volatile int32_t *stop);
+int sala_run4(int M, const int32_t *nb, const float *K, const float *loss, const double *h, int ns, const int32_t *src, const float *sw, int nrec, const int32_t *rec, const float *rw, int nf, const double *freq, double T, float *const *re, float *const *im, const volatile int32_t *stop);
 /* Un colpo solo dalle sorgenti: pressione nelle celle rec ogni `every` passi, out [frames*nrec]. Restituisce i secondi tra due immagini, 0 se fallisce. */
-double sala_movie(int M, const int32_t *nb, const float *K, const float *loss, double dx, int nsrc, const int32_t *src, int nrec, const int32_t *rec, int every, int frames, float *out);
+double sala_movie(int M, const int32_t *nb, const float *K, const float *loss, const double *h, int nsrc, const int32_t *src, const float *sw, int nrec, const int32_t *rec, int every, int frames, float *out);
+/* Passo di tempo per celle di lati h. */
+double sala_dt(const double *h);
 void sala_fft(double *re, double *im, int n, int inverse);
 #endif
 

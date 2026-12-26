@@ -558,7 +558,7 @@ struct Pick: Identifiable { var driver: Driver; var box: Box; var f3: Double; va
 enum Chooser {
     /// Quanto la stanza alza o abbassa i bassi dal posto del sub fino a te.
     static func roomGain(_ p: Project, _ s: Solution?) -> (Double) -> Double {
-        guard let s, let q = p.subs.first else { return { _ in 0 } }; let c = s.cell(0, Pt(x: q.x, y: q.y)); let g = Sim.freqs.indices.map { s.value(c, $0).abs }
+        guard let s, let q = p.subs.first else { return { _ in 0 } }; let g = s.tone(s.spot(0, Pt(x: q.x, y: q.y))).map(\.abs)
         return { f in let v = Sim.freqs.indices.filter { Sim.freqs[$0] > f / 1.15 && Sim.freqs[$0] < f * 1.15 }.map { g[$0] * g[$0] }; return v.isEmpty ? 0 : 10 * log10(v.reduce(0, +) / Double(v.count) + 1e-9) }
     }
     static func pick(_ all: [Driver], _ w: Wish, prices: [String: Double], gain: (Double) -> Double) -> [Pick] {
