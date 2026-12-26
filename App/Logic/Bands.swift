@@ -1,6 +1,7 @@
 import Foundation
 
 /// Quanto assorbono i materiali su sei bande, non su un numero solo.
+/// Il cartongesso è la media tra la tabella e quello misurato in una stanza vera vuota (Hoshi e altri, Applied Sciences 2021, 11, 2709).
 /// Le righe vengono dalle tabelle pubblicate: il database di Pyroomacoustics (raccolta di Vorländer, "Auralization")
 /// e quella della Cornell University (DEA 3500). Dove una voce dell'app sta tra due righe si usa la loro media.
 enum Bands {
@@ -18,7 +19,7 @@ extension Mat {
         switch self {
         case .muro: [0.02, 0.02, 0.03, 0.03, 0.04, 0.05]
         case .mattone: [0.01, 0.02, 0.02, 0.03, 0.03, 0.04]
-        case .gesso: [0.25, 0.10, 0.05, 0.04, 0.07, 0.09]
+        case .gesso: [0.20, 0.085, 0.05, 0.05, 0.065, 0.08]
         case .vetro: [0.20, 0.08, 0.06, 0.04, 0.03, 0.02]
         case .legno: [0.28, 0.22, 0.17, 0.09, 0.10, 0.11]
         case .parquet: [0.12, 0.08, 0.07, 0.07, 0.06, 0.06]
@@ -73,9 +74,9 @@ extension Furniture {
         switch kind {
         case .letto: return soft(1.6); case .lettoDoppio: return soft(2.8); case .divano: return soft(2.2); case .poltrona: return soft(1); case .pouf: return soft(0.6)
         case .tappeto: return w * d * (round == true ? Double.pi / 4 : 1) * Pile.bands(plush)[k]
-        // Un mobile duro assorbe comunque: volume alla due terzi, regola della norma EN 12354-6.
-        case .armadio, .libreria, .mobileTV, .comodino, .rack, .camino, .stufa: return max(kind == .libreria ? 0.6 : 0.15, pow(w * d * h, 2.0 / 3))
-        case .sedia: return 0.1; case .quadro, .lampada: return 0; default: return 0.15
+        // Un mobile duro assorbe comunque: volume alla due terzi, regola della norma EN 12354-6. Vale anche per tavoli, sedie e piante.
+        case .armadio, .libreria, .mobileTV, .comodino, .rack, .camino, .stufa, .tavolo, .scrivania, .sedia, .pianta: return max(kind == .libreria ? 0.6 : 0.15, pow(w * d * h, 2.0 / 3))
+        case .quadro, .lampada: return 0; default: return 0.15
         }
     }
 }
