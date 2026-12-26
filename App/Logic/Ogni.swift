@@ -90,7 +90,7 @@ extension Project {
 
 // MARK: Pannelli fai da te
 /// Quanto materiale serve per costruirsi un pannello.
-struct Recipe: Identifiable, Equatable {
+struct PadRecipe: Identifiable, Equatable {
     var id: UUID, name: String, measure: String
     /// Assi di legno: lunghezze in metri e larghezza in centimetri. Lastre di lana 60 per 120 per 5 cm. Stoffa in metri quadri.
     var planks: [Double] = [], plank = 0.0, slabs = 0.0, cloth = 0.0, slats = 0, slat = 0.0, screws = 0
@@ -98,8 +98,8 @@ struct Recipe: Identifiable, Equatable {
 }
 extension AcousticPanel {
     /// Niente per quelli difficili da fare in casa.
-    var recipe: Recipe? {
-        let q = size; var r = Recipe(id: id, name: name, measure: measure); func slabs(_ v: Double) -> Double { v / (0.6 * 1.2 * 0.05) }
+    var recipe: PadRecipe? {
+        let q = size; var r = PadRecipe(id: id, name: name, measure: measure); func slabs(_ v: Double) -> Double { v / (0.6 * 1.2 * 0.05) }
         switch kind {
         case .sottile, .spesso, .profondo:
             r.planks = [q.h, q.h, max(0, q.w - 0.04), max(0, q.w - 0.04)]; if q.h > 1.3 { r.planks.append(max(0, q.w - 0.04)) }; r.plank = q.d * 100 + 2; r.slabs = slabs(q.w * q.h * q.d); r.cloth = (q.w + 2 * q.d + 0.16) * (q.h + 2 * q.d + 0.16); r.screws = 8 + (q.h > 1.3 ? 2 : 0); return r
@@ -110,7 +110,7 @@ extension AcousticPanel {
     }
 }
 extension Room {
-    var recipes: [Recipe] { panels.compactMap(\.recipe) + clouds.map { c in var r = AcousticPanel(kind: .sottile, wall: 0).recipe!; r.id = c.id; r.name = L("Pannello a soffitto"); return r } }
+    var recipes: [PadRecipe] { panels.compactMap(\.recipe) + clouds.map { c in var r = AcousticPanel(kind: .sottile, wall: 0).recipe!; r.id = c.id; r.name = L("Pannello a soffitto"); return r } }
     /// L'eco senza nessun pannello, per dire quanto servono.
     var bare: Room { var r = self; r.panels = []; r.clouds = []; return r }
 }
