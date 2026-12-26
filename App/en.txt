@@ -2132,3 +2132,83 @@ Smetti di ascoltare	Stop listening
 Quella è {}, {}. Questo va su {}, {}.	That's {}, {}. This one goes to {}, {}.
 Traguardi	Milestones
 Puliscilo con la spazzola	Clean it with the brush
+Cresce nei giorni in cui ascolti.	It grows on the days you listen.
+Il disco che stai ascoltando, in piedi sul suo supporto.	The record you're playing, upright on its stand.
+Copertina in mostra	Cover on display
+Un anno fa ascoltavi	A year ago you played
+{} anni fa ascoltavi	{} years ago you played
+Un mese fa ascoltavi	A month ago you played
+Metti su un disco in 3 giorni diversi	Play something on 3 different days
+Ascolta 3 dischi mai messi su	Play 3 records you've never put on
+Riprendi 2 dischi fermi da due mesi	Bring back 2 records idle for two months
+Ascolta 3 artisti diversi	Play 3 different artists
+Un vinile, un CD e una cassetta	One vinyl, one CD and one cassette
+Un ascolto per ogni formato che hai	One play for each format you own
+Sereno	Clear
+Pioggia	Rain
+Neve	Snow
+Autunno	Autumn
+Pulisci la puntina	Clean the stylus
+{} dischi dall'ultima volta. Spazzolino asciutto, da dietro in avanti.	{} records since last time. Dry brush, from back to front.
+Oggi	Today
+Il disco di oggi: {}	Today's record: {}
+Un disco al giorno, la sfida, un gioco	A record a day, a challenge, a game
+Pulita	Cleaned
+Pulisci la puntina ogni {} dischi	Clean the stylus every {} records
+Segui l'ora vera	Follow the real time
+Fuori	Outside
+Alba e tramonto sono calcolati dal fuso orario, non dalla tua posizione.	Sunrise and sunset come from your time zone, not your location.
+Lo scegli tu, non è il meteo vero.	You choose it, it isn't the real weather.
+Nella stanza non c'è una finestra: aggiungine una per vedere fuori.	This room has no window: add one to see outside.
+Costruiscili da te	Build them yourself
+La spesa e i tagli, uno per uno	Shopping list and cuts, one by one
+Indovina il disco	Guess the record
+Il tuo mese	Your month
+Sezione giusta	Right gauge
+Si perde nel cavo	Lost in the cable
+Cavo delle casse	Speaker cable
+Rame, per {} m e casse da {} Ω. Più grosso o più caro non si sente.	Copper, for {} m and {} Ω speakers. Thicker or pricier makes no audible difference.
+È un cavo molto lungo: avvicina l'ampli alle casse.	That's a very long cable: move the amp closer to the speakers.
+Il disco di oggi	Today's record
+Comincia la collezione	Start your collection
+Con qualche disco, qui ne trovi uno al giorno	With a few records, you'll find one here every day
+La sfida della settimana	This week's challenge
+Da un pezzetto di copertina	From a corner of the cover
+Da guardare e condividere	To look at and share
+Diario e traguardi	Diary and milestones
+Mettilo su	Put it on
+Un altro	Another one
+Servono quattro dischi	You need four records
+Almeno uno con la foto della copertina.	At least one with a cover photo.
+Un pezzo di copertina	Part of a cover
+{} di fila	{} in a row
+Condividi	Share
+Il più ascoltato	Most played
+dischi messi su	records played
+giorni con la musica	days with music
+ore, contate dai dischi	hours, from record lengths
+Artista del mese: {}	Artist of the month: {}
+Una tua foto	A photo of yours
+Il disco che stai ascoltando	The record you're playing
+Una copertina a scelta	A cover you choose
+Un disegno	A drawing
+Nella cornice	In the frame
+Le tue foto restano su questo telefono: se mandi la stanza a qualcuno, vede un disegno.	Your photos stay on this phone: if you send the room to someone, they see a drawing.
+Copertina	Cover
+Formato	Size
+Eco senza pannelli	Echo without panels
+Eco con questi	Echo with these
+Calcolata a 500 Hz. Bene tra 0,3 e 0,5 secondi.	Calculated at 500 Hz. Good between 0.3 and 0.5 seconds.
+La spesa	Shopping list
+Assi di legno da 2 cm	2 cm wood planks
+Lana di roccia, lastre 60 × 120 × 5 cm	Rock wool, 60 × 120 × 5 cm slabs
+Stoffa che lascia passare l'aria	Breathable fabric
+Listelli da 2,7 cm	2.7 cm slats
+Feltro	Felt
+Viti	Screws
+Uno per uno	One by one
+Diffusori, colonne e pannelli accordati qui non ci sono: vanno fatti al millimetro, conviene comprarli.	Diffusers, columns and tuned panels aren't here: they need millimetre precision, so better buy them.
+Lana da 40 a 60 kg al metro cubo. Tagliala con guanti, mascherina e occhiali, e chiudila bene nella stoffa. Prova la stoffa: se ci soffi attraverso, va bene.	Wool of 40 to 60 kg per cubic metre. Cut it with gloves, a mask and goggles, and seal it well in the fabric. Test the fabric: if you can blow through it, it's fine.
+{} listelli lunghi {} cm, uno ogni 4 cm, avvitati sul feltro.	{} slats, {} cm long, one every 4 cm, screwed onto the felt.
+Telaio davanti: {}. Dietro, la lana tagliata a triangoli e impilata fino in cima.	Front frame: {}. Behind it, wool cut into triangles and stacked to the top.
+Telaio con assi larghe {} cm: {}. Dentro la lana, sopra la stoffa tesa e graffettata dietro.	Frame from {} cm wide planks: {}. Wool inside, fabric stretched over and stapled at the back.

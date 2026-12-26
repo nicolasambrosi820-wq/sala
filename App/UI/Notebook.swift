@@ -69,7 +69,7 @@ import Vision
             }
             var r = Record(title: t.0, artist: t.1, cover: "prova\(n)", hue: hue[n]); r.dusty = n == 3 ? 22 : n; r.plays = r.dusty; kept["prova\(n)"] = i; book.records.append(r)
         }
-        book.playing = book.records[0].id
+        book.playing = book.records[0].id; book.on = book.playing; for (n, d) in [365, 9, 8, 6, 5, 3, 2, 1, 0].enumerated() { book.diary.append(Spin(record: book.records[n % 4].id, at: .now.addingTimeInterval(-Double(d) * 86400 - 60))) }
     }
 }
 
