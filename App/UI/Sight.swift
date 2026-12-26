@@ -18,12 +18,14 @@ enum SightMode: String, CaseIterable, Identifiable {
 struct Sight { var mode: SightMode; var stamp: Int; var tone: Double; var pulse: Pulse?; var tones: Tones?; var echoes: [Echo] }
 
 enum Sight3D {
-    /// Una tinta sola, più piena dove l'aria si muove di più. Rosso e blu restano per "troppo" e "troppo poco".
+    /// Come acqua: quasi trasparente dove l'aria è ferma, blu nelle onde, chiara sulle creste. In verticale la luce: i fianchi verso la lampada brillano, gli altri scuriscono.
     private static let ramp: UIImage = {
-        let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = false
-        return UIGraphicsImageRenderer(size: CGSize(width: 256, height: 4), format: f).image { x in
-            for i in 0..<256 { let v = Double(i) / 127.5 - 1, a: Double = 0.1 + 0.82 * pow(abs(v), 0.7), hex: UInt32 = 0x1F8A84; UIColor(hex: hex, CGFloat(a)).setFill(); x.fill(CGRect(x: Double(i), y: 0, width: 1, height: 4)) }
-        }
+        let W = 256, H = 32; var px = [UInt8](repeating: 0, count: W * H * 4); let blue = SIMD3<Double>(0.1, 0.46, 0.96), deep = SIMD3<Double>(0.07, 0.24, 0.62), white = SIMD3<Double>(1, 1, 1)
+        for j in 0..<H { let lit = (Double(j) + 0.5) / Double(H) * 2 - 1; for i in 0..<W {
+            let v = Double(i) / 127.5 - 1, m: Double = abs(v), lift: Double = 0.5 * pow(m, 1.6), body: SIMD3<Double> = v > 0 ? blue + (white - blue) * lift : blue + (deep - blue) * m, c: SIMD3<Double> = lit > 0 ? body + (white - body) * (0.6 * lit) : body * (1 + 0.4 * lit), thick: Double = 0.05 + 0.82 * pow(m, 0.75) + 0.22 * abs(lit), a: Double = min(0.94, thick), o = (j * W + i) * 4
+            for (k, q) in [c.x, c.y, c.z].enumerated() { px[o + k] = UInt8(max(0, min(255, q * 255))) }; px[o + 3] = UInt8(a * 255)
+        } }
+        return Surf.bitmap(px, W, H).map { UIImage(cgImage: $0) } ?? UIImage()
     }()
     /// Mappa: azzurro sparisce, bianco giusto, corallo rimbomba.
     private static let traffic: UIImage = {
@@ -44,7 +46,7 @@ enum Sight3D {
 
     /// Telo che ondeggia all'altezza delle orecchie.
     private final class Sheet {
-        let s: Slice, k = 2, mat = film(), W: Int, H: Int; private var pick: [(Int32, Int32, Int32, Int32, Float, Float)] = [], spot: [SIMD2<Float>] = []; let element: SCNGeometryElement
+        let s: Slice, k = 2, mat = film(), W: Int, H: Int; private var pick: [(Int32, Int32, Int32, Int32, Float, Float)] = [], spot: [SIMD2<Float>] = [], near: [SIMD4<Int32>] = []; let element: SCNGeometryElement
         init(_ s: Slice) {
             self.s = s; W = (s.nx - 1) * k + 1; H = (s.ny - 1) * k + 1; var id = [Int32](repeating: -1, count: W * H)
             for j in 0..<H { for i in 0..<W {
@@ -54,21 +56,25 @@ enum Sight3D {
             } }
             var idx: [Int32] = []; for j in 0..<(H - 1) { for i in 0..<(W - 1) { let a = id[j * W + i], b = id[j * W + i + 1], c = id[(j + 1) * W + i], d = id[(j + 1) * W + i + 1]; if a >= 0, b >= 0, c >= 0, d >= 0 { idx += [a, c, b, b, c, d] } } }
             element = SCNGeometryElement(indices: idx, primitiveType: .triangles)
+            // I quattro vicini di ogni cella danno la pendenza, e quindi la luce. Contro un muro il vicino è la cella stessa.
+            near = [SIMD4<Int32>](repeating: SIMD4(0, 0, 0, 0), count: s.count)
+            for b in 0..<s.ny { for a in 0..<s.nx { let m = s.map[b * s.nx + a]; guard m >= 0 else { continue }; func at(_ x: Int, _ y: Int) -> Int32 { guard x >= 0, y >= 0, x < s.nx, y < s.ny else { return m }; let q = s.map[y * s.nx + x]; return q >= 0 ? q : m }; near[Int(m)] = SIMD4(at(a - 1, b), at(a + 1, b), at(a, b - 1), at(a, b + 1)) } }
         }
         /// `value` dà la pressione di una cella, da -1 a 1.
         func geometry(_ lift: Float, _ value: (Int) -> Float) -> SCNGeometry {
-            var c = [Float](repeating: 0, count: s.count); for i in 0..<s.count { c[i] = max(-1, min(1, value(i))) }
+            var c = [Float](repeating: 0, count: s.count), l = c; for i in 0..<s.count { c[i] = max(-1, min(1, value(i))) }; for i in 0..<s.count { let q = near[i]; l[i] = (c[Int(q.y)] - c[Int(q.x)]) * 0.8 + (c[Int(q.w)] - c[Int(q.z)]) * 0.6 }
             var p: [SCNVector3] = [], uv: [CGPoint] = []; p.reserveCapacity(pick.count); uv.reserveCapacity(pick.count); let y = Float(s.z)
-            for (n, q) in pick.enumerated() { let c0: Float = c[Int(q.0)], c1: Float = c[Int(q.1)], c2: Float = c[Int(q.2)], c3: Float = c[Int(q.3)], top: Float = c0 + (c1 - c0) * q.4, low: Float = c2 + (c3 - c2) * q.4, v: Float = top + (low - top) * q.5; p.append(SCNVector3(spot[n].x, y + v * lift, spot[n].y)); uv.append(CGPoint(x: Double(v) * 0.496 + 0.5, y: 0.5)) }
+            for (n, q) in pick.enumerated() { let c0: Float = c[Int(q.0)], c1: Float = c[Int(q.1)], c2: Float = c[Int(q.2)], c3: Float = c[Int(q.3)], top: Float = c0 + (c1 - c0) * q.4, low: Float = c2 + (c3 - c2) * q.4, v: Float = top + (low - top) * q.5; p.append(SCNVector3(spot[n].x, y + v * lift, spot[n].y)); let l0: Float = l[Int(q.0)], l1: Float = l[Int(q.1)], l2: Float = l[Int(q.2)], l3: Float = l[Int(q.3)], lt: Float = l0 + (l1 - l0) * q.4, lb: Float = l2 + (l3 - l2) * q.4, lit: Float = max(-1, min(1, (lt + (lb - lt) * q.5) * 0.7)); uv.append(CGPoint(x: Double(v) * 0.496 + 0.5, y: Double(lit) * 0.47 + 0.5)) }
             let g = SCNGeometry(sources: [SCNGeometrySource(vertices: p), SCNGeometrySource(textureCoordinates: uv)], elements: [element]); g.materials = [mat]; return g
         }
     }
     static func wave(_ w: Pulse) -> SCNNode {
-        let n = SCNNode(), sh = Sheet(w.slice), all = w.peak.max() ?? 1, c = w.slice.count, long = 6.0; var last = -1
+        let n = SCNNode(), sh = Sheet(w.slice), all = w.peak.max() ?? 1, c = w.slice.count, long = 6.0
         // Il volume segue l'onda che si spegne: i rimbalzi restano visibili anche alla fine.
         n.runAction(.repeatForever(.customAction(duration: long) { node, t in
-            let f = min(w.frames - 1, Int(Double(t) / long * Double(w.frames))); guard f != last else { return }; last = f
-            let gain: Float = 1 / max(w.peak[f] * 0.55, all * 0.012), o = f * c; node.geometry = sh.geometry(0.22) { w.data[o + $0] * gain }
+            // Tra un istante calcolato e il prossimo si sfuma: il movimento è continuo anche a sessanta fotogrammi.
+            let x = Double(t) / long * Double(max(1, w.frames - 1)), f = min(max(0, w.frames - 2), Int(x)), g = min(w.frames - 1, f + 1), k = Float(min(1, max(0, x - Double(f)))), top = w.peak[f] + (w.peak[g] - w.peak[f]) * k
+            let gain: Float = 1 / max(1e-12, max(top * 0.55, all * 0.012)), o = f * c, e = g * c; node.geometry = sh.geometry(0.22) { let a = w.data[o + $0]; return (a + (w.data[e + $0] - a) * k) * gain }
         }))
         n.renderingOrder = 30; n.castsShadow = false; return n
     }

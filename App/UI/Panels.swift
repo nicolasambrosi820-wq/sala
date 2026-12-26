@@ -120,7 +120,7 @@ struct ValuePill: View {
     var body: some View {
         HStack(spacing: 0) {
             key("minus", -1)
-            Text(text).fontWeight(.medium).monospacedDigit().foregroundStyle(open || scrubbing ? Color.white : Theme.ink).lineLimit(1).minimumScaleFactor(0.7).frame(minWidth: 66, minHeight: 34).padding(.horizontal, 4).background(RoundedRectangle(cornerRadius: 10).fill(open || scrubbing ? Theme.ink : Color.clear)).contentShape(.rect)
+            Text(text).fontWeight(.medium).monospacedDigit().foregroundStyle(open || scrubbing ? Theme.onInk : Theme.ink).lineLimit(1).minimumScaleFactor(0.7).frame(minWidth: 66, minHeight: 34).padding(.horizontal, 4).background(RoundedRectangle(cornerRadius: 10).fill(open || scrubbing ? Theme.touch : Color.clear)).contentShape(.rect)
                 .onTapGesture(perform: tap)
                 .highPriorityGesture(DragGesture(minimumDistance: 6).updating($scrubbing) { _, s, _ in s = true }.onChanged { v in
                     guard abs(v.translation.width) > abs(v.translation.height) || from != nil else { return }
@@ -161,7 +161,7 @@ struct Ruler: View {
                 var p = Path(); p.move(to: CGPoint(x: px, y: 8)); p.addLine(to: CGPoint(x: px, y: 8 + h)); x.stroke(p, with: .color(.primary.opacity((big ? 0.75 : 0.35) * fade)), style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
                 if big { x.draw(Text(num(v, 2)).font(.caption2).foregroundStyle(Color.secondary.opacity(fade)), at: CGPoint(x: px, y: H - 1), anchor: .bottom) }
             }
-            var p = Path(); p.move(to: CGPoint(x: W / 2, y: 2)); p.addLine(to: CGPoint(x: W / 2, y: 36)); x.stroke(p, with: .color(Theme.ember), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+            var p = Path(); p.move(to: CGPoint(x: W / 2, y: 2)); p.addLine(to: CGPoint(x: W / 2, y: 36)); x.stroke(p, with: .color(Theme.touch), style: StrokeStyle(lineWidth: 3, lineCap: .round))
         }
         .frame(height: 54).contentShape(.rect)
         .highPriorityGesture(DragGesture(minimumDistance: 3).onChanged { v in
@@ -394,10 +394,10 @@ struct PlanEditor: View {
                     let p = at(r.poly[i]), q = at(r.poly[r.next(i)]), m = CGPoint(x: (p.x + q.x) / 2, y: (p.y + q.y) / 2), l = max(1, hypot(q.x - p.x, q.y - p.y)), s = outward(r.poly), n = CGPoint(x: (q.y - p.y) / l * s, y: -(q.x - p.x) / l * s)
                     // I muri corti stanno più in fuori, così le scritte non si toccano.
                     if l > 26 { Text(Units.turn("\(num(r.length(i), 2)) m")).font((l < 60 ? Font.caption2 : .footnote).weight(.medium)).monospacedDigit().foregroundStyle(.secondary).position(x: m.x + n.x * 38, y: m.y + n.y * 17) }
-                    if l > 70 { Button { split(i) } label: { Image(systemName: "plus.circle.fill").font(.body).foregroundStyle(.white, Theme.ember).frame(width: 40, height: 40).contentShape(.rect) }.buttonStyle(.plain).position(m).accessibilityLabel(Text(L("Aggiungi un angolo sulla parete \(i + 1)"))) }
+                    if l > 70 { Button { split(i) } label: { Image(systemName: "plus.circle.fill").font(.body).foregroundStyle(.white, Theme.touch).frame(width: 40, height: 40).contentShape(.rect) }.buttonStyle(.plain).position(m).accessibilityLabel(Text(L("Aggiungi un angolo sulla parete \(i + 1)"))) }
                 }
                 ForEach(r.poly.indices, id: \.self) { i in
-                    Circle().fill(.white).stroke(Theme.ember, lineWidth: 3).frame(width: active == i ? 24 : min(18, max(11, near(i) * k * 0.55))).shadow(color: .black.opacity(0.15), radius: 3, y: 1).frame(width: 44, height: 44).contentShape(.circle)
+                    Circle().fill(.white).stroke(Theme.touch, lineWidth: 3).frame(width: active == i ? 24 : min(18, max(11, near(i) * k * 0.55))).shadow(color: .black.opacity(0.15), radius: 3, y: 1).frame(width: 44, height: 44).contentShape(.circle)
                         .contextMenu { if r.poly.count > 3 { Button(L("Togli angolo"), systemImage: "trash", role: .destructive) { remove(i) } } }
                         .position(at(r.poly[i]))
                         .highPriorityGesture(DragGesture(minimumDistance: 2, coordinateSpace: .named("pianta")).onChanged { v in
@@ -566,7 +566,7 @@ struct AmpCatalog: View {
         Button { chosen = m.id; Rete.shared.want(Cotta.slug(m.full)) } label: {
             VStack(spacing: 4) {
                 Group { if let i = Portrait.photo(m.full) { Image(uiImage: i).resizable().scaledToFit() } else { Image(systemName: "amplifier").font(.system(size: 40)).foregroundStyle(Theme.soft) } }.frame(height: 100).accessibilityHidden(true)
-                HStack(spacing: 7) { if on { Circle().fill(Theme.ember).frame(width: 9, height: 9) }; Text(Ld(m.name)).font(.callout.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.7) }
+                HStack(spacing: 7) { if on { Circle().fill(Theme.touch).frame(width: 9, height: 9) }; Text(Ld(m.name)).font(.callout.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.7) }
                 Text(Ld(m.brand)).font(.footnote).foregroundStyle(Theme.soft)
                 if Self.rough.contains(Cotta.slug(m.full)) { Text(L("Forma indicativa")).font(.footnote).foregroundStyle(Theme.soft) }
                 HStack(spacing: 4) { Text("\(m.channels) × \(num(m.w8, 0)) W"); if m.seen { Image(systemName: "checkmark.seal").accessibilityLabel(Text(L("Dati controllati"))) } }.font(.footnote).foregroundStyle(Theme.soft)
@@ -631,7 +631,7 @@ struct CatalogView: View {
         Button { chosen = m.id; Rete.shared.want(Cotta.slug(m)) } label: {
             VStack(spacing: 4) {
                 Portrait(m: m).frame(height: 150)
-                HStack(spacing: 7) { if on { Circle().fill(Theme.ember).frame(width: 9, height: 9) }; Text(Ld(m.name)).font(.callout.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.7) }
+                HStack(spacing: 7) { if on { Circle().fill(Theme.touch).frame(width: 9, height: 9) }; Text(Ld(m.name)).font(.callout.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.7) }
                 Text(Ld(m.brand)).font(.footnote).foregroundStyle(Theme.soft)
                 HStack(spacing: 4) { Text(Units.turn("\(num(m.h / 10, 0)) × \(num(m.w / 10, 0)) × \(num(m.d / 10, 0)) cm")); if m.seen == true { Image(systemName: "checkmark.seal").accessibilityLabel(Text(L("Misure controllate"))) } }.font(.footnote).foregroundStyle(Theme.soft)
             }.frame(maxWidth: .infinity).contentShape(.rect)

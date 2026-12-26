@@ -129,7 +129,7 @@ final class BoxView: StageView {
         case .tromba: let e = b.horn * 100 * k, o = -e / 2; ways.append(([SIMD3(0, y0, front + o), SIMD3(0, y0, front + e + o)], 1, 0.35))
         }
         // Quanto è larga la corrente all'inizio e alla fine di ogni strada, di lato e in altezza.
-        let hole = b.slotted ? iw * 0.42 : b.port * k * 0.4, thin = b.slotted ? b.slot * k * 0.36 : b.port * k * 0.4, fat = iw * 0.42; var dice = RNG(s: 41); func roll() -> Double { Double(dice.next()) }
+        let hole = b.slotted ? iw * 0.42 : b.port * k * 0.4, thin = b.slotted ? b.slot * k * 0.36 : b.port * k * 0.4, fat = iw * 0.42; var dice = Surf.RNG(s: 41); func roll() -> Double { Double(dice.next()) }
         func reach(_ q: (p: [SIMD3<Double>], a: Double, b: Double), _ u: Double) -> (Double, Double) {
             if q.a == 1, q.b == 1 { let open = 1 + max(0, u - 0.3) * 0.5; return (hole * open, thin * open) }; func mix(_ a: Double, _ b: Double) -> Double { a + (b - a) * u }
             switch b.kind { case .chiusa: return (mix(min(fat, R * 0.85), fat), mix(R * 0.28, slot * 0.32)); case .reflex: let belly = sin(u * .pi) * iw * 0.14; return (mix(min(fat, R * 0.85), hole) + belly, mix(R * 0.7, thin) + belly); case .passabanda: return q.b < 0.1 ? (fat, R * 0.45) : (mix(min(fat, R * 0.85), hole), mix(R * 0.7, thin)); case .labirinto: return (fat, b.maze.deep * k * 0.38); case .tromba: return (mix(R * 0.4, fat), mix(R * 0.4, H * 0.32)) }
@@ -158,10 +158,10 @@ final class BoxView: StageView {
         guard seen == true, window != nil, !grains.isEmpty, let mesh = fogMesh else { return super.settle(dt) }; if dt > 1 { return false }; clock += dt
         // Tutta l'aria è una forma sola, rifatta a ogni fotogramma: mille granelli costano come un mobile.
         let still = UIAccessibility.isReduceMotionEnabled, now = still ? 0.8 : Float(clock * 4.2), side = breath.simdConvertVector(rig.simdWorldRight, from: nil), up = breath.simdConvertVector(rig.simdWorldUp, from: nil)
-        var p: [SCNVector3] = [], uv: [CGPoint] = []; p.reserveCapacity(grains.count * 4); uv.reserveCapacity(grains.count * 4)
+        let corners: [(Float, Float)] = [(-1, -1), (1, -1), (-1, 1), (1, 1)]; var p: [SCNVector3] = [], uv: [CGPoint] = []; p.reserveCapacity(grains.count * 4); uv.reserveCapacity(grains.count * 4)
         for g in grains {
             let w = now - g.phase, c = g.at + g.way * (g.move * sin(w)), speed = abs(cos(w)) * g.move / 0.12, tail = g.way * (g.size * 1.9 * speed), r = g.size * (0.8 + 0.35 * speed) * g.seen, cell = Double(min(11, Int(speed * 11.99)))
-            for (x, y) in [(Float(-1), Float(-1)), (1, -1), (-1, 1), (1, 1)] { let e = side * (x * r) + up * (y * r), q = c + e + ((e * g.way).sum() >= 0 ? tail : -tail) * g.seen; p.append(SCNVector3(q.x, q.y, q.z)); uv.append(CGPoint(x: (cell + (x < 0 ? 0.04 : 0.96)) / 12, y: y < 0 ? 0.96 : 0.04)) }
+            for (x, y) in corners { let e = side * (x * r) + up * (y * r), q = c + e + ((e * g.way).sum() >= 0 ? tail : -tail) * g.seen; p.append(SCNVector3(q.x, q.y, q.z)); uv.append(CGPoint(x: (cell + (x < 0 ? 0.04 : 0.96)) / 12, y: y < 0 ? 0.96 : 0.04)) }
         }
         let g = SCNGeometry(sources: [SCNGeometrySource(vertices: p), SCNGeometrySource(textureCoordinates: uv)], elements: [mesh]); g.materials = [fog]
         SCNTransaction.begin(); SCNTransaction.disableActions = true; breath.geometry = g; SCNTransaction.commit(); return !still

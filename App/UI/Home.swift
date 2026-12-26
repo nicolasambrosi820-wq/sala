@@ -273,7 +273,7 @@ struct Dots: View {
     var at: Int, of: Int, tap: ((Int) -> Void)? = nil
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 5) { ForEach(0..<max(1, of), id: \.self) { i in Capsule().fill(i <= at ? Theme.ink : Color.primary.opacity(0.13)).frame(height: 5).padding(.vertical, 8).contentShape(.rect).onTapGesture { tap?(i) } } }.padding(.vertical, -8)
+            HStack(spacing: 5) { ForEach(0..<max(1, of), id: \.self) { i in Capsule().fill(i <= at ? Theme.touch : Color.primary.opacity(0.13)).frame(height: 5).padding(.vertical, 8).contentShape(.rect).onTapGesture { tap?(i) } } }.padding(.vertical, -8)
             Text(L("Passo \(at + 1) di \(of)")).font(.footnote).foregroundStyle(Theme.soft)
         }.accessibilityElement(children: .ignore).accessibilityLabel(Text(L("Passo \(at + 1) di \(of)")))
     }

@@ -20,7 +20,7 @@ struct ScoreLine: View {
 }
 struct ScoreBar: View {
     var value: Int
-    var body: some View { GeometryReader { g in ZStack(alignment: .leading) { Capsule().fill(Color.primary.opacity(0.1)); Capsule().fill(value < 45 ? Theme.ember : Theme.ink).frame(width: max(6, g.size.width * CGFloat(value) / 100)) } }.accessibilityHidden(true) }
+    var body: some View { GeometryReader { g in ZStack(alignment: .leading) { Capsule().fill(Color.primary.opacity(0.1)); Capsule().fill(value < 45 ? Theme.ember : Theme.touch).frame(width: max(6, g.size.width * CGFloat(value) / 100)) } }.accessibilityHidden(true) }
 }
 /// Da dove viene il numero, e le mosse che lo fanno salire davvero.
 struct ScorePage: View {
@@ -62,7 +62,7 @@ struct ScorePage: View {
     private func climb(_ g: Int, _ t: String, _ say: String, _ f: @escaping () -> Void) -> some View {
         Button(action: f) {
             HStack(spacing: 14) {
-                Text("+\(g)").font(.title3.weight(.bold)).monospacedDigit().foregroundStyle(Theme.ember).frame(width: 46, alignment: .leading)
+                Text("+\(g)").font(.title3.weight(.bold)).monospacedDigit().foregroundStyle(Theme.good).frame(width: 46, alignment: .leading)
                 VStack(alignment: .leading, spacing: 1) { Text(t.hasSuffix(".") ? String(t.dropLast()) : t).font(.body.weight(.medium)).foregroundStyle(Theme.ink).multilineTextAlignment(.leading); Text(say).font(.footnote).foregroundStyle(Theme.soft).multilineTextAlignment(.leading) }
                 Spacer(minLength: 0); Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.soft)
             }.padding(.vertical, 10).frame(minHeight: 58).contentShape(.rect).overlay(alignment: .bottom) { Theme.line.frame(height: 1) }
