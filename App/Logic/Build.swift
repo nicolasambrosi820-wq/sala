@@ -319,13 +319,13 @@ extension Room {
 }
 extension Project {
     /// Una trappola in ogni angolo libero, la più grande che ci sta: più è profonda e più scende.
-    mutating func addTraps(_ limit: Double? = nil, tube: Bool = false) {
+    mutating func addTraps(_ limit: Double? = nil, tube: Bool = false, tall top: Double? = nil) {
         let most = limit ?? (room.area < 12 ? 0.5 : room.area < 20 ? 0.6 : 0.7)
         for i in room.poly.indices {
             let prev = (i + room.poly.count - 1) % room.poly.count, c = room.poly[i], tall = room.furniture.map { f in (f, half(.furniture(f.id))) }.filter { $0.0.kind != .tappeto && !$0.0.kind.airy }
             for w in [0.7, 0.6, 0.5, 0.4, 0.3] where w <= most + 0.001 && (w > 0.35 || limit != nil) && (!tube || w <= 0.6) && room.trapFits(i, w) {
                 if room.openings.contains(where: { $0.wall == i && $0.s - $0.w / 2 < w || $0.wall == prev && $0.s + $0.w / 2 > room.length(prev) - w }) || tall.contains(where: { abs($0.0.x - c.x) < $0.1.0 + w * 0.76 && abs($0.0.y - c.y) < $0.1.1 + w * 0.76 }) { continue }
-                let h: Double = min(3, ((room.height(c.x, c.y) - 0.05) * 10).rounded(.down) / 10); if h < 0.8 { break }
+                let h: Double = min(top ?? 3, ((room.height(c.x, c.y) - 0.05) * 10).rounded(.down) / 10); if h < 0.8 { break }
                 var q = AcousticPanel(kind: tube ? .tubo : .trappola, wall: i); q.w = w; q.h = h
                 // Dove c'è già una cassa o il sub la trappola non ci va, o ci va più piccola.
                 if (speakers.indices.map { Item.speaker($0) } + subs.indices.map { Item.sub($0) }).contains(where: { o in guard support(o) == nil, let at = position(o) else { return false }; let s = half(o); return trapped(q, at.x, at.y, s.0, s.1) }) { continue }

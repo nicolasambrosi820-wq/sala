@@ -366,15 +366,43 @@ enum Objects3D {
         }
         return g
     }
-    /// Pannello che assorbe: tessuto color lino teso in una cornice di rovere. Se è alto è fatto di due pezzi.
+    /// La stoffa dei pannelli: si vede la trama solo da vicino.
+    private static var wrap: SCNMaterial { Gloss.current.skin(0xEFE9DE, 0.96, shine: 0.02, cloth: 0.45) }
+    /// Pannello che assorbe, come quelli veri: lana tutta rivestita di stoffa, senza cornice. Se è alto è fatto di due pezzi. Quello accordato ha davanti una membrana di legno.
     static func panel(_ w: Double, _ h: Double, _ d: Double, parts: Int = 1, wood: Bool = false) -> SCNNode {
-        let g = SCNNode(), s = Gloss.current, oak = s.skin(0xFFFFFF, 0.5, map: Surf.plank), cloth = wood ? s.skin(0xFFFFFF, 0.42, map: Surf.plank) : Dress.image("lino").map { s.skin(0xFFFFFF, 0.96, map: $0, zoom: 2.4, shine: 0.02) } ?? s.skin(0xDDD6CA, 0.96, shine: 0.02), H = (h - Double(parts - 1) * 0.012) / Double(parts)
-        for i in 0..<parts { let y = Double(i) * (H + 0.012), a = Mesh.shell(w, H, d, 0.004, [], oak, oak), b = Mesh.shell(w - 0.034, H - 0.034, 0.02, 0.007, [], cloth, cloth); a.position.y = Float(y); b.position = SCNVector3(0, y + 0.017, d / 2 - 0.004); g.add(a, b) }; return g
+        let g = SCNNode(), cloth = wrap, H: Double = (h - Double(parts - 1) * 0.006) / Double(parts)
+        for i in 0..<parts {
+            let y: Double = Double(i) * (H + 0.006), a = Mesh.shell(w, H, d, 0.009, [], cloth, cloth); a.position.y = Float(y); g.addChildNode(a)
+            if wood { let oak = Gloss.current.skin(0xFFFFFF, 0.42, map: Surf.plank), b = Mesh.shell(w - 0.05, H - 0.05, 0.012, 0.003, [], oak, oak); b.position = SCNVector3(0, y + 0.025, d / 2 + 0.002); g.addChildNode(b) }
+        }
+        return g
     }
-    /// Bass trap a colonna: tela tesa tra una base e un tappo di legno.
+    /// Trappola d'angolo: prisma di lana rivestito di stoffa, a pezzi impilati alti circa un metro e venti, col tappo di legno incassato. `c` è l'angolo, `u` e `v` arrivano lungo i due muri.
+    static func wedge(_ c: Pt, _ u: Pt, _ v: Pt, _ h: Double) -> SCNNode {
+        let g = SCNNode(), cloth = wrap, n = max(1, Int((h / 1.25).rounded())), H: Double = h / Double(n), lip = 0.014, e = 0.009, z = [CGPoint.zero, .zero, .zero, .zero]
+        func unit(_ a: Pt, _ b: Pt) -> (x: Double, y: Double) { let l: Double = max(1e-6, hypot(b.x - a.x, b.y - a.y)); return ((b.x - a.x) / l, (b.y - a.y) / l) }
+        let a = unit(c, u), b = unit(c, v), u1 = Pt(x: u.x + b.x * lip, y: u.y + b.y * lip), v1 = Pt(x: v.x + a.x * lip, y: v.y + a.y * lip), ring: [Pt] = [c, u, u1, v1, v]
+        let mid = Pt(x: (c.x + u.x + v.x) / 3, y: (c.y + u.y + v.y) / 3)
+        func P(_ p: Pt, _ y: Double, _ k: Double = 1) -> SCNVector3 { SCNVector3(mid.x + (p.x - mid.x) * k, y, mid.y + (p.y - mid.y) * k) }
+        var m = Mesh(), cap = Mesh(); let up = SCNVector3(0, 1, 0)
+        for i in 0..<n {
+            let y0: Double = Double(i) * H + 0.002, y1: Double = Double(i + 1) * H - 0.002, k = 0.975
+            for j in ring.indices {
+                let p = ring[j], q = ring[(j + 1) % ring.count], d = unit(p, q); var nx: Double = d.y, ny: Double = -d.x
+                if nx * (p.x - mid.x) + ny * (p.y - mid.y) < 0 { nx = -nx; ny = -ny }
+                let side = SCNVector3(nx, 0, ny), high = SCNVector3(nx * 0.7, 0.7, ny * 0.7), low = SCNVector3(nx * 0.7, -0.7, ny * 0.7)
+                m.quad(P(p, y0 + e), P(q, y0 + e), P(q, y1 - e), P(p, y1 - e), side, z); m.quad(P(p, y1 - e), P(q, y1 - e), P(q, y1, k), P(p, y1, k), high, z); m.quad(P(p, y0, k), P(q, y0, k), P(q, y0 + e), P(p, y0 + e), low, z)
+            }
+            if i == n - 1 { m.quad(P(c, y1, k), P(u, y1, k), P(u1, y1, k), P(c, y1, k), up, z); m.quad(P(c, y1, k), P(u1, y1, k), P(v1, y1, k), P(v, y1, k), up, z) }
+        }
+        let t: Double = h - 0.001, s = 0.8, w: Double = hypot(u.x - c.x, u.y - c.y); cap.quad(P(c, t, s), P(u, t, s), P(v, t, s), P(c, t, s), up, [CGPoint(x: 0, y: 0), CGPoint(x: w, y: 0), CGPoint(x: 0, y: w), CGPoint(x: 0, y: 0)])
+        g.add(SCNNode(m.geometry(cloth)), SCNNode(cap.geometry(Gloss.current.skin(0xFFFFFF, 0.5, map: Surf.plank)))); return g
+    }
+    /// Bass trap a colonna: cilindro tutto di stoffa, a pezzi impilati, con un tappo sottile di legno in cima.
     static func column(_ w: Double, _ h: Double) -> SCNNode {
-        let g = SCNNode(), s = Gloss.current, r = w / 2, oak = s.skin(0xFFFFFF, 0.5, map: Surf.plank), cloth = Dress.image("lino").map { s.skin(0xFFFFFF, 0.96, map: $0, zoom: 2.4, shine: 0.02) } ?? s.skin(0xDDD6CA, 0.96, shine: 0.02)
-        g.add(SCNNode(Mesh.lathe([(r * 0.985, 0.03), (r * 0.985, h - 0.03)], cloth)), SCNNode(Mesh.lathe([(0.0001, 0), (r - 0.004, 0), (r, 0.004), (r, 0.028), (r - 0.004, 0.032), (r * 0.98, 0.032)], oak)), SCNNode(Mesh.lathe([(r * 0.98, h - 0.032), (r - 0.004, h - 0.032), (r, h - 0.028), (r, h - 0.004), (r - 0.004, h), (0.0001, h)], oak))); return g
+        let g = SCNNode(), r: Double = w / 2, cloth = wrap, n = max(1, Int((h / 1.25).rounded())), H: Double = h / Double(n)
+        for i in 0..<n { let a: Double = Double(i) * H + 0.002, b: Double = Double(i + 1) * H - 0.002; g.addChildNode(SCNNode(Mesh.lathe([(r - 0.012, a), (r - 0.004, a + 0.003), (r, a + 0.011), (r, b - 0.011), (r - 0.004, b - 0.003), (r - 0.012, b), (r - 0.03, b)], cloth))) }
+        g.addChildNode(SCNNode(Mesh.lathe([(r - 0.028, h - 0.002), (r - 0.03, h - 0.004), (0.0001, h - 0.004)], Gloss.current.skin(0xFFFFFF, 0.5, map: Surf.plank)))); return g
     }
     /// Il pannello com'è fatto davvero: tela, doghe sul feltro o pozzetti di profondità diversa.
     static func pad(_ a: AcousticPanel) -> SCNNode {
@@ -487,7 +515,7 @@ enum Objects3D {
         }
         // In controluce: il telaio resta grigio, accesi sono solo il vetro e gli smussi che lo toccano.
         let sky = SCNMaterial(); sky.lightingModel = .constant; sky.isDoubleSided = true; sky.diffuse.contents = Dress.image("fuori") ?? UIColor(hex: 0xFCFCFA); sky.diffuse.mipFilter = .linear
-        if Surf.night { sky.multiply.contents = UIColor(hex: 0x33425A) }; let tall = o.h / max(0.3, o.w); if tall > 1 { sky.diffuse.contentsTransform = SCNMatrix4Mult(SCNMatrix4MakeScale(Float(1 / tall), 1, 1), SCNMatrix4MakeTranslation(Float(0.5 - 0.5 / tall), 0, 0)) }
+        if Surf.night { sky.multiply.contents = UIColor(hex: 0x33425A) } else { sky.diffuse.intensity = 1.25 }; let tall = o.h / max(0.3, o.w); if tall > 1 { sky.diffuse.contentsTransform = SCNMatrix4Mult(SCNMatrix4MakeScale(Float(1 / tall), 1, 1), SCNMatrix4MakeTranslation(Float(0.5 - 0.5 / tall), 0, 0)) }
         let out = plane(a, b, y0, y1, -th + 0.006, sky); out.name = "fuori"; g.addChildNode(out)
         let two = o.w > 0.85, T = 0.045, low0 = y0 < 0.15; var f = Casing(); let G0 = f.ring(a, b, y0, y1, T, -0.05, -th + 0.014, 0.006, 0.02); _ = G0
         let X0 = a + T - 0.008, X1 = b - T + 0.008, V0 = y0 + T - 0.008, V1 = y1 - T + 0.008; if !o.open { f.line(X0 - 0.004, X1 + 0.004, V0 - 0.004, V1 + 0.004, 0.004, -0.0495, gap: true) }; g.addChildNode(f.node())

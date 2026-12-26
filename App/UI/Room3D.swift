@@ -90,10 +90,9 @@ final class RoomView: StageView {
                 if a.kind == .tubo { // colonna di tela nell'angolo, con base e tappo di legno
                     let o = r.poly[(i + r.poly.count - 1) % r.poly.count], l2 = max(0.01, hypot(p.x - o.x, p.y - o.y)), fx = (o.x - p.x) / l2, fy = (o.y - p.y) / l2, off = k.w / 2 + 0.03, c = Pt(x: p.x + (ex + fx) * off, y: p.y + (ey + fy) * off), h = min(k.h, r.height(c.x, c.y) - 0.02)
                     let t = Objects3D.column(k.w, h); t.position = SCNVector3(c.x, 0, c.y); t.enumerateChildNodes { c, _ in c.castsShadow = false }; world.addChildNode(t); let twin = t.clone(); twin.enumerateHierarchy { c, _ in c.categoryBitMask = 2 }; twin.name = "lastra"; world.addChildNode(twin); corners.append((t, i, (i + r.poly.count - 1) % r.poly.count))
-                } else if a.kind == .trappola { // un pannello messo di traverso nell'angolo, chiuso sopra
-                    let o = r.poly[(i + r.poly.count - 1) % r.poly.count], l2 = max(0.01, hypot(p.x - o.x, p.y - o.y)), fx = (o.x - p.x) / l2, fy = (o.y - p.y) / l2, g = 0.008, h = min(k.h, r.height(p.x - nx * 0.1 + fx * 0.02, p.y - ny * 0.1 + fy * 0.02) - 0.02), c = Pt(x: p.x + (ex + fx) * g, y: p.y + (ey + fy) * g), u = Pt(x: c.x + ex * k.w, y: c.y + ey * k.w), v = Pt(x: c.x + fx * k.w, y: c.y + fy * k.w), q0 = max(0.01, hypot(ex + fx, ey + fy)), dx = (ex + fx) / q0, dy = (ey + fy) / q0
-                    let b = Objects3D.panel(hypot(u.x - v.x, u.y - v.y) - 0.03, h - 0.02, 0.05, parts: h > 1.5 ? 2 : 1); b.position = SCNVector3((u.x + v.x) / 2 - dx * 0.03, 0.02, (u.y + v.y) / 2 - dy * 0.03); b.eulerAngles.y = Float(atan2(dx, dy)); let t = SCNNode(); t.addChildNode(b)
-                    var m = Mesh(); m.quad(SCNVector3(c.x, h - 0.004, c.y), SCNVector3(u.x, h - 0.004, u.y), SCNVector3(v.x, h - 0.004, v.y), SCNVector3(c.x, h - 0.004, c.y), up, [CGPoint(x: 0, y: 0), CGPoint(x: k.w, y: 0), CGPoint(x: 0, y: k.w), CGPoint(x: 0, y: 0)]); t.addChildNode(SCNNode(m.geometry(gloss.skin(0xFFFFFF, 0.5, map: Surf.plank)))); t.enumerateChildNodes { c, _ in c.castsShadow = false }; world.addChildNode(t); let twin = t.clone(); twin.enumerateHierarchy { c, _ in c.categoryBitMask = 2 }; twin.name = "lastra"; world.addChildNode(twin); corners.append((t, i, (i + r.poly.count - 1) % r.poly.count))
+                } else if a.kind == .trappola { // prisma di stoffa che riempie l'angolo
+                    let o = r.poly[(i + r.poly.count - 1) % r.poly.count], l2 = max(0.01, hypot(p.x - o.x, p.y - o.y)), fx = (o.x - p.x) / l2, fy = (o.y - p.y) / l2, g = 0.008, h = min(k.h, r.height(p.x - nx * 0.1 + fx * 0.02, p.y - ny * 0.1 + fy * 0.02) - 0.02), c = Pt(x: p.x + (ex + fx) * g, y: p.y + (ey + fy) * g), u = Pt(x: c.x + ex * k.w, y: c.y + ey * k.w), v = Pt(x: c.x + fx * k.w, y: c.y + fy * k.w)
+                    let t = Objects3D.wedge(c, u, v, h); t.enumerateChildNodes { c, _ in c.castsShadow = false }; world.addChildNode(t); let twin = t.clone(); twin.enumerateHierarchy { c, _ in c.categoryBitMask = 2 }; twin.name = "lastra"; world.addChildNode(twin); corners.append((t, i, (i + r.poly.count - 1) % r.poly.count))
                 } else {
                     let s = min(max(k.w / 2, a.s), max(k.w / 2, L - k.w / 2)), b = Objects3D.pad(a); b.position = SCNVector3(p.x + ex * s - nx * (k.d / 2 + 0.004 + (a.gap ?? 0)), a.z - k.h / 2, p.y + ey * s - ny * (k.d / 2 + 0.004 + (a.gap ?? 0))); b.eulerAngles.y = Float(atan2(-nx, -ny)); n.addChildNode(b)
                 }
@@ -219,13 +218,38 @@ final class RoomView: StageView {
     /// Il sole di adesso anche sulle cose, dalla finestra che ne fa entrare di più. Con pioggia, neve e di sera si spegne.
     private var aimed: (dir: [Float], win: [Float])?
     private func aim() {
-        guard let s = aimed, outside != .pioggia, outside != .neve else { gloss.sunny([]); return }
+        guard let s = aimed, outside != .pioggia, outside != .neve else { gloss.sunny([]); shaft(nil); return }
         var i = 0, most: Float = 0
         for k in stride(from: 0, to: s.win.count - 8, by: 9) { let size: Float = s.win[k + 5] * s.win[k + 6], light: Float = size * s.win[k + 7]; if light > most { most = light; i = k } }
-        guard most > 0 else { gloss.sunny([]); return }
+        guard most > 0 else { gloss.sunny([]); shaft(nil); return }
         let w: [Float] = s.win, ex: Float = w[i + 2], ey: Float = w[i + 3], cross: Float = s.dir[0] * ey - s.dir[1] * ex, out: Float = cross > 0 ? 1 : -1, power: Float = 1.5 * w[i + 7]
-        gloss.sunny([SCNVector4(s.dir[0], s.dir[2], s.dir[1], power), SCNVector4(w[i], w[i + 1], ex, ey), SCNVector4(w[i + 4], w[i + 5], w[i + 6], out)])
+        gloss.sunny([SCNVector4(s.dir[0], s.dir[2], s.dir[1], power), SCNVector4(w[i], w[i + 1], ex, ey), SCNVector4(w[i + 4], w[i + 5], w[i + 6], out)]); shaft((s.dir, Array(w[i..<(i + 9)])))
     }
+    /// I raggi nell'aria: fogli leggerissimi dal vetro fino alla macchia per terra. Più spessi tutti insieme che uno per uno.
+    private var haze: SCNNode?, hazeKey = ""
+    private func shaft(_ s: (dir: [Float], win: [Float])?) {
+        guard let s, s.dir[2] > 0.1 else { haze?.removeFromParentNode(); haze = nil; hazeKey = ""; return }
+        let key = "\(s.dir)\(s.win)\(dusk)"; guard key != hazeKey || haze?.parent == nil else { return }; hazeKey = key; haze?.removeFromParentNode()
+        let w = s.win.map(Double.init), dx = Double(s.dir[0]), dy = Double(s.dir[1]), dz = Double(s.dir[2]), n = 16; var m = Mesh()
+        func down(_ x: Double, _ y: Double, _ z: Double) -> SCNVector3 { let k: Double = max(0, z - 0.05) / dz; return SCNVector3(x - dx * k, 0.05, y - dy * k) }
+        let uv = [CGPoint(x: 0, y: 1), CGPoint(x: 1, y: 1), CGPoint(x: 1, y: 0), CGPoint(x: 0, y: 0)]
+        for k in 0..<n {
+            let t: Double = ((Double(k) + 0.5) / Double(n) - 0.5) * w[5] * 0.94, x: Double = w[0] + w[2] * t, y: Double = w[1] + w[3] * t, z0: Double = w[4] + 0.04, z1: Double = w[4] + w[6] - 0.04
+            m.quad(SCNVector3(x, z0, y), down(x, y, z0), down(x, y, z1), SCNVector3(x, z1, y), SCNVector3(0, 1, 0), uv)
+        }
+        let k = SCNMaterial(); k.lightingModel = .constant; k.blendMode = .add; k.isDoubleSided = true; k.writesToDepthBuffer = false; k.diffuse.contents = RoomView.dust; k.diffuse.intensity = CGFloat(w[7]); k.multiply.contents = UIColor(hex: dusk ? 0xFF9A55 : 0xFFF0D8)
+        let g = SCNNode(m.geometry(k)); g.castsShadow = false; g.renderingOrder = 6; g.name = "raggi"; world.addChildNode(g); haze = g
+    }
+    /// Un raggio visto di lato: forte al vetro, spento per terra, sfumato sopra e sotto.
+    private static let dust: UIImage = {
+        let f = UIGraphicsImageRendererFormat.plain(); f.scale = 1; f.opaque = true
+        return UIGraphicsImageRenderer(size: CGSize(width: 64, height: 32), format: f).image { c in
+            for j in 0..<32 { for i in 0..<64 {
+                let u: Double = (Double(i) + 0.5) / 64, v: Double = (Double(j) + 0.5) / 32, edge: Double = min(1, min(v, 1 - v) / 0.3), start: Double = min(1, u / 0.06), a: Double = 0.17 * pow(1 - u, 1.3) * edge * edge * (3 - 2 * edge) * start
+                UIColor(white: a, alpha: 1).setFill(); c.fill(CGRect(x: i, y: j, width: 1, height: 1))
+            } }
+        }
+    }()
 
     // Riflessi
     private var glossKey = "", mirrorJob: DispatchWorkItem?

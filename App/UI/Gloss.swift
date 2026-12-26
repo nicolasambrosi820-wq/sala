@@ -124,6 +124,10 @@ final class Gloss {
         float gSfuma = 0.015 + 0.02 * max(0.0, gVia);
         float gDentro = (1.0 - smoothstep(vetroB.y * 0.5 - gSfuma, vetroB.y * 0.5 + gSfuma, gLato)) * (1.0 - smoothstep(vetroB.z * 0.5 - gSfuma, vetroB.z * 0.5 + gSfuma, gAlto)) * smoothstep(0.02 - gSfuma, 0.02 + gSfuma, gLato);
         gSole = float3(1.0, 0.86, 0.64) * sole.w * gDentro * smoothstep(0.0, 0.25, dot(gN, sole.xyz)) * max(0.0, dot(gN, sole.xyz)) * step(0.0, gVia);
+        // La macchia di sole per terra fa da lampada: scalda dal basso muri e mobili vicini.
+        float3 gMac = float3(vetroA.x, vetroB.x + vetroB.z * 0.5, vetroA.y); gMac -= sole.xyz * (gMac.y / max(0.1, sole.y));
+        float3 gVer = gMac - gP; float gLon = max(0.05, dot(gVer, gVer));
+        gSole += float3(1.0, 0.80, 0.56) * sole.w * 0.16 * vetroB.y * vetroB.z * clamp(0.25 + 0.75 * dot(gN, gVer / sqrt(gLon)), 0.0, 1.0) / (1.0 + 1.6 * gLon);
     }
 
     """
@@ -237,10 +241,13 @@ final class Gloss {
     """ + "if (cotto < 0.5) {\n" + grade + "}\n"
     /// Lo sviluppo, come in una foto: i mezzi toni prendono contrasto, i colori un filo di forza, bianco e nero restano dove sono.
     private static let grade = """
-    { float3 gFo = sqrt(clamp(_output.color.rgb, 0.0, 1.0));
+    { float3 gOltre = max(_output.color.rgb - 1.0, 0.0);
+    float3 gFo = sqrt(clamp(_output.color.rgb, 0.0, 1.0));
     gFo = mix(gFo, gFo * gFo * (3.0 - 2.0 * gFo), 0.3); gFo *= gFo;
     float gGr = dot(gFo, float3(0.3, 0.59, 0.11));
-    _output.color.rgb = clamp(mix(float3(gGr), gFo, 1.1), 0.0, 1.0); }
+    // Ombre un filo fredde, luci un filo calde, e quello che supera il bianco resta per l'alone.
+    gFo *= mix(float3(0.965, 0.99, 1.045), float3(1.018, 1.003, 0.972), smoothstep(0.04, 0.62, gGr));
+    _output.color.rgb = clamp(mix(float3(gGr), gFo, 1.1), 0.0, 1.0) + min(gOltre, 1.5); }
 
     """
 
