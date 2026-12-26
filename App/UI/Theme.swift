@@ -40,8 +40,11 @@ struct Fitted<C: View>: View {
     var limit: Double
     @ViewBuilder var content: () -> C
     /// La misura la dà il contenuto da solo: niente numeri che arrivano un attimo dopo e fanno saltare la scheda.
-    var body: some View { ScrollView { content() }.scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize).frame(maxHeight: max(60, limit)).fixedSize(horizontal: false, vertical: true) }
+    var body: some View { ScrollView { content() }.scrollIndicators(.automatic).scrollIndicatorsFlash(onAppear: true).scrollBounceBehavior(.basedOnSize).frame(maxHeight: max(60, limit)).fixedSize(horizontal: false, vertical: true) }
 }
+/// Quanto può essere alta la scheda in basso: oltre, il testo scorre e i pulsanti restano fermi.
+private struct CardRoomKey: EnvironmentKey { static let defaultValue: Double = 10_000 }
+extension EnvironmentValues { var cardRoom: Double { get { self[CardRoomKey.self] } set { self[CardRoomKey.self] = newValue } } }
 extension AnyTransition {
     /// Una scheda al posto di un'altra: la vecchia esce subito, poi entra la nuova. Mai due testi uno sull'altro.
     static var swap: AnyTransition { .asymmetric(insertion: .opacity.animation(.smooth(duration: 0.24).delay(0.09)), removal: .opacity.animation(.easeOut(duration: 0.09))) }
