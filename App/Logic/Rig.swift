@@ -63,7 +63,7 @@ extension Project {
     var turntable: Deck { Deck.find(deck) }
     /// Misure di quello che sta su un posto, in metri.
     func bulk(_ g: Gear) -> (w: Double, h: Double, d: Double) {
-        switch g { case .giradischi: let t = turntable; return (t.w / 1000, t.h / 1000, t.d / 1000); case .ampli: return amp.model.map { ($0.w / 1000, $0.h / 1000, $0.d / 1000) } ?? g.size; default: return g.size }
+        switch g { case .giradischi: let t = turntable; return (t.w / 1000, t.h / 1000, t.d / 1000); case .ampli: return amp.model.map { ($0.w / 1000, $0.h / 1000, $0.d / 1000) } ?? g.size; default: return unit(g).map { ($0.w / 1000, $0.h / 1000, $0.d / 1000) } ?? g.size }
     }
     /// Cosa non va nel rack: quello che non ci sta e quello che non respira.
     /// 10 cm sopra è quanto chiede Yamaha per un suo finale (PC4800N): vale come regola prudente, il manuale del tuo comanda.
@@ -151,14 +151,14 @@ struct GearPiece: Identifiable, Equatable, Hashable {
 }
 /// Tutto quello che cambia quando cambi impianto. La stanza, i mobili e il posto dove ti siedi restano quelli.
 struct Impianto: Codable, Equatable {
-    var speaker: SpeakerModel, speakerZ: Double, speakerFinish: Finish, rests: [String: Rest], speakers: [Pt], subModel: SpeakerModel?, subFinish: Finish, subs: [Sub], amp: Amp, sens: Double, format: Format, extras: [Extra], surround: Surround, phantom: Bool, filter: SubFilter, eqOn: Bool, eq: [Band], aim: Aim?, aimAngle: Double?, plan: [Step], deck: String?, deckHue: Int?, racks: [Furniture], poly: [Pt]
-    init(_ p: Project) { speaker = p.speaker; speakerZ = p.speakerZ; speakerFinish = p.speakerFinish; rests = p.rests; speakers = p.speakers; subModel = p.subModel; subFinish = p.subFinish; subs = p.subs; amp = p.amp; sens = p.sens; format = p.format; extras = p.extras; surround = p.surround; phantom = p.phantom; filter = p.filter; eqOn = p.eqOn; eq = p.eq; aim = p.aim; aimAngle = p.aimAngle; plan = p.plan; deck = p.deck; deckHue = p.deckHue; racks = p.room.furniture.filter { $0.kind == .rack }; poly = p.room.poly }
+    var speaker: SpeakerModel, speakerZ: Double, speakerFinish: Finish, rests: [String: Rest], speakers: [Pt], subModel: SpeakerModel?, subFinish: Finish, subs: [Sub], amp: Amp, sens: Double, format: Format, extras: [Extra], surround: Surround, phantom: Bool, filter: SubFilter, eqOn: Bool, eq: [Band], aim: Aim?, aimAngle: Double?, plan: [Step], deck: String?, deckHue: Int?, units: [String: String]?, racks: [Furniture], poly: [Pt]
+    init(_ p: Project) { speaker = p.speaker; speakerZ = p.speakerZ; speakerFinish = p.speakerFinish; rests = p.rests; speakers = p.speakers; subModel = p.subModel; subFinish = p.subFinish; subs = p.subs; amp = p.amp; sens = p.sens; format = p.format; extras = p.extras; surround = p.surround; phantom = p.phantom; filter = p.filter; eqOn = p.eqOn; eq = p.eq; aim = p.aim; aimAngle = p.aimAngle; plan = p.plan; deck = p.deck; deckHue = p.deckHue; units = p.units; racks = p.room.furniture.filter { $0.kind == .rack }; poly = p.room.poly }
     var pieces: [GearPiece] {
         func full(_ m: SpeakerModel) -> String { m.brand.isEmpty ? m.name : m.brand + " " + m.name }; let g = racks.flatMap(\.racks); var o = [GearPiece(kind: .casse, name: full(speaker), count: 2)]
         if !subs.isEmpty { o.append(GearPiece(kind: .sub, name: subModel.map(full) ?? L("Costruito da te"), count: subs.count)) }
         if let m = amp.model { o.append(GearPiece(kind: .ampli, name: m.full)) }
         if g.contains(.giradischi) { o.append(GearPiece(kind: .giradischi, name: Deck.find(deck).label)) }
-        if g.contains(.cd) { o.append(GearPiece(kind: .cd, name: L("Lettore CD"))) }; for q in Gear.more where q.media == nil && !Gear.Group.belle.all.contains(q) && g.contains(q) { o.append(GearPiece(kind: .altro, name: q.name)) }
+        if g.contains(.cd) { o.append(GearPiece(kind: .cd, name: Unit.find(units?[Gear.cd.rawValue])?.label ?? L("Lettore CD"))) }; for q in Gear.more where q.media == nil && !Gear.Group.belle.all.contains(q) && g.contains(q) { o.append(GearPiece(kind: .altro, name: Unit.find(units?[q.rawValue])?.label ?? q.name)) }
         if format.parts[0] > 2 { o.append(GearPiece(kind: .surround, name: surround.model.map(full) ?? format.rawValue)) }
         return o
     }
@@ -168,7 +168,7 @@ extension Project {
     /// Mette un altro impianto in questa stanza. Se nel frattempo la stanza è cambiata le casse restano dove sono adesso.
     mutating func wear(_ r: Impianto) {
         let here = r.poly == room.poly, spots = speakers, lows = subs
-        speaker = r.speaker; speakerZ = r.speakerZ; speakerFinish = r.speakerFinish; subModel = r.subModel; subFinish = r.subFinish; amp = r.amp; sens = r.sens; format = r.format; surround = r.surround; phantom = r.phantom; filter = r.filter; eqOn = r.eqOn && here; eq = here ? r.eq : []; aim = r.aim; aimAngle = r.aimAngle; plan = here ? r.plan : []; deck = r.deck; deckHue = r.deckHue; cant = nil; cantSpots = nil
+        speaker = r.speaker; speakerZ = r.speakerZ; speakerFinish = r.speakerFinish; subModel = r.subModel; subFinish = r.subFinish; amp = r.amp; sens = r.sens; format = r.format; surround = r.surround; phantom = r.phantom; filter = r.filter; eqOn = r.eqOn && here; eq = here ? r.eq : []; aim = r.aim; aimAngle = r.aimAngle; plan = here ? r.plan : []; deck = r.deck; deckHue = r.deckHue; units = r.units; cant = nil; cantSpots = nil
         speakers = here ? r.speakers : spots; subs = here ? r.subs : r.subs.isEmpty ? [] : lows.isEmpty ? [Sub(x: room.bounds.x1 - 0.4, y: room.bounds.y0 + 0.4)] : Array(lows.prefix(r.subs.count)); extras = here ? r.extras : []
         room.furniture.removeAll { $0.kind == .rack }; if here { room.furniture += r.racks } else { for q in r.racks { let id = UUID(); add(.rack, id: id); if let k = room.furniture.firstIndex(where: { $0.id == id }) { room.furniture[k].cabinet = q.cabinet; room.furniture[k].gear = q.gear; room.furniture[k].color = q.color; room.furniture[k].w = q.w; room.furniture[k].d = q.d; room.furniture[k].h = q.h } } }
         let alive = Set(room.furniture.map(\.id)); rests = here ? r.rests.filter { alive.contains($0.value.on) } : [:]

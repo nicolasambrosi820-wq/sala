@@ -6,49 +6,52 @@ import SwiftUI
 extension Objects3D {
     static func hifi(_ q: Gear, _ tone: Int? = nil) -> SCNNode {
         if q == .compact || q == .nastri { return spines(q) }; if Gear.Group.belle.all.contains(q) || q == .server || q == .lavadischi { return trinket(q) }
-        let g = SCNNode(), s = Gloss.current, z = q.size, w = z.w, h = z.h, d = z.d, foot = min(0.012, h * 0.14), H = h - foot, F = d / 2
-        let dark = s.skin(0x17181B, 0.42), silver = s.skin((tone ?? q.tone) == 2 ? 0xCDB98C : 0xC3C2BD, 0.34, metal: 0.6), rubber = s.skin(0x0D0E0F, 0.8), steel = s.skin(0xC9CACC, 0.24, metal: 0.9), glass = s.skin(0x07080A, 0.06), black = s.skin(0x222327, 0.36, metal: 0.4)
-        let pale = (tone ?? q.tone) > 0, face = pale ? silver : black, knob = pale ? steel : s.skin(0x33353A, 0.28, metal: 0.7), cy = foot + H / 2
-        func at(_ n: SCNNode, _ x: Double, _ y: Double, _ z: Double) { n.position = SCNVector3(x, y, z); g.addChildNode(n) }
-        func dial(_ x: Double, _ y: Double, _ r: Double, _ deep: Double = 0.016, _ m: SCNMaterial? = nil) {
-            at(Mesh.turn([(r * 1.05, 0), (r, 0.002), (r * 0.97, deep - 0.002), (r * 0.9, deep), (0.0001, deep)], m ?? knob), x, y, F + 0.003); at(.box(0.0014, r * 0.5, 0.0012, 0.0003, pale ? dark : steel, 0, 0, 0), x, y + r * 0.6, F + 0.003 + deep)
-        }
-        func key(_ x: Double, _ y: Double, _ a: Double, _ b: Double, _ m: SCNMaterial? = nil) { at(.box(a, b, 0.006, 0.0014, m ?? knob, 0, 0, 0), x, y, F + 0.005) }
-        func pane(_ x: Double, _ y: Double, _ a: Double, _ b: Double, _ m: SCNMaterial, _ out: Double = 0.0042) { let p = SCNPlane(width: a, height: b); p.cornerRadius = 0.002; p.materials = [m]; let n = SCNNode(p, x, y, F + out); n.castsShadow = false; g.addChildNode(n) }
-        func lamp(_ x: Double, _ y: Double, _ hex: UInt32, _ r: Double = 0.0018) { let m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = UIColor(hex: hex); pane(x, y, r * 2, r * 2, m, 0.0046) }
-        for x in [-1.0, 1] { for k in [-1.0, 1] { at(.rod(min(0.018, w * 0.07), foot, rubber, 0, 0, 0), x * (w / 2 - min(0.05, w * 0.16)), foot / 2, k * (d / 2 - min(0.05, d * 0.18))) } }
-        at(Mesh.shell(w * (w > 0.3 ? 0.985 : 1), H - 0.002, d - 0.008, 0.004, [], dark, dark), 0, foot, -0.004); at(Mesh.shell(w, H, 0.010, 0.003, [], face, face), 0, foot, F - 0.007)
+        let tone = tone ?? q.tone, z = q.size, w = z.w, h = z.h, d = z.d, hex: UInt32 = tone == 2 ? 0xCDB98C : tone == 1 ? 0xC6C7C9 : 0x1D1E21, b = Bench(w, h, d, foot: min(0.012, h * 0.14), face: hex), g = b.g, s = b.s, H = b.H, F = b.F, foot = b.foot, cy = b.cy, pale = tone > 0, big = w > 0.3
+        let dark = s.skin(0x17181B, 0.42), silver = s.skin(tone == 2 ? 0xCDB98C : 0xC3C2BD, 0.34, metal: 0.6), steel = b.steel, metal: UInt32 = tone == 2 ? 0xD9C79C : tone == 1 ? 0xD6D7D9 : 0x34363B, keys = s.skin(metal, 0.26, metal: 0.75), ink = b.legend, sig = "\(q.rawValue)"
+        func at(_ n: SCNNode, _ x: Double, _ y: Double, _ z: Double) { b.at(n, x, y, z) }
+        func dial(_ x: Double, _ y: Double, _ r: Double, _ deep: Double = 0.016) { b.knob(x, y - cy, r, deep, metal) }
+        func key(_ x: Double, _ y: Double, _ a: Double, _ c: Double, _ m: SCNMaterial? = nil) { b.key(x, y - cy, a, c, m ?? keys) }
+        func pane(_ x: Double, _ y: Double, _ a: Double, _ c: Double, _ m: SCNMaterial) { b.screen(x, y - cy, a, c, m) }
+        func lamp(_ x: Double, _ y: Double, _ hex: UInt32, _ r: Double = 0.0014) { b.lamp(x, y - cy, hex, r) }
+        b.feet(big ? 0.019 : 0.0095, big ? s.skin(pale ? 0xB9BABD : 0x2A2B2E, 0.3, metal: 0.7) : nil); b.chassis(0x1B1C1F, front: b.brush(hex), r: 0.0025, vents: q == .bobine || !big ? 0 : 2)
         switch q {
         case .pre:
-            dial(w * 0.33, cy, H * 0.33, 0.022); dial(-w * 0.34, cy, H * 0.2); for i in 0..<5 { key(-w * 0.19 + Double(i) * 0.026, cy, 0.014, 0.008) }; for i in 0..<2 { dial(w * (0.09 + Double(i) * 0.085), cy, H * 0.13, 0.012) }; lamp(-w * 0.45, cy, 0x7FD0FF)
+            dial(w * 0.33, cy, H * 0.33, 0.026); dial(-w * 0.34, cy, H * 0.2, 0.018); for i in 0..<5 { b.button(-w * 0.19 + Double(i) * 0.026, 0, 0.0052, keys) }; for i in 0..<2 { dial(w * (0.09 + Double(i) * 0.085), cy, H * 0.13, 0.014) }; lamp(-w * 0.45, cy, 0x7FD0FF)
+            b.print(sig) { k in k.text("VOLUME", w * 0.33, -H * 0.43, 0.0024, ink); k.ticks(w * 0.33, 0, H * 0.385, 31, ink); k.text("INPUT", -w * 0.34, -H * 0.43, 0.0024, ink); k.ticks(-w * 0.34, 0, H * 0.27, 11, ink); for i in 0..<5 { k.text(["PHONO", "CD", "TUNER", "AUX", "TAPE"][i], -w * 0.19 + Double(i) * 0.026, -0.0125, 0.0018, ink) }; k.text("BASS", w * 0.09, -H * 0.24, 0.0018, ink); k.text("TREBLE", w * 0.175, -H * 0.24, 0.0018, ink); for x in [0.09, 0.175] { k.ticks(w * x, 0, H * 0.175, 11, ink) } }
         case .finale:
-            for k in [-1.0, 1] { pane(k * w * 0.2, cy + H * 0.06, w * 0.32, H * 0.5, needles(1, blue: true)); at(Mesh.shell(w * 0.34, 0.003, 0.004, 0.001, [], steel, steel), k * w * 0.2, cy + H * 0.33, F + 0.002) }; key(0, foot + H * 0.14, 0.022, 0.012); lamp(0, foot + H * 0.28, 0x7FD0FF)
-            for i in 0..<9 { at(.box(w * 0.86, 0.003, 0.006, 0.001, rubber, 0, 0, 0), 0, h - 0.001, -d * 0.36 + Double(i) * d * 0.08) }
-        case .phono: dial(w * 0.24, cy, H * 0.26, 0.010); lamp(-w * 0.34, cy, 0x8CF0A4); key(-w * 0.08, cy, 0.012, 0.006)
-        case .dac: dial(w * 0.34, cy, H * 0.34, 0.016); pane(-w * 0.1, cy, w * 0.38, H * 0.46, label("96 kHz", 0xBFE3FF)); key(-w * 0.4, cy, 0.011, 0.011)
-        case .streamer: pane(-w * 0.06, cy, w * 0.4, H * 0.66, playing()); dial(w * 0.38, cy, H * 0.32, 0.016); key(-w * 0.42, cy, 0.013, 0.013); for i in 0..<3 { key(w * (0.18 + Double(i) * 0.042), cy, 0.010, 0.010) }
-        case .tuner: pane(-w * 0.08, cy + H * 0.1, w * 0.62, H * 0.5, scale()); dial(w * 0.37, cy, H * 0.36, 0.022); for i in 0..<6 { key(-w * 0.34 + Double(i) * 0.03, foot + H * 0.15, 0.018, 0.007) }
-        case .cuffie: dial(w * 0.24, cy, H * 0.36, 0.018); for i in 0..<2 { at(Mesh.turn([(0.0062, 0), (0.0058, 0.002), (0.0035, 0.002), (0.0033, 0.0004), (0.0001, 0.0004)], steel), -w * (0.32 - Double(i) * 0.16), cy, F + 0.003) }; lamp(-w * 0.02, cy, 0xFFB45A)
-        case .corrente: pane(0, cy, w * 0.2, H * 0.42, label("230 V", 0xFF6A4A)); for i in 0..<8 { lamp(-w * 0.42 + Double(i) * 0.012, cy, 0x7FE08A, 0.0015) }; key(w * 0.4, cy, 0.018, 0.026)
-        case .spettro: pane(0, cy, w * 0.86, H * 0.72, bars()); lamp(w * 0.465, cy, 0x7FD0FF)
-        case .vu: for k in [-1.0, 1] { pane(k * w * 0.225, cy, w * 0.4, H * 0.7, needles(1, blue: false)) }; dial(0, cy, H * 0.12, 0.010)
+            b.screen(0, H * 0.06, w * 0.76, H * 0.56, nil, rim: 0.004); for k in [-1.0, 1] { at(b.plane(w * 0.35, H * 0.5, needles(1, blue: true)), k * w * 0.19, cy + H * 0.06, F + 0.0009) }; b.button(0, -H * 0.36, 0.0075, keys, out: 0.004); lamp(0.018, cy - H * 0.36, 0x7FD0FF)
+            // Le maniglie davanti e le alette ai lati: un finale pesa.
+            for k in [-1.0, 1] { at(SCNNode(Mesh.tube([SIMD3(k * w * 0.462, foot + H * 0.14, F), SIMD3(k * w * 0.462, foot + H * 0.14, F + 0.022), SIMD3(k * w * 0.462, foot + H * 0.2, F + 0.030), SIMD3(k * w * 0.462, foot + H * 0.8, F + 0.030), SIMD3(k * w * 0.462, foot + H * 0.86, F + 0.022), SIMD3(k * w * 0.462, foot + H * 0.86, F)], 0.0048, steel, sides: 14)), 0, 0, 0) }
+            let fins = SCNNode(); for k in [-1.0, 1] { for i in 0..<16 { fins.addChildNode(.box(0.012, H * 0.8, 0.0024, 0.0008, dark, k * (w / 2 - 0.004), cy, -d * 0.42 + Double(i) * d * 0.052)) } }; g.addChildNode(fins.flattenedClone()); b.print(sig) { k in k.text("POWER", 0, -H * 0.46, 0.002, ink); k.text("L", -w * 0.40, -H * 0.36, 0.0024, ink); k.text("R", w * 0.40, -H * 0.36, 0.0024, ink) }
+        case .phono: dial(w * 0.26, cy, H * 0.24, 0.011); lamp(-w * 0.37, cy, 0x8CF0A4, 0.0011); b.button(-w * 0.14, 0, 0.0042, keys); b.print(sig) { k in k.text("GAIN", w * 0.26, -H * 0.4, 0.0016, ink); k.ticks(w * 0.26, 0, H * 0.31, 11, ink); k.text("MM / MC", -w * 0.14, -H * 0.26, 0.0016, ink) }
+        case .dac: dial(w * 0.34, cy, H * 0.34, 0.016); pane(-w * 0.07, cy, w * 0.40, H * 0.5, label("96 kHz", 0xBFE3FF)); b.button(-w * 0.41, 0, 0.0052, keys); b.print(sig) { k in k.ring(-w * 0.41, 0, 0.0078, 0.0005, ink) }
+        case .streamer: b.screen(-w * 0.06, 0, w * 0.42, H * 0.70, playing(), rim: 0.004); dial(w * 0.39, cy, H * 0.32, 0.018); b.button(-w * 0.42, 0, 0.0065, keys); for i in 0..<3 { b.button(w * (0.19 + Double(i) * 0.042), 0, 0.0055, keys) }; b.print(sig) { k in for i in 0..<3 { k.text(["PREV", "PLAY", "NEXT"][i], w * (0.19 + Double(i) * 0.042), -0.0125, 0.0018, ink) }; k.text("POWER", -w * 0.42, -0.0135, 0.0018, ink) }
+        case .tuner: b.screen(-w * 0.08, H * 0.1, w * 0.64, H * 0.52, scale(), rim: 0.004); dial(w * 0.38, cy, H * 0.36, 0.024); for i in 0..<6 { key(-w * 0.34 + Double(i) * 0.03, foot + H * 0.15, 0.019, 0.007) }; b.print(sig) { k in k.text("TUNING", w * 0.38, -H * 0.45, 0.0022, ink); for i in 0..<6 { k.text("\(i + 1)", -w * 0.34 + Double(i) * 0.03, -H * 0.46, 0.0017, ink) } }
+        case .cuffie: dial(w * 0.26, cy, H * 0.36, 0.020); for i in 0..<2 { b.jack(-w * (0.32 - Double(i) * 0.16), 0, 0.0066, i == 0 ? steel : b.gold) }; lamp(-w * 0.03, cy, 0xFFB45A); b.print(sig) { k in k.ticks(w * 0.26, 0, H * 0.43, 21, ink); k.text("PHONES", -w * 0.24, -H * 0.33, 0.0018, ink) }
+        case .corrente: pane(0, cy, w * 0.2, H * 0.46, label("230 V", 0xFF6A4A)); for i in 0..<8 { lamp(-w * 0.42 + Double(i) * 0.013, cy, 0x7FE08A, 0.0012) }; key(w * 0.4, cy, 0.018, 0.026); b.print(sig) { k in for i in 0..<8 { k.text("\(i + 1)", -w * 0.42 + Double(i) * 0.013, -0.0085, 0.0017, ink) }; k.text("MAIN", w * 0.4, -H * 0.36, 0.002, ink) }
+        case .spettro: b.screen(-w * 0.015, 0, w * 0.86, H * 0.74, bars(), rim: 0.005); lamp(w * 0.465, cy + H * 0.3, 0x7FD0FF); b.button(w * 0.465, -H * 0.2, 0.0048, keys)
+        case .vu: for k in [-1.0, 1] { b.screen(k * w * 0.235, 0, w * 0.40, H * 0.72, needles(1, blue: false), rim: 0.005) }; dial(0, cy - H * 0.12, H * 0.12, 0.012); lamp(0, cy + H * 0.2, 0xFFB45A); b.print(sig) { k in k.text("dB", 0, H * 0.06, 0.0024, ink) }
         case .eq:
             // Due file da dieci cursori, messi a onda come li lascia chi ci gioca.
-            let all = SCNNode(); for side in [-1.0, 1] { for i in 0..<10 { let x = side * w * 0.215 + (Double(i) - 4.5) * 0.0165, v = sin(Double(i) * 0.7 + side) * 0.24; all.addChildNode(.box(0.0026, H * 0.66, 0.001, 0.0003, glass, x, cy, F + 0.0036)); all.addChildNode(.box(0.0095, 0.0055, 0.008, 0.001, steel, x, cy + v * H, F + 0.007)) } }
-            g.addChildNode(all.flattenedClone()); key(0, cy, 0.014, 0.010); lamp(0, cy + H * 0.24, 0xFFB45A)
+            let all = SCNNode(), slit = b.gap; for side in [-1.0, 1] { for i in 0..<10 { let x = side * w * 0.215 + (Double(i) - 4.5) * 0.0165, v = sin(Double(i) * 0.7 + side) * 0.22; all.addChildNode(.box(0.0024, H * 0.60, 0.0008, 0.0002, slit, x, cy + H * 0.04, F + 0.0004)); all.addChildNode(.box(0.0102, 0.0062, 0.009, 0.0012, steel, x, cy + H * 0.04 + v * H, F + 0.006)); all.addChildNode(.box(0.0102, 0.0007, 0.0004, 0.0001, slit, x, cy + H * 0.04 + v * H, F + 0.0106)) } }
+            g.addChildNode(all.flattenedClone()); b.button(0, 0, 0.0056, keys); lamp(0, cy + H * 0.24, 0xFFB45A)
+            b.print(sig) { k in for side in [-1.0, 1] { for i in 0..<10 { let x = side * w * 0.215 + (Double(i) - 4.5) * 0.0165; k.text(["31", "62", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"][i], x, -H * 0.36, 0.0017, ink); for j in 0..<7 { k.slot(x + 0.0055, H * 0.04 + (Double(j) - 3) * H * 0.092, 0.0028, 0.0003, ink, j == 3 ? 0.9 : 0.4) } } }; k.text("+12", -w * 0.425, H * 0.32, 0.0016, ink); k.text("0", -w * 0.425, H * 0.04, 0.0016, ink); k.text("-12", -w * 0.425, -H * 0.24, 0.0016, ink) }
         case .cassette:
-            let x = -w * 0.2, y = cy + H * 0.06; pane(x, y, 0.128, H * 0.7, plain(0x0A0B0D)); at(.box(0.100, 0.063, 0.003, 0.002, s.skin(0xD8D2C4, 0.5), 0, 0, 0), x, y, F + 0.0052); at(.box(0.088, 0.030, 0.0012, 0.001, s.skin(0xC8553D, 0.55), 0, 0, 0), x, y + 0.010, F + 0.0068); at(.box(0.050, 0.014, 0.0012, 0.004, s.skin(0x2A2623, 0.3), 0, 0, 0), x, y + 0.002, F + 0.0074)
-            for k in [-1.0, 1] { at(turning(0.0085, 0.002, s.skin(0xF2EFE8, 0.4), s.skin(0x3A3632, 0.5), 5), x + k * 0.021, y + 0.002, F + 0.0082) }
+            let x = -w * 0.2, y = cy + H * 0.06; b.screen(x, H * 0.06, 0.128, H * 0.7, nil, rim: 0.003)
             // La cassetta è un pezzo solo: entra ed esce intera.
-            let tape = SCNNode(); tape.name = "cassetta"; for n in g.childNodes.suffix(5) { tape.addChildNode(n) }; g.addChildNode(tape)
-            pane(w * 0.16, cy + H * 0.2, w * 0.36, H * 0.24, bars(rows: 2)); for i in 0..<7 { key(w * (0.02 + Double(i) * 0.049), cy - H * 0.06, 0.017, 0.011, dark) }; for i in 0..<3 { dial(w * (0.08 + Double(i) * 0.11), foot + H * 0.17, H * 0.085, 0.010) }; key(-w * 0.43, foot + H * 0.2, 0.014, 0.020)
+            let tape = SCNNode(), old = g.childNodes.count; tape.name = "cassetta"
+            at(.box(0.100, 0.063, 0.003, 0.002, s.skin(0xD8D2C4, 0.5), 0, 0, 0), x, y, F + 0.0052); at(.box(0.088, 0.030, 0.0012, 0.001, s.skin(0xC8553D, 0.55), 0, 0, 0), x, y + 0.010, F + 0.0068); at(.box(0.050, 0.014, 0.0012, 0.004, s.skin(0x2A2623, 0.3), 0, 0, 0), x, y + 0.002, F + 0.0074)
+            for k in [-1.0, 1] { at(turning(0.0085, 0.002, s.skin(0xF2EFE8, 0.4), s.skin(0x3A3632, 0.5), 5), x + k * 0.021, y + 0.002, F + 0.0082); at(.rod(0.0013, 0.0008, steel, 0, 0, 0), x + k * 0.045, y - 0.026, F + 0.0066); g.childNodes.last?.eulerAngles.x = .pi / 2 }
+            at(.box(0.064, 0.012, 0.0012, 0.001, s.skin(0xC9C2B3, 0.5), 0, 0, 0), x, y - 0.0245, F + 0.0068); let mine = Array(g.childNodes.dropFirst(old)); for n in mine { tape.addChildNode(n) }; g.addChildNode(tape)
+            b.screen(w * 0.16, H * 0.2, w * 0.36, H * 0.24, bars(rows: 2)); for i in 0..<7 { key(w * (0.02 + Double(i) * 0.049), cy - H * 0.08, 0.018, 0.011, dark) }; for i in 0..<3 { dial(w * (0.08 + Double(i) * 0.11), foot + H * 0.17, H * 0.085, 0.012) }; key(-w * 0.43, foot + H * 0.2, 0.014, 0.020)
+            b.print(sig) { k in for i in 0..<7 { k.text(["REC", "PLAY", "STOP", "REW", "FF", "PAUSE", "OPEN"][i], w * (0.02 + Double(i) * 0.049), -H * 0.165, 0.0016, ink) }; for i in 0..<3 { k.text(["REC", "BIAS", "BAL"][i], w * (0.08 + Double(i) * 0.11), -H * 0.455, 0.0016, ink); k.ticks(w * (0.08 + Double(i) * 0.11), -H * 0.33, H * 0.115, 11, ink) }; k.text("POWER", -w * 0.43, -H * 0.42, 0.0016, ink) }
         case .bobine:
-            let y = foot + H * 0.67, r = 0.0885; at(Mesh.shell(w * 0.94, H * 0.96, 0.003, 0.006, [], black, black), 0, foot + H * 0.02, F + 0.001)
-            for k in [-1.0, 1] { at(.box(0.012, 0.012, 0.012, 0.004, steel, 0, 0, 0), k * 0.1, y, F + 0.008); at(turning(r, 0.0035, steel, s.skin(0x3B2A20, 0.45), 3), k * 0.1, y, F + 0.012) }
+            let y = foot + H * 0.67, r = 0.0885, plate = b.brush(0x26272A, 0.4, metal: 0.4); at(Mesh.shell(w * 0.95, H * 0.97, 0.003, 0.004, [], plate, plate), 0, foot + H * 0.015, F + 0.001)
+            for k in [-1.0, 1] { at(turning(r, 0.0035, steel, s.skin(0x3B2A20, 0.45), 3), k * 0.1, y, F + 0.012); at(Mesh.turn([(0.016, 0), (0.016, 0.006), (0.012, 0.010), (0.0001, 0.010)], s.skin(0x2A2B2E, 0.25, metal: 0.7)), k * 0.1, y, F + 0.015) }
             at(Mesh.shell(0.13, 0.062, 0.022, 0.006, [], silver, silver), 0, foot + H * 0.27, F + 0.010); for k in [-1.0, 1] { at({ let n = SCNNode.rod(0.007, 0.018, steel, 0, 0, 0); n.eulerAngles.x = .pi / 2; return n }(), k * 0.098, foot + H * 0.33, F + 0.010); let t = SCNNode.box(0.0008, 0.105, 0.006, 0.0002, s.skin(0x3B2A20, 0.45), k * 0.140, foot + H * 0.48, F + 0.011); t.eulerAngles.z = Float(-k * 0.72); g.addChildNode(t) }
-            for k in [-1.0, 1] { pane(k * w * 0.31, foot + H * 0.12, w * 0.2, H * 0.13, needles(1, blue: false), 0.0062) }; for i in 0..<6 { key((Double(i) - 2.5) * 0.024, foot + H * 0.11, 0.018, 0.014, silver) }
-        case .minidisc: pane(-w * 0.22, cy + H * 0.12, 0.078, 0.007, plain(0x050607)); pane(w * 0.12, cy + H * 0.08, w * 0.3, H * 0.42, label("06:42", 0x8CF0C4)); dial(w * 0.4, cy, H * 0.24, 0.014); for i in 0..<5 { key(-w * 0.34 + Double(i) * 0.026, foot + H * 0.2, 0.016, 0.009) }; lamp(-w * 0.44, cy + H * 0.2, 0xFF6A4A)
-        case .video: pane(-w * 0.16, cy + H * 0.08, 0.135, 0.012, plain(0x050607)); pane(w * 0.18, cy, w * 0.2, H * 0.42, label("1:14:08", 0xBFE3FF)); for i in 0..<3 { key(w * (0.33 + Double(i) * 0.045), cy, 0.012, 0.008) }; lamp(-w * 0.45, cy, 0x7FD0FF)
+            for k in [-1.0, 1] { let n = b.plane(w * 0.2 + 0.006, H * 0.13 + 0.006, b.glass, 0.003); at(n, k * w * 0.31, foot + H * 0.12, F + 0.0031); at(b.plane(w * 0.2, H * 0.13, needles(1, blue: false)), k * w * 0.31, foot + H * 0.12, F + 0.0036) }; for i in 0..<6 { at(.box(0.019, 0.015, 0.009, 0.002, i == 0 ? s.skin(0xB3372A, 0.35) : silver, 0, 0, 0), (Double(i) - 2.5) * 0.024, foot + H * 0.11, F + 0.005) }
+        case .minidisc: b.screen(-w * 0.22, H * 0.12, 0.080, 0.008, nil, rim: 0.0016); b.screen(w * 0.12, H * 0.08, w * 0.3, H * 0.46, label("06:42", 0x8CF0C4), rim: 0.004); dial(w * 0.4, cy, H * 0.24, 0.016); for i in 0..<5 { key(-w * 0.34 + Double(i) * 0.026, foot + H * 0.2, 0.017, 0.009) }; lamp(-w * 0.44, cy + H * 0.2, 0xFF6A4A); b.print(sig) { k in for i in 0..<5 { k.text(["REC", "PLAY", "STOP", "PREV", "NEXT"][i], -w * 0.34 + Double(i) * 0.026, -H * 0.42, 0.0017, ink) }; k.ticks(w * 0.4, 0, H * 0.31, 21, ink) }
+        case .video: b.screen(-w * 0.16, H * 0.08, 0.136, 0.012, nil, rim: 0.0012); key(-w * 0.16, cy + H * 0.08, 0.134, 0.0105, s.skin(metal, 0.32, metal: 0.6)); b.screen(w * 0.18, 0, w * 0.2, H * 0.48, label("1:14:08", 0xBFE3FF)); for i in 0..<3 { b.button(w * (0.33 + Double(i) * 0.045), 0, 0.0046, keys) }; lamp(-w * 0.45, cy, 0x7FD0FF); b.print(sig) { k in for i in 0..<3 { k.text(["OPEN", "PLAY", "STOP"][i], w * (0.33 + Double(i) * 0.045), -0.0095, 0.0016, ink) } }
         default: break
         }
         return g
@@ -120,7 +123,7 @@ extension Objects3D {
     }
     private static let heard = "#pragma arguments\nfloat ascolta;\nfloat volume;\nfloat4 fa;\nfloat4 fb;\nfloat4 fc;\nfloat4 fd;\nfloat4 fe;\nfloat4 ff;\n#pragma body\n"
     /// Barre che salgono e scendono, i bassi di più. Si muovono solo mentre la scena gira: da ferma non consuma.
-    private static func bars(rows: Int = 0) -> SCNMaterial {
+    static func bars(rows: Int = 0) -> SCNMaterial {
         rows > 0 ? lit("""
         float2 gU = _surface.diffuseTexcoord; float gT = scn_frame.time; float gR = floor(gU.y * 2.0);
         float gH = 0.42 + 0.22 * sin(gT * 3.1 + gR) + 0.14 * sin(gT * 7.7 + gR * 2.0); gH = ascolta > 0.5 ? volume : gH;
@@ -137,7 +140,7 @@ extension Objects3D {
         """)
     }
     /// Il quadrante con la lancetta, illuminato da dietro.
-    private static func needles(_ n: Int, blue: Bool) -> SCNMaterial {
+    static func needles(_ n: Int, blue: Bool) -> SCNMaterial {
         lit("""
         float2 gU = _surface.diffuseTexcoord; float gT = scn_frame.time; float2 gP = float2((gU.x - 0.5) * 2.0, 1.12 - gU.y);
         float gA = -0.42 + 0.34 * sin(gT * 2.7) * sin(gT * 1.1 + 0.6) + 0.12 * sin(gT * 6.3); gA = ascolta > 0.5 ? -0.74 + 1.3 * volume : gA; float2 gD = float2(sin(gA), cos(gA));
@@ -149,13 +152,13 @@ extension Objects3D {
         """)
     }
     private static var drawn: [String: UIImage] = [:]
-    private static func screen(_ k: String, _ w: Double, _ h: Double, _ f: @escaping (CGContext) -> Void) -> SCNMaterial {
+    static func screen(_ k: String, _ w: Double, _ h: Double, _ f: @escaping (CGContext) -> Void) -> SCNMaterial {
         let i = drawn[k] ?? { let q = UIGraphicsImageRendererFormat.plain(); q.scale = 1; q.opaque = true; let i = UIGraphicsImageRenderer(size: CGSize(width: w, height: h), format: q).image { x in UIColor(hex: 0x07090C).setFill(); x.fill(CGRect(x: 0, y: 0, width: w, height: h)); f(x.cgContext) }; drawn[k] = i; return i }()
         let m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = i; m.diffuse.mipFilter = .linear; return m
     }
-    private static func write(_ t: String, _ x: Double, _ y: Double, _ size: Double, _ hex: UInt32, _ w: UIFont.Weight = .medium, middle: Bool = false) { let a: [NSAttributedString.Key: Any] = [.font: UIFont.systemFont(ofSize: size, weight: w), .foregroundColor: UIColor(hex: hex)], z = (t as NSString).size(withAttributes: a); (t as NSString).draw(at: CGPoint(x: middle ? x - z.width / 2 : x, y: y - z.height / 2), withAttributes: a) }
-    private static func label(_ t: String, _ hex: UInt32) -> SCNMaterial { screen(t, 320, 96) { _ in write(t, 160, 48, 58, hex, middle: true) } }
-    private static func playing() -> SCNMaterial {
+    static func write(_ t: String, _ x: Double, _ y: Double, _ size: Double, _ hex: UInt32, _ w: UIFont.Weight = .medium, middle: Bool = false) { let a: [NSAttributedString.Key: Any] = [.font: UIFont.systemFont(ofSize: size, weight: w), .foregroundColor: UIColor(hex: hex)], z = (t as NSString).size(withAttributes: a); (t as NSString).draw(at: CGPoint(x: middle ? x - z.width / 2 : x, y: y - z.height / 2), withAttributes: a) }
+    static func label(_ t: String, _ hex: UInt32) -> SCNMaterial { screen(t, 320, 96) { _ in write(t, 160, 48, 58, hex, middle: true) } }
+    static func playing() -> SCNMaterial {
         screen("rete", 640, 200) { c in UIColor(hex: 0x2F7F86).setFill(); c.fill(CGRect(x: 20, y: 20, width: 160, height: 160)); UIColor(white: 1, alpha: 0.35).setFill(); for i in 0..<4 { c.fill(CGRect(x: 20, y: 44 + i * 34, width: 160, height: 10 + i * 3)) }; write("Onde lunghe", 210, 64, 46, 0xFFFFFF, .semibold); write("Marea", 210, 112, 34, 0x9FA6AE); UIColor(hex: 0x3A3F46).setFill(); c.fill(CGRect(x: 210, y: 156, width: 400, height: 8)); UIColor(hex: 0x7FD0FF).setFill(); c.fill(CGRect(x: 210, y: 156, width: 150, height: 8)) }
     }
     /// La scala della radio, con l'indice.

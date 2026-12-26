@@ -118,7 +118,7 @@ extension Objects3D {
     }
     /// Un apparecchio, appoggiato con la base a zero.
     static func gear(_ q: Gear, _ p: Project, _ own: Bool, _ vinyl: Vinyl?, _ tone: Int? = nil) -> SCNNode? {
-        switch q { case .vuoto: nil; case .giradischi: deck(p.turntable, p.deckHue, vinyl); case .ampli: own ? p.amp.model.map(amp) ?? Stock.piece("g_ampli") : Stock.piece("g_ampli"); case .cd, .vinili: Stock.piece("g_" + q.rawValue); default: hifi(q, tone) }
+        switch q { case .vuoto: nil; case .giradischi: deck(p.turntable, p.deckHue, vinyl); case .ampli: own ? p.amp.model.map(amp) ?? Stock.piece("g_ampli") : Stock.piece("g_ampli"); case .vinili: Stock.piece("g_" + q.rawValue); default: p.unit(q).map { unit($0, tone ?? $0.tones.first ?? 0) } ?? (q == .cd ? Stock.piece("g_cd") : hifi(q, tone)) }
     }
 
     // MARK: Dietro
@@ -157,7 +157,7 @@ final class RackView: StageView {
     var onSwap: (Int, Int) -> Void = { _, _ in }, onSlot: (Int?) -> Void = { _ in }, onWire: (String) -> Void = { _ in }
     private var f: Furniture?, p: Project?, sig = "", nodes: [Int: SCNNode] = [:], cables = SCNNode(), wireSig = "", behind = false, framed = false, size = CGSize.zero, glow: SCNNode?, held: (n: Int, at: SCNVector3, dz: Double)?, aimed: Int?
     func show(_ f: Furniture, _ p: Project, back: Bool, wire: String?, slot: Int?, vinyl: Vinyl?, awake: Set<Gear>? = nil, plugged: Set<String>? = nil) {
-        let s = "\(f.frame)\(f.w)\(f.d)\(f.h)\(f.color ?? 0)\(f.racks)\(f.toneKey)\(f.liveKey)\(p.turntable.id)\(p.deckHue ?? 0)\(p.amp.model?.id ?? "")\(p.amp.model.map { Cotta.ready($0) } ?? true)\(vinyl?.id.uuidString ?? "")\(vinyl?.cover == nil)\(Surf.night)", first = self.f == nil, resized = self.f.map { $0.w != f.w || $0.h != f.h } ?? true
+        let s = "\(f.frame)\(f.w)\(f.d)\(f.h)\(f.color ?? 0)\(f.racks)\(f.toneKey)\(f.liveKey)\(p.turntable.id)\(p.deckHue ?? 0)\(p.unitKey)\(p.amp.model?.id ?? "")\(p.amp.model.map { Cotta.ready($0) } ?? true)\(vinyl?.id.uuidString ?? "")\(vinyl?.cover == nil)\(Surf.night)", first = self.f == nil, resized = self.f.map { $0.w != f.w || $0.h != f.h } ?? true
         self.f = f; self.p = p
         if s != sig { sig = s; wireSig = ""; build(f, p, vinyl); if !first, framed, resized { frame(animated: true) } }
         if back != behind { behind = back; if framed { frame(animated: true) } }
@@ -170,7 +170,7 @@ final class RackView: StageView {
         // Chi non ci sta si vede trasparente: è il posto che manca, non un ampli che buca il ripiano.
         let bad = Set(p.rackNotes(f).filter { $0.bad }.map { $0.id })
         for (n, q) in f.racks.enumerated() where s.indices.contains(n) {
-            guard let g = Objects3D.gear(q, p, true, vinyl, f.tone(q)) else { continue }; let o = SCNNode(); o.name = "posto \(n)"; o.addChildNode(g); if let m = q.media { g.name = "raccolta " + m.rawValue }; let b = p.bulk(q), z = q == .ampli ? max(-0.02, min(0, (f.d - b.d) / 2 - 0.01)) : 0; if let r = Objects3D.rear(q, p) { o.addChildNode(r) }; o.position = SCNVector3(s[n].x, s[n].y, z); if bad.contains(n) { o.opacity = 0.45 }; world.addChildNode(o); nodes[n] = o
+            guard let g = Objects3D.gear(q, p, true, vinyl, p.tone(q, in: f)) else { continue }; let o = SCNNode(); o.name = "posto \(n)"; o.addChildNode(g); if let m = q.media { g.name = "raccolta " + m.rawValue }; let b = p.bulk(q), z = q == .ampli ? max(-0.02, min(0, (f.d - b.d) / 2 - 0.01)) : 0; let ahead = p.forward(q, in: f), dim = Objects3D.blob(b.w, b.d, 0.03, 0.4); dim.position = SCNVector3(0, 0.0012, 0); dim.castsShadow = false; o.addChildNode(dim); if let r = Objects3D.rear(q, p) { o.addChildNode(r) }; o.position = SCNVector3(s[n].x, s[n].y, z + ahead); if bad.contains(n) { o.opacity = 0.45 }; world.addChildNode(o); nodes[n] = o
         }
         world.addChildNode(cables); let R = max(f.w, f.h + 0.2) * 0.85; aimSun(SIMD3(0, f.h / 2, 0), R)
     }
@@ -221,8 +221,8 @@ final class RackView: StageView {
             guard let d = o.childNode(withName: "cassetta", recursively: true) else { after(0.1) { [weak self] in self?.finished() }; return }; let b = p.bulk(.cassette); wait(d, SCNVector3(d.position.x + Float(b.w * 0.42), d.position.y - 0.01, d.position.z + 0.07)); halo(0.118, 0.080, 0.006, SCNVector3(-b.w * 0.2, b.h * 0.6, b.d / 2 + 0.012), up: true)
         case .cd:
             // Il cassettino sta dentro l'apparecchio e si vede solo quando esce.
-            let b = p.bulk(.cd), s = Gloss.studio, t = SCNNode(), F = b.d / 2; t.position = SCNVector3(0, b.h * 0.55, F - 0.082); t.addChildNode(.box(0.136, 0.006, 0.142, 0.002, s.skin(0x1B1C1F, 0.45), 0, 0, 0)); t.addChildNode(.box(0.142, 0.016, 0.004, 0.001, s.skin(0x2A2B2F, 0.35), 0, 0, 0.073)); o.addChildNode(t); tray = t; t.runAction(.sequence([.wait(duration: 0.5), soft(.move(to: SCNVector3(0, b.h * 0.55, F + 0.055), duration: 0.8))]))
-            let d = SCNNode(Mesh.lathe([(0.0075, 0), (0.0595, 0), (0.060, 0.0006), (0.0595, 0.0012), (0.0075, 0.0012), (0.0075, 0)], s.skin(0xD9DCE2, 0.12, metal: 0.95), sides: 96)); d.position = SCNVector3(0, 0.0036, -0.004); t.addChildNode(d); wait(d, SCNVector3(0.03, 0.05, 0.16)); halo(0.124, 0.124, 0.062, SCNVector3(0, b.h * 0.55 + 0.005, F + 0.051))
+            let b = p.bulk(.cd), s = Gloss.studio, t = SCNNode(), F = b.d / 2, slot = p.unit(.cd) == nil ? 0.55 : 0.76; t.position = SCNVector3(0, b.h * slot, F - 0.082); t.addChildNode(.box(0.136, 0.006, 0.142, 0.002, s.skin(0x1B1C1F, 0.45), 0, 0, 0)); t.addChildNode(.box(0.142, 0.016, 0.004, 0.001, s.skin(0x2A2B2F, 0.35), 0, 0, 0.073)); o.addChildNode(t); tray = t; t.runAction(.sequence([.wait(duration: 0.5), soft(.move(to: SCNVector3(0, b.h * slot, F + 0.055), duration: 0.8))]))
+            let d = SCNNode(Mesh.lathe([(0.0075, 0), (0.0595, 0), (0.060, 0.0006), (0.0595, 0.0012), (0.0075, 0.0012), (0.0075, 0)], s.skin(0xD9DCE2, 0.12, metal: 0.95), sides: 96)); d.position = SCNVector3(0, 0.0036, -0.004); t.addChildNode(d); wait(d, SCNVector3(0.03, 0.05, 0.16)); halo(0.124, 0.124, 0.062, SCNVector3(0, b.h * slot + 0.005, F + 0.051))
         }
         onStep(0); if CommandLine.arguments.contains("auto") { after(2) { [weak self] in self?.settle() }; after(4.2) { [weak self] in self?.second() } }
     }
@@ -389,6 +389,7 @@ struct RackStage: UIViewRepresentable {
         let r = SCNRenderer(device: dev, options: nil); r.scene = s; r.pointOfView = e; s.background.contents = UIColor.clear; let i = r.snapshot(atTime: 0, with: CGSize(width: 480, height: 340), antialiasingMode: .multisampling4X); kept[key] = i; return i
     }
     static func deck(_ t: Deck, _ hue: Int?) -> UIImage? { image("\(t.id)\(hue ?? 0)", wide: t.w / 1000, high: 0.12) { Objects3D.deck(t, hue, nil) } }
-    static func gear(_ q: Gear, _ p: Project) -> UIImage? { let z = p.bulk(q); return image("pezzo " + q.rawValue, wide: max(z.w, z.h * 0.8), high: max(z.h, z.w * 0.28), el: 0.3) { Objects3D.gear(q, p, false, nil) ?? SCNNode() } }
+    static func gear(_ q: Gear, _ p: Project) -> UIImage? { let z = p.bulk(q); return image("pezzo " + q.rawValue + (p.unit(q)?.id ?? ""), wide: max(z.w, z.h * 0.8), high: max(z.h, z.w * 0.28), el: 0.3) { Objects3D.gear(q, p, false, nil) ?? SCNNode() } }
+    static func unit(_ u: Unit) -> UIImage? { image("vero " + u.id, wide: u.w / 1000, high: max(u.h, u.w * 0.3) / 1000, el: 0.3) { Objects3D.unit(u, u.tones.first ?? 0) } }
     static func cabinet(_ c: Cabinet) -> UIImage? { image("mobile " + c.rawValue, wide: c.size.w, high: c.size.h, el: 0.25) { var f = Furniture(kind: .rack, x: 0, y: 0); f.change(c); return c == .classico ? Objects3D.furniture(f) : Objects3D.cabinet(f) } }
 }
