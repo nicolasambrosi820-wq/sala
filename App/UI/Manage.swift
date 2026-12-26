@@ -51,7 +51,7 @@ struct ManagePage: View {
         PanelForm {
             Section { TextField(L("Nome"), text: $title).submitLabel(.done).onSubmit { save() } } header: { Text(L("Nome del progetto")) }
             Section {
-                if store.project.car == nil { ShareImage() }
+                if store.project.car == nil { ShareImage(); ReportButton() }
                 ShareLink(item: ProjectFile(), preview: SharePreview(store.name)) { row(L("Condividi il progetto"), "shippingbox") }.buttonStyle(.plain)
                 Button { save(); store.duplicate() } label: { row(L("Duplica"), "plus.square.on.square") }.buttonStyle(.plain)
             }
@@ -76,6 +76,7 @@ struct SettingsPage: View {
             Section { Toggle(L("Modo esperto"), isOn: Binding(get: { store.expert }, set: { v in withAnimation { store.expert = v } })) } footer: { Text(L("Aggiunge i numeri, la curva completa, l'equalizzatore e i pannelli.")).font(.footnote).foregroundStyle(Theme.soft) }
             Section { Picker(L("Misure"), selection: Binding(get: { store.feet }, set: { store.feet = $0 })) { Text(L("Metri")).tag(false); Text(L("Piedi e pollici")).tag(true) } }
             Section { Button { if let u = URL(string: UIApplication.openSettingsURLString) { openURL(u) } } label: { LabeledContent(L("Lingua")) { HStack(spacing: 6) { Text(Lingua.italian ? "Italiano" : "English"); Image(systemName: "arrow.up.right").font(.caption.weight(.semibold)) } }.contentShape(.rect) }.buttonStyle(.plain) } footer: { Text(L("Si cambia nelle Impostazioni del telefono, alla voce Sala.")).font(.footnote).foregroundStyle(Theme.soft) }
+            CloudSection()
             Section { Button(L("Azzera l'app"), role: .destructive) { wiping = true } } footer: { Text(L("Cancella stanze, auto, misure e preferiti.")).font(.footnote).foregroundStyle(Theme.soft) }
         }
         .alert(L("Azzerare Sala?"), isPresented: $wiping) { Button(L("Annulla"), role: .cancel) {}; Button(L("Azzera tutto"), role: .destructive) { store.wipe() } } message: { Text(L("Cancella tutte le stanze, le auto, le misure e i preferiti e riparte dall'inizio. Non si può recuperare: se una stanza ti serve, prima condividila.")) }

@@ -437,4 +437,36 @@ do {
 }
 // Riverbero: i mobili contano, come nelle case misurate davvero.
 do { var p = Project.fresh; p.ask = nil; p.resize(3.6, 4.4, 2.7); p.room.furniture = []; let a = (p.room.reverb, p.room.rumble); p.add(.lettoDoppio); p.add(.armadio); let b = (p.room.reverb, p.room.rumble); check("i mobili asciugano la stanza", b.0 < a.0 * 0.75 && b.1 < a.1 * 0.6, (a, b)) }
-print(bad == 0 ? "TUTTO BENE" : "\(bad) ERRORI"); exit(bad == 0 ? 0 : 1)
+// Taratura del microfono: i formati che si trovano in giro.
+do {
+    let a = MicCal(name: "a", text: "\"Sens Factor =-1.2dB\"\n20.0\t-3.0\n50\t-1.0\n100\t0\n1000\t0\n20000\t2"), b = MicCal(name: "b", text: "* note\n20,-3\n50,-1\n100,0\n1000,0\n20000,2\n"), c = MicCal(name: "c", text: "20,0;-3,0\n50,0;-1,0\n100,0;0\n1000,0;0\n20000,0;2,0"), d = MicCal(name: "d", text: "20, -3, 0\n50, -1, 0\n100, 0, 0\n1000, 0, 0\n20000, 2, 0")
+    check("taratura: tab, virgole, punto e virgola", [a, b, c, d].allSatisfy { $0.map { abs($0.at(20) + 3) < 1e-9 && abs($0.at(10) + 3) < 1e-9 && $0.at(300) == 0 && abs($0.at(31.62) + 2) < 0.02 && $0.at(40000) == 2 } == true }, [a, b, c, d].map { $0?.points.count as Any })
+    check("taratura: un testo qualsiasi non passa", MicCal(name: "x", text: "ciao\n1 2\n3 4") == nil); check("taratura: toglie l'errore", a.map { abs($0.fix([Double](repeating: 5, count: 160))[0] - 8) < 1e-9 } == true)
+}
+// Prima e dopo: la stessa curva non dà vittorie, una più piatta sì.
+do {
+    let p = Project.start; var q = p; q.speakers[0].x += 0.3; let bump = Audio.mf.map { 9 * exp(-pow(log2($0 / 50) * 5, 2)) }, half = bump.map { $0 / 3 }, d = Date(timeIntervalSince1970: 0)
+    let a = Leaf(date: d, p, score: 50, flat: 0, data: bump), b = Leaf(date: d, q, score: 60, flat: 0, data: half), z = Proof(a, b)!, same = Proof(a, a)!
+    check("prima e dopo", z.gain > 0.5 && abs(z.moved - 0.3) < 1e-9 && (z.note.map { abs($0.f - 50) < 4 && $0.down > 3 } ?? false), (z.gain, z.note as Any)); check("prima e dopo: uguale non è meglio", same.gain == 0 && same.say.contains("uguale")); check("prima e dopo: al contrario è peggio", Proof(b, a)!.gain < -0.5)
+    let t = Take(ear: p.ear, z: 1, data: bump, spots: p.speakers + p.subs.map { Pt(x: $0.x, y: $0.y) }); check("misura scaduta se la cassa si sposta", t.holds(p) && !t.holds(q) && Take(ear: p.ear, z: 1, data: bump).holds(q))
+}
+// Il divano: posti in fila, simmetrici, dentro la stanza; la mossa per tutti non peggiora chi sta peggio.
+do {
+    let p = Project.start, v = p.places, s = Sim.solve(p)!, now = Score(p, p.curve(s)); check("posti del divano", v.count >= 2 && v.count <= 4 && zip(v, v.dropFirst()).allSatisfy { $0.x < $1.x && abs($0.y - $1.y) < 1e-9 && $1.x - $0.x > 0.45 } && v.allSatisfy { abs($0.y - p.ear.y) < 1e-9 }, v)
+    if let r = p.forAll(p.fixes(s), now: now) { check("mossa per tutto il divano", r.after.mean > r.before.mean + 2 && Score(r.fix).exact > now.exact - 1 && !r.fix.buy, (r.before.seats.map(\.points), r.after.seats.map(\.points))) }
+}
+// La scansione: storta di 37 gradi, coi muri che non si toccano, torna dritta con la TV davanti.
+do {
+    let W = 4.2, D = 5.6, a = 0.65; func t(_ x: Double, _ y: Double) -> Pt { Pt(x: x * cos(a) - y * sin(a) + 7, y: x * sin(a) + y * cos(a) - 3) }
+    func w(_ x: Double, _ y: Double, _ u: Double, _ v: Double) -> Scan.Wall { Scan.Wall(a: t(x, y), b: t(u, v), h: 2.7) }
+    let z = Scan(walls: [w(W, 0.05, W - 0.04, D - 0.03), w(0.03, 0, W - 0.05, 0.02), w(0, D, 0.02, 0.06), w(W - 0.03, D, 0.04, D - 0.02)], holes: [Scan.Hole(kind: .finestra, at: t(W, 2), w: 1.2, h: 1.3, z: 0.9), Scan.Hole(kind: .porta, at: t(1, D), w: 0.8, h: 2.1, z: 0)], things: [Scan.Thing(kind: .tv, at: t(2, 0.05), w: 1.2, d: 0.06, h: 0.7, z: 0.9, angle: 0), Scan.Thing(kind: .divano, at: t(2.1, 3.4), w: 2, d: 0.9, h: 0.8, z: 0, angle: 0), Scan.Thing(kind: .libreria, at: t(0.17, 2), w: 0.9, d: 0.32, h: 1.9, z: 0, angle: 0)])
+    let r = z.plan()!, b = r.plan.room.bounds, f = { (k: FurnitureKind) in r.plan.room.furniture.first { $0.kind == k }! }
+    check("scansione: misure giuste", r.exact && abs(b.x1 - W) < 0.06 && abs(b.y1 - D) < 0.06 && abs(b.x0) < 1e-9 && r.plan.room.poly.count == 4 && hypot(r.plan.room.poly[0].x, r.plan.room.poly[0].y) < 0.06, r.plan.room.poly)
+    check("scansione: porte e finestre sul muro giusto", r.plan.room.openings.count == 2 && r.plan.room.openings[0].wall == 1 && abs(r.plan.room.openings[0].s - 2) < 0.08 && r.plan.room.openings[1].wall == 2 && abs(r.plan.room.openings[1].s - (W - 1)) < 0.08, r.plan.room.openings.map { ($0.wall, $0.s) })
+    check("scansione: ogni mobile guarda dalla parte giusta", f(.tv).turns == 0 && f(.divano).turns == 2 && f(.libreria).turns == 3 && abs(f(.divano).x - 2.1) < 0.06, r.plan.room.furniture.map { ($0.kind, $0.turns, $0.x, $0.y) })
+    var p = Project.start; p.adopt(r.plan); check("scansione: la stanza si calcola", Sim.solve(p).map { Score(p, p.curve($0)).exact.isFinite } == true)
+    let el = Scan(walls: [w(0, 0, 5, 0), w(5, 0, 5, 2.5), w(5, 2.5, 3, 2.5), w(3, 2.5, 3, 5), w(3, 5, 0, 5), w(0, 5, 0, 0)]).plan()!; check("scansione: stanza a L", el.exact && el.plan.room.poly.count == 6, el.plan.room.poly); let rotta = Scan(walls: [w(0, 0, 4, 0), w(4, 3, 0, 3)]).plan(); check("scansione: muri mancanti, resta il rettangolo", rotta?.exact == false && rotta?.plan.room.poly.count == 4)
+}
+// Il disegno sul pavimento vero: gli angoli tornano al loro posto.
+do { let a = Pose(Pt(x: 0, y: 0), Pt(x: 4, y: 0), seen: Pt(x: 1, y: 2), Pt(x: 1, y: 6.1))!, c = a.place(Pt(x: 2, y: 1)); check("realtà aumentata: punto sul pavimento", abs(a.drift - 0.1) < 1e-9 && abs(c.x - 0) < 1e-9 && abs(c.y - 4.05) < 1e-9, c) }
+// La cartella tra iPhone e iPad: nessuna modifica si perde e niente si c

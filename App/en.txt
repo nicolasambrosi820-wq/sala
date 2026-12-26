@@ -1623,3 +1623,89 @@ Metti un pannello dove il suono rimbalza.	Put a panel where the sound bounces.
 Metti {} pannelli dove il suono rimbalza.	Put {} panels where the sound bounces.
 Sul pavimento, verde è dove il sub suona meglio per te. Il pulsante sceglie anche livello e ritardo.	On the floor, green is where the sub sounds best for you. The button also picks level and delay.
 Colora il pavimento	Colour the floor
+Quasi uguale: la differenza sta dentro l'errore della misura.	About the same: the difference is within the measuring error.
+Misurato: i bassi sono più regolari, lo scarto passa da {} a {} dB.	Measured: the bass is more even, the spread goes from {} to {} dB.
+Misurato: qui è andata peggio, lo scarto passa da {} a {} dB. Conviene tornare indietro.	Measured: it got worse here, the spread goes from {} to {} dB. Better to go back.
+La nota che rimbombava, {} Hz, è scesa di {} dB.	The booming note, {} Hz, dropped by {} dB.
+Vedi come suona	See how it sounds
+Scansiona	Scan
+Scelgo le casse	Pick speakers
+Queste sono casse d'esempio	These are example speakers
+Scegli le tue	Pick yours
+Vedilo sul tuo pavimento	See it on your floor
+Storia della stanza	Room history
+Scansiona camminando	Scan by walking
+Muri, porte e mobili in un minuto	Walls, doors and furniture in a minute
+Mosse e misure, giorno per giorno	Moves and measurements, day by day
+{} momenti	{} entries
+dB di scarto	dB of spread
+Prima e dopo, misurati	Before and after, measured
+Ora fai la mossa consigliata e misura di nuovo: ti dico di quanto è cambiato davvero.	Now make the suggested move and measure again: I'll tell you how much really changed.
+Ancora niente	Nothing yet
+Qui restano le mosse che fai e le misure che prendi.	The moves you make and the measurements you take stay here.
+Il voto nel tempo	Score over time
+scarto {} dB	spread {} dB
+Ricordamelo fra 3 giorni	Remind me in 3 days
+Le notifiche sono spente. Le accendi in Impostazioni > Sala.	Notifications are off. Turn them on in Settings > Sala.
+L'orecchio si abitua: riascolta gli stessi brani dopo qualche giorno, poi decidi.	Ears adapt: listen to the same songs again after a few days, then decide.
+Riascolta la tua stanza	Listen to your room again
+Sono passati tre giorni dalla mossa. Metti lo stesso brano di allora: ti piace di più?	It's been three days since the move. Play the same song: do you like it more?
+Microfono	Microphone
+Aggiungi il file di taratura	Add the calibration file
+In questo file non trovo le note e i dB. Serve quello del tuo microfono, in formato testo.	I can't find frequencies and dB in this file. I need your microphone's own file, as text.
+Se hai un microfono da misura, il suo file rende i numeri più precisi. Senza, i bassi restano comunque attendibili.	If you have a measurement microphone, its file makes the numbers more precise. Without it, the bass is still reliable.
+La taratura si applica a ogni misura da adesso.	The calibration applies to every measurement from now on.
+Per tutto il divano	For the whole sofa
+Con questa mossa stanno meglio tutti: 	This move is better for everyone: 
+Fra le mosse gratis nessuna migliora tutti i posti.	No free move improves every seat.
+Il voto vale per il posto dove siedi. Qui vedi come arrivano i bassi a chi ti sta accanto.	The score is for the seat you sit in. Here you see how the bass reaches the people next to you.
+Provo ogni posto	Trying every seat
+Controlla tutti i posti	Check every seat
+Centro	Centre
+Numeri calcolati su una stanza disegnata: sono stime, tranne dove c'è scritto misurato.	Numbers computed from a drawn room: they are estimates, except where it says measured.
+Voto {} su 100, più o meno {}	Score {} out of 100, give or take {}
+Impianto	System
+Superfici	Surfaces
+Riverbero	Reverb
+Porte e finestre	Doors and windows
+Posizioni, dal muro a sinistra e dal muro davanti	Positions, from the left wall and from the front wall
+Cassa sinistra	Left speaker
+Cassa destra	Right speaker
+Dove ascolti	Where you listen
+I bassi dove ascolti	Bass where you listen
+Blu: calcolo.	Blue: computed.
+Blu: calcolo. Nero: misurato col microfono.	Blue: computed. Black: measured with the microphone.
+La mossa consigliata	The suggested move
+Condividi la relazione	Share the report
+Prepara la relazione in PDF	Make a PDF report
+Non ho visto abbastanza muri. Riprova girando piano tutta la stanza.	I didn't see enough walls. Try again, turning slowly around the whole room.
+Ho finito	I'm done
+Riprova	Try again
+Soffitto a {}, {} fra porte e finestre, {} mobili.	Ceiling at {}, {} doors and windows, {} pieces of furniture.
+Non ho visto tutti gli angoli: ho messo il rettangolo che li contiene. Controlla la forma in Stanza.	I didn't see every corner: I used the rectangle around them. Check the shape in Room.
+Usa questa stanza	Use this room
+Rifai la scansione	Scan again
+Inquadra il pavimento	Point at the floor
+Tocca l'angolo a sinistra	Tap the left corner
+Metti le casse sui cerchi blu	Put the speakers on the blue circles
+Muovi piano il telefono finché non lo riconosco.	Move the phone slowly until I recognise it.
+Guarda il muro dietro le casse: tocca il punto a terra dove finisce.	Look at the wall behind the speakers: tap the spot on the floor where it ends.
+Il muro è {} {} di come l'hai scritto: controlla le misure della stanza.	The wall is {} {} than you wrote: check the room size.
+più lungo	longer
+più corto	shorter
+Può sbagliare di qualche centimetro: per finire usa il metro.	It can be off by a few centimetres: finish with a tape measure.
+I due angoli sono troppo vicini.	The two corners are too close.
+Se quello che hai scritto è un po' sbagliato, nove volte su dieci il voto resta in questo margine. 	If what you entered is slightly off, nine times out of ten the score stays within this margin. 
+Scegli le tue casse per stringerlo.	Pick your speakers to narrow it.
+Scrivi le misure della stanza per stringerlo.	Enter the room size to narrow it.
+Metti casse e divano dove sono davvero per stringerlo.	Put speakers and sofa where they really are to narrow it.
+Hai già dato tutto quello che serve.	You've already entered everything it needs.
+Aggiorna	Update
+Smetti di usarla	Stop using it
+Scegli una cartella in iCloud Drive	Choose a folder in iCloud Drive
+Stesse stanze su iPhone e iPad	Same rooms on iPhone and iPad
+Non riesco a leggere la cartella. Controlla la rete, o sceglila di nuovo.	I can't read the folder. Check your connection, or choose it again.
+Scegli la stessa cartella su tutti e due: le stanze si aggiornano quando apri e chiudi l'app.	Choose the same folder on both: rooms update when you open and close the app.
+Aggiornato: 	Updated: 
+Se cambi la stessa stanza su tutti e due, le tengo entrambe.	If you change the same room on both, I keep both versions.
+ (altro dispositivo)	 (other device)

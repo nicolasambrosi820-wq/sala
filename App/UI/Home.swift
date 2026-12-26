@@ -74,7 +74,9 @@ struct SetupCard: View {
                 Sheetlet(title: L("Quanto è grande la stanza?"), say: L("Misura da muro a muro.")) {
                     Dots(at: 0, of: 5)
                     VStack(spacing: 10) { row(L("Larghezza"), b.x1 - b.x0, 1.8...10) { size(w: $0) }; row(L("Profondità"), b.y1 - b.y0, 1.8...12) { size(d: $0) }; row(L("Altezza"), p.room.ceiling.high, 2...4.5) { size(h: $0) } }
-                    HStack(spacing: 10) { BigButton(title: L("Da una foto"), icon: "camera", main: false) { store.photoNew = false; store.photo = true }; BigButton(title: L("Avanti")) { store.ask(1) } }
+                    // Tre misure bastano per un primo risultato: il resto si aggiunge dopo, quando si è capito a cosa serve.
+                    BigButton(title: L("Vedi come suona")) { store.quick() }
+                    HStack(spacing: 10) { if ScanView.can { BigButton(title: L("Scansiona"), icon: "sensor.fill", main: false) { store.scan = true } } else { BigButton(title: L("Da una foto"), icon: "camera", main: false) { store.photoNew = false; store.photo = true } }; BigButton(title: L("Scelgo le casse"), main: false) { store.ask(1) } }
                 }
             case 1: Sheetlet(title: L("Che casse hai?"), say: p.done.contains("casse") ? "\(p.speaker.label). \(p.speaker.seen == true ? L("Misure ricontrollate sulla scheda.") : L("Misure indicative, le puoi correggere."))" : L("Se non le trovi, scegline una simile.")) { nav { if p.done.contains("casse") { BigButton(title: L("Cambia"), main: false) { store.panel = .pickSpeaker }; BigButton(title: L("Sono queste")) { store.ask(2) } } else { BigButton(title: L("Cerca le mie"), icon: "magnifyingglass") { store.panel = .pickSpeaker } } } }
             // Chi ha cominciato da Costruisci il sub ce l'ha già in stanza: non si cancella rispondendo di fretta.
@@ -193,6 +195,7 @@ struct BetterCard: View {
             let s = { var s = Sound(c.sum); if store.project.speaker.form == "f", store.project.subs.isEmpty { s.enough = 45 }; return s }(), q = store.best, ready = store.fixes != nil
             let moves: [(String, String)] = q?.id == "insieme" ? store.project.moves(to: q!.project) : []
             let bad = q?.id == "assetto" || store.project.wrong == .covered ? store.project.wrong : nil
+            let p0 = store.project
             VStack(alignment: .leading, spacing: Theme.gap) {
                 Button { store.panel = .score } label: {
                     HStack(spacing: 14) {
@@ -204,6 +207,7 @@ struct BetterCard: View {
                         Spacer(minLength: 0); Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.soft)
                     }.contentShape(.rect)
                 }.buttonStyle(.plain).accessibilityElement(children: .combine)
+                if !p0.done.contains("casse") { Button { store.panel = .pickSpeaker } label: { HStack(spacing: 10) { Image(systemName: "hifispeaker").foregroundStyle(Theme.blue); Text(L("Queste sono casse d'esempio")).font(.subheadline).foregroundStyle(Theme.ink); Spacer(minLength: 4); Text(L("Scegli le tue")).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.blue) }.lineLimit(1).minimumScaleFactor(0.8).padding(.horizontal, 14).frame(minHeight: 44).background(Theme.blue.opacity(0.1), in: .capsule).contentShape(.capsule) }.buttonStyle(.plain) }
                 Divider()
                 HStack(alignment: .top, spacing: 8) {
                     VStack(alignment: .leading, spacing: 3) {
@@ -237,6 +241,7 @@ struct BetterCard: View {
         Sheetlet(title: q.what, say: q.how) {
             Dots(at: k, of: n)
             HStack(spacing: 10) { BigButton(title: L("Annulla"), main: false) { withAnimation { store.dropPlan(); store.undo() } }; BigButton(title: L("Fatto"), icon: "checkmark") { withAnimation { store.tick(q.id) } } }
+            if FloorView.can { Button { store.floor = true } label: { Label(L("Vedilo sul tuo pavimento"), systemImage: "arkit").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.blue).frame(maxWidth: .infinity, minHeight: 44).contentShape(.rect) }.buttonStyle(.plain) }
         }.id(q.id).sensoryFeedback(.impact(weight: .medium), trigger: k)
     }
     private var done: some View {

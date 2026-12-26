@@ -34,6 +34,7 @@ targets:
         CADisableMinimumFrameDurationOnPhone: true
         ITSAppUsesNonExemptEncryption: false
         NSMicrophoneUsageDescription: Used only when you start a measurement, to hear how your room sounds.
+        NSCameraUsageDescription: Used only when you scan your room or see on your floor where the speakers go. Nothing is recorded or sent.
         NSMotionUsageDescription: Used only in the sofa view, so you can look around by moving your phone.
         LSSupportsOpeningDocumentsInPlace: true
         UTExportedTypeDeclarations:

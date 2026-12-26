@@ -15,6 +15,7 @@ struct PanelView: View {
                 case .measure: MeasurePanel()
                 case .trust: TodoPage { store.panel = nil }
                 case .todo: TodoPage(close: close)
+                case .story: DiaryPage()
                 case .manage: ManagePage(close: close)
                 case .settings: SettingsPage()
                 case .score: ScorePage(close: close)
@@ -40,7 +41,7 @@ struct PanelView: View {
         }
         .id(panel)
     }
-    private var title: String { switch panel { case .pad: L("Pannello"); case .room: auto ? L("Auto") : L("Stanza"); case .system: L("Casse e ampli"); case .improve: auto ? L("Consigli") : L("Correggi"); case .measure: L("Misura"); case .trust: L("Cose da fare"); case .todo: L("Cose da fare"); case .score: L("Il voto"); case .speakers: L("Casse"); case .sub: L("Sub"); case .amp: L("Amplificatore"); case .format: "Surround"; case .pickSpeaker: L("Le tue casse"); case .pickSub: L("Il tuo sub"); case .pickSurround: L("Surround"); case .pickAmp: L("Il tuo ampli"); case .templates: L("Progetti pronti"); case .step(let c): switch c { case .proposte: L("Proposte"); case .tipi: L("Confronta i tipi"); case .cono: L("Altoparlante"); case .cassa: L("Cassa"); case .incrocio: L("Crossover"); case .tagli: L("Tagli e fori"); case .suono: L("Come suona"); case .camera: L("Camera anecoica") }; case .wall(let i): L("Parete \(i + 1)"); case .furniture: L("Mobile"); case .listen: L("Prima e dopo"); case .sound: L("Onde in 3D"); case .manage: L("Gestisci"); case .settings: L("Impostazioni") } }
+    private var title: String { switch panel { case .pad: L("Pannello"); case .room: auto ? L("Auto") : L("Stanza"); case .system: L("Casse e ampli"); case .improve: auto ? L("Consigli") : L("Correggi"); case .measure: L("Misura"); case .trust: L("Cose da fare"); case .todo: L("Cose da fare"); case .score: L("Il voto"); case .speakers: L("Casse"); case .sub: L("Sub"); case .amp: L("Amplificatore"); case .format: "Surround"; case .pickSpeaker: L("Le tue casse"); case .pickSub: L("Il tuo sub"); case .pickSurround: L("Surround"); case .pickAmp: L("Il tuo ampli"); case .templates: L("Progetti pronti"); case .step(let c): switch c { case .proposte: L("Proposte"); case .tipi: L("Confronta i tipi"); case .cono: L("Altoparlante"); case .cassa: L("Cassa"); case .incrocio: L("Crossover"); case .tagli: L("Tagli e fori"); case .suono: L("Come suona"); case .camera: L("Camera anecoica") }; case .wall(let i): L("Parete \(i + 1)"); case .furniture: L("Mobile"); case .listen: L("Prima e dopo"); case .sound: L("Onde in 3D"); case .manage: L("Gestisci"); case .settings: L("Impostazioni"); case .story: L("Storia della stanza") } }
 }
 
 /// Riga con icona, titolo e riassunto: è il mattone di tutti i pannelli.
@@ -227,6 +228,7 @@ struct RoomPanel: View {
                 NavigationLink { things } label: { IconRow(title: L("Mobili"), detail: r.furniture.isEmpty ? L("Nessuno") : L("\(r.furniture.count) nella stanza"), icon: "sofa.fill") }
                 NavigationLink { PadsPage() } label: { IconRow(title: L("Pannelli acustici"), detail: r.panels.isEmpty && r.clouds.isEmpty ? L("Nessuno") : L("\(r.panels.count + r.clouds.count) montati"), icon: "square.grid.2x2.fill") }
             }
+            if ScanView.can { Section { Button { store.scan = true } label: { IconRow(title: L("Scansiona camminando"), detail: L("Muri, porte e mobili in un minuto"), icon: "sensor.fill") }.buttonStyle(.plain) } }
             Section { Button { store.photo = true } label: { IconRow(title: L("Rifalla da una foto"), detail: L("Misure, colori e mobili"), icon: "camera.fill") }.buttonStyle(.plain) }
         }
     }
@@ -801,7 +803,9 @@ struct MeasurePanel: View {
                 else { MainButton(title: store.measured == nil ? L("Avvia la misura") : L("Misura di nuovo"), icon: "mic.fill") { meter.start(play: true) } }
             } footer: { Text(L("Collega questo dispositivo all'impianto e tienilo dove tieni la testa. Volume medio, tutti zitti per 10 secondi.")).font(.footnote).foregroundStyle(Theme.soft) }
             if case .failed(let t) = meter.phase { Section { Label(t, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange) } }
-            if !store.takes.isEmpty { LearnSection() }
+            ProofSection(); MicSection()
+            if store.takes.contains(where: { $0.holds(store.project) }) { LearnSection() }
+            Section { NavigationLink { DiaryPage() } label: { IconRow(title: L("Storia della stanza"), detail: store.diary.isEmpty ? L("Mosse e misure, giorno per giorno") : L("\(store.diary.count) momenti"), icon: "clock.arrow.circlepath") } }
             Section {
                 DisclosureGroup(L("Non arriva il cavo?"), isExpanded: $remote) {
                     Text(L("Manda il suono al PC o a un altro telefono collegato all'impianto. Poi tocca Ascolta e fallo partire subito.")).foregroundStyle(Theme.soft)

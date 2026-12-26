@@ -10,7 +10,7 @@ if [ -z "$1" ]; then
   swiftc -O -import-objc-header App/Native/engine.h "$O/engine.o" App/Logic/*.swift Strumenti/linux.swift Strumenti/stanze.swift Tests/main.swift -o "$O/test" && "$O/test"
 else
   (cd "$O" && swiftc -O -enable-testing -parse-as-library -emit-library -static -emit-module -module-name Sala -import-objc-header "$OLDPWD/App/Native/engine.h" "$OLDPWD"/App/Logic/*.swift "$OLDPWD/Strumenti/linux.swift" -o libSala.a)
-  case "$1" in stanze) F="Strumenti/stanze.swift Strumenti/stanze-prova.swift";; fisica) F=Strumenti/fisica.swift;; *) F="$1";; esac
+  case "$1" in stanze) F="Strumenti/stanze.swift Strumenti/stanze-prova.swift";; margine) F="Strumenti/stanze.swift Strumenti/margine.swift";; fisica) F=Strumenti/fisica.swift;; *) F="$1";; esac
   (echo "@testable import Sala"; cat $F) > "$O/m/main.swift"
   swiftc -O -I "$O" -import-objc-header App/Native/engine.h "$O/m/main.swift" "$O/libSala.a" "$O/engine.o" -o "$O/prova" && "$O/prova"
 fi

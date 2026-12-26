@@ -32,8 +32,8 @@ struct ScorePage: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 26) {
                     VStack(alignment: .leading, spacing: 8) {
-                        HStack(alignment: .firstTextBaseline, spacing: 6) { Text("\(s.total)").font(.system(size: 76, weight: .bold)).tracking(-2).monospacedDigit().contentTransition(.numericText()); Text(L("su 100")).font(.title3).foregroundStyle(Theme.soft) }
-                        ScoreBar(value: s.total).frame(height: 8); Text(s.name).font(.title3.weight(.semibold)).padding(.top, 4); Text(L("Conta la stanza, dove stanno le casse, i bassi e quanto le casse reggono il volume. Marca e prezzo no.")).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
+                        HStack(alignment: .firstTextBaseline, spacing: 6) { Text("\(s.total)").font(.system(size: 76, weight: .bold)).tracking(-2).monospacedDigit().contentTransition(.numericText()); VStack(alignment: .leading, spacing: 0) { Text(L("su 100")).font(.title3); Text("± \(Trust.margin(store.project))").font(.title3.weight(.semibold)).monospacedDigit() }.foregroundStyle(Theme.soft) }.accessibilityElement(children: .combine)
+                        ScoreBar(value: s.total).frame(height: 8); Text(s.name).font(.title3.weight(.semibold)).padding(.top, 4); Text(trust).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true); Text(L("Conta la stanza, dove stanno le casse, i bassi e quanto le casse reggono il volume. Marca e prezzo no.")).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
                     }.foregroundStyle(Theme.ink).animation(.smooth, value: s.total)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(L("Come salire")).font(.title2.weight(.bold)).foregroundStyle(Theme.ink).padding(.bottom, 4)
@@ -43,6 +43,7 @@ struct ScorePage: View {
                             if up.isEmpty, amp == nil { Text(L("Con quello che hai è già messo al meglio.")).font(.callout).foregroundStyle(Theme.soft).padding(.vertical, 10) }
                         } else { HStack(spacing: 10) { ProgressView(); Text(L("Provo ogni mossa nella tua stanza")).font(.callout).foregroundStyle(Theme.soft) }.padding(.vertical, 14) }
                     }
+                    SofaSection(close: close)
                     ExamList(toMove: { close(); store.go(.better) })
                     VStack(alignment: .leading, spacing: 16) {
                         Text(L("Da cosa è fatto")).font(.title2.weight(.bold)).foregroundStyle(Theme.ink)
@@ -53,11 +54,15 @@ struct ScorePage: View {
                             }.accessibilityElement(children: .combine)
                         }
                     }
-                    ShareImage(wide: true)
+                    VStack(alignment: .leading, spacing: 4) { ShareImage(wide: true); ReportButton(); Button { store.panel = .story } label: { HStack(spacing: 13) { Image(systemName: "clock.arrow.circlepath").frame(width: 28); Text(L("Storia della stanza")); Spacer(minLength: 0) }.foregroundStyle(Theme.ink).frame(minHeight: 44).contentShape(.rect) }.buttonStyle(.plain) }
                     if store.project.amp.model == nil, !store.project.speaker.active { Text(L("Scegli il tuo ampli per contare anche la potenza.")).font(.footnote).foregroundStyle(Theme.soft) }
                 }.padding(.horizontal, 24).padding(.top, 8).padding(.bottom, 32).frame(maxWidth: .infinity, alignment: .leading)
             }.scrollIndicators(.hidden).background(Theme.form).onAppear { store.panelNeed = 0 }
         } else { ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity) }
+    }
+    /// Quanto crederci, e la cosa che lo rende più sicuro.
+    private var trust: String {
+        let d = store.project.done; return L("Se quello che hai scritto è un po' sbagliato, nove volte su dieci il voto resta in questo margine. ") + (!d.contains("casse") ? L("Scegli le tue casse per stringerlo.") : !d.contains("stanza") ? L("Scrivi le misure della stanza per stringerlo.") : !d.contains("posto") ? L("Metti casse e divano dove sono davvero per stringerlo.") : L("Hai già dato tutto quello che serve."))
     }
     private func climb(_ g: Int, _ t: String, _ say: String, _ f: @escaping () -> Void) -> some View {
         Button(action: f) {
