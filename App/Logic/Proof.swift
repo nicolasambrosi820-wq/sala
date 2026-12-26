@@ -89,10 +89,10 @@ extension Project {
         let a = -Double(f.turns) * .pi / 2, ahead = (sin(a), cos(a)), side = (-ahead.1, ahead.0), deep = (ear.x - f.x) * ahead.0 + (ear.y - f.y) * ahead.1, step = inside / Double(n)
         return (0..<n).map { k in let s = (Double(k) + 0.5 - Double(n) / 2) * step; return Pt(x: f.x + ahead.0 * deep + side.0 * s, y: f.y + ahead.1 * deep + side.1 * s) }.filter { room.contains($0.x, $0.y) }
     }
-    /// Fra le mosse gratis già trovate, quella che migliora tutto il divano senza rovinare il posto al centro. Vuota se resta meglio così.
+    /// Fra le mosse gratis già trovate, quella che migliora il divano senza togliere niente a nessun posto. Vuota se resta meglio così.
     func forAll(_ f: [Fix], now: Score, stop: () -> Bool = { false }) -> (fix: Fix, before: Sofa, after: Sofa)? {
         guard let a = Sofa(self, stop: stop) else { return nil }; var best: (Fix, Sofa)?
-        for q in f where !q.buy && Score(q).exact > now.exact - 1 { if stop() { return nil }; guard let b = Sofa(q.project, stop: stop), b.seats.count == a.seats.count, b.mean > (best?.1.mean ?? a.mean + 2) else { continue }; best = (q, b) }
+        for q in f where !q.buy && Score(q).exact > now.exact - 1 { if stop() { return nil }; guard let b = Sofa(q.project, stop: stop), b.seats.count == a.seats.count, zip(a.seats, b.seats).allSatisfy({ $1.points >= $0.points }), b.mean > (best?.1.mean ?? a.mean + 2) else { continue }; best = (q, b) }
         return best.map { ($0.0, a, $0.1) }
     }
 }

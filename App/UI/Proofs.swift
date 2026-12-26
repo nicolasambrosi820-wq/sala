@@ -121,7 +121,6 @@ struct SofaSection: View {
     var body: some View {
         if store.project.places.count > 1 {
             VStack(alignment: .leading, spacing: 12) {
-                Text(L("Per tutto il divano")).font(.title2.weight(.bold)).foregroundStyle(Theme.ink)
                 if let s = now {
                     HStack(spacing: 8) { ForEach(s.seats) { q in seat(q, better?.after.seats.first { $0.id == q.id }, s.seats.count) } }
                     if let b = better {
