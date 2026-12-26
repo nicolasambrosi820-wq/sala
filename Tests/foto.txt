@@ -1,6 +1,9 @@
 iPhone|gesto_vinile|chiaro|-shot gesto_vinile -lingua it
+iPhone|gesto_vinile_fatto|chiaro|-shot gesto_vinile auto -lingua it
 iPhone|gesto_cd|chiaro|-shot gesto_cd -lingua it
+iPhone|gesto_cd_fatto|chiaro|-shot gesto_cd auto -lingua it
 iPhone|gesto_cassetta|chiaro|-shot gesto_cassetta -lingua it
+iPhone|gesto_cassetta_fatto|chiaro|-shot gesto_cassetta auto -lingua it
 iPad|home|chiaro|-shot home -lingua it
 iPhone|home|chiaro|-shot home -lingua it
 iPad|apparecchi|chiaro|-shot apparecchi -lingua it
