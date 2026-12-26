@@ -63,7 +63,7 @@ struct Taccuino: Codable, Equatable {
     /// Metti su un disco: contano le ore della puntina, quelle delle valvole e la polvere sul disco.
     mutating func play(_ id: UUID, with all: [GearPiece], tubes: Bool, at t: Date = .now) {
         guard let k = records.firstIndex(where: { $0.id == id }) else { return }; let vinyl = records[k].kind == .vinile; records[k].plays += 1; if vinyl { records[k].dusty += 1; playing = id }; records[k].last = t; on = id; diary.append(Spin(record: id, at: t)); if diary.count > 2000 { diary.removeFirst(diary.count - 2000) }; let h = records[k].minutes / 60
-        for p in all where p.kind == .giradischi && vinyl || p.kind == .ampli && tubes { cards[p.id, default: Passport()].hours += h; if p.kind == .giradischi { cards[p.id]?.strokes = (cards[p.id]?.strokes ?? 0) + 1 } }
+        for p in all where p.kind == .giradischi && vinyl || p.kind == .ampli && tubes { cards[p.id, default: Passport()].hours += h; if p.kind == .giradischi { let n = (cards[p.id]?.strokes ?? 0) + 1; cards[p.id]?.strokes = n } }
     }
     /// Quelli di un tipo, filtrati e in ordine. Le parole si cercano ovunque, senza badare a maiuscole e accenti.
     func pick(_ m: Media, _ words: String = "", _ o: Order = .nuovi, loved: Bool = false) -> [Record] {
