@@ -1,0 +1,1 @@
+/Users/runner/work/sala/sala/App/UI/Workshop.swift:132:147: error: cannot find 'RNG' in scope
