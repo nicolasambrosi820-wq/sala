@@ -20,10 +20,10 @@ struct Deck: Identifiable, Equatable {
 /// Il mobile che tiene gli apparecchi. Ogni posto ha un centro, una quota e lo spazio libero sopra.
 struct Slot: Equatable { var x: Double, y: Double, free: Double, w: Double }
 enum Cabinet: String, Codable, CaseIterable, Identifiable {
-    case classico, basso, largo, torre, vetro
+    case classico, basso, largo, torre, vetro, doppio
     var id: String { rawValue }
-    var name: String { switch self { case .classico: L("Quattro piani"); case .basso: L("Basso"); case .largo: L("Largo"); case .torre: L("Alto"); case .vetro: L("Acciaio e vetro") } }
-    var size: (w: Double, d: Double, h: Double) { switch self { case .classico: (0.6, 0.44, 0.838); case .basso: (0.62, 0.45, 0.46); case .largo: (1.3, 0.46, 0.62); case .torre: (0.6, 0.45, 1.1); case .vetro: (0.64, 0.48, 0.68) } }
+    var name: String { switch self { case .classico: L("Quattro piani"); case .basso: L("Basso"); case .largo: L("Largo"); case .torre: L("Alto"); case .vetro: L("Acciaio e vetro"); case .doppio: L("Doppio") } }
+    var size: (w: Double, d: Double, h: Double) { switch self { case .classico: (0.6, 0.44, 0.838); case .basso: (0.62, 0.45, 0.46); case .largo: (1.3, 0.46, 0.62); case .torre: (0.6, 0.45, 1.1); case .vetro: (0.64, 0.48, 0.68); case .doppio: (1.26, 0.45, 0.94) } }
     /// Quote dei piani col mobile alla sua altezza normale, dal basso.
     var slots: [Slot] {
         switch self {
@@ -32,9 +32,10 @@ enum Cabinet: String, Codable, CaseIterable, Identifiable {
         case .largo: [Slot(x: -0.32, y: 0.1, free: 0.49, w: 0.59), Slot(x: 0.32, y: 0.1, free: 0.49, w: 0.59), Slot(x: -0.32, y: 0.62, free: 9, w: 0.64), Slot(x: 0.32, y: 0.62, free: 9, w: 0.64)]
         case .torre: [Slot(x: 0, y: 0.07, free: 0.345, w: 0.54), Slot(x: 0, y: 0.44, free: 0.175, w: 0.54), Slot(x: 0, y: 0.64, free: 0.175, w: 0.54), Slot(x: 0, y: 0.84, free: 0.235, w: 0.54), Slot(x: 0, y: 1.1, free: 9, w: 0.6)]
         case .vetro: [Slot(x: 0, y: 0.08, free: 0.185, w: 0.58), Slot(x: 0, y: 0.28, free: 0.185, w: 0.58), Slot(x: 0, y: 0.48, free: 0.185, w: 0.58), Slot(x: 0, y: 0.68, free: 9, w: 0.64)]
+        case .doppio: [-0.3, 0.3].flatMap { x in [Slot(x: x, y: 0.07, free: 0.345, w: 0.54), Slot(x: x, y: 0.44, free: 0.195, w: 0.54), Slot(x: x, y: 0.66, free: 0.255, w: 0.54), Slot(x: x, y: 0.94, free: 9, w: 0.6)] }
         }
     }
-    var tint: UInt32 { switch self { case .classico: 0xA66E43; case .basso, .largo: 0x7A4E31; case .torre: 0xB98A5B; case .vetro: 0x1B1C1F } }
+    var tint: UInt32 { switch self { case .classico: 0xA66E43; case .basso, .largo: 0x7A4E31; case .torre, .doppio: 0xB98A5B; case .vetro: 0x1B1C1F } }
 }
 extension Furniture {
     var frame: Cabinet { cabinet ?? .classico }
@@ -43,7 +44,7 @@ extension Furniture {
     /// Il giradischi vuole aria per il coperchio e la mano, i vinili 32 cm in piedi.
     func choices(_ n: Int) -> [Gear] {
         guard slots.indices.contains(n) else { return [.vuoto] }; let q = slots[n], open = q.free > 5
-        return (q.free >= 0.4 ? [.giradischi] : []) + [.ampli, .cd] + (!open && q.free >= 0.32 ? [.vinili] : []) + [.vuoto]
+        return (q.free >= 0.4 ? [.giradischi] : []) + [.ampli, .cd] + (!open && q.free >= 0.32 ? [.vinili] : []) + Gear.more.filter { $0.size.h <= q.free && $0.size.w <= q.w + 0.002 && (!open || $0.media == nil) } + [.vuoto]
     }
     /// Un altro mobile, con dentro le stesse cose: ognuna va nel primo posto che la accetta. Quello che non ci sta torna indietro.
     @discardableResult mutating func change(_ c: Cabinet) -> [Gear] {
@@ -51,7 +52,7 @@ extension Furniture {
         for (i, q) in had.enumerated().sorted(by: { rank($0.element) < rank($1.element) }) where q != .vuoto { let free = g.indices.filter { g[$0] == .vuoto && choices($0).contains(q) }; if let k = free.min(by: { abs($0 - i) < abs($1 - i) }) { g[k] = q } else { out.append(q) } }
         gear = g; return out
     }
-    private func rank(_ g: Gear) -> Int { switch g { case .giradischi: 0; case .vinili: 1; case .ampli: 2; default: 3 } }
+    private func rank(_ g: Gear) -> Int { switch g { case .giradischi: 0; case .vinili, .bobine: 1; case .ampli, .finale: 2; default: 3 } }
     /// Sposta un apparecchio su un altro posto; se è occupato si scambiano. Falso se uno dei due non ci può stare.
     @discardableResult mutating func swap(_ a: Int, _ b: Int) -> Bool {
         var g = racks; guard a != b, g.indices.contains(a), g.indices.contains(b), choices(b).contains(g[a]), choices(a).contains(g[b]) else { return false }; g.swapAt(a, b); gear = g; return true
@@ -62,7 +63,7 @@ extension Project {
     var turntable: Deck { Deck.find(deck) }
     /// Misure di quello che sta su un posto, in metri.
     func bulk(_ g: Gear) -> (w: Double, h: Double, d: Double) {
-        switch g { case .giradischi: let t = turntable; return (t.w / 1000, t.h / 1000, t.d / 1000); case .cd: return (0.435, 0.1, 0.31); case .ampli: return amp.model.map { ($0.w / 1000, $0.h / 1000, $0.d / 1000) } ?? (0.435, 0.14, 0.35); case .vinili: return (0.5, 0.315, 0.315); case .vuoto: return (0, 0, 0) }
+        switch g { case .giradischi: let t = turntable; return (t.w / 1000, t.h / 1000, t.d / 1000); case .ampli: return amp.model.map { ($0.w / 1000, $0.h / 1000, $0.d / 1000) } ?? g.size; default: return g.size }
     }
     /// Cosa non va nel rack: quello che non ci sta e quello che non respira.
     /// 10 cm sopra è quanto chiede Yamaha per un suo finale (PC4800N): vale come regola prudente, il manuale del tuo comanda.
@@ -73,9 +74,16 @@ extension Project {
             if b.w > q.w + 0.002 { return RackNote(id: n, bad: true, say: L("\(g.name): largo \(cm(b.w)) cm, il piano ne ha \(cm(q.w)).")) }
             if b.h > q.free { return RackNote(id: n, bad: true, say: L("\(g.name): alto \(cm(b.h)) cm, lo spazio è \(cm(q.free)).")) }
             if b.d > f.d + 0.06 { return RackNote(id: n, bad: true, say: L("\(g.name): profondo \(cm(b.d)) cm, sporge troppo.")) }
-            let air = q.free - b.h; if g == .ampli, air < 0.1 { return RackNote(id: n, bad: false, say: L("L'ampli scalda: ha \(cm(air)) cm d'aria sopra, meglio almeno 10.")) }
+            let air = q.free - b.h; if g == .ampli, air < 0.1 { return RackNote(id: n, bad: false, say: L("L'ampli scalda: ha \(cm(air)) cm d'aria sopra, meglio almeno 10.")) }; if g == .finale, air < 0.1 { return RackNote(id: n, bad: false, say: L("Il finale scalda: ha \(cm(air)) cm d'aria sopra, meglio almeno 10.")) }
             return nil
         }
+    }
+    /// Il pezzo senza cui l'impianto non suona, se manca.
+    var missing: String? {
+        let g = Set(room.furniture.flatMap(\.racks)); guard amp.model == nil, !g.contains(.ampli) else { return nil }
+        if g.contains(.pre), !g.contains(.finale) { return L("Al preamplificatore serve un finale: da solo non muove le casse.") }
+        if g.contains(.finale), !g.contains(.pre) { return L("Al finale serve un preamplificatore: è lui che regola il volume.") }
+        return nil
     }
     /// Il mobile che mette l'app nasce già giusto: se l'ampli è troppo alto per il ripiano normale, si prende quello alto, che ha un vano più grande.
     private mutating func roomy(_ k: Int) {
@@ -94,30 +102,43 @@ extension Project {
 
 /// Un cavo vero: da dove parte, dove arriva e come si attacca.
 struct Wire: Identifiable, Equatable {
-    enum Kind: String { case segnale, massa, casse, sub }
+    enum Kind: String { case segnale, massa, casse, sub, corrente }
     enum End: Hashable { case gear(Gear), speaker(Int), sub }
     var id: String, from: End, to: End, kind: Kind, title: String, say: String
 }
 extension Project {
     /// I cavi che ci vogliono con quello che hai adesso, nell'ordine in cui li attacchi.
     var wires: [Wire] {
-        var o: [Wire] = []; let g = Set(room.furniture.flatMap(\.racks)), plain = speaker.active && amp.model == nil, hub: Wire.End = plain ? .speaker(0) : .gear(.ampli)
+        var o: [Wire] = []; let g = Set(room.furniture.flatMap(\.racks)), split = g.contains(.finale), first = g.contains(.pre), plain = speaker.active && amp.model == nil && !split
+        // `hub` è dove entrano le sorgenti, `power` chi muove le casse.
+        let hub: Wire.End = first ? .gear(.pre) : plain ? .speaker(0) : .gear(.ampli), power: Wire.End = split ? .gear(.finale) : .gear(.ampli), bare = plain && !first
+        func line(_ q: Gear, _ say: String, to: Wire.End? = nil) { if g.contains(q) { o.append(Wire(id: q.rawValue, from: .gear(q), to: to ?? hub, kind: .segnale, title: q.name, say: say)) } }
+        let aux = bare ? L("Nell'ingresso di linea delle casse.") : L("In un ingresso di linea. Mai in Phono: suona fortissimo e distorto.")
         if g.contains(.giradischi) {
-            o.append(Wire(id: "phono", from: .gear(.giradischi), to: hub, kind: .segnale, title: L("Giradischi"), say: plain ? L("Prima in un pre phono, poi nell'ingresso delle casse. Se il giradischi ha il pre dentro, vai diretto.") : L("Nell'ingresso Phono. Se l'ampli non ce l'ha, serve un pre phono in mezzo. Rosso a destra, bianco a sinistra.")))
-            o.append(Wire(id: "massa", from: .gear(.giradischi), to: hub, kind: .massa, title: L("Filo di massa"), say: L("Il filo sottile con la forcella, sulla vite GND. Se non lo colleghi, ronza.")))
+            let own = g.contains(.phono), to: Wire.End = own ? .gear(.phono) : hub
+            o.append(Wire(id: "phono", from: .gear(.giradischi), to: to, kind: .segnale, title: L("Giradischi"), say: own ? L("Nell'ingresso del pre phono. Rosso a destra, bianco a sinistra.") : bare ? L("Prima in un pre phono, poi nell'ingresso delle casse. Se il giradischi ha il pre dentro, vai diretto.") : L("Nell'ingresso Phono. Se l'ampli non ce l'ha, serve un pre phono in mezzo. Rosso a destra, bianco a sinistra.")))
+            o.append(Wire(id: "massa", from: .gear(.giradischi), to: to, kind: .massa, title: L("Filo di massa"), say: L("Il filo sottile con la forcella, sulla vite GND. Se non lo colleghi, ronza.")))
         }
-        if g.contains(.cd) { o.append(Wire(id: "cd", from: .gear(.cd), to: hub, kind: .segnale, title: L("Lettore CD"), say: plain ? L("Nell'ingresso di linea delle casse.") : L("Nell'ingresso CD o in uno di linea. Mai in Phono: suona fortissimo e distorto."))) }
-        if !plain { for k in speakers.indices.prefix(2) { o.append(Wire(id: "cassa\(k)", from: .gear(.ampli), to: .speaker(k), kind: .casse, title: k == 0 ? L("Cassa sinistra") : L("Cassa destra"), say: L("Rosso col rosso, nero col nero, ad ampli spento.") + (cable(k).map { " " + L("Ne servono circa \(Lingua.point("\($0)").replacingOccurrences(of: ",0", with: "").replacingOccurrences(of: ".0", with: "")) m.") } ?? ""))) } }
-        if !subs.isEmpty { o.append(Wire(id: "sub", from: hub, to: .sub, kind: .sub, title: L("Sub"), say: plain ? L("Dall'uscita Sub delle casse, se c'è. Altrimenti il segnale entra nel sub e da lì va alle casse.") : L("Dall'uscita Sub Out o Pre Out all'ingresso del sub. Basta un cavo."))) }
+        if g.contains(.phono) { o.append(Wire(id: "linea", from: .gear(.phono), to: hub, kind: .segnale, title: L("Pre phono"), say: L("In un ingresso di linea, non in Phono: il segnale è già pronto."))) }
+        if g.contains(.cd) { o.append(Wire(id: "cd", from: .gear(.cd), to: hub, kind: .segnale, title: L("Lettore CD"), say: bare ? L("Nell'ingresso di linea delle casse.") : L("Nell'ingresso CD o in uno di linea. Mai in Phono: suona fortissimo e distorto."))) }
+        line(.streamer, g.contains(.dac) ? L("Al DAC, col cavo ottico o coassiale: così la conversione la fa lui.") : aux, to: g.contains(.dac) ? .gear(.dac) : nil); line(.dac, aux)
+        line(.tuner, L("Nell'ingresso Tuner o in uno di linea. Attacca anche l'antenna."))
+        line(.minidisc, aux); line(.video, L("HDMI alla TV per l'immagine, e l'audio in un ingresso di linea.")); for q in [Gear.cassette, .bobine] { line(q, L("Due cavi: uno a Tape In per ascoltare, uno da Rec Out per registrare.")) }
+        line(.eq, L("Nel giro Tape, o tra pre e finale: il segnale esce, passa di qui e rientra.")); for q in [Gear.spettro, .vu] { line(q, L("Da Rec Out: guarda il segnale senza toccarlo.")) }; line(.cuffie, L("Da Rec Out o da un'altra uscita di linea."))
+        if first { o.append(Wire(id: "pre", from: .gear(.pre), to: plain ? .speaker(0) : power, kind: .segnale, title: L("Preamplificatore"), say: plain ? L("Dalla sua uscita all'ingresso delle casse.") : split ? L("Da Pre Out all'ingresso del finale. Destra con destra, sinistra con sinistra.") : L("Da Pre Out all'ingresso Main In dell'ampli. Se non c'è, in uno di linea."))) }
+        else if split { o.append(Wire(id: "pre", from: .gear(.ampli), to: power, kind: .segnale, title: L("Finale di potenza"), say: L("Da Pre Out dell'ampli all'ingresso del finale. Se il tuo ampli non ha Pre Out, serve un preamplificatore."))) }
+        if !plain { for k in speakers.indices.prefix(2) { o.append(Wire(id: "cassa\(k)", from: power, to: .speaker(k), kind: .casse, title: k == 0 ? L("Cassa sinistra") : L("Cassa destra"), say: L("Rosso col rosso, nero col nero, ad ampli spento.") + (cable(k).map { " " + L("Ne servono circa \(Lingua.point("\($0)").replacingOccurrences(of: ",0", with: "").replacingOccurrences(of: ".0", with: "")) m.") } ?? ""))) } }
+        if !subs.isEmpty { o.append(Wire(id: "sub", from: hub, to: .sub, kind: .sub, title: L("Sub"), say: bare ? L("Dall'uscita Sub delle casse, se c'è. Altrimenti il segnale entra nel sub e da lì va alle casse.") : L("Dall'uscita Sub Out o Pre Out all'ingresso del sub. Basta un cavo."))) }
+        if g.contains(.corrente) { o.append(Wire(id: "corrente", from: .gear(.corrente), to: plain ? hub : power, kind: .corrente, title: L("Corrente"), say: L("Le spine di tutti vanno qui, per ultime e a interruttore spento. Controlla quanti watt regge."))) }
         return o
     }
 }
 
 /// Un pezzo dell'impianto, sempre con lo stesso nome: serve alle schede, alla lista dei desideri e alla cura.
 struct GearPiece: Identifiable, Equatable, Hashable {
-    enum Kind: String, Codable, CaseIterable { case casse, sub, ampli, giradischi, cd, surround
-        var name: String { switch self { case .casse: L("Casse"); case .sub: L("Sub"); case .ampli: L("Ampli"); case .giradischi: L("Giradischi"); case .cd: L("Lettore CD"); case .surround: L("Surround") } }
-        var icon: String { switch self { case .casse: "hifispeaker.2"; case .sub: "dot.square"; case .ampli: "amplifier"; case .giradischi: "record.circle"; case .cd: "opticaldisc"; case .surround: "film" } } }
+    enum Kind: String, Codable, CaseIterable { case casse, sub, ampli, giradischi, cd, surround, altro
+        var name: String { switch self { case .casse: L("Casse"); case .sub: L("Sub"); case .ampli: L("Ampli"); case .giradischi: L("Giradischi"); case .cd: L("Lettore CD"); case .surround: L("Surround"); case .altro: L("Nel rack") } }
+        var icon: String { switch self { case .casse: "hifispeaker.2"; case .sub: "dot.square"; case .ampli: "amplifier"; case .giradischi: "record.circle"; case .cd: "opticaldisc"; case .surround: "film"; case .altro: "cabinet" } } }
     var kind: Kind, name: String, count = 1
     var id: String { kind.rawValue + "|" + name }
 }
@@ -130,7 +151,7 @@ struct Impianto: Codable, Equatable {
         if !subs.isEmpty { o.append(GearPiece(kind: .sub, name: subModel.map(full) ?? L("Costruito da te"), count: subs.count)) }
         if let m = amp.model { o.append(GearPiece(kind: .ampli, name: m.full)) }
         if g.contains(.giradischi) { o.append(GearPiece(kind: .giradischi, name: Deck.find(deck).label)) }
-        if g.contains(.cd) { o.append(GearPiece(kind: .cd, name: L("Lettore CD"))) }
+        if g.contains(.cd) { o.append(GearPiece(kind: .cd, name: L("Lettore CD"))) }; for q in Gear.more where q.media == nil && !Gear.Group.belle.all.contains(q) && g.contains(q) { o.append(GearPiece(kind: .altro, name: q.name)) }
         if format.parts[0] > 2 { o.append(GearPiece(kind: .surround, name: surround.model.map(full) ?? format.rawValue)) }
         return o
     }

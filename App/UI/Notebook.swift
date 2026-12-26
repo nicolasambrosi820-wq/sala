@@ -27,7 +27,9 @@ import Vision
         let s = UIGraphicsImageRenderer(size: z, format: f).image { _ in i.draw(in: CGRect(origin: .zero, size: z)) }, n = UUID().uuidString + ".jpg"; guard let d = s.jpegData(compressionQuality: 0.82), (try? d.write(to: Self.folder.appending(path: n), options: .atomic)) != nil else { return nil }; kept[n] = s; return n
     }
     func drop(_ n: String?) { guard let n else { return }; kept[n] = nil; try? FileManager.default.removeItem(at: Self.folder.appending(path: n)) }
-    func remove(_ r: Record) { drop(r.cover); edit { b in b.records.removeAll { $0.id == r.id }; if b.playing == r.id { b.playing = nil } } }
+    func remove(_ r: Record) { drop(r.cover); edit { b in b.records.removeAll { $0.id == r.id }; b.diary.removeAll { $0.record == r.id }; if b.on == r.id { b.on = nil }; if b.playing == r.id { b.playing = nil } } }
+    /// Via la foto della collezione, i dischi restano.
+    func remove(_ w: Wall) { drop(w.photo); edit { b in b.walls.removeAll { $0.id == w.id }; for k in b.records.indices where b.records[k].wall == w.id { b.records[k].wall = nil; b.records[k].spot = nil } } }
     func wipe() { try? FileManager.default.removeItem(at: Self.folder); try? FileManager.default.createDirectory(at: Self.folder, withIntermediateDirectories: true); book = Taccuino(); kept = [:]; alerts = false }
     /// Quello che gira sul piatto, per il 3D.
     var vinyl: Vinyl? { book.records.first { $0.id == book.playing }.map { Vinyl(id: $0.id, hue: $0.hue, cover: image($0.cover)) } }

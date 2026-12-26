@@ -24,7 +24,7 @@ struct Turned<C: View>: View {
     var body: some View { if CommandLine.arguments.contains("orizzontale") { GeometryReader { g in content().frame(width: g.size.height, height: g.size.width).rotationEffect(.degrees(-90)).position(x: g.size.width / 2, y: g.size.height / 2) }.ignoresSafeArea() } else { content() } }
 }
 
-enum Panel: Hashable { case pad(UUID), room, system, improve, wall(Int), furniture(UUID), listen, measure, score, templates, step(Craft), trust, sound, pickSpeaker, pickSub, pickAmp, pickSurround, speakers, sub, amp, format, todo, manage, settings, story, more, gear, doors, things, piece(GearPiece.Kind), decks, cabinet(UUID), records, mood, dream, explore }
+enum Panel: Hashable { case pad(UUID), room, system, improve, wall(Int), furniture(UUID), listen, measure, score, templates, step(Craft), trust, sound, pickSpeaker, pickSub, pickAmp, pickSurround, speakers, sub, amp, format, todo, manage, settings, story, more, gear, doors, things, piece(GearPiece.Kind), decks, cabinet(UUID), shelf(UUID, Int), records, mood, dream, explore }
 
 struct HomeView: View {
     @Environment(Store.self) private var store
@@ -327,6 +327,12 @@ struct HomeView: View {
             case "ripiani": store.edit { $0.bringDeck() }; store.go(.room); if let f = store.project.rack { store.panel = .cabinet(f.id) }
             case "giradischi": store.edit { $0.bringDeck() }; store.go(.room); store.panel = .decks
             case "dischi": store.go(.room); store.panel = .records
+            case "parete": store.go(.room); store.panel = .records
+            case "apparecchi", "apparecchi_notte": store.edit { p in p.pick(Amps.all.first { $0.name == "MODEL 30" } ?? Amps.all[0]); p.bringDeck(); p.deck = "sl1200"; if let k = p.room.furniture.firstIndex(where: { $0.kind == .rack }) { p.room.furniture[k].change(.doppio); p.room.furniture[k].gear = [.vinili, .pre, .cassette, .giradischi, .nastri, .spettro, .finale, .bobine] }; p.tidy() }; store.go(.room); store.openRack()
+            case "belle": store.edit { p in p.pick(Amps.all.first { $0.name == "MODEL 30" } ?? Amps.all[0]); p.bringDeck(); p.deck = "td1601"; if let k = p.room.furniture.firstIndex(where: { $0.kind == .rack }) { p.room.furniture[k].change(.doppio); p.room.furniture[k].gear = [.compact, .tuner, .vu, .giradischi, .server, .eq, .orologio, .supporto]; p.room.furniture[k].tones = ["tuner": 2, "vu": 0] }; p.tidy() }; store.go(.room); store.openRack()
+            case "gesto_vinile", "gesto_cd", "gesto_cassetta": let m: Media = CommandLine.arguments[k + 1] == "gesto_cd" ? .cd : CommandLine.arguments[k + 1] == "gesto_cassetta" ? .cassetta : .vinile
+                store.edit { p in p.bringDeck(); p.deck = "sl1200"; if let k = p.room.furniture.firstIndex(where: { $0.kind == .rack }) { p.room.furniture[k].change(.doppio); p.room.furniture[k].gear = [.vinili, .pre, .cassette, .giradischi, .nastri, .cd, .finale, .vuoto] }; p.tidy() }; store.go(.room); store.startRite(m)
+            case "ripiano_scegli": store.edit { $0.bringDeck() }; store.go(.room); if let f = store.project.rack { store.panel = .shelf(f.id, 1) }
             case "scheda": store.go(.room); store.panel = .piece(.casse)
             case "cura": store.edit { $0.bringDeck() }; store.go(.room); Notebook.shared.edit { b in for g in store.project.pieces where g.kind == .giradischi { b.cards[g.id, default: Passport()].hours = 290 } }; store.panel = .piece(.giradischi)
             case "luci": store.go(.room); store.panel = .mood
@@ -474,6 +480,7 @@ struct RoomStage: UIViewRepresentable {
         v.onGrab = { s.beginDrag($0) }; v.onDrag = { s.dragging($0, to: $1) }; v.onDrop = { s.endDrag() }; v.onLeaveTop = { s.top = false }; v.current = { s.project }
         s.portrait = { [weak v] in v?.portrait() }
         v.onHold = { i in s.panel = nil; s.arranging = true; s.selected = i }
+        v.onMedia = { m in guard s.film.show == nil, s.sight == nil, s.project.ask == nil, !s.seat, !s.evening else { return }; s.selected = nil; s.media = m; s.back = nil; s.panel = .records }
         v.onTapHit = { h in
             // Mentre guardi il suono o il film un tocco per sbaglio non deve chiudere tutto.
             if s.film.show != nil || s.sight != nil { if case .item(let i) = h { s.selected = i }; return }

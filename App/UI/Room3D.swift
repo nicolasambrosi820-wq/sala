@@ -29,7 +29,7 @@ final class RoomView: StageView {
     /// Solo per le foto di controllo: la stanza girata di tanti gradi.
     private static let spun: Double = { let a = CommandLine.arguments; return a.firstIndex(of: "giro").flatMap { a.indices.contains($0 + 1) ? Double(a[$0 + 1]) : nil }.map { $0 * .pi / 180 } ?? 0 }()
     /// Di tre quarti, con le casse in fondo: la vista del disegno. Da qui si gira tutto intorno, a 360 gradi.
-    func frame(animated: Bool) { steady = true; limits = 0.5...120; azLimit = .infinity; let a = aimHome; go(az: a.0, el: a.1, dist: 1, target: SIMD3(0, 0, 0), animated: animated) }
+    func frame(animated: Bool) { steady = true; limits = 0.5...120; azLimit = .infinity; if let c = cosyAz, !partyKey.isEmpty { go(az: c, el: 0.34, dist: 0.78, target: SIMD3(0, 0, 0), animated: animated); return }; let a = aimHome; go(az: a.0, el: a.1, dist: 1, target: SIMD3(0, 0, 0), animated: animated) }
     private var aimHome: (Double, Double) { (az + near((top ? 0 : atan2(-ahead.x, -ahead.y) + 0.78 * hand + RoomView.spun) - az), top ? 1.5 : 0.48) }
     private var lastSize = CGSize.zero
     override func layoutSubviews() {
@@ -143,7 +143,7 @@ final class RoomView: StageView {
     private func lamps(_ p: Project) {
         let tubes = p.amp.model?.kind == .valvole, near = p.racked?.id, host = p.ampHost
         var l: [SCNVector4] = []; if Surf.night, tubes, let n = ampNode { n.enumerateChildNodes { c, _ in if let u = c as? Objects3D.Lume { let q = u.worldPosition; l.append(SCNVector4(q.x, q.y, q.z, Float(u.power))) } } }
-        if Surf.night { for f in p.room.furniture where [.lampada, .piantana, .applique, .camino].contains(f.kind) || tubes && (f.id == near || f.id == host) { guard let n = nodes[.furniture(f.id)]?.node else { continue }; n.enumerateChildNodes { c, _ in if let u = c as? Objects3D.Lume { let q = u.worldPosition; l.append(SCNVector4(q.x, q.y, q.z, Float(u.power))) } } } }
+        if Surf.night { for f in p.room.furniture where [.lampada, .piantana, .applique, .camino].contains(f.kind) || f.racks.contains(.lume) || tubes && (f.id == near || f.id == host) { guard let n = nodes[.furniture(f.id)]?.node else { continue }; n.enumerateChildNodes { c, _ in if let u = c as? Objects3D.Lume { let q = u.worldPosition; l.append(SCNVector4(q.x, q.y, q.z, Float(u.power))) } } } }
         gloss.light(l); glowing(p)
     }
     private func relight(_ p: Project, fast: Bool) {
@@ -429,12 +429,14 @@ final class RoomView: StageView {
     }
     // Serata
     private var partyLink: CADisplayLink?, partyLast = 0.0, partyTime = 0.0, partyKey = ""
+    /// Il lato della serata col camino: se lo schermo si ridispone si torna lì, non alla vista di casa.
+    private var cosyAz: Double?
     /// Il piatto gira a 33 giri, i coni si muovono, la vista gira piano. Trenta fotogrammi bastano e il telefono resta freddo. La vista va e viene piano, senza finire dietro un muro.
     func evening(_ on: Bool, _ p: Project) {
         let k = on ? "\(p.speaker)\(p.subModel?.id ?? "")\(p.subs.count)\(p.turntable.id)\(disc?.id.uuidString ?? "")\(nodes.count)" : ""; guard k != partyKey else { return }; let was = partyKey.isEmpty; partyKey = k; glowing(p); gloss.fire(on && !UIAccessibility.isReduceMotionEnabled && p.room.furniture.contains { $0.kind == .camino })
-        world.enumerateChildNodes { n, _ in if n.name == "piatto" { n.removeAllActions(); if on { n.runAction(.repeatForever(.rotateBy(x: 0, y: -2 * .pi, z: 0, duration: 60 / 33.333))) } } }
+        world.enumerateChildNodes { n, _ in if n.name == "piatto" || n.name == "bobina" { n.removeAllActions(); if on { n.runAction(.repeatForever(.rotateBy(x: 0, y: -2 * .pi, z: 0, duration: n.name == "bobina" ? 3.4 : 60 / 33.333))) } } }
         for (i, o) in nodes { switch i { case .speaker: beat(o.node, p.speaker, on); case .sub: beat(o.node, p.subLook, on); default: break } }
-        if on, was { let l = CADisplayLink(target: self, selector: #selector(stroll)); l.preferredFrameRateRange = CAFrameRateRange(minimum: 24, maximum: 30, preferred: 30); l.add(to: .main, forMode: .common); partyLink = l; partyLast = 0; partyTime = 0; preferredFramesPerSecond = 30; go(az: cosySide(p), el: 0.34, dist: 0.78, target: target, animated: true) }
+        if on, was { let l = CADisplayLink(target: self, selector: #selector(stroll)); l.preferredFrameRateRange = CAFrameRateRange(minimum: 24, maximum: 30, preferred: 30); l.add(to: .main, forMode: .common); partyLink = l; partyLast = 0; partyTime = 0; preferredFramesPerSecond = 30; cosyAz = p.room.furniture.contains { $0.kind == .camino } ? cosySide(p) : nil; go(az: cosyAz ?? az, el: 0.34, dist: 0.78, target: target, animated: true) }
         if !on { partyLink?.invalidate(); partyLink = nil; preferredFramesPerSecond = 60; frame(animated: true) }; run()
     }
     /// Da dove guardare la serata: col camino, il lato che lo mostra insieme all'impianto. Il muro davanti a chi guarda è tagliato, e quello che ci sta contro non si vede.
@@ -501,7 +503,7 @@ final class RoomView: StageView {
         let spot = p.ampSpot, host = spot?.on, slot = spot?.u ?? 0
         for f in p.room.furniture {
             var busy = Set(p.rests.values.filter { $0.on == f.id && $0.level >= 0 }.map(\.level)); if let q = spot, q.on == f.id, q.level >= 0 { busy.insert(q.level) }
-            put(.furniture(f.id), "\(f.kind)\(f.w)\(f.d)\(f.h)\(f.z)\(f.shelves)\(f.low)\(f.color ?? 0)\(f.round == true)\(f.made ?? "")\(f.quiet == true)\([.camino, .piantana, .applique].contains(f.kind) && Surf.night)\(f.racks)\(f.kind == .rack ? "\(f.frame)\(f.racks.contains(.giradischi) ? "\(p.turntable.id)\(p.deckHue ?? 0)\(disc?.id.uuidString ?? "")\(disc?.cover == nil)" : "")" : "")\(f.id == p.racked?.id || f.id == host ? p.amp.model.map { Cotta.ready($0) } ?? true : true)\(f.id == p.racked?.id ? p.amp.model?.id ?? "" : f.kind == .rack && p.amp.model != nil && p.racked == nil ? "altrove" : "")\(busy.sorted())\(f.kind == .lampada && Surf.night)\(f.id == host ? "\(p.amp.model?.id ?? "")\(slot)\(spot?.level ?? -1)" : "")", Pt(x: f.x, y: f.y), -Double(f.turns) * .pi / 2) { let g = SCNNode(), own = f.made.flatMap(Cotta.piece), n = own.map { f.quiet == true ? SCNNode() : $0 } ?? Objects3D.furniture(f, busy: busy); n.position.y = Float(f.z); g.addChildNode(n); if f.kind == .rack { Objects3D.fill(f, p, g, disc) }; if f.id == host, let m = p.amp.model { let a = Objects3D.amp(m); a.position = SCNVector3(slot, spot?.y ?? f.z + f.h, max(0, min(0, (f.d - m.d / 1000) / 2))); g.addChildNode(a) }; return g }
+            put(.furniture(f.id), "\(f.kind)\(f.w)\(f.d)\(f.h)\(f.z)\(f.shelves)\(f.low)\(f.color ?? 0)\(f.round == true)\(f.made ?? "")\(f.quiet == true)\([.camino, .piantana, .applique].contains(f.kind) && Surf.night)\(f.racks)\(f.toneKey)\(f.racks.contains(.lume) && Surf.night)\(f.kind == .rack ? "\(f.frame)\(f.racks.contains(.giradischi) ? "\(p.turntable.id)\(p.deckHue ?? 0)\(disc?.id.uuidString ?? "")\(disc?.cover == nil)" : "")" : "")\(f.id == p.racked?.id || f.id == host ? p.amp.model.map { Cotta.ready($0) } ?? true : true)\(f.id == p.racked?.id ? p.amp.model?.id ?? "" : f.kind == .rack && p.amp.model != nil && p.racked == nil ? "altrove" : "")\(busy.sorted())\(f.kind == .lampada && Surf.night)\(f.id == host ? "\(p.amp.model?.id ?? "")\(slot)\(spot?.level ?? -1)" : "")", Pt(x: f.x, y: f.y), -Double(f.turns) * .pi / 2) { let g = SCNNode(), own = f.made.flatMap(Cotta.piece), n = own.map { f.quiet == true ? SCNNode() : $0 } ?? Objects3D.furniture(f, busy: busy); n.position.y = Float(f.z); g.addChildNode(n); if f.kind == .rack { Objects3D.fill(f, p, g, disc) }; if f.id == host, let m = p.amp.model { let a = Objects3D.amp(m); a.position = SCNVector3(slot, spot?.y ?? f.z + f.h, max(0, min(0, (f.d - m.d / 1000) / 2))); g.addChildNode(a) }; return g }
         }
         let down = p.ampFloor, sig = down.map { "\(p.amp.model.map { Cotta.ready($0) } ?? true)\(p.amp.model?.id ?? "")\($0.p)\($0.turns)" } ?? ""
         if sig != ampSig, !full() { ampSig = sig; ampNode?.removeFromParentNode(); ampNode = nil; fresh = true; if let f = down, let m = p.amp.model { let g = Objects3D.amp(m); g.position = SCNVector3(f.p.x, 0, f.p.y); g.eulerAngles.y = Float(-Double(f.turns) * .pi / 2); world.addChildNode(g); ampNode = g } }
@@ -589,5 +591,8 @@ final class RoomView: StageView {
         let q = onDrag(h.0, Pt(x: g.x - h.1.x, y: g.y - h.1.y)); SCNTransaction.begin(); SCNTransaction.disableActions = true; n.position = SCNVector3(q.x, 0, q.y); SCNTransaction.commit(); setNeedsDisplay(); if let p = current?() { relight(p, fast: true); if closeUp != nil { measure(p) } }
     }
     override func drop() { held = nil; onDrop(); if let p = current?() { relight(p, fast: false) } }
-    override func tap(_ p: CGPoint) { onTapHit(hit(p).0) }
+    /// Toccare i dischi, i CD o le cassette apre la collezione, se la vedi davvero sotto il dito.
+    var onMedia: (Media) -> Void = { _ in }
+    private func media(_ p: CGPoint) -> Media? { guard !arranging, let h = hitTest(p, options: [.searchMode: SCNHitTestSearchMode.closest.rawValue, .ignoreHiddenNodes: true]).first else { return nil }; var n: SCNNode? = h.node; while let q = n { if let s = q.name, s.hasPrefix("raccolta ") { return Media(rawValue: String(s.dropFirst(9))) }; n = q.parent }; return nil }
+    override func tap(_ p: CGPoint) { if let m = media(p) { onMedia(m) } else { onTapHit(hit(p).0) } }
 }
