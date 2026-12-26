@@ -18,6 +18,7 @@ struct RecordsPage: View {
     @State private var scan: SpineScan?
     @State private var covers = false
     @State private var whole = false
+    @State private var crate3D = false
     private var notes: Notebook { .shared }
     private var media: Media { store.media }
     private var list: [Record] { notes.book.pick(media, "", .nuovi).reversed() }
@@ -28,8 +29,13 @@ struct RecordsPage: View {
         VStack(spacing: 0) {
             HStack(spacing: 10) {
                 Picker(L("Collezione"), selection: Binding(get: { media }, set: { store.media = $0; at = 0 })) { ForEach(Media.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented)
-                if !walls.isEmpty, !list.isEmpty { RoundKey(icon: covers ? "photo" : "square.stack", name: covers ? L("Guarda la foto") : L("Guarda le copertine")) { withAnimation(.sala) { covers.toggle() } } }
-                if !list.isEmpty { RoundKey(icon: "list.bullet", name: L("Elenco")) { whole = true } }
+                if !list.isEmpty {
+                    Menu {
+                        Button(L("Scaffale in 3D"), systemImage: "books.vertical") { crate3D = true }
+                        if !walls.isEmpty { Button(covers ? L("Guarda la foto") : L("Guarda le copertine"), systemImage: covers ? "photo" : "square.stack") { withAnimation(.sala) { covers.toggle() } } }
+                        Button(L("Elenco"), systemImage: "list.bullet") { whole = true }
+                    } label: { RoundFace(icon: "square.grid.2x2") }.buttonStyle(.plain).accessibilityLabel(Text(L("Come guardarla")))
+                }
             }.padding(.horizontal, 20).padding(.top, 6)
             if list.isEmpty, walls.isEmpty { empty } else {
                 if photo { WallView(walls: walls, list: list, now: list.indices.contains(now) ? list[now].id : nil) { id in if let k = list.firstIndex(where: { $0.id == id }) { withAnimation(.snappy(duration: 0.2)) { at = Double(k) } } }.frame(maxHeight: .infinity).padding(.vertical, 14) }
@@ -45,7 +51,8 @@ struct RecordsPage: View {
         .sheet(item: $open) { r in RecordEditor(record: r).presentationDetents([.large]) }
         .sheet(item: $scan) { s in ScanSheet(scan: s, media: media).presentationDetents([.large]) }
         .sheet(isPresented: $whole) { ListSheet(media: media) { r in whole = false; if let k = list.firstIndex(where: { $0.id == r.id }) { at = Double(k) } }.presentationDetents([.large]) }
-        .task { if CommandLine.arguments.contains("parete") { rehearse() } }
+        .fullScreenCover(isPresented: $crate3D) { CrateRoom(media: media, start: now) { r in DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { play(r) } }.environment(store) }
+        .task { if CommandLine.arguments.contains("parete") { rehearse() }; if CommandLine.arguments.contains("scaffale") || CommandLine.arguments.contains("scaffale_fuori") { crate3D = true } }
     }
     private func foot(_ r: Record) -> some View {
         let on = media == .vinile && notes.book.playing == r.id

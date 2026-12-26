@@ -49,6 +49,7 @@ class StageView: SCNView {
     var seated: Bool { eye != nil }
     /// Quanto spazio in basso è coperto dalla scheda.
     var sunk: Double { inset }
+    var flank: Double { side }
     /// Da seduti, mezzo angolo che serve per vedere intere tutte e due le casse.
     var span = 0.0
     func sit(_ e: SIMD3<Double>?, facing a: Double, animated: Bool) {

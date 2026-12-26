@@ -24,7 +24,7 @@ struct Turned<C: View>: View {
     var body: some View { if CommandLine.arguments.contains("orizzontale") { GeometryReader { g in content().frame(width: g.size.height, height: g.size.width).rotationEffect(.degrees(-90)).position(x: g.size.width / 2, y: g.size.height / 2) }.ignoresSafeArea() } else { content() } }
 }
 
-enum Panel: Hashable { case pad(UUID), room, system, improve, wall(Int), furniture(UUID), listen, measure, score, templates, step(Craft), trust, sound, pickSpeaker, pickSub, pickAmp, pickSurround, speakers, sub, amp, format, todo, manage, settings, story, more, gear, doors, things, piece(GearPiece.Kind), decks, cabinet(UUID), shelf(UUID, Int), records, mood, dream, explore, today, quiz, recap, recipes }
+enum Panel: Hashable { case pad(UUID), room, system, improve, wall(Int), furniture(UUID), listen, measure, score, templates, step(Craft), trust, sound, pickSpeaker, pickSub, pickAmp, pickSurround, speakers, sub, amp, format, todo, manage, settings, story, more, gear, doors, things, piece(GearPiece.Kind), decks, cabinet(UUID), shelf(UUID, Int), records, mood, dream, explore, today, quiz, recap, recipes, clip }
 
 struct HomeView: View {
     @Environment(Store.self) private var store
@@ -114,6 +114,7 @@ struct HomeView: View {
         .fullScreenCover(isPresented: Binding(get: { store.photo }, set: { store.photo = $0; if !$0 { store.photoNew = false } })) { PhotoRoomView().environment(store) }
         .fullScreenCover(isPresented: Binding(get: { store.scan }, set: { store.scan = $0 })) { ScanView().environment(store) }
         .fullScreenCover(isPresented: Binding(get: { store.floor }, set: { store.floor = $0 })) { FloorView().environment(store) }
+        .fullScreenCover(isPresented: Binding(get: { store.rackAR }, set: { store.rackAR = $0 })) { RackAR().environment(store) }
         // La scelta si esegue a schermata chiusa: due schermate insieme si danno fastidio.
         .fullScreenCover(isPresented: $welcome, onDismiss: begin) { WelcomeView { s in start = s; UserDefaults.standard.set(true, forKey: "benvenuto"); welcome = false } }
         .overlay { if store.evening { EveningVeil().transition(.opacity) } }.preferredColorScheme(night ? .dark : nil)
@@ -347,6 +348,8 @@ struct HomeView: View {
             case "fai_da_te": store.go(.room); store.edit { $0.addTraps(); $0.addReflections(); $0.addClouds() }; store.panel = .recipes
             case "cavo": store.go(.room); store.panel = .amp
             case "indovina": store.go(.room); store.panel = .quiz
+            case "scaffale", "scaffale_fuori": store.go(.room); store.panel = .records
+            case "video", "video_fatto": store.go(.room); store.panel = .clip
             case "mese": store.go(.room); store.panel = .recap
             case "tramonto": store.go(.room); store.setMood { $0.sky = .tramonto; $0.strip = 0xFFB45A }
             case "notte": store.go(.room); store.setMood { $0.sky = .sera; $0.strip = 0x7B5CFF }
@@ -490,7 +493,7 @@ struct RoomStage: UIViewRepresentable {
     func makeUIView(context: Context) -> RoomView {
         let v = Mark.time("vista") { RoomView() }, s = store; v.topInset = type.isAccessibilitySize ? 132 : 100; v.onReady = ready
         v.onGrab = { s.beginDrag($0) }; v.onDrag = { s.dragging($0, to: $1) }; v.onDrop = { s.endDrag() }; v.onLeaveTop = { s.top = false }; v.current = { s.project }
-        s.portrait = { [weak v] in v?.portrait() }
+        s.portrait = { [weak v] in v?.portrait() }; s.stage = { [weak v] in v }
         v.onHold = { i in s.panel = nil; s.arranging = true; s.selected = i }
         v.onMedia = { m in guard s.film.show == nil, s.sight == nil, s.project.ask == nil, !s.seat, !s.evening else { return }; s.selected = nil; s.media = m; s.back = nil; s.panel = .records }
         v.onTapHit = { h in
