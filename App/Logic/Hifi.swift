@@ -9,12 +9,12 @@ extension Gear {
         case .vuoto: (0, 0, 0); case .giradischi: (0.43, 0.13, 0.35); case .cd: (0.435, 0.1, 0.31); case .ampli: (0.435, 0.14, 0.35); case .vinili: (0.5, 0.315, 0.315)
         case .pre: (0.435, 0.1, 0.34); case .finale: (0.435, 0.155, 0.38); case .phono: (0.12, 0.05, 0.14); case .dac: (0.22, 0.055, 0.21); case .streamer: (0.435, 0.08, 0.3); case .tuner: (0.435, 0.09, 0.32)
         case .cassette: (0.435, 0.13, 0.29); case .bobine: (0.42, 0.42, 0.22); case .eq: (0.435, 0.11, 0.27); case .spettro: (0.435, 0.13, 0.24); case .vu: (0.435, 0.13, 0.24); case .cuffie: (0.215, 0.06, 0.22); case .corrente: (0.435, 0.085, 0.29)
-        case .compact: (0.5, 0.125, 0.142); case .nastri: (0.5, 0.109, 0.07); case .minidisc: (0.435, 0.1, 0.28); case .video: (0.435, 0.06, 0.24); case .server: (0.17, 0.165, 0.22); case .lavadischi: (0.4, 0.2, 0.36); case .supporto: (0.17, 0.29, 0.13); case .orologio: (0.22, 0.095, 0.08); case .lume: (0.15, 0.165, 0.15); case .piantina: (0.14, 0.17, 0.14)
+        case .compact: (0.5, 0.125, 0.142); case .nastri: (0.5, 0.109, 0.07); case .minidisc: (0.435, 0.1, 0.28); case .video: (0.435, 0.06, 0.24); case .server: (0.17, 0.165, 0.22); case .lavadischi: (0.4, 0.2, 0.36); case .supporto: (0.17, 0.29, 0.13); case .orologio: (0.22, 0.095, 0.08); case .lume: (0.15, 0.165, 0.15); case .piantina: (0.14, 0.17, 0.14); case .mostra: (0.33, 0.335, 0.13)
         }
     }
     enum Group: String, CaseIterable, Identifiable { case fonti, potenza, strumenti, raccolte, belle; var id: String { rawValue }
         var name: String { switch self { case .fonti: L("Da dove arriva la musica"); case .potenza: L("Amplificazione"); case .strumenti: L("Da guardare e da regolare"); case .raccolte: L("Le tue raccolte"); case .belle: L("Per bellezza") } }
-        var all: [Gear] { switch self { case .fonti: [.giradischi, .cd, .streamer, .tuner, .cassette, .bobine, .minidisc, .video, .server]; case .potenza: [.ampli, .pre, .finale, .phono, .dac, .cuffie]; case .strumenti: [.spettro, .vu, .eq, .corrente, .lavadischi]; case .raccolte: [.vinili, .compact, .nastri]; case .belle: [.supporto, .orologio, .lume, .piantina] } } }
+        var all: [Gear] { switch self { case .fonti: [.giradischi, .cd, .streamer, .tuner, .cassette, .bobine, .minidisc, .video, .server]; case .potenza: [.ampli, .pre, .finale, .phono, .dac, .cuffie]; case .strumenti: [.spettro, .vu, .eq, .corrente, .lavadischi]; case .raccolte: [.vinili, .compact, .nastri]; case .belle: [.mostra, .supporto, .orologio, .lume, .piantina] } } }
     /// A cosa serve, in una riga.
     var say: String {
         switch self {
@@ -24,7 +24,7 @@ extension Gear {
         case .cassette: L("Ascolta e registra le cassette."); case .bobine: L("Il nastro grande. Sta sul piano più alto."); case .eq: L("I cursori per alzare e abbassare le note.")
         case .spettro: L("Le barre che ballano. In Serata si muovono da sole, non ascoltano la musica vera."); case .vu: L("Le lancette. In Serata si muovono da sole, non ascoltano la musica vera."); case .cuffie: L("Per ascoltare di notte."); case .corrente: L("Tutte le spine in un posto solo.")
         case .minidisc: L("I dischetti di fine anni Novanta: ascolta e registra."); case .video: L("Film e concerti in Blu-ray, e anche i CD."); case .server: L("Tiene la tua musica e la dà al lettore di rete."); case .lavadischi: L("Lava i vinili e li asciuga: meno fruscio.")
-        case .supporto: L("Le cuffie in vista."); case .orologio: L("Segna l'ora con le cifre luminose."); case .lume: L("Una luce calda, di sera si accende."); case .piantina: L("Un po' di verde. Annaffiala lontano dall'ampli.")
+        case .supporto: L("Le cuffie in vista."); case .orologio: L("Segna l'ora con le cifre luminose."); case .lume: L("Una luce calda, di sera si accende."); case .piantina: L("Cresce nei giorni in cui ascolti."); case .mostra: L("Il disco che stai ascoltando, in piedi sul suo supporto.")
         case .vinili, .compact, .nastri: L("Toccali per aprire la collezione.")
         }
     }
@@ -37,7 +37,7 @@ extension Gear {
     var tone: Int { switch self { case .pre, .tuner, .cassette, .bobine, .dac, .cuffie: 1; default: 0 } }
     /// Niente cavi del segnale dietro.
     var mute: Bool { media != nil || self == .vuoto || Group.belle.all.contains(self) || self == .server || self == .lavadischi }
-    static let more: [Gear] = [.pre, .finale, .phono, .dac, .streamer, .tuner, .cassette, .bobine, .eq, .spettro, .vu, .cuffie, .corrente, .compact, .nastri, .minidisc, .video, .server, .lavadischi, .supporto, .orologio, .lume, .piantina]
+    static let more: [Gear] = [.pre, .finale, .phono, .dac, .streamer, .tuner, .cassette, .bobine, .eq, .spettro, .vu, .cuffie, .corrente, .compact, .nastri, .minidisc, .video, .server, .lavadischi, .supporto, .orologio, .lume, .piantina, .mostra]
 }
 
 /// Su cosa sta la musica.

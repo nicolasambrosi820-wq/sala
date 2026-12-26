@@ -268,7 +268,7 @@ enum Objects3D {
             let own = f.color, body = Objects3D.wool(own), n = SCNNode(), plan = Mesh.floor([Pt(x: -w / 2, y: -d / 2), Pt(x: w / 2, y: -d / 2), Pt(x: w / 2, y: d / 2), Pt(x: -w / 2, y: d / 2)], y: 0.025, body, scale: 1)
             n.geometry = plan; let sh = blob(w - 0.03, d - 0.03, 0.05, 0.5); sh.position.y = 0.004; g.add(sh, n, .box(w, 0.022, d, 0.008, Surf.cloth(own.map { shade($0, 0.74) } ?? 0xC2BAAC), 0, 0.0125, 0))
         case .quadro:
-            g.add(.box(w, h, d * 0.7, 0.006, own ?? Surf.coat(Surf.pbr(0x2B2724, 0.5), 0.3, 0.3), 0, h / 2, -d * 0.1)); let m = Surf.pbr(0xFFFFFF, 0.7); m.diffuse.contents = art(f); m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 8
+            g.add(.box(w, h, d * 0.7, 0.006, own ?? Surf.coat(Surf.pbr(0x2B2724, 0.5), 0.3, 0.3), 0, h / 2, -d * 0.1)); let m = Surf.pbr(0xFFFFFF, 0.7); m.diffuse.contents = poster(f); m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 8
             let p = SCNPlane(width: w - 0.05, height: h - 0.05); p.materials = [Surf.coat(m, 0.5, 0.05)]; let n = SCNNode(p, 0, h / 2, d * 0.25 + 0.003); n.castsShadow = false; g.addChildNode(n)
         case .sedia: g.add(.box(w - 0.02, 0.07, d - 0.06, 0.03, Surf.cloth(f.color ?? 0x9A948B), 0, 0.45, 0.02), .box(w - 0.03, 0.24, 0.025, 0.01, Surf.finish(.legno), 0, h - 0.12, -d / 2 + 0.03)); legs(0.04, 0.05, 0.42, 0.016)
         case .pouf: g.addChildNode(.box(w, h - 0.12, d, 0.06, Surf.cloth(f.color ?? 0xB9A58E), 0, h / 2 + 0.06, 0)); legs(0.09, 0.09, 0.12, 0.013)
@@ -488,7 +488,7 @@ enum Objects3D {
         // In controluce: il telaio resta grigio, accesi sono solo il vetro e gli smussi che lo toccano.
         let sky = SCNMaterial(); sky.lightingModel = .constant; sky.isDoubleSided = true; sky.diffuse.contents = Dress.image("fuori") ?? UIColor(hex: 0xFCFCFA); sky.diffuse.mipFilter = .linear
         if Surf.night { sky.multiply.contents = UIColor(hex: 0x33425A) }; let tall = o.h / max(0.3, o.w); if tall > 1 { sky.diffuse.contentsTransform = SCNMatrix4Mult(SCNMatrix4MakeScale(Float(1 / tall), 1, 1), SCNMatrix4MakeTranslation(Float(0.5 - 0.5 / tall), 0, 0)) }
-        g.addChildNode(plane(a, b, y0, y1, -th + 0.006, sky))
+        let out = plane(a, b, y0, y1, -th + 0.006, sky); out.name = "fuori"; g.addChildNode(out)
         let two = o.w > 0.85, T = 0.045, low0 = y0 < 0.15; var f = Casing(); let G0 = f.ring(a, b, y0, y1, T, -0.05, -th + 0.014, 0.006, 0.02); _ = G0
         let X0 = a + T - 0.008, X1 = b - T + 0.008, V0 = y0 + T - 0.008, V1 = y1 - T + 0.008; if !o.open { f.line(X0 - 0.004, X1 + 0.004, V0 - 0.004, V1 + 0.004, 0.004, -0.0495, gap: true) }; g.addChildNode(f.node())
         let white = Gloss.current.skin(0xE9E6E1, 0.35), count = two ? 2 : 1, w = (X1 - X0) / Double(count), H = V1 - V0, foot = low0 ? 0.13 : 0.052

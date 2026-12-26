@@ -76,7 +76,14 @@ extension Objects3D {
             round([(0.0001, 0), (0.046, 0), (0.048, 0.002), (0.046, 0.010), (0.012, 0.016), (0.009, 0.034), (0.0001, 0.034)], steel, 0, 0, 0); let on = Surf.night, m = on ? glowing(0xFFE2B8) : s.skin(0xF4EFE6, 0.35); round([(0.0001, 0), (0.034, 0.004), (0.058, 0.028), (0.066, 0.062), (0.058, 0.096), (0.034, 0.120), (0.0001, 0.126)], m, 0, 0.032, 0); if on { g.addChildNode(glow(0, 0.1, 0.30)) }
         case .piantina:
             round([(0.0001, 0), (0.036, 0), (0.046, 0.060), (0.043, 0.062), (0.040, 0.052), (0.0001, 0.052)], s.skin(0xC98A62, 0.75), 0, 0, 0); round([(0.0001, 0), (0.040, 0), (0.0001, 0.003)], s.skin(0x3A2A20, 0.95), 0, 0.051, 0); let leaf = [s.skin(0x4F7F52, 0.55), s.skin(0x6A9A62, 0.55)]
-            for i in 0..<15 { let a = Double(i) * 2.399, tilt = 0.18 + Double(i % 5) * 0.17, long = 0.105 - Double(i % 4) * 0.012, n = SCNNode.box(0.013, long, 0.003, 0.0014, leaf[i % 2], 0, long / 2, 0), o = SCNNode(); o.addChildNode(n); o.eulerAngles = SCNVector3(0, a, 0); n.eulerAngles.x = Float(tilt); n.position = SCNVector3(0, cos(tilt) * long / 2, sin(tilt) * long / 2 + 0.006); at(o, 0, 0.05, 0) }
+            // Cresce coi giorni di ascolto: un germoglio, poi più foglie, alla fine anche i fiori.
+            let grown = Notebook.shared.book.sprout(), many = [5, 9, 15, 20][grown], big = [0.5, 0.72, 0.9, 1.0][grown]; if grown == 3 { for i in 0..<5 { let a = Double(i) * 1.257 + 0.4, r = 0.026; at({ let b = SCNSphere(radius: 0.008); b.segmentCount = 16; b.materials = [s.skin(i % 2 == 0 ? 0xE58FA0 : 0xF2C6CF, 0.6)]; return SCNNode(geometry: b) }(), cos(a) * r, 0.158 - Double(i % 2) * 0.014, sin(a) * r) } }
+            for i in 0..<many { let a = Double(i) * 2.399, tilt = 0.18 + Double(i % 5) * 0.17, long = (0.105 - Double(i % 4) * 0.012) * big, n = SCNNode.box(0.013, long, 0.003, 0.0014, leaf[i % 2], 0, long / 2, 0), o = SCNNode(); o.addChildNode(n); o.eulerAngles = SCNVector3(0, a, 0); n.eulerAngles.x = Float(tilt); n.position = SCNVector3(0, cos(tilt) * long / 2, sin(tilt) * long / 2 + 0.006); at(o, 0, 0.05, 0) }
+        case .mostra:
+            at(.box(0.20, 0.014, d, 0.004, wood, 0, 0, 0), 0, 0.007, 0); at(.box(0.20, 0.016, 0.010, 0.003, wood, 0, 0, 0), 0, 0.020, d / 2 - 0.018)
+            let lean = SCNNode(), m = s.skin(0xFFFFFF, 0.5), edge = s.skin(0xE9E4DA, 0.7), b = Notebook.shared.book; m.diffuse.contents = sleeve(b.records.first { $0.id == b.on } ?? b.daily()); m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 8
+            lean.addChildNode(.box(0.312, 0.312, 0.004, 0.0006, edge, 0, 0.156, 0)); let p = SCNPlane(width: 0.311, height: 0.311); p.materials = [m]; let n = SCNNode(p, 0, 0.156, 0.0026); n.castsShadow = false; lean.addChildNode(n); lean.addChildNode(.box(0.018, 0.22, 0.012, 0.003, wood, 0, 0.12, -0.012))
+            lean.eulerAngles.x = -0.17; at(lean, 0, 0.0155, d / 2 - 0.030)
         default: break
         }
         return g

@@ -22,7 +22,7 @@ extension Store {
     }
     func closeRack() { rite = nil; awake = nil; plugged = nil; hint = nil; rack = nil; slot = nil; behind = false; wire = nil }
     /// Cambia solo l'aspetto: niente da ricalcolare.
-    func setMood(_ f: (inout Mood) -> Void) { var m = project.air; f(&m); style { $0.mood = m == Mood() ? nil : m } }
+    func setMood(_ f: (inout Mood) -> Void) { var m = project.mood ?? Mood(); f(&m); style { $0.mood = m == Mood() ? nil : m } }
     func startEvening() { panel = nil; back = nil; selected = nil; arranging = false; top = false; sit(false); closeRack(); evening = true }
     /// Passa dall'impianto vero ai sogni e ritorno.
     func dream(_ on: Bool) { selected = nil; edit { $0.dream(on) } }
@@ -56,6 +56,7 @@ struct GearPage: View {
         let p = store.project, dues = notes.book.dues(p.pieces, tubes: p.amp.model?.kind == .valvole)
         PanelForm {
             if p.other != nil { Section { Switcher() } }
+            if !store.dreaming { Section { MoreRow(title: L("Oggi"), detail: notes.book.daily().map { L("Il disco di oggi: \($0.name)") } ?? L("Un disco al giorno, la sfida, un gioco"), icon: "sun.max") { store.open(.today) } } }
             if let d = dues.first, !store.dreaming { Section { NavigationLink { CarePage() } label: { IconRow(title: d.title, detail: dues.count > 1 ? d.say + " " + L("E altre \(dues.count - 1).") : d.say, icon: d.now ? "exclamationmark.circle" : "bell", color: d.now ? Theme.bad : Theme.near) } } }
             Section {
                 piece(.casse, p.speaker.label) { store.open(.pickSpeaker) }
@@ -165,12 +166,12 @@ struct CarePage: View {
         Page(title: L("Cura")) {
             Section {
                 if l.isEmpty { Label(L("È tutto a posto."), systemImage: "checkmark.circle").foregroundStyle(Theme.good) }
-                ForEach(l) { d in VStack(alignment: .leading, spacing: 6) { IconRow(title: d.title, detail: d.say, icon: d.kind == .garanzia ? "checkmark.seal" : d.kind == .lavaggio ? "drop" : d.kind == .valvole ? "lightbulb" : "record.circle"); if d.kind != .garanzia { Button(d.kind == .lavaggio ? L("Puliti") : L("Fatto")) { withAnimation { done(d) } }.buttonStyle(.borderless).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.blue).frame(minHeight: 36).padding(.leading, 41) } } }
+                ForEach(l) { d in VStack(alignment: .leading, spacing: 6) { IconRow(title: d.title, detail: d.say, icon: d.kind == .garanzia ? "checkmark.seal" : d.kind == .lavaggio ? "drop" : d.kind == .valvole ? "lightbulb" : "record.circle"); if d.kind != .garanzia { Button(d.kind == .lavaggio ? L("Puliti") : d.kind == .pulizia ? L("Pulita") : L("Fatto")) { withAnimation { done(d) } }.buttonStyle(.borderless).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.blue).frame(minHeight: 36).padding(.leading, 41) } } }
             }
-            Section { Stepper(L("Pulisci un disco ogni \(notes.book.washAfter) ascolti"), value: Binding(get: { notes.book.washAfter }, set: { v in notes.edit { $0.washAfter = v } }), in: 5...100, step: 5); Toggle(L("Avvisami"), isOn: Binding(get: { notes.alerts }, set: { on in if on { Remind.ask { ok in notes.alerts = ok; denied = !ok } } else { notes.alerts = false } })) } footer: { Text(denied ? L("Le notifiche sono spente. Le accendi in Impostazioni > Sala.") : L("Un avviso solo quando c'è da fare qualcosa.")).font(.footnote).foregroundStyle(denied ? Theme.ember : Theme.soft) }
+            Section { Stepper(L("Pulisci un disco ogni \(notes.book.washAfter) ascolti"), value: Binding(get: { notes.book.washAfter }, set: { v in notes.edit { $0.washAfter = v } }), in: 5...100, step: 5); Stepper(L("Pulisci la puntina ogni \(notes.book.brushAfter) dischi"), value: Binding(get: { notes.book.brushAfter }, set: { v in notes.edit { $0.brushAfter = v } }), in: 1...50); Toggle(L("Avvisami"), isOn: Binding(get: { notes.alerts }, set: { on in if on { Remind.ask { ok in notes.alerts = ok; denied = !ok } } else { notes.alerts = false } })) } footer: { Text(denied ? L("Le notifiche sono spente. Le accendi in Impostazioni > Sala.") : L("Un avviso solo quando c'è da fare qualcosa.")).font(.footnote).foregroundStyle(denied ? Theme.ember : Theme.soft) }
         }
     }
-    private func done(_ d: Due) { notes.edit { b in if d.kind == .lavaggio { for k in b.records.indices where b.records[k].dusty >= b.washAfter { b.records[k].dusty = 0 } } else if let q = d.piece { b.cards[q, default: Passport()].hours = 0 } } }
+    private func done(_ d: Due) { notes.edit { b in if d.kind == .lavaggio { for k in b.records.indices where b.records[k].dusty >= b.washAfter { b.records[k].dusty = 0 } } else if let q = d.piece { if d.kind == .pulizia { b.cards[q]?.strokes = nil } else { b.cards[q, default: Passport()].hours = 0; b.cards[q]?.strokes = nil } } } }
 }
 /// I giradischi, guardandoli.
 struct DecksPage: View {
@@ -388,12 +389,17 @@ struct MoodPage: View {
         guard let q = p.position(i), !p.collides(i, q.x, q.y) else { withAnimation { full = true }; return }
         withAnimation(.sala) { store.edit { $0 = p } }
     }
+    private var windowed: Bool { store.project.room.openings.contains { $0.kind != .porta && $0.kind != .varco } }
     private static let glows: [UInt32] = [0xFFB45A, 0xFF6A4D, 0xE24BC0, 0x7B5CFF, 0x4F7BFF, 0x38C7E0, 0x57D98A]
     var body: some View {
         let m = store.project.air
         PanelForm {
             Section { MainButton(title: L("Comincia la serata"), icon: "play.fill") { store.startEvening() } } footer: { Text(L("Luci basse, il disco che gira, i coni che si muovono. Metti la tua musica e lascia lo schermo acceso.")).font(.footnote).foregroundStyle(Theme.soft) }
-            Section { Picker(L("Ora"), selection: Binding(get: { m.sky }, set: { v in withAnimation(.sala) { store.setMood { $0.sky = v } } })) { ForEach(Mood.Sky.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented) } header: { Text(L("Dalla finestra")) }
+            Section {
+                Toggle(L("Segui l'ora vera"), isOn: Binding(get: { m.live == true }, set: { on in withAnimation(.sala) { store.setMood { $0.live = on ? true : nil } } }))
+                if m.live != true { Picker(L("Ora"), selection: Binding(get: { m.sky }, set: { v in withAnimation(.sala) { store.setMood { $0.sky = v } } })) { ForEach(Mood.Sky.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented) }
+                Picker(L("Fuori"), selection: Binding(get: { m.outside }, set: { v in withAnimation(.sala) { store.setMood { $0.out = v == .sereno ? nil : v } } })) { ForEach(Outside.allCases) { Label($0.name, systemImage: $0.icon).tag($0) } }
+            } header: { Text(L("Dalla finestra")) } footer: { Text(windowed ? m.live == true ? L("Alba e tramonto sono calcolati dal fuso orario, non dalla tua posizione.") : L("Lo scegli tu, non è il meteo vero.") : L("Nella stanza non c'è una finestra: aggiungine una per vedere fuori.")).font(.footnote).foregroundStyle(Theme.soft) }
             Section {
                 HStack(spacing: 8) {
                     Button { store.setMood { $0.strip = nil } } label: { Image(systemName: "nosign").font(.body.weight(.medium)).foregroundStyle(Theme.soft).frame(width: 32, height: 32).overlay { if m.strip == nil { Circle().strokeBorder(Theme.ink, lineWidth: 2) } }.frame(maxWidth: .infinity, minHeight: 44).contentShape(.rect) }.buttonStyle(.plain).accessibilityLabel(Text(L("Spenta")))

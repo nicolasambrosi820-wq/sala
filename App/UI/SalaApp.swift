@@ -24,7 +24,7 @@ struct Turned<C: View>: View {
     var body: some View { if CommandLine.arguments.contains("orizzontale") { GeometryReader { g in content().frame(width: g.size.height, height: g.size.width).rotationEffect(.degrees(-90)).position(x: g.size.width / 2, y: g.size.height / 2) }.ignoresSafeArea() } else { content() } }
 }
 
-enum Panel: Hashable { case pad(UUID), room, system, improve, wall(Int), furniture(UUID), listen, measure, score, templates, step(Craft), trust, sound, pickSpeaker, pickSub, pickAmp, pickSurround, speakers, sub, amp, format, todo, manage, settings, story, more, gear, doors, things, piece(GearPiece.Kind), decks, cabinet(UUID), shelf(UUID, Int), records, mood, dream, explore }
+enum Panel: Hashable { case pad(UUID), room, system, improve, wall(Int), furniture(UUID), listen, measure, score, templates, step(Craft), trust, sound, pickSpeaker, pickSub, pickAmp, pickSurround, speakers, sub, amp, format, todo, manage, settings, story, more, gear, doors, things, piece(GearPiece.Kind), decks, cabinet(UUID), shelf(UUID, Int), records, mood, dream, explore, today, quiz, recap, recipes }
 
 struct HomeView: View {
     @Environment(Store.self) private var store
@@ -59,7 +59,7 @@ struct HomeView: View {
     /// Il rack aperto da vicino.
     private var racking: Bool { store.rack != nil && !building }
     /// La serata e la stanza di sera sono sempre scure, anche col telefono chiaro.
-    private var night: Bool { !auto && !building && (store.evening || store.project.air.sky == .sera) }
+    private var night: Bool { _ = store.hour; return !auto && !building && (store.evening || store.project.air.sky == .sera) }
     /// Solo la stanza, senza scritte: serve a rifare l'immagine della prima schermata.
     private let bare = CommandLine.arguments.contains("vetrina")
 
@@ -90,6 +90,7 @@ struct HomeView: View {
                 if wide, !store.evening { rail.frame(width: column).frame(maxWidth: .infinity, alignment: .trailing).transition(.opacity) }
             }
             .task(id: store.current) { await raise(store.current) }
+            .task(id: phase) { while phase == .active, !Task.isCancelled { store.hour += 1; try? await Task.sleep(for: .seconds(300)) } }
             .animation(.sala, value: panel).animation(.sala, value: Rete.shared.going.isEmpty).animation(.sala, value: store.board).animation(.sala, value: store.rack).animation(.sala, value: store.evening)
             .onAppear { flip(g.size) }.onChange(of: g.size) { _, n in flip(n) }
         }
@@ -339,6 +340,14 @@ struct HomeView: View {
             case "scheda": store.go(.room); store.panel = .piece(.casse)
             case "cura": store.edit { $0.bringDeck() }; store.go(.room); Notebook.shared.edit { b in for g in store.project.pieces where g.kind == .giradischi { b.cards[g.id, default: Passport()].hours = 290 } }; store.panel = .piece(.giradischi)
             case "luci": store.go(.room); store.panel = .mood
+            case "oggi": store.go(.room); store.panel = .today
+            case "pioggia", "neve", "foglie", "tramonto": let w = CommandLine.arguments[k + 1]; store.go(.room); store.setMood { $0.out = Outside(rawValue: w); if w == "tramonto" { $0.sky = .tramonto } }; store.evening = w == "neve"
+            case "poster": store.go(.room); let i = UUID(); store.edit { p in p.add(.quadro, id: i); if let n = p.room.furniture.firstIndex(where: { $0.id == i }) { p.room.furniture[n].face = "disco"; p.room.furniture[n].w = 0.6; p.room.furniture[n].h = 0.6 } }; store.panel = .furniture(i)
+            case "mostra": store.go(.room); store.edit { p in p.bringDeck(); if let f = p.rack { p.put(.mostra, rack: f.id, at: f.racks.count - 1) } }; store.openRack()
+            case "fai_da_te": store.go(.room); store.edit { $0.addTraps(); $0.addReflections(); $0.addClouds() }; store.panel = .recipes
+            case "cavo": store.go(.room); store.panel = .amp
+            case "indovina": store.go(.room); store.panel = .quiz
+            case "mese": store.go(.room); store.panel = .recap
             case "tramonto": store.go(.room); store.setMood { $0.sky = .tramonto; $0.strip = 0xFFB45A }
             case "notte": store.go(.room); store.setMood { $0.sky = .sera; $0.strip = 0x7B5CFF }
             case "serata": store.edit { p in p.pick(Amps.all.first { $0.name == "EVO 300" } ?? Amps.all[0]); p.bringDeck(); p.deck = "sl1200"; p.add(.camino) }; store.go(.room); store.startEvening()
@@ -500,7 +509,7 @@ struct RoomStage: UIViewRepresentable {
         v.setInset(inset, side: side, animated: false); return v
     }
     func updateUIView(_ v: RoomView, context c: Context) {
-        _ = Rete.shared.fresh; let m = c.coordinator; v.setInset(inset, side: side, animated: m.ready); v.disc = Notebook.shared.vinyl
+        _ = Rete.shared.fresh; _ = store.hour; let m = c.coordinator; v.setInset(inset, side: side, animated: m.ready); v.disc = Notebook.shared.vinyl
         v.show(store.project, selected: store.selected, top: store.top, night: scheme == .dark, animated: m.ready); v.seat(store.project, store.seat, animated: m.ready); m.ready = true
         v.film(store.film.show, store.project); v.evening(store.evening && !store.project.speakers.isEmpty, store.project)
         v.arranging = store.arranging
