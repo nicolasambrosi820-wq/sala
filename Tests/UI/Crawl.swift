@@ -87,12 +87,12 @@ final class Crawl: XCTestCase {
         // Il primo risultato con tre misure sole, contando i secondi, poi le casse vere.
         open(["-shot", "ask0"]); sleep(2); shot("prime misure"); let go = Date()
         if tap("See how it sounds") {
-            let ring = app.buttons.matching(NSPredicate(format: "label CONTAINS 'example speakers'")).firstMatch; if ring.waitForExistence(timeout: 40) { note("PRIMO RISULTATO in \(Int(Date().timeIntervalSince(go))) s") } else { note("PRIMO RISULTATO: non arriva") }; shot("primo risultato")
+            let ring = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'example speakers'")).firstMatch; if ring.waitForExistence(timeout: 40) { note("PRIMO RISULTATO in \(Int(Date().timeIntervalSince(go))) s") } else { note("PRIMO RISULTATO: non arriva") }; shot("primo risultato")
             if ring.exists { ring.tap(); sleep(3); shot("scegli casse") }
         } else { note("MANCA: See how it sounds") }
         // Il voto: divano intero e relazione.
-        func down(_ l: String) -> Bool { for _ in 0..<9 { if app.buttons[l].exists, app.buttons[l].isHittable { app.buttons[l].tap(); return true }; app.swipeUp() }; return false }
-        open(["-shot", "altro"]); sleep(9); shot("altro"); if down("For the whole sofa, How it sounds to the people next to you") || down("For the whole sofa") { sleep(1) }
+        func down(_ l: String) -> Bool { let b = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", l)).firstMatch; for _ in 0..<9 { if b.exists, b.isHittable { b.tap(); return true }; app.swipeUp() }; return false }
+        open(["-shot", "altro"]); sleep(9); shot("altro"); if down("For the whole sofa") { sleep(1) }
         if down("Check every seat") { sleep(20); shot("divano intero") } else { note("MANCA: Check every seat") }
         open(["-shot", "gestisci"]); sleep(6); if down("Make a PDF report") { let s = app.buttons["Share the report"]; if s.waitForExistence(timeout: 20) { s.tap(); sleep(4); shot("relazione") } else { note("RELAZIONE: mai pronta") } } else { note("MANCA: Make a PDF report") }
         open(["-shot", "impostazioni"]); if down("Choose a folder in iCloud Drive") { sleep(4); shot("cartella") } else { note("MANCA: cartella") }
