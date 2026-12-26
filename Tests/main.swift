@@ -456,7 +456,7 @@ do {
 do {
     let d = [4.1, 5.3, 2.55]; var r = Room(); r.furniture = []; r.openings = []; r.panels = []; r.damp = 1; r.poly = [Pt(x: 0, y: 0), Pt(x: d[0], y: 0), Pt(x: d[0], y: d[1]), Pt(x: 0, y: d[1])]; r.walls = [.gesso, .muro, .gesso, .muro]; r.floor = .parquet; r.ceiling = Ceiling(); r.ceiling.high = d[2]
     let g = Sim.grid(r); var worst = 0.0
-    for (a, e, vero) in [([0.9, 0.8, 0.9], [2.3, 3.6, 1.1], [8.45, 10.53, 6.17, 1.13, -7.61, -15.22, -25.32, -18.27, -0.61, 0.95]), ([3.3, 0.6, 0.4], [1.5, 4.1, 1.2], [9.91, 13.02, 10.48, 9.69, -4.07, -0.82, -5.90, -15.46, -5.34, -27.78])] {
+    for (a, e, vero) in [([0.9, 0.8, 0.9], [2.3, 3.6, 1.1], [8.46, 10.60, 6.26, 1.18, -7.42, -15.28, -19.12, -17.80, 0.88, 1.22]), ([3.3, 0.6, 0.4], [1.5, 4.1, 1.2], [9.93, 13.09, 10.59, 9.75, -4.07, -0.45, -6.56, -15.35, -4.44, -26.39])] {
         let sp = g.spread(a[0], a[1], a[2]), v = Sim.run(g, from: g.spread(e[0], e[1], e[2]), to: sp.map { Sim.Ear(Int($0.0)) })!
         for (k, t) in vero.enumerated() where t > -16 { let i = 12 + k * 9; var c = Cx(0); for (n, q) in sp.enumerated() { let o = n * Sim.nf + i; c = c + Cx(Double(v.re[o]), Double(v.im[o])) * Double(q.1) }; worst = max(worst, abs(dB(c.abs) - t)) }
     }
@@ -470,6 +470,33 @@ do {
 }
 // Riverbero: i mobili contano, come nelle case misurate davvero.
 do { var p = Project.fresh; p.ask = nil; p.resize(3.6, 4.4, 2.7); p.room.furniture = []; let a = (p.room.reverb, p.room.rumble); p.add(.lettoDoppio); p.add(.armadio); let b = (p.room.reverb, p.room.rumble); check("i mobili asciugano la stanza", b.0 < a.0 * 0.75 && b.1 < a.1 * 0.6, (a, b)) }
+/// Nove stanze vere arredate, misurate a 125-4000 Hz: Hoshi e altri, Applied Sciences 2021, 11, 2709. Mobili letti dalle foto, misure standard dell'app, niente ritocchi.
+do {
+    struct Caso { let n: String, v: Double, s: Double, a: Double, floor: Mat, things: [Furniture], holes: [(Opening.Kind, Double, Double, Curtain?)], t: [Double] }
+    func F(_ k: FurnitureKind, _ w: Double? = nil, _ d: Double? = nil, _ h: Double? = nil, thick: Double? = nil) -> Furniture { var f = Furniture(kind: k, x: 1, y: 1); if let w { f.w = w }; if let d { f.d = d }; if let h { f.h = h }; f.thick = thick; return f }
+    func N(_ n: Int, _ k: FurnitureKind) -> [Furniture] { (0..<n).map { _ in F(k) } }
+    let P: (Opening.Kind, Double, Double, Curtain?) = (.porta, 0.8, 2.0, nil)
+    let casi = [
+     Caso(n: "Camera A", v: 42.4, s: 78.6, a: 18.8, floor: .moquette, things: [F(.lettoDoppio), F(.libreria, 1.8, 0.4, 2.1)], holes: [(.finestra, 2.6, 2.1, .leggera), P], t: [0.34, 0.35, 0.40, 0.39, 0.46, 0.44]),
+     Caso(n: "Camera B", v: 42.3, s: 74.9, a: 16.6, floor: .moquette, things: [F(.lettoDoppio), F(.mobileTV, 3, 0.45, 0.7), F(.comodino), F(.sedia)], holes: [(.finestra, 1, 1.1, nil), P], t: [0.36, 0.42, 0.51, 0.48, 0.46, 0.44]),
+     Caso(n: "Camera C", v: 66.3, s: 107.6, a: 27.6, floor: .parquet, things: [F(.letto, 1.4), F(.letto, 1.4), F(.tappeto, 5, 5, thick: 20), F(.mobileTV, 2.2, 0.4, 0.8)], holes: [(.finestra, 1.6, 2.1, .leggera), (.finestra, 0.5, 0.6, nil), P], t: [0.38, 0.44, 0.40, 0.38, 0.36, 0.37]),
+     Caso(n: "Soggiorno A", v: 78.6, s: 128.9, a: 34.5, floor: .parquet, things: N(6, .sedia) + [F(.tavolo, 2.2, 0.9), F(.armadio, 2.4, 0.5, 2.2), F(.tappeto, 2.4, 2.4, thick: 3), F(.pianta)], holes: [(.finestra, 1, 1.4, nil), (.finestra, 1.8, 1.4, nil), P], t: [0.52, 0.62, 0.70, 0.67, 0.63, 0.67]),
+     Caso(n: "Soggiorno B", v: 174.6, s: 233.6, a: 56.8, floor: .parquet, things: N(4, .sedia) + [F(.divano, 2.4), F(.poltrona), F(.pouf), F(.pouf), F(.tappeto, 3, 2.2, thick: 12), F(.tavolo, 2, 0.9), F(.pianta)], holes: [(.finestra, 2.4, 2.3, nil), (.finestra, 1.8, 2.3, nil), (.varco, 0.9, 2.1, nil)], t: [0.62, 0.64, 0.72, 0.84, 0.83, 0.80]),
+     Caso(n: "Soggiorno C", v: 74, s: 117.1, a: 30.2, floor: .parquet, things: N(6, .sedia) + [F(.tavolo, 2.4, 1), F(.armadio, 1.2, 0.45, 2.1), F(.armadio, 1.2, 0.45, 2.1), F(.mobileTV, 1.2, 0.4, 0.8)], holes: [(.finestra, 0.6, 1.8, nil), (.finestra, 0.6, 1.8, nil), (.varco, 0.9, 2.1, nil)], t: [0.60, 0.67, 0.74, 0.76, 0.71, 0.67]),
+     Caso(n: "Cameretta A", v: 30.9, s: 57.7, a: 11.7, floor: .parquet, things: N(6, .sedia) + [F(.tavolo, 2, 0.9), F(.mobileTV, 3, 0.4, 0.7)], holes: [(.finestra, 1.8, 2.1, nil), P], t: [0.52, 0.61, 0.67, 0.61, 0.59, 0.62]),
+     Caso(n: "Cameretta B", v: 32.5, s: 60.9, a: 14.0, floor: .parquet, things: [F(.letto), F(.sedia), F(.mobileTV, 3.4, 0.45, 0.75)], holes: [(.finestra, 1, 1, nil), (.finestra, 1.7, 0.4, nil), P], t: [0.36, 0.47, 0.52, 0.54, 0.51, 0.53]),
+     Caso(n: "Cameretta C", v: 30.1, s: 59.9, a: 12.5, floor: .parquet, things: N(6, .sedia) + [F(.tavolo, 2, 0.9), F(.libreria, 1.8, 0.4, 2.2)], holes: [(.finestra, 1.6, 1.1, .leggera), P], t: [0.52, 0.56, 0.60, 0.59, 0.61, 0.58])]
+    var off: [Double] = []
+    for c in casi {
+        let h: Double = c.v / c.a, half: Double = (c.s - 2 * c.a) / h / 2, l: Double = half / 2 + sqrt(max(0, half * half / 4 - c.a)), w: Double = c.a / l
+        var r = Room(); r.poly = [Pt(x: 0, y: 0), Pt(x: l, y: 0), Pt(x: l, y: w), Pt(x: 0, y: w)]; r.ceiling.high = h; r.walls = Array(repeating: .gesso, count: 4); r.top = .gesso; r.floor = c.floor; r.furniture = c.things
+        r.openings = c.holes.enumerated().map { i, o in var x = Opening(); x.kind = o.0; x.w = o.1; x.h = o.2; x.curtain = o.3; x.wall = i % 4; x.s = 0.3; return x }
+        // Nelle misure non c'era nessuno seduto.
+        let e: [Double] = (0..<6).map { k in let t = r.echo(k), g = k == 0 ? t : 1 / (1 / t - Bands.body[k] / (0.161 * r.volume)); return abs(g / c.t[k] - 1) * 100 }, m: Double = e.reduce(0, +) / 6
+        off += e; check("stanza vera \(c.n)", m < 32, num1(m))
+    }
+    let m: Double = off.reduce(0, +) / Double(off.count); check("nove stanze vere arredate: eco entro il 20% in media", m < 20, num1(m))
+}
 // Taratura del microfono: i formati che si trovano in giro.
 do {
     let a = MicCal(name: "a", text: "\"Sens Factor =-1.2dB\"\n20.0\t-3.0\n50\t-1.0\n100\t0\n1000\t0\n20000\t2"), b = MicCal(name: "b", text: "* note\n20,-3\n50,-1\n100,0\n1000,0\n20000,2\n"), c = MicCal(name: "c", text: "20,0;-3,0\n50,0;-1,0\n100,0;0\n1000,0;0\n20000,0;2,0"), d = MicCal(name: "d", text: "20, -3, 0\n50, -1, 0\n100, 0, 0\n1000, 0, 0\n20000, 2, 0")

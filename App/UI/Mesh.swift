@@ -199,7 +199,7 @@ enum Surf {
         switch a.look { case .wood: tile(planks(hex), 1 / (2.4 * 0.62), 1 / (2.4 * 0.62)); case .tile, .brick, .cloth: tile(image(a.look, hex), 1, 1); case .glass: m.diffuse.contents = UIColor(hex: 0xDCEBF6); case .open: m.diffuse.contents = UIColor(hex: 0x9CC4EE); m.transparency = 0.1; default: break }
         for q in [m.multiply] { q.mappingChannel = 1; q.wrapS = .clamp; q.wrapT = .clamp }; m.multiply.contents = UIColor.white; m.diffuse.intensity = night ? 0.3 : 1
         // I pavimenti duri riflettono la stanza come quelli veri, di più se guardi radente. Moquette e tappeti no.
-        if floor { switch a.look { case .wood: return Gloss.current.polish(m, 0.58, 0.045); case .tile: return Gloss.current.polish(m, 0.28, 0.06); case .cloth, .open, .glass, .brick: break; default: return Gloss.current.polish(m, 0.65, 0.04) } }
+        if floor { switch a.look { case .wood: return Gloss.current.polish(m, 0.48, 0.055); case .tile: return Gloss.current.polish(m, 0.28, 0.06); case .cloth, .open, .glass, .brick: break; default: return Gloss.current.polish(m, 0.65, 0.04) } }
         return Gloss.current.warm(m, from: ground)
     }
     /// Da quanta luce arriva al colore dell'ombra: quasi neutra e mai nera. Troppo calda faceva sembrare sporchi i muri bianchi.
@@ -216,10 +216,10 @@ enum Surf {
     }
     /// Luce dalla finestra, da sommare al pavimento: il sole è caldo, il riflesso del cielo è quasi bianco e schiarisce il legno.
     static func sun(_ s: Shade, _ sky: Shade) -> CGImage? {
-        var px = [UInt8](repeating: 255, count: s.w * s.h * 4); let a = [0.055, 0.045, 0.027], b = [0.115, 0.118, 0.125]
-        let light: [UInt8] = (0...4096).map { UInt8(255 * min(1, pow(Double($0) / 16384, 1 / 2.2))) }, fa = a.map { Float($0 * 16384) }, fb = b.map { Float($0 * 16384) }, some = sky.v.count
+        var px = [UInt8](repeating: 255, count: s.w * s.h * 4); let a = [0.30, 0.245, 0.16], b = [0.125, 0.128, 0.135]
+        let light: [UInt8] = (0...8192).map { UInt8(255 * min(1, pow(Double($0) / 16384, 1 / 2.2))) }, fa = a.map { Float($0 * 16384) }, fb = b.map { Float($0 * 16384) }, some = sky.v.count
         s.v.withUnsafeBufferPointer { v in sky.v.withUnsafeBufferPointer { y in px.withUnsafeMutableBufferPointer { o in
-            for i in 0..<(s.w * s.h) { let k = min(1, max(0, v[i])), c = i < some ? min(1, max(0, y[i])) : 0; for j in 0..<3 { o[i * 4 + j] = light[min(4096, Int(fa[j] * k + fb[j] * c + 0.5))] } }
+            for i in 0..<(s.w * s.h) { let k = min(1, max(0, v[i])), c = i < some ? min(1, max(0, y[i])) : 0; for j in 0..<3 { o[i * 4 + j] = light[min(8192, Int(fa[j] * k + fb[j] * c + 0.5))] } }
         } } }; return bitmap(px, s.w, s.h)
     }
     static func cloth(_ h: UInt32) -> SCNMaterial { let m = pbr(h, 0.95); relief(m, .cloth, 0.35, scale: 7); return m }
