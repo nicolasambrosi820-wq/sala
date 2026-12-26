@@ -24,6 +24,7 @@ struct PanelView: View {
                 case .recap: RecapPage()
                 case .recipes: RecipesPage()
                 case .clip: ClipPage()
+                case .spot(let s): SpotPage(spot: s)
                 case .doors: OpeningsPage()
                 case .things: ThingsPage(close: close)
                 case .manage: ManagePage(close: close)
@@ -51,7 +52,7 @@ struct PanelView: View {
         }
         .id(panel)
     }
-    private var title: String { switch panel { case .today: L("Oggi"); case .quiz: L("Indovina il disco"); case .recap: L("Il tuo mese"); case .recipes: L("Costruiscili da te"); case .clip: L("Video da condividere"); case .piece(let k): k.name; case .decks: L("Giradischi"); case .cabinet: L("Mobile"); case .shelf: L("Cosa ci metti qui?"); case .records: L("Collezione"); case .mood: L("Serata"); case .dream: L("Impianto dei sogni"); case .explore: L("Esplora"); case .pad: L("Pannello"); case .room: auto ? L("Auto") : L("Stanza"); case .system: L("Casse e ampli"); case .improve: auto ? L("Consigli") : L("Correggi"); case .measure: L("Misura"); case .trust: L("Cose da fare"); case .todo: L("Cose da fare"); case .score: L("Il voto"); case .speakers: L("Casse"); case .sub: L("Sub"); case .amp: L("Amplificatore"); case .format: "Surround"; case .pickSpeaker: L("Le tue casse"); case .pickSub: L("Il tuo sub"); case .pickSurround: L("Surround"); case .pickAmp: L("Il tuo ampli"); case .templates: L("Progetti pronti"); case .step(let c): switch c { case .proposte: L("Proposte"); case .tipi: L("Confronta i tipi"); case .cono: L("Altoparlante"); case .cassa: L("Cassa"); case .incrocio: L("Crossover"); case .tagli: L("Tagli e fori"); case .suono: L("Come suona"); case .camera: L("Camera anecoica") }; case .wall(let i): L("Parete \(i + 1)"); case .furniture: L("Mobile"); case .listen: L("Prima e dopo"); case .sound: L("Onde in 3D"); case .manage: L("Gestisci"); case .settings: L("Impostazioni"); case .story: L("Storia della stanza"); case .more: L("Altro"); case .gear: L("Impianto"); case .doors: L("Porte e finestre"); case .things: L("Mobili") } }
+    private var title: String { switch panel { case .today: L("Oggi"); case .quiz: L("Indovina il disco"); case .recap: L("Il tuo mese"); case .recipes: L("Costruiscili da te"); case .clip: L("Video da condividere"); case .spot: ""; case .piece(let k): k.name; case .decks: L("Giradischi"); case .cabinet: L("Mobile"); case .shelf: L("Cosa ci metti qui?"); case .records: L("Collezione"); case .mood: L("Serata"); case .dream: L("Impianto dei sogni"); case .explore: L("Esplora"); case .pad: L("Pannello"); case .room: auto ? L("Auto") : L("Stanza"); case .system: L("Casse e ampli"); case .improve: auto ? L("Consigli") : L("Correggi"); case .measure: L("Misura"); case .trust: L("Cose da fare"); case .todo: L("Cose da fare"); case .score: L("Il voto"); case .speakers: L("Casse"); case .sub: L("Sub"); case .amp: L("Amplificatore"); case .format: "Surround"; case .pickSpeaker: L("Le tue casse"); case .pickSub: L("Il tuo sub"); case .pickSurround: L("Surround"); case .pickAmp: L("Il tuo ampli"); case .templates: L("Progetti pronti"); case .step(let c): switch c { case .proposte: L("Proposte"); case .tipi: L("Confronta i tipi"); case .cono: L("Altoparlante"); case .cassa: L("Cassa"); case .incrocio: L("Crossover"); case .tagli: L("Tagli e fori"); case .suono: L("Come suona"); case .camera: L("Camera anecoica") }; case .wall(let i): L("Parete \(i + 1)"); case .furniture: L("Mobile"); case .listen: L("Prima e dopo"); case .sound: L("Onde in 3D"); case .manage: L("Gestisci"); case .settings: L("Impostazioni"); case .story: L("Storia della stanza"); case .more: L("Altro"); case .gear: L("Impianto"); case .doors: L("Porte e finestre"); case .things: L("Mobili") } }
 }
 
 /// Riga con icona, titolo e riassunto: è il mattone di tutti i pannelli.
@@ -228,9 +229,12 @@ struct SliderRow: View {
 /// Le misure: prima la forma e tre numeri, poi la pianta per chi vuole spostare gli angoli.
 struct RoomPanel: View {
     @Environment(Store.self) private var store
-    var body: some View {
+    /// Apre subito i materiali, senza passare dalla pianta.
+    var stuff = false
+    var body: some View { if stuff { materials } else { plan } }
+    private var plan: some View {
         let r = store.project.room
-        PanelForm {
+        return PanelForm {
             Section {
                 ScrollView(.horizontal) { HStack(spacing: 10) { ForEach(RoomShape.allCases) { s in shape(s) } }.padding(.vertical, 4) }.scrollIndicators(.hidden)
                 NumberRow(label: L("Larghezza"), unit: "m", value: side(true), range: 1.5...15); NumberRow(label: L("Profondità"), unit: "m", value: side(false), range: 1.5...15)
@@ -273,14 +277,16 @@ struct RoomPanel: View {
     private var materials: some View {
         let r = store.project.room
         return Page(title: L("Materiali e colori")) {
+            if !r.unsure.isEmpty { Section { WallAsk() } }
             Section(L("Colori")) { ColorRow(label: L("Pareti"), start: (r.walls.first ?? .muro).hex, value: store.bind(\.room.wallColor)); ColorRow(label: L("Pavimento"), start: r.floor.hex, value: store.bind(\.room.floorColor)) }
             Section { ForEach(r.poly.indices, id: \.self) { i in DisclosureGroup { ColorRow(label: L("Colore"), start: (r.wallColor ?? r.walls[min(i, r.walls.count - 1)].hex), value: tint(i)) } label: { LabeledContent(store.project.wallName(i)) { if let t = r.tints?[i] { Circle().fill(Color(uiColor: UIColor(hex: t))).frame(width: 20, height: 20) } } } } } header: { Text(L("Una parete diversa")) }
             Section { MatPicker(label: L("Pavimento"), mat: store.bind(\.room.floor)); MatPicker(label: L("Soffitto"), mat: store.bind(\.room.top)) }
             Section { ForEach(r.poly.indices, id: \.self) { i in MatPicker(label: store.project.wallName(i), mat: wall(i)) } } footer: { Text(L("Mentre sposti le cose puoi anche toccare una parete.")).font(.footnote).foregroundStyle(Theme.soft) }
+            Section { EchoBars(room: r) } header: { Text(L("Quanto dura il suono, dai bassi agli acuti")) } footer: { Text(L("In secondi. Assorbimenti da tabelle pubblicate: i tuoi materiali possono essere un po' diversi, la misura li corregge.")).font(.footnote).foregroundStyle(Theme.soft) }
         }
     }
     private func tint(_ i: Int) -> Binding<UInt32?> { Binding(get: { store.project.room.tints?[i] }, set: { v in store.edit("parete\(i)") { p in var t = p.room.tints ?? [:]; t[i] = v; p.room.tints = t.isEmpty ? nil : t } }) }
-    private func wall(_ i: Int) -> Binding<Mat> { Binding(get: { let w = store.project.room.walls; return w.indices.contains(i) ? w[i] : .muro }, set: { v in store.edit { if $0.room.walls.indices.contains(i) { $0.room.walls[i] = v } } }) }
+    private func wall(_ i: Int) -> Binding<Mat> { Binding(get: { let w = store.project.room.walls; return w.indices.contains(i) ? w[i] : .muro }, set: { v in store.edit { if $0.room.walls.indices.contains(i) { $0.room.walls[i] = v; $0.room.knock = true } } }) }
     private func apply(_ s: RoomShape) { store.selected = nil; store.edit { p in let b = p.room.bounds; p.room.poly = s.points(b.x1 - b.x0, b.y1 - b.y0); let m = p.room.walls.first ?? .muro; p.room.walls = p.room.poly.map { _ in m }; p.room.panels = []; p.tidy() } }
     private func side(_ x: Bool) -> Binding<Double> {
         Binding(get: { let b = store.project.room.bounds; return x ? b.x1 - b.x0 : b.y1 - b.y0 }, set: { v in store.edit(x ? "larghezza" : L("profondità")) { p in let b = p.room.bounds, k = min(15, max(1.5, v)) / (x ? b.x1 - b.x0 : b.y1 - b.y0); p.room.poly = p.room.poly.map { x ? Pt(x: b.x0 + ($0.x - b.x0) * k, y: $0.y) : Pt(x: $0.x, y: b.y0 + ($0.y - b.y0) * k) }; p.tidy() } })
@@ -317,6 +323,7 @@ struct FurniturePage: View {
                     Section { Stepper(L("Ripiani: \(f.shelves)"), value: whole(\.shelves), in: 1...10); Toggle(L("Vano grande in basso"), isOn: Binding(get: { f.low > 0 }, set: { on in set { $0.low = on ? max(0.4, store.project.subLook.h / 1000 + 0.05) : 0 } })); if f.low > 0 { SliderRow(label: L("Altezza del vano"), text: Units.turn("\(num(f.low * 100, 0)) cm"), value: value(\.low), range: 0.2...max(0.3, f.h - 0.3), step: 0.01) } } footer: { Text(L("Per il sub lascia 3 cm d'aria sopra e 2 ai lati: non deve toccare il mobile.")).font(.footnote).foregroundStyle(Theme.soft) }
                 }
                 if [.tappeto, .tavolo, .specchio].contains(f.kind) { Section { Toggle(f.kind == .tappeto ? L("Rotondo") : L("Tondo"), isOn: Binding(get: { f.round == true }, set: { on in withAnimation { set { $0.round = on ? true : nil; if on { let m = $0.kind == .specchio ? min($0.w, $0.h) : min($0.w, $0.d); $0.w = m; if $0.kind == .specchio { $0.h = m } else { $0.d = m } } } } })) } }
+                PlushRows(id: id)
                 if f.kind == .quadro { FaceRows(id: id) }
                 if f.kind.painted { Section { ColorRow(label: L("Colore"), start: f.kind == .lampada || f.kind == .piantana || f.kind == .applique ? 0xF4EFE6 : f.kind == .termosifone ? 0xF6F6F4 : f.kind == .camino ? 0xEDEAE4 : f.kind == .quadro ? 0x2B2724 : 0xA66E43, value: Binding(get: { index.map { store.project.room.furniture[$0].color } ?? nil }, set: { c in set { $0.color = c } })) } }
                 Section { Button(L("Ruota"), systemImage: "rotate.right") { withAnimation { store.edit { $0.spin(id); $0.tidy() } } }; if f.made == nil { Button(L("Duplica"), systemImage: "plus.square.on.square") { store.edit { p in let n = UUID(); p.add(f.kind, id: n); if let j = p.room.furniture.firstIndex(where: { $0.id == n }) { var c = f; c.id = n; c.x = p.room.furniture[j].x; c.y = p.room.furniture[j].y; c.turns = p.room.furniture[j].turns; p.room.furniture[j] = c }; p.tidy() } }; Button(L("Salva nei preferiti"), systemImage: kept(f) ? "star.fill" : "star") { withAnimation { store.keep(Favorite(name: title(f), role: .mobile, furniture: f)) } } }; Button(L("Elimina"), systemImage: "trash", role: .destructive) { store.selected = nil; if case .furniture = store.panel { store.panel = nil }; store.edit { $0.drop(furniture: id) } } }
@@ -382,7 +389,7 @@ struct WallPanel: View {
         PanelForm {
             Section {
                 ForEach(Mat.allCases) { m in
-                    Button { store.edit { if $0.room.walls.indices.contains(index) { $0.room.walls[index] = m } } } label: {
+                    Button { store.edit { if $0.room.walls.indices.contains(index) { $0.room.walls[index] = m; $0.room.knock = true } } } label: {
                         HStack(spacing: 12) { RoundedRectangle(cornerRadius: 8).fill(Color(uiColor: UIColor(hex: m.hex))).strokeBorder(.primary.opacity(0.12)).frame(width: 34, height: 34); Text(Ld(m.name)).foregroundStyle(Color.primary); Spacer(); if m == now { Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(Theme.ink) } }.contentShape(.rect)
                     }.buttonStyle(.plain)
                 }
@@ -522,13 +529,13 @@ struct FilmPage: View {
 struct AmpPage: View {
     @Environment(Store.self) private var store
     var body: some View {
-        let p = store.project, ok = p.ampOK
+        let p = store.project, v = p.ampVerdict
         Page(title: L("Amplificatore")) {
             Section {
                 VStack(alignment: .leading, spacing: 8) {
                     if let m = p.amp.model, let i = Portrait.photo(m.full) { Image(uiImage: i).resizable().scaledToFit().frame(maxWidth: .infinity).frame(height: 150).accessibilityHidden(true) }
-                    Text(p.amp.model == nil ? (p.speaker.active ? L("Non ti serve") : L("Che ampli hai?")) : ok ? L("Ti basta") : L("Non ti basta")).font(.title.weight(.bold)).tracking(-0.4).foregroundStyle(ok || p.amp.model == nil ? Theme.ink : Theme.ember)
-                    Text(p.ampSay).font(.body).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
+                    Text(p.amp.model == nil ? (p.speaker.active ? L("Non ti serve") : L("Che ampli hai?")) : p.ampVerdict?.title ?? "").font(.title.weight(.bold)).tracking(-0.4).foregroundStyle(v == nil || v?.level == .good ? Theme.ink : Theme.ember)
+                    if let v { ForEach(v.why, id: \.self) { Text($0).font(.body).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) }; Text(L("Il timbro è gusto: quello non si calcola.")).font(.footnote).foregroundStyle(Theme.soft) } else { Text(p.ampSay).font(.body).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) }
                 }.padding(.vertical, 4)
             }
             Section { NavigationLink { AmpCatalog() } label: { IconRow(title: p.amp.model?.label ?? L("Scegli il tuo"), detail: p.amp.model == nil ? L("\(Amps.all.count) modelli") : L("\(p.amp.channels) canali da \(num(p.amp.watt, 0)) W"), icon: "amplifier") } }
@@ -598,7 +605,7 @@ struct SpeakersPage: View {
             }
             Section { if let f = p.support(.speaker(0)) { LabeledContent(L("Appoggiate su"), value: f.kind.name.lowercased()) } else { NumberRow(label: L("Altezza da terra"), unit: "m", value: store.number(\.speakerZ, 0...2.5), range: 0...2.5) }; NumberRow(label: L("Altezza delle tue orecchie"), unit: "m", value: store.number(\.earZ, 0.4...2.2), range: 0.4...2.2) }
             if p.speakers.count == 2 { Section { Toggle(L("Incassate nel muro"), isOn: Binding(get: { store.project.flush == true }, set: { v in store.edit { $0.embed(v) } })) } footer: { Text(L("Come negli studi: a filo della parete, rivolte verso di te. Quella parete non fa più rimbalzi.")) } }
-            Section { Button(L("Siediti alla distanza giusta"), systemImage: "triangle") { triangle() } }
+            Section { Button(L("Siediti alla distanza giusta"), systemImage: "triangle") { triangle() }; NavigationLink { DuelPage() } label: { Label(L("Confronta con un altro modello"), systemImage: "arrow.left.arrow.right") } }
             Details {
                 LabeledContent(L("Tra le casse"), value: Units.turn("\(num(d(p.speakers[0], p.speakers[1]), 2)) m")); LabeledContent(L("Tu e la sinistra"), value: Units.turn("\(num(d(p.speakers[0], p.ear), 2)) m")); LabeledContent(L("Tu e la destra"), value: Units.turn("\(num(d(p.speakers[1], p.ear), 2)) m")); LabeledContent(L("Scendono fino a"), value: "\(num(p.speaker.f3 * p.low, 0)) Hz")
                 NavigationLink(L("Non c'è il tuo modello? Scrivi le misure")) { FreeSize(sub: false).onDisappear { store.mark("casse") } }
@@ -799,7 +806,9 @@ struct LearnSection: View {
     }
     @ViewBuilder private var values: some View {
         let p = store.project, walls: String = p.room.damp > 1.2 ? L("più del previsto") : L("come previsto"), low: String = num(p.speaker.f3 * p.low, 0) + L(" Hz, dichiarati ") + num(p.speaker.f3, 0)
-        LabeledContent(L("I tuoi muri assorbono"), value: walls); LabeledContent(L("Le casse scendono a"), value: low); Button(L("Torna ai valori da manuale")) { store.unlearn() }
+        LabeledContent(L("I tuoi muri assorbono"), value: walls)
+        ForEach(Array(Set(p.room.walls + [p.room.floor, p.room.top])).filter { abs($0.soaked(p.room.damp) - $0.alpha) > 0.004 }.sorted { $0.rawValue < $1.rawValue }) { m in LabeledContent(m.name, value: L("dal \(num(m.alpha * 100, 0))% al \(num(m.soaked(p.room.damp) * 100, 0))%")) }
+         LabeledContent(L("Le casse scendono a"), value: low); Button(L("Torna ai valori da manuale")) { store.unlearn() }
     }
     private var note: String { store.takes.count == 1 ? L("Hai misurato un punto. Il prossimo fallo dove ti siedi davvero: sposta te nella stanza, metti lì il microfono e rifai.") : L("Hai misurato \(store.takes.count) punti della stanza.") }
 }
@@ -812,7 +821,7 @@ struct MeasurePanel: View {
             if store.measured != nil { Section { CurveView(full: true) } }
             Section {
                 if case .running(let v) = meter.phase { VStack(alignment: .leading, spacing: 10) { Label(L("Ascolto la stanza, resta in silenzio"), systemImage: "waveform").symbolEffect(.variableColor.iterative); ProgressView(value: v) }.padding(.vertical, 4) }
-                else { MainButton(title: store.measured == nil ? L("Avvia la misura") : L("Misura di nuovo"), icon: "mic.fill") { meter.start(play: true) } }
+                else { NavigationLink { MeasureGuide() } label: { IconRow(title: store.measured == nil ? L("Misura passo passo") : L("Misura di nuovo"), detail: L("Tre misure, un minuto: ti dico quali note sono sicure"), icon: "mic.fill") }; Button(L("Una sola, veloce"), systemImage: "bolt") { meter.start(play: true) } }
             } footer: { Text(L("Collega questo dispositivo all'impianto e tienilo dove tieni la testa. Volume medio, tutti zitti per 10 secondi.")).font(.footnote).foregroundStyle(Theme.soft) }
             if case .failed(let t) = meter.phase { Section { Label(t, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange) } }
             ProofSection(); MicSection()

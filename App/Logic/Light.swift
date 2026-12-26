@@ -58,7 +58,7 @@ enum Glow {
         for o in r.openings where o.kind == .finestra && r.poly.indices.contains(o.wall) { let a = r.poly[o.wall], b = r.poly[r.next(o.wall)], l = max(0.01, r.length(o.wall)), ex = (b.x - a.x) / l, ey = (b.y - a.y) / l; all.append((o, Pt(x: a.x + ex * o.s, y: a.y + ey * o.s), (ex, ey), (ey * sg, -ex * sg))) }
         guard let m = all.max(by: { $0.o.w * $0.o.h < $1.o.w * $1.o.h }) else { return nil }
         let side = (c.0 - m.p.x) * m.e.0 + (c.1 - m.p.y) * m.e.1 >= 0 ? -1.0 : 1.0, k = 0.42 * side, x = m.n.0 + m.e.0 * k, y = m.n.1 + m.e.1 * k, z = 0.86, l = (x * x + y * y + z * z).squareRoot(), d = (x / l, y / l, z / l); var w: [Float] = []
-        for q in all where q.n.0 * d.0 + q.n.1 * d.1 > 0.15 { let shut = q.o.curtain != nil && q.o.closed, pass = !shut ? 1.0 : q.o.curtain == .pesante ? 0.03 : 0.3; w += [q.p.x, q.p.y, q.e.0, q.e.1, q.o.z, q.o.w, q.o.h, pass, q.o.curtain != nil && !shut ? 0.8 : 1].map(Float.init) }
+        for q in all where q.n.0 * d.0 + q.n.1 * d.1 > 0.15 { let shut = q.o.curtain != nil && q.o.closed, pass = !shut ? 1.0 : q.o.curtain == .pesante ? 0.03 : q.o.curtain == .media ? 0.12 : 0.3; w += [q.p.x, q.p.y, q.e.0, q.e.1, q.o.z, q.o.w, q.o.h, pass, q.o.curtain != nil && !shut ? 0.8 : 1].map(Float.init) }
         return w.isEmpty ? nil : ([d.0, d.1, d.2].map(Float.init), w)
     }
     static func rays(_ b: (x0: Double, y0: Double, x1: Double, y1: Double), _ nu: Int, _ nv: Int, _ box: [Float], _ s: (dir: [Float], win: [Float])) -> Shade {
@@ -120,7 +120,7 @@ enum Glow {
     static func sky(_ r: Room, _ b: (x0: Double, y0: Double, x1: Double, y1: Double), _ nu: Int, _ nv: Int) -> Shade {
         let sg = r.poly.indices.reduce(0.0) { let a = r.poly[$1], b = r.poly[r.next($1)]; return $0 + a.x * b.y - b.x * a.y } > 0 ? 1.0 : -1.0; var out = [Float](repeating: 0, count: nu * nv), win: [(x: Double, y: Double, z: Double, nx: Double, ny: Double, a: Double)] = []
         for o in r.openings where o.kind == .finestra && r.poly.indices.contains(o.wall) {
-            let a = r.poly[o.wall], e = r.poly[r.next(o.wall)], l = max(0.01, r.length(o.wall)), ex = (e.x - a.x) / l, ey = (e.y - a.y) / l, pass = o.curtain == nil || !o.closed ? 1.0 : o.curtain == .pesante ? 0.04 : 0.45
+            let a = r.poly[o.wall], e = r.poly[r.next(o.wall)], l = max(0.01, r.length(o.wall)), ex = (e.x - a.x) / l, ey = (e.y - a.y) / l, pass = o.curtain == nil || !o.closed ? 1.0 : o.curtain == .pesante ? 0.04 : o.curtain == .media ? 0.14 : 0.45
             for k in [-0.3, 0, 0.3] { win.append((a.x + ex * (o.s + k * o.w), a.y + ey * (o.s + k * o.w), o.z + o.h * 0.5, -ey * sg, ex * sg, pass * min(1.6, o.w * o.h / 2) / 3)) }
         }
         for j in 0..<nv { for i in 0..<nu {

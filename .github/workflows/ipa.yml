@@ -39,7 +39,9 @@ jobs:
         run: |
           python3 Strumenti/testi.py
           clang -O3 -c App/Native/engine.c -o /tmp/engine.o
-          swiftc -O -import-objc-header App/Native/engine.h /tmp/engine.o App/Logic/*.swift Strumenti/stanze.swift Tests/main.swift -o /tmp/t && /tmp/t
+          set -o pipefail
+          # Gli errori escono anche come avviso, che si legge senza entrare nel registro.
+          { swiftc -O -import-objc-header App/Native/engine.h /tmp/engine.o App/Logic/*.swift Strumenti/stanze.swift Tests/main.swift -o /tmp/t && /tmp/t; } 2>&1 | tee /tmp/prove.log || { grep -E "error:|^ERR|Fatal|rash" /tmp/prove.log | head -8 | cut -c1-400 | sed "s/^/::error::/"; tail -2 /tmp/prove.log | sed "s/^/::error::fine: /"; exit 1; }
       - name: Progetto
         if: steps.turno.outputs.mio == 'si'
         run: |
