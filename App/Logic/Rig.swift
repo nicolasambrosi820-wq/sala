@@ -210,9 +210,12 @@ struct Mood: Codable, Equatable {
     var sky = Sky.giorno
     /// Striscia di led dietro la TV o il mobile.
     var strip: UInt32?
+    /// La luce segue l'orologio. E cosa c'è fuori.
+    var live: Bool?, out: Outside?
+    var outside: Outside { out ?? .sereno }
 }
 extension Project {
-    var air: Mood { mood ?? Mood() }
+    var air: Mood { var m = mood ?? Mood(); if m.live == true { m.sky = Sun.sky() }; return m }
     /// Dove si attacca la striscia: dietro la TV, il mobile basso o il rack, altrimenti lungo il muro delle casse.
     var stripLine: (p: Pt, along: (x: Double, y: Double), w: Double, z: Double) {
         let l = room.furniture; if let f = l.first(where: { $0.kind == .tv }) ?? l.first(where: { $0.kind == .mobileTV }) ?? l.first(where: { $0.kind == .rack }) {

@@ -57,9 +57,9 @@ enum FurnitureKind: String, Codable, CaseIterable, Identifiable {
 }
 /// Quello che metti nel rack, un ripiano alla volta.
 enum Gear: String, Codable, CaseIterable, Identifiable {
-    case vuoto, giradischi, cd, ampli, vinili, pre, finale, phono, dac, streamer, tuner, cassette, bobine, eq, spettro, vu, cuffie, corrente, compact, nastri, minidisc, video, server, lavadischi, supporto, orologio, lume, piantina
+    case vuoto, giradischi, cd, ampli, vinili, pre, finale, phono, dac, streamer, tuner, cassette, bobine, eq, spettro, vu, cuffie, corrente, compact, nastri, minidisc, video, server, lavadischi, supporto, orologio, lume, piantina, mostra
     var id: String { rawValue }
-    var name: String { switch self { case .vuoto: L("Niente"); case .giradischi: L("Giradischi"); case .cd: L("Lettore CD"); case .ampli: L("Amplificatore"); case .vinili: L("Vinili"); case .pre: L("Preamplificatore"); case .finale: L("Finale di potenza"); case .phono: L("Pre phono"); case .dac: L("DAC"); case .streamer: L("Lettore di rete"); case .tuner: L("Radio FM"); case .cassette: L("Piastra a cassette"); case .bobine: L("Registratore a bobine"); case .eq: L("Equalizzatore"); case .spettro: L("Analizzatore di spettro"); case .vu: L("Indicatori a lancetta"); case .cuffie: L("Ampli per cuffie"); case .corrente: L("Multipresa filtrata"); case .compact: L("CD"); case .nastri: L("Cassette"); case .minidisc: L("MiniDisc"); case .video: L("Lettore Blu-ray"); case .server: L("Server musicale"); case .lavadischi: L("Lavadischi"); case .supporto: L("Cuffie sul supporto"); case .orologio: L("Orologio a tubi"); case .lume: L("Lampada"); case .piantina: L("Piantina") } }
+    var name: String { switch self { case .vuoto: L("Niente"); case .giradischi: L("Giradischi"); case .cd: L("Lettore CD"); case .ampli: L("Amplificatore"); case .vinili: L("Vinili"); case .pre: L("Preamplificatore"); case .finale: L("Finale di potenza"); case .phono: L("Pre phono"); case .dac: L("DAC"); case .streamer: L("Lettore di rete"); case .tuner: L("Radio FM"); case .cassette: L("Piastra a cassette"); case .bobine: L("Registratore a bobine"); case .eq: L("Equalizzatore"); case .spettro: L("Analizzatore di spettro"); case .vu: L("Indicatori a lancetta"); case .cuffie: L("Ampli per cuffie"); case .corrente: L("Multipresa filtrata"); case .compact: L("CD"); case .nastri: L("Cassette"); case .minidisc: L("MiniDisc"); case .video: L("Lettore Blu-ray"); case .server: L("Server musicale"); case .lavadischi: L("Lavadischi"); case .supporto: L("Cuffie sul supporto"); case .orologio: L("Orologio a tubi"); case .lume: L("Lampada"); case .piantina: L("Piantina"); case .mostra: L("Copertina in mostra") } }
     static let start: [Gear] = [.vuoto, .ampli, .vuoto, .vuoto]
 }
 /// Mobile con le sue misure. `z` è la distanza da terra, `low` l'altezza del vano in basso della libreria.
@@ -74,6 +74,8 @@ struct Furniture: Codable, Equatable, Identifiable {
     var gear: [Gear]?
     /// Il colore degli apparecchi, se non è il loro.
     var tones: [String: Int]?
+    /// Cosa c'è nella cornice: "foto:" e il file sul telefono, "disco" per quello in ascolto, "disco:" e quale. Vuoto: un disegno.
+    var face: String?
     /// Che rack è. Vuoto: quello di sempre, a quattro piani.
     var cabinet: Cabinet?
     /// Modellato apposta dalle foto: il nome del pezzo. Se un pezzo unico vale per piu' mobili (una parete attrezzata), uno solo si disegna e gli altri, `quiet`, contano per il suono e le ombre.
