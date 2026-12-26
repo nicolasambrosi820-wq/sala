@@ -419,4 +419,22 @@ do {
     }
     let h = Hunt(); h.stop = true; let p = Project.start; check("ricerca fermata", p.fixes(Sim.solve(p)!, h).isEmpty)
 }
+// Il motore contro la soluzione esatta di una stanza rettangolare con pareti che assorbono (numeri calcolati da Strumenti/fisica.swift).
+do {
+    let d = [4.1, 5.3, 2.55]; var r = Room(); r.furniture = []; r.openings = []; r.panels = []; r.damp = 1; r.poly = [Pt(x: 0, y: 0), Pt(x: d[0], y: 0), Pt(x: d[0], y: d[1]), Pt(x: 0, y: d[1])]; r.walls = [.gesso, .muro, .gesso, .muro]; r.floor = .parquet; r.ceiling = Ceiling(); r.ceiling.high = d[2]
+    let g = Sim.grid(r); var worst = 0.0
+    for (a, e, vero) in [([0.9, 0.8, 0.9], [2.3, 3.6, 1.1], [8.45, 10.53, 6.17, 1.13, -7.61, -15.22, -25.32, -18.27, -0.61, 0.95]), ([3.3, 0.6, 0.4], [1.5, 4.1, 1.2], [9.91, 13.02, 10.48, 9.69, -4.07, -0.82, -5.90, -15.46, -5.34, -27.78])] {
+        let sp = g.spread(a[0], a[1], a[2]), v = Sim.run(g, from: g.spread(e[0], e[1], e[2]), to: sp.map { Sim.Ear(Int($0.0)) })!
+        for (k, t) in vero.enumerated() where t > -16 { let i = 12 + k * 9; var c = Cx(0); for (n, q) in sp.enumerated() { let o = n * Sim.nf + i; c = c + Cx(Double(v.re[o]), Double(v.im[o])) * Double(q.1) }; worst = max(worst, abs(dB(c.abs) - t)) }
+    }
+    check("motore uguale alla soluzione esatta entro 1 dB", worst < 1, worst)
+}
+// Le stanze casuali che una volta fallivano: numero della stanza nel generatore, sempre la stessa.
+do {
+    let vecchie = [47, 56, 89, 137, 143, 177, 213, 218, 273, 294, 601, 616, 721, 765, 830, 834, 856, 1065, 1683, 1714, 1785, 1889, 1890, 1936], lock = NSLock(); var guai: [String] = []
+    DispatchQueue.concurrentPerform(iterations: vecchie.count) { k in let g = Prova.una(vecchie[k]).guai; lock.lock(); guai += g.map { "#\($0.n) \($0.tipo) \($0.quanto)" }; lock.unlock() }
+    check("stanze che una volta fallivano", guai.isEmpty, guai)
+}
+// Riverbero: i mobili contano, come nelle case misurate davvero.
+do { var p = Project.fresh; p.ask = nil; p.resize(3.6, 4.4, 2.7); p.room.furniture = []; let a = (p.room.reverb, p.room.rumble); p.add(.lettoDoppio); p.add(.armadio); let b = (p.room.reverb, p.room.rumble); check("i mobili asciugano la stanza", b.0 < a.0 * 0.75 && b.1 < a.1 * 0.6, (a, b)) }
 print(bad == 0 ? "TUTTO BENE" : "\(bad) ERRORI"); exit(bad == 0 ? 0 : 1)
