@@ -237,6 +237,8 @@ struct Favorite: Codable, Identifiable {
     }
     /// Cosa si sta guardando: un pannello solo alla volta, stesso posto per tutto.
     var panel: Panel?
+    /// Da dove si è aperta la pagina: serve al tasto indietro.
+    var back: Panel?
     var shop = Shop.sub
     var board = false
     /// In Costruisci: il fianco sparisce e si vede l'aria muoversi.

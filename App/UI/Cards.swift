@@ -40,43 +40,6 @@ struct NoteCurve: View {
         }
     }
 }
-/// La cassa che hai toccato: quanto è lontana dal muro e due cose da fare.
-struct ItemCard: View {
-    let item: Item
-    @Environment(Store.self) private var store
-    @Environment(\.horizontalSizeClass) private var size
-    private var slim: Bool { size == .compact }
-    private var sub: Bool { if case .sub = item { true } else { false } }
-    var body: some View {
-        let p = store.project
-        VStack(alignment: .leading, spacing: slim ? 6 : 14) {
-            Text(name(p)).font((slim ? Font.title2 : .title).weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
-            HStack(spacing: 4) {
-                Text(store.wall(item)).font(.subheadline).lineLimit(2).fixedSize(horizontal: false, vertical: true); Spacer(minLength: 4); key("minus", -0.05)
-                Text(Units.long(store.gap(item))).font(.title3.weight(.semibold)).monospacedDigit().contentTransition(.numericText()).frame(width: 82); key("plus", 0.05)
-            }
-            if case .speaker = item, p.airNeed.back - p.airAround.back > 0.06 { Text(L("Meglio almeno \(Int((p.airNeed.back * 20).rounded()) * 5) cm: più profondità e voci più pulite.")).font(.subheadline).foregroundStyle(Theme.ember).fixedSize(horizontal: false, vertical: true) }
-            if case .speaker = item, p.steep > 9 {
-                HStack(spacing: 8) {
-                    Image(systemName: "arrow.up.and.down").font(.subheadline.weight(.semibold)); Text(L("Tweeter \(num(abs(p.lift) * 100, 0)) cm \(p.lift > 0 ? L("sopra") : L("sotto")) le orecchie")).font(.callout.weight(.medium)).lineLimit(1).minimumScaleFactor(0.8); Spacer(minLength: 4)
-                    if let q = p.level { Button(L("Sistema")) { withAnimation { store.edit { $0 = q } } }.font(.callout.weight(.semibold)).foregroundStyle(Theme.ink).buttonStyle(.plain).frame(minHeight: 44).contentShape(.rect) }
-                }.foregroundStyle(Theme.ember)
-            }
-            SeatMenu(item: item) { HStack { Text(L("Dove sta")).font(.body); Spacer(); Text(SeatMenu<EmptyView>.now(item, p)).font(.body.weight(.semibold)); Image(systemName: "chevron.up.chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(Theme.soft) }.foregroundStyle(Color.primary).frame(minHeight: 44).contentShape(.rect) }
-            if sub, let f = p.support(item) { Text(L("Mettici sotto dei piedini di gomma, così \(f.kind == .libreria || f.kind == .scrivania ? "la" : "il") \(f.kind.name.lowercased()) non vibra.")).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) }
-            if case .speaker = item {
-                AimRow()
-                Button { store.bestPlace() } label: { HStack(spacing: 10) { Image(systemName: "scope").font(.body); VStack(alignment: .leading, spacing: 1) { Text(store.placing ? L("Provo tutta la stanza") : L("Trova il posto migliore")).font(.body.weight(.semibold)); if let t = store.spot { Text(t).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) } }; Spacer(); if store.placing { ProgressView() } else { Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Theme.soft) } }.foregroundStyle(Theme.ink).frame(minHeight: 44).contentShape(.rect) }.buttonStyle(.plain).disabled(store.placing)
-            }
-            HStack(spacing: 10) { wide(L("Cambia modello"), false) { store.panel = model }; wide(L("Altro"), false) { store.panel = more } }
-        }.padding(.horizontal, slim ? 20 : 24).padding(.top, slim ? 0 : 20).padding(.bottom, slim ? 8 : 16)
-    }
-    private var model: Panel { switch item { case .sub: .pickSub; case .extra(let c): c == "c" ? .format : .pickSurround; default: .pickSpeaker } }
-    private var more: Panel { switch item { case .sub: .sub; case .extra: .format; default: .speakers } }
-    private func name(_ p: Project) -> String { if sub { return p.subModel?.label ?? L("Il tuo sub") }; if case .extra(let c) = item { return Channel(rawValue: c)?.name ?? L("Cassa") }; return p.speaker.label }
-    private func key(_ i: String, _ d: Double) -> some View { Button { withAnimation(.snappy) { store.nudge(item, d) } } label: { Image(systemName: i).font(.body.weight(.semibold)).foregroundStyle(Color.primary).frame(width: 44, height: 44).background(Circle().fill(Theme.quiet)).contentShape(.circle) }.buttonStyle(.plain).buttonRepeatBehavior(.enabled).accessibilityLabel(Text(d < 0 ? L("Più vicina") : L("Più lontana"))) }
-    private func wide(_ t: String, _ main: Bool, _ f: @escaping () -> Void) -> some View { Button(action: f) { Text(t).font(.body.weight(.semibold)).foregroundStyle(main ? Theme.onInk : Theme.ink).frame(maxWidth: .infinity, minHeight: 50).key(main).contentShape(.rect) }.buttonStyle(.plain) }
-}
 /// Dove sta la cassa: a terra o su uno dei mobili, dentro o sopra. Vale per tutte, surround e centrale compresi.
 struct SeatMenu<Face: View>: View {
     var item: Item

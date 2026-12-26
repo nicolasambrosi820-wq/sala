@@ -1,0 +1,286 @@
+import SwiftUI
+
+// La disposizione di tutta l'app, in tre regole:
+// 1. in alto il nome e un tasto solo; 2. in basso una cosa da fare, con un pulsante pieno; 3. tutto il resto dietro "Altro", sempre nello stesso posto.
+
+extension Store {
+    /// Apre una pagina da "Altro": da lì si torna indietro invece di ricominciare.
+    func open(_ p: Panel) { back = panel; panel = p }
+    var moving: Bool { project.plan.contains { !$0.done } }
+}
+/// Il tondo accanto al pulsante pieno: indietro a sinistra, altro a destra.
+struct RoundKey: View {
+    var icon: String, name: String
+    let action: () -> Void
+    @ScaledMetric(relativeTo: .body) private var side = 48.0
+    var body: some View {
+        Button(action: action) { Image(systemName: icon).font(.body.weight(.semibold)).foregroundStyle(Theme.ink).frame(width: min(side, 64), height: min(side, 64)).background(Theme.ink.opacity(0.07), in: .circle).contentShape(.circle) }.buttonStyle(.plain).accessibilityLabel(Text(name))
+    }
+}
+/// La riga di comandi di ogni scheda.
+struct Actions: View {
+    @Environment(Store.self) private var store
+    var title: String, icon: String? = nil, busy = false, more = true, back: (() -> Void)? = nil
+    let action: () -> Void
+    var body: some View {
+        HStack(spacing: 10) {
+            if let back { RoundKey(icon: "chevron.left", name: L("Indietro"), action: back) }
+            BigButton(title: title, icon: icon, busy: busy) { withAnimation { action() } }
+            if more { RoundKey(icon: "ellipsis", name: L("Altro")) { store.back = nil; store.panel = .more } }
+        }
+    }
+}
+/// Una scelta grande, con quello che c'è adesso.
+struct Tile: View {
+    var title: String, value: String, icon: String
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 2) {
+                Image(systemName: icon).font(.title3).foregroundStyle(Theme.blue).frame(height: 28, alignment: .leading).padding(.bottom, 4)
+                Text(title).font(.body.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(1)
+                Text(value).font(.subheadline).foregroundStyle(Theme.soft).lineLimit(1).minimumScaleFactor(0.8)
+            }.frame(maxWidth: .infinity, alignment: .leading).padding(14).background(Theme.ink.opacity(0.05), in: .rect(cornerRadius: 20)).contentShape(.rect(cornerRadius: 20))
+        }.buttonStyle(.plain).accessibilityElement(children: .combine).accessibilityAddTraits(.isButton)
+    }
+}
+/// Il contenuto di una scheda, con gli stessi margini ovunque.
+struct Card<C: View>: View {
+    @ViewBuilder var content: () -> C
+    var body: some View { VStack(alignment: .leading, spacing: 14) { content() }.padding(.horizontal, Theme.rim).padding(.top, 4).padding(.bottom, 14).frame(maxWidth: .infinity, alignment: .leading) }
+}
+
+// MARK: Suono
+struct SoundCard: View {
+    @Environment(Store.self) private var store
+    var body: some View {
+        let p = store.project
+        Group {
+            if p.car != nil { CarBest() }
+            else if let k = p.plan.firstIndex(where: { !$0.done }) { step(p.plan[k], k, p.plan.count) }
+            else if !p.plan.isEmpty { done }
+            else { now }
+        }.transition(.opacity)
+    }
+    /// Quanto suona bene, la mossa, un pulsante.
+    @ViewBuilder private var now: some View {
+        if let c = store.curve {
+            let q = store.best, ready = store.fixes != nil, s = store.sound(c), bad = q?.id == "assetto" || store.project.wrong == .covered ? store.project.wrong : nil
+            Card {
+                HStack(spacing: 14) {
+                    if let v = store.score { Button { store.back = nil; store.panel = .score } label: { Ring(value: v.total).contentShape(.circle) }.buttonStyle(.plain).accessibilityHint(Text(L("Il voto"))) }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(bad?.title ?? (store.expert ? s.title : s.plain)).font(.title3.weight(.bold)).foregroundStyle(Theme.ink).lineLimit(2).minimumScaleFactor(0.8)
+                        if store.sample { Button { store.panel = .pickSpeaker } label: { Text(L("Casse d'esempio. Scegli le tue")).font(.subheadline.weight(.medium)).foregroundStyle(Theme.blue).lineLimit(1).minimumScaleFactor(0.8).frame(minHeight: 28).contentShape(.rect) }.buttonStyle(.plain) }
+                        else { Text(bad?.say ?? (store.expert ? s.meaning : store.cause(q, s))).font(.subheadline).foregroundStyle(Theme.soft).lineLimit(2) }
+                    }
+                    Spacer(minLength: 0)
+                }
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(!ready ? L("Cerco la mossa migliore") : q.map(store.move) ?? (store.refused ? L("Hai scartato le mosse che contano di più") : L("Non c'è niente da spostare"))).font(.body.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(4)
+                    if !ready { TimelineView(.periodic(from: .now, by: 0.3)) { _ in Text(store.tried > 0 ? L("Posizioni provate: \(store.tried)") : L("Comincio a provare")).monospacedDigit().contentTransition(.numericText()) }.font(.subheadline).foregroundStyle(Theme.soft) }
+                    else if let g = q.flatMap(store.climb) { Text(g).font(.subheadline).foregroundStyle(Theme.soft) }
+                    else if let t = store.spot { Text(t).font(.subheadline).foregroundStyle(Theme.soft).lineLimit(3) }
+                }.fixedSize(horizontal: false, vertical: true)
+                if let q { Actions(title: L("Mostrami")) { store.use(q) } }
+                else if !ready { Actions(title: L("Un attimo"), busy: true) {} }
+                else if store.refused { Actions(title: L("Rivedi le mosse")) { store.reconsider() } }
+                else if store.measured == nil { Actions(title: L("Misura la stanza"), icon: "mic.fill") { store.back = nil; store.panel = .measure } }
+                else { Actions(title: L("Prova altri posti per le casse"), busy: store.placing) { store.bestPlace() } }
+            }
+        } else { VStack(spacing: Theme.gap) { ProgressView(); Text(L("Calcolo come suonano i bassi dove ti siedi.")).font(.subheadline).foregroundStyle(Theme.soft).multilineTextAlignment(.center) }.frame(maxWidth: .infinity, minHeight: 150).padding(Theme.rim) }
+    }
+    private func step(_ q: Step, _ k: Int, _ n: Int) -> some View {
+        Card {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(q.what).font(.title3.weight(.bold)).foregroundStyle(Theme.ink).lineLimit(3)
+                Text(q.how).font(.subheadline).foregroundStyle(Theme.soft).lineLimit(4)
+            }.fixedSize(horizontal: false, vertical: true)
+            if n > 1 { Dots(at: k, of: n) }
+            Actions(title: L("Fatto"), icon: "checkmark") { store.tick(q.id) }
+        }.id(q.id).sensoryFeedback(.impact(weight: .medium), trigger: k)
+    }
+    private var done: some View {
+        Card {
+            VStack(alignment: .leading, spacing: 4) {
+                Label(L("Mossa fatta"), systemImage: "checkmark.circle.fill").font(.title3.weight(.bold)).foregroundStyle(Theme.ink)
+                Text((store.before.flatMap { a in store.score.map { $0.total > a ? L("Il voto è passato da \(a) a \($0.total). ") : "" } } ?? "") + L("Misura per vedere se nella stanza vera è andata così, oppure vai avanti.")).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
+            }
+            Actions(title: L("Prossima mossa")) { store.dropPlan() }
+        }
+    }
+}
+extension Store {
+    /// Le casse sono ancora quelle di partenza: il risultato c'è, ma non è il tuo.
+    var sample: Bool { !project.done.contains("casse") && project.speaker.id == Project.start.speaker.id }
+    func sound(_ c: Curve) -> Sound { var s = Sound(c.sum); if project.speaker.form == "f", project.subs.isEmpty { s.enough = 45 }; return s }
+    /// La mossa in una frase.
+    func move(_ q: Project.Fix) -> String { let m = q.id == "insieme" ? project.moves(to: q.project) : [], t = m.count > 1 ? m[0].0 : q.act.isEmpty ? q.name : q.act; return t.hasSuffix(".") ? String(t.dropLast()) : t }
+    func climb(_ q: Project.Fix) -> String? { let a = score?.total ?? 0, b = Score(q).total; return b > a ? (q.buy ? L("Da comprare. ") : "") + L("Voto da \(a) a \(b)") : q.buy ? L("Da comprare. ") : nil }
+    /// Quanti passi, quanto tempo e quanto è sicuro.
+    func effort(_ q: Project.Fix) -> String {
+        let s = q.project.steps(from: project), a = score, b = Score(q); return (s.isEmpty ? "" : s.size + ". ") + (b.total > (a?.total ?? 0) ? L("Voto da \(a?.total ?? 0) a \(b.total), \(Project.Fix.sure(b.exact - (a?.exact ?? 0))).") : "")
+    }
+    /// Il motivo in parole normali, per chi non ne sa niente.
+    func why(_ id: String) -> String? {
+        switch id {
+        case "insieme": L("Casse, sub e divano si influenzano a vicenda. Li ho provati insieme nella tua stanza: questa è la combinazione che suona meglio.")
+        case "assetto": L("Tu e le due casse dovete formare un triangolo. Solo così la voce di chi canta sta in mezzo, come se fosse lì davanti.")
+        case "posto": L("Nell'angolo i muri spingono sempre le stesse note: suonano più forti, durano di più e coprono le altre. Spostando il sub quelle note si calmano.")
+        case "siediti": L("In ogni stanza ci sono punti dove una nota si raddoppia e altri dove sparisce. Spostarti di poco basta per uscirne, senza comprare niente.")
+        case "casse": L("Il suono rimbalza sul muro dietro le casse e torna in ritardo: alcune note si cancellano. La distanza dal muro decide quali.")
+        case "altezza": L("Gli alti escono dal tweeter come un fascio stretto. Se punta alle ginocchia o sopra la testa, piatti e voci arrivano spenti. All'altezza delle orecchie tornano chiari.")
+        case "trappole": L("Assorbono le note basse che restano a girare negli angoli, così finiscono quando finisce la musica.")
+        case "sub2", "due": L("Due sub in punti diversi si correggono a vicenda: dove uno crea un buco, l'altro lo riempie.")
+        case "dsp": L("Un filtro abbassa solo le note troppo forti. Non riempie i buchi, ma toglie il rimbombo.")
+        default: nil
+        }
+    }
+    /// Le due distanze dai lati non sono uguali quando il divano è fuori centro: detto qui, se no sembra un errore.
+    func uneven(_ q: Project.Fix) -> String {
+        guard ["insieme", "assetto", "casse"].contains(q.id), let o = q.project.offAxis else { return "" }
+        return " " + (o > 0 ? L("Le distanze dai lati sono diverse perché ti siedi \(o) cm più a destra del centro della stanza: le casse stanno alla stessa distanza da te, e questo conta di più.") : L("Le distanze dai lati sono diverse perché ti siedi \(-o) cm più a sinistra del centro della stanza: le casse stanno alla stessa distanza da te, e questo conta di più."))
+    }
+    /// La causa se si vede, altrimenti cosa senti. Una frase sola.
+    func cause(_ q: Project.Fix?, _ s: Sound) -> String {
+        let p = project
+        if q?.id == "posto", let b = p.subs.first { let d = p.room.poly.indices.map { Sim.segment(b.x, b.y, p.room.poly[$0], p.room.poly[p.room.next($0)]) }.sorted(); if d.count > 1, d[1] < 0.75 { return L("Il sub è troppo vicino all'angolo.") }; return L("Il sub non è nel punto giusto.") }
+        if q?.id == "siediti" { return L("Sei seduto in un punto sfortunato della stanza.") }; if q?.id == "altezza" { return p.lift < 0 ? L("Gli alti puntano sotto le tue orecchie.") : L("Gli alti passano sopra la tua testa.") }; if q?.id == "casse" { return L("Le casse non sono alla distanza giusta dal muro.") }
+        return s.meaning.components(separatedBy: ". ").first.map { $0.hasSuffix(".") ? $0 : $0 + "." } ?? ""
+    }
+}
+
+// MARK: Stanza
+struct RoomCard: View {
+    @Environment(Store.self) private var store
+    var body: some View {
+        let p = store.project, b = p.room.bounds
+        Card {
+            HStack(spacing: 10) {
+                Tile(title: L("Impianto"), value: p.speaker.label, icon: "hifispeaker") { store.back = nil; store.panel = .gear }
+                Tile(title: L("Stanza"), value: Units.area(b.x1 - b.x0, b.y1 - b.y0), icon: "square.split.bottomrightquarter") { store.back = nil; store.panel = .room }
+            }
+            Actions(title: L("Sposta casse e mobili"), icon: "hand.draw", more: false) { store.arranging = true; store.top = true }
+        }
+    }
+}
+/// Quello che suona: casse, sub, ampli, surround.
+struct GearPage: View {
+    @Environment(Store.self) private var store
+    let close: () -> Void
+    var body: some View {
+        let p = store.project
+        PanelForm {
+            Section {
+                MoreRow(title: L("Casse"), detail: p.speaker.label, icon: "hifispeaker") { close(); withAnimation(.smooth) { store.selected = .speaker(0) } }
+                MoreRow(title: L("Sub"), detail: p.subs.isEmpty ? L("Nessuno") : p.subModel?.label ?? L("Costruito da te"), icon: "dot.square") { if p.subs.isEmpty { store.open(.sub) } else { close(); withAnimation(.smooth) { store.selected = .sub(0) } } }
+                MoreRow(title: L("Ampli"), detail: p.amp.model?.label ?? (p.speaker.active ? L("Dentro le casse") : L("Da scegliere")), icon: "amplifier") { store.open(.amp) }
+                MoreRow(title: L("Surround"), detail: p.format.parts[0] > 2 ? p.formatName : p.subs.isEmpty ? L("No, solo stereo") : L("\(p.formatName), musica"), icon: "film") { store.open(.format) }
+            }
+        }
+    }
+}
+struct MoreRow: View {
+    var title: String, detail = "", icon: String
+    let action: () -> Void
+    var body: some View { Button(action: action) { HStack { IconRow(title: title, detail: detail, icon: icon); Spacer(minLength: 6); Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.soft) }.contentShape(.rect) }.buttonStyle(.plain).accessibilityElement(children: .combine).accessibilityAddTraits(.isButton) }
+}
+
+// MARK: La cassa toccata
+struct ItemCard: View {
+    let item: Item
+    @Environment(Store.self) private var store
+    private var sub: Bool { if case .sub = item { true } else { false } }
+    var body: some View {
+        let p = store.project
+        Card {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(name(p)).font(.title3.weight(.bold)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.7)
+                HStack(spacing: 6) {
+                    Text(store.wall(item)).font(.subheadline).foregroundStyle(Theme.soft).lineLimit(2).fixedSize(horizontal: false, vertical: true); Spacer(minLength: 4); key("minus", -0.05)
+                    Text(Units.long(store.gap(item))).font(.body.weight(.semibold)).monospacedDigit().contentTransition(.numericText()).foregroundStyle(Theme.ink).frame(width: 74); key("plus", 0.05)
+                }
+            }
+            if case .speaker = item, let t = p.steep > 9 ? L("Tweeter \(num(abs(p.lift) * 100, 0)) cm \(p.lift > 0 ? L("sopra") : L("sotto")) le orecchie") : p.airNeed.back - p.airAround.back > 0.06 ? L("Meglio almeno \(Int((p.airNeed.back * 20).rounded()) * 5) cm: più profondità e voci più pulite.") : nil { Text(t).font(.subheadline).foregroundStyle(Theme.near).fixedSize(horizontal: false, vertical: true) }
+            Actions(title: L("Cambia modello")) { store.back = nil; store.panel = model }
+        }
+    }
+    private var model: Panel { switch item { case .sub: .pickSub; case .extra(let c): c == "c" ? .format : .pickSurround; default: .pickSpeaker } }
+    private func name(_ p: Project) -> String { if sub { return p.subModel?.label ?? L("Il tuo sub") }; if case .extra(let c) = item { return Channel(rawValue: c)?.name ?? L("Cassa") }; return p.speaker.label }
+    private func key(_ i: String, _ d: Double) -> some View { Button { withAnimation(.snappy) { store.nudge(item, d) } } label: { Image(systemName: i).font(.body.weight(.semibold)).foregroundStyle(Theme.ink).frame(width: 44, height: 44).background(Theme.ink.opacity(0.07), in: .circle).contentShape(.circle) }.buttonStyle(.plain).buttonRepeatBehavior(.enabled).accessibilityLabel(Text(d < 0 ? L("Più vicina") : L("Più lontana"))) }
+}
+
+// MARK: Altro
+/// Una pagina sola per tutto quello che non è la cosa da fare adesso. Cambia con dove sei.
+struct MorePage: View {
+    @Environment(Store.self) private var store
+    let close: () -> Void
+    var body: some View {
+        PanelForm {
+            if let i = item { thing(i) } else if store.tab == .build { craft } else { sound }
+        }
+    }
+    private var item: Item? { switch store.selected { case .speaker, .sub, .extra: store.tab == .build ? nil : store.selected; default: nil } }
+
+    @ViewBuilder private var sound: some View {
+        let p = store.project, l = store.todo, n = l.filter(\.done).count
+        if store.moving {
+            Section {
+                if FloorView.can { MoreRow(title: L("Vedilo sul tuo pavimento"), detail: L("Con la fotocamera, nel punto giusto"), icon: "arkit") { close(); store.floor = true } }
+                MoreRow(title: L("Annulla la mossa"), detail: L("Rimette tutto com'era"), icon: "arrow.uturn.backward") { close(); withAnimation { store.dropPlan(); store.undo() } }
+            } header: { Text(L("Questa mossa")) }
+        } else if let q = store.best, p.plan.isEmpty {
+            Section {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(store.effort(q)).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
+                    if !q.hear.isEmpty { Label(q.hear, systemImage: "ear").font(.subheadline).foregroundStyle(Theme.ink) }
+                    if let w = store.why(q.id) { Text(w + store.uneven(q)).font(.subheadline).foregroundStyle(Theme.soft) }
+                    NoteStrip()
+                }.fixedSize(horizontal: false, vertical: true).padding(.vertical, 4)
+                MoreRow(title: L("Non posso farla"), detail: L("Ne cerco un'altra"), icon: "hand.thumbsdown") { close(); withAnimation { store.cannot(q) } }
+            } header: { Text(L("Perché questa mossa")) }
+        }
+        Section {
+            MoreRow(title: L("Ascolta prima e dopo"), detail: L("Con un brano tuo, in cuffia"), icon: "headphones") { store.open(.listen) }
+            MoreRow(title: L("Misura la stanza"), detail: store.measured == nil ? L("Col microfono, 10 secondi") : L("Fatta in questo punto."), icon: "mic") { store.open(.measure) }
+            MoreRow(title: L("Guarda le onde"), detail: L("Il suono che si muove nella stanza"), icon: "dot.radiowaves.left.and.right") { store.open(.sound) }
+            if p.places.count > 1 { NavigationLink { Page(title: L("Per tutto il divano")) { Section { SofaSection(close: close) } } } label: { IconRow(title: L("Per tutto il divano"), detail: L("Come suona a chi ti sta accanto"), icon: "person.3") } }
+        }
+        Section {
+            MoreRow(title: L("Cose da fare"), detail: n < l.count ? L("\(n) di \(l.count)") : L("Tutte fatte"), icon: "checklist") { store.open(.todo) }
+            MoreRow(title: L("Storia della stanza"), detail: L("Mosse e misure, giorno per giorno"), icon: "clock.arrow.circlepath") { store.open(.story) }
+            MoreRow(title: L("Prova altri posti per le casse"), icon: "scope") { close(); store.bestPlace() }
+            if store.expert { MoreRow(title: L("Correggi"), detail: L("Curva, equalizzatore, pannelli"), icon: "slider.horizontal.3") { store.open(.improve) } }
+        }
+    }
+    @ViewBuilder private func thing(_ i: Item) -> some View {
+        let p = store.project
+        Section {
+            SeatMenu(item: i) { HStack { Text(L("Dove sta")); Spacer(); Text(SeatMenu<EmptyView>.now(i, p)).foregroundStyle(Theme.soft); Image(systemName: "chevron.up.chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(Theme.soft) }.foregroundStyle(Theme.ink).contentShape(.rect) }
+            if case .speaker = i { AimRow(); if p.steep > 9, let q = p.level { Button(L("Porta i tweeter all'altezza delle orecchie")) { withAnimation { store.edit { $0 = q } } } } }
+        } footer: { if case .sub = i, let f = p.support(i) { Text(L("Mettici sotto dei piedini di gomma, così \(f.kind == .libreria || f.kind == .scrivania ? "la" : "il") \(f.kind.name.lowercased()) non vibra.")).font(.footnote).foregroundStyle(Theme.soft) } }
+        Section {
+            if case .speaker = i { MoreRow(title: L("Trova il posto migliore"), detail: L("Provo tutta la stanza"), icon: "scope") { close(); store.go(.better); store.bestPlace() } }
+            MoreRow(title: L("Tutte le opzioni"), detail: L("Finitura, altezza, livello"), icon: "slider.horizontal.3") { store.open({ switch i { case .sub: .sub; case .extra: .format; default: .speakers } }()) }
+        }
+    }
+    @ViewBuilder private var craft: some View {
+        let sub = store.shop == .sub, b = store.shopBox
+        Section {
+            HStack { IconRow(title: L("Quanti woofer"), detail: "", icon: "circle.grid.2x1"); Spacer(minLength: 8); Picker(L("Quanti woofer"), selection: Binding(get: { b.count }, set: { n in withAnimation { store.edit { $0.count(n, sub: sub) } } })) { ForEach(sub ? [1, 2] : [1, 2, 3, 4], id: \.self) { Text("\($0)").tag($0) } }.pickerStyle(.segmented).labelsHidden().frame(width: sub ? 90 : 150).disabled(b.single) }
+            MoreRow(title: L("Altre proposte"), icon: "sparkles") { store.open(.step(.proposte)) }
+            MoreRow(title: L("Confronta i tipi"), icon: "chart.xyaxis.line") { store.open(.step(.tipi)) }
+            if !sub { MoreRow(title: L("Crossover"), detail: "\(num(store.project.passive.fc, 0)) Hz", icon: "point.3.connected.trianglepath.dotted") { store.open(.step(.incrocio)) } }
+            MoreRow(title: L("Tagli e fori"), icon: "ruler") { store.open(.step(.tagli)) }
+        } footer: { if store.lit != nil { Text(store.kind.info).font(.footnote).foregroundStyle(Theme.soft) } }
+        Section {
+            MoreRow(title: L("Come suona"), icon: "waveform") { store.open(.step(.suono)) }
+            if !sub { MoreRow(title: L("Camera anecoica"), icon: "waveform.path.ecg.rectangle") { store.open(.step(.camera)) } }
+            MoreRow(title: store.air ? L("Chiudi la cassa") : L("Guarda l'aria"), icon: "wind") { close(); withAnimation { store.open = false; store.step = nil; store.air.toggle() } }
+        }
+        Section {
+            if !store.undoStack.isEmpty { MoreRow(title: L("Annulla l'ultima modifica"), icon: "arrow.uturn.backward") { withAnimation { store.undo() } } }
+            MoreRow(title: L("Ricomincia"), icon: "arrow.counterclockwise") { close(); withAnimation(.smooth) { store.edit("fase") { $0[keyPath: sub ? \.phaseSub : \.phaseMain] = 0 }; store.board = false; store.air = false; store.open = true; store.step = nil } }
+        }
+    }
+}
