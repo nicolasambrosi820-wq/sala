@@ -280,7 +280,7 @@ struct MorePage: View {
         }
         Section {
             if !store.undoStack.isEmpty { MoreRow(title: L("Annulla l'ultima modifica"), icon: "arrow.uturn.backward") { withAnimation { store.undo() } } }
-            MoreRow(title: L("Ricomincia"), icon: "arrow.counterclockwise") { close(); withAnimation(.smooth) { store.edit("fase") { $0[keyPath: sub ? \.phaseSub : \.phaseMain] = 0 }; store.board = false; store.air = false; store.open = true; store.step = nil } }
+            MoreRow(title: L("Ricomincia"), icon: "arrow.counterclockwise") { close(); withAnimation(.smooth) { store.edit("fase") { if sub { $0.phaseSub = 0 } else { $0.phaseMain = 0 } }; store.board = false; store.air = false; store.open = true; store.step = nil } }
         }
     }
 }
