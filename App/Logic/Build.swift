@@ -428,7 +428,7 @@ extension Project {
         if let a = f.first(where: { $0.id == "assetto" }), !no.contains(a.id), Score(a).exact > now.exact || a.project.wrong == nil && [.covered, .behind, .side].contains(wrong) { if a.project.wrong == nil { return a } }
         // Se le casse da sole non bastano a sistemare la distanza, si sposta chi ascolta.
         if wrong != nil, let q = f.first(where: { $0.id == "siediti" }), !no.contains(q.id), q.project.wrong == nil, Score(q).exact > now.exact - 1 { return q }
-        if let a = f.first(where: { $0.id == "assetto" }), !no.contains(a.id), Score(a).exact > now.exact || (a.project.wrong?.weight ?? 0) < (wrong?.weight ?? 0) && ((wrong?.weight ?? 0) >= 4 || Score(a).exact > now.exact - 4) { return a }
+        if let a = f.first(where: { $0.id == "assetto" }), !no.contains(a.id), Score(a).exact > now.exact || (a.project.wrong?.weight ?? 0) < (wrong?.weight ?? 0) && (wrong?.weight ?? 0) >= 4 { return a }
         // Chi ha già casse grandi da terra il sub non lo cerca, a meno che non guardi film. E un no al sub vale per tutti gli angoli.
         let big = speaker.form == "f" && subs.isEmpty && format.parts[0] <= 2
         let ok = f.filter { q in q.id != "tutto" && q.id != "insieme" && q.id != "assetto" && !no.contains(q.id) && !(subs.isEmpty && ["posto", "due"].contains(q.id) && (big || no.contains("posto") || no.contains("due"))) }.map { ($0, Score($0).exact - now.exact) }

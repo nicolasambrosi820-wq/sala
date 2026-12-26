@@ -413,6 +413,10 @@ do {
             check("\(n): \(Int(q.f)) Hz, quattro viste d'accordo", [d[k] - c.mean, onde, terra].allSatisfy { NoteMap.state($0) == want }, (d[k] - c.mean, onde, terra)) }
         let dirty = Wave.echoes(p).contains { $0.dirty }, item = Exam.items(p, sol, []).first { $0.id == "rimbalzi" }!; check("\(n): stessi rimbalzi in Onde e nel controllo", item.ok != dirty, item.value)
     }
+    do { // Stanza lunga col divano in fondo: prima la mossa allargava le casse contro i muri e il voto scendeva.
+        var p = Project.fresh; p.ask = nil; p.resize(4.0, 7.8, 3.33); if let m = Catalog.speakers.first(where: { $0.full == "B&W 684" }) { p.speaker = m; p.speakerZ = 0; p.tidy() }
+        let s = Sim.solve(p)!, a = Score(p, p.curve(s)), q = p.choose(p.fixes(s), now: a); check("stanza lunga: la mossa alza il voto", q.map { Score($0).total > a.total + 3 } == true, (a.total, q.map { Score($0).total } as Any, q?.act as Any, q?.say as Any))
+    }
     let h = Hunt(); h.stop = true; let p = Project.start; check("ricerca fermata", p.fixes(Sim.solve(p)!, h).isEmpty)
 }
 print(bad == 0 ? "TUTTO BENE" : "\(bad) ERRORI"); exit(bad == 0 ? 0 : 1)

@@ -70,6 +70,12 @@ extension Project {
         return best
     }
     /// La disposizione giusta: prima provo a muovere solo le casse, poi anche dove ti siedi, e solo alla fine accetto una stanza troppo piccola.
+    /// In una stanza lunga, col divano in fondo, le casse ci stanno ma restano strette o finiscono addosso ai muri di lato: si prova anche a venire avanti, e si tiene quello col voto più alto.
+    private func nearer(_ p: Project, _ s: Solution, _ fresh: (Project, Solution?) -> Solution?, _ pick: (Project, Solution, Bool) -> Project?) -> (p: Project, s: Solution, tight: Bool) {
+        let v = look, deep = room.poly.map { ($0.x - ear.x) * v.x + ($0.y - ear.y) * v.y }.max() ?? 3; var best = (p: p, s: s, c: Score(p, p.curve(s)).exact - p.spread); guard deep > 4.5, p.spread > 1.5, cant?.contains("siediti") != true else { return (p, s, false) }
+        for a in [0.8, 1.6, 2.4, 3.2] where deep - a > 2.4 { if let t = sitting(a), let q = fresh(t, nil), let u = pick(t, q, false), u.wrong == nil { let c = Score(u, u.curve(q)).exact - u.spread; if c > best.c + 1 { best = (u, q, c) } } }
+        return (best.p, best.s, false)
+    }
     func arranged(_ s: Solution) -> (p: Project, s: Solution, tight: Bool)? {
         func pick(_ t: Project, _ s: Solution, _ tight: Bool) -> Project? {
             var best: Project?, bf = Double.infinity; for q in t.places(tight: tight).sorted(by: { $0.cost < $1.cost }).prefix(60) { var u = q.p; if !u.subs.isEmpty { u.filter = u.aligned(s) }; let c = u.curve(s).flat + q.cost + (u.wrong == nil ? 0 : 20); if c < bf { bf = c; best = u } }; return best
@@ -80,7 +86,7 @@ extension Project {
         if let p = shelved(s) { return (p, s, false) }
         if support(.speaker(0)) != nil { for a in [-0.2, -0.4, -0.6, -0.8, 0.2, 0.4] { if let t = sitting(a), t.wrong != .behind, t.wrong != .side, let q = Sim.solve(t), let p = t.shelved(q) { return (p, q, false) } } }
         // Se il posto trovato lascia ancora le casse troppo larghe o strette, prima di accontentarsi si prova a spostare anche te.
-        let s = fresh(self, s) ?? s; var spare: (p: Project, s: Solution, tight: Bool)?; if let p = pick(self, s, false) { if p.wrong == nil { return (p, s, false) }; spare = (p, s, false) }
+        let s = fresh(self, s) ?? s; var spare: (p: Project, s: Solution, tight: Bool)?; if let p = pick(self, s, false) { if p.wrong == nil { return nearer(p, s, fresh, pick) }; spare = (p, s, false) }
         for a in [-0.2, -0.4, -0.6, -0.8, 0.3, 0.6, -1.1, -1.4] { if let t = sitting(a), t.places().contains(where: { $0.p.wrong == nil }), let q = fresh(t, nil), let p = pick(t, q, false), p.wrong == nil { return (p, q, false) } }
         // Stanza molto lunga: il divano può venire avanti di parecchio.
         let v = look, deep = room.poly.map { ($0.x - ear.x) * v.x + ($0.y - ear.y) * v.y }.max() ?? 3
