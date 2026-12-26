@@ -1,0 +1,150 @@
+    t =  1314.78s Find the StaticText (Element at index 16)
+    t =  1314.96s Find the "Strong" StaticText
+    t =  1315.11s Find the "Strong" StaticText
+    t =  1315.28s Find the "Strong" StaticText
+    t =  1315.45s Checking existence of `StaticText (Element at index 17)`
+    t =  1315.61s Find the StaticText (Element at index 17)
+    t =  1315.75s Find the "A panel or a bookcase at that spot." StaticText
+    t =  1315.92s Find the "A panel or a bookcase at that spot." StaticText
+    t =  1316.12s Find the "A panel or a bookcase at that spot." StaticText
+    t =  1316.36s Checking existence of `StaticText (Element at index 18)`
+    t =  1316.64s Find the StaticText (Element at index 18)
+    t =  1316.90s Find the "-5 dB, 2.3 ms after the direct sound" StaticText
+    t =  1317.11s Find the "-5 dB, 2.3 ms after the direct sound" StaticText
+    t =  1317.32s Find the "-5 dB, 2.3 ms after the direct sound" StaticText
+    t =  1317.48s Checking existence of `StaticText (Element at index 19)`
+    t =  1317.64s Find the StaticText (Element at index 19)
+    t =  1317.83s Find the "Put a panel here" StaticText
+    t =  1318.00s Find the "Put a panel here" StaticText
+    t =  1318.15s Find the "Put a panel here" StaticText
+    t =  1318.29s Checking existence of `StaticText (Element at index 20)`
+    t =  1318.46s Find the StaticText (Element at index 20)
+    t =  1318.62s Find the "Put a panel here" StaticText
+    t =  1318.77s Find the "Put a panel here" StaticText
+    t =  1318.94s Find the "Put a panel here" StaticText
+    t =  1319.12s Checking existence of `StaticText (Element at index 21)`
+    t =  1319.29s Find the StaticText (Element at index 21)
+    t =  1319.51s Find the "Put a panel here" StaticText
+    t =  1319.83s Find the "Put a panel here" StaticText
+    t =  1320.19s Find the "Put a panel here" StaticText
+    t =  1320.50s Checking existence of `Button (Element at index 0)`
+    t =  1320.67s Find the Button (Element at index 0)
+    t =  1321.19s Get number of matches for: Descendants matching type NavigationBar
+    t =  1321.35s Get all elements bound by index for: Descendants matching type Button
+    t =  1321.64s Checking existence of `Button (Element at index 0)`
+    t =  1321.83s Find the Button (Element at index 0)
+    t =  1322.26s Find the "Sheet Grabber" Button
+    t =  1322.61s Checking existence of `Button (Element at index 1)`
+    t =  1322.85s Find the Button (Element at index 1)
+    t =  1323.38s Find the "Close" Button
+    t =  1323.59s Checking existence of `Button (Element at index 2)`
+    t =  1323.80s Find the Button (Element at index 2)
+    t =  1324.32s Checking existence of `Button (Element at index 3)`
+    t =  1324.58s Find the Button (Element at index 3)
+    t =  1324.88s Checking existence of `Button (Element at index 4)`
+    t =  1325.10s Find the Button (Element at index 4)
+    t =  1325.41s Checking existence of `Button (Element at index 5)`
+    t =  1325.71s Find the Button (Element at index 5)
+    t =  1325.99s Checking existence of `Button (Element at index 6)`
+    t =  1326.13s Find the Button (Element at index 6)
+    t =  1326.39s Find the "Put a panel here" Button
+    t =  1326.56s Checking existence of `Button (Element at index 7)`
+    t =  1326.80s Find the Button (Element at index 7)
+    t =  1327.18s Find the "Put a panel here" Button
+    t =  1327.41s Checking existence of `Button (Element at index 8)`
+    t =  1327.65s Find the Button (Element at index 8)
+    t =  1327.88s Find the "Put a panel here" Button
+    t =  1328.14s Checking existence of `Button (Element at index 9)`
+    t =  1328.36s Find the Button (Element at index 9)
+    t =  1328.59s Find the "Wave" Button
+    t =  1328.78s Checking existence of `Button (Element at index 10)`
+    t =  1328.97s Find the Button (Element at index 10)
+    t =  1329.24s Find the "Bass" Button
+    t =  1329.44s Checking existence of `Button (Element at index 11)`
+    t =  1329.69s Find the Button (Element at index 11)
+    t =  1329.98s Find the "Voices" Button
+    t =  1330.20s Checking existence of `Button (Element at index 12)`
+    t =  1330.45s Find the Button (Element at index 12)
+    t =  1330.69s Find the "Reflections" Button
+    t =  1330.86s Get all elements bound by index for: Descendants matching type Switch
+    t =  1331.03s Get all elements bound by index for: Descendants matching type Button
+    t =  1331.18s Checking existence of `Button (Element at index 0)`
+    t =  1331.33s Find the Button (Element at index 0)
+    t =  1331.49s Find the "Wave" Button
+    t =  1331.63s Checking existence of `Button (Element at index 1)`
+    t =  1331.77s Find the Button (Element at index 1)
+    t =  1331.94s Find the "Bass" Button
+    t =  1332.09s Checking existence of `Button (Element at index 2)`
+    t =  1332.20s Find the Button (Element at index 2)
+    t =  1332.36s Find the "Voices" Button
+    t =  1332.53s Checking existence of `Button (Element at index 3)`
+    t =  1332.71s Find the Button (Element at index 3)
+    t =  1332.97s Find the "Reflections" Button
+    t =  1333.11s Get all elements bound by index for: Descendants matching type Button
+    t =  1333.28s Checking existence of `Button (Element at index 0)`
+    t =  1333.63s Find the Button (Element at index 0)
+    t =  1333.89s Find the "Sheet Grabber" Button
+    t =  1334.03s Checking existence of `Button (Element at index 1)`
+    t =  1334.44s Find the Button (Element at index 1)
+    t =  1334.65s Find the "Close" Button
+    t =  1334.82s Checking existence of `Button (Element at index 2)`
+    t =  1335.02s Find the Button (Element at index 2)
+    t =  1335.26s Checking existence of `Button (Element at index 3)`
+    t =  1335.49s Find the Button (Element at index 3)
+    t =  1335.85s Checking existence of `Button (Element at index 4)`
+    t =  1336.03s Find the Button (Element at index 4)
+    t =  1336.26s Checking existence of `Button (Element at index 5)`
+    t =  1336.42s Find the Button (Element at index 5)
+    t =  1336.72s Checking existence of `Button (Element at index 6)`
+    t =  1336.88s Find the Button (Element at index 6)
+    t =  1337.28s Find the "Put a panel here" Button
+    t =  1337.52s Checking existence of `Button (Element at index 7)`
+    t =  1337.76s Find the Button (Element at index 7)
+    t =  1338.14s Find the "Put a panel here" Button
+    t =  1338.34s Checking existence of `Button (Element at index 8)`
+    t =  1338.63s Find the Button (Element at index 8)
+    t =  1339.00s Find the "Put a panel here" Button
+    t =  1339.23s Checking existence of `Button (Element at index 9)`
+    t =  1339.42s Find the Button (Element at index 9)
+    t =  1339.83s Find the "Wave" Button
+    t =  1340.15s Checking existence of `Button (Element at index 10)`
+    t =  1340.38s Find the Button (Element at index 10)
+    t =  1340.88s Find the "Bass" Button
+    t =  1341.78s Checking existence of `Button (Element at index 11)`
+    t =  1342.24s Find the Button (Element at index 11)
+    t =  1343.08s Find the "Voices" Button
+    t =  1343.55s Checking existence of `Button (Element at index 12)`
+    t =  1343.96s Find the Button (Element at index 12)
+    t =  1346.05s Find the "Reflections" Button
+    t =  1346.41s Get all elements bound by index for: Descendants matching type Switch
+    t =  1347.26s Get all elements bound by index for: Descendants matching type Button
+    t =  1347.82s Checking existence of `Button (Element at index 0)`
+    t =  1348.28s Find the Button (Element at index 0)
+    t =  1348.98s Find the "Wave" Button
+    t =  1349.71s Checking existence of `Button (Element at index 1)`
+    t =  1350.10s Find the Button (Element at index 1)
+    t =  1350.95s Find the "Bass" Button
+    t =  1351.34s Checking existence of `Button (Element at index 2)`
+    t =  1351.56s Find the Button (Element at index 2)
+    t =  1351.94s Find the "Voices" Button
+    t =  1352.20s Checking existence of `Button (Element at index 3)`
+    t =  1352.38s Find the Button (Element at index 3)
+    t =  1352.80s Find the "Reflections" Button
+    t =  1355.44s Tear Down
+Test Case '-[Tocco.Crawl testSuono]' passed (1357.525 seconds).
+Test Suite 'Crawl' passed at 2026-12-26 08:09:21.920.
+	 Executed 1 test, with 0 failures (0 unexpected) in 1357.525 (1357.528) seconds
+Test Suite 'Tocco.xctest' passed at 2026-12-26 08:09:21.923.
+	 Executed 1 test, with 0 failures (0 unexpected) in 1357.525 (1357.531) seconds
+Test Suite 'Selected tests' passed at 2026-12-26 08:09:21.923.
+	 Executed 1 test, with 0 failures (0 unexpected) in 1357.525 (1357.533) seconds
+2026-12-26 08:09:56.749 xcodebuild[1330:7470] [MT] IDETestOperationsObserverDebug: 1614.530 elapsed -- Testing started completed.
+2026-12-26 08:09:56.750 xcodebuild[1330:7470] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-26 08:09:56.750 xcodebuild[1330:7470] [MT] IDETestOperationsObserverDebug: 1614.530 sec, +1614.530 sec -- end
+
+Test session results, code coverage, and logs:
+	/tmp/dd/Logs/Test/Test-Tocco-2026.12.26_07-37-59-+0000.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started
