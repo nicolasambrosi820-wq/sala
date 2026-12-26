@@ -23,7 +23,11 @@ final class Gloss {
     private var hour = SCNVector3(1, 1, 1), led: (SCNVector3, SCNVector3, SCNVector4)?
     func tint(_ c: SCNVector3) { guard c.x != hour.x || c.y != hour.y || c.z != hour.z else { return }; hour = c; for m in all.allObjects + near.allObjects { mood(m) } }
     func strip(_ l: (SCNVector3, SCNVector3, SCNVector4)?) { if l == nil, led == nil { return }; led = l; for m in all.allObjects + near.allObjects { mood(m) } }
+    /// Nella serata col camino acceso la luce trema appena.
+    private var blaze = false
+    func fire(_ on: Bool) { guard on != blaze else { return }; blaze = on; for m in all.allObjects + near.allObjects { mood(m) } }
     private func mood(_ m: SCNMaterial) {
+        m.setValue(NSNumber(value: Float(blaze ? 1 : 0)), forKey: "vampa")
         m.setValue(NSValue(scnVector3: hour), forKey: "ora"); let z = SCNVector3(0, 0, 0); m.setValue(NSValue(scnVector3: led?.0 ?? z), forKey: "ledA"); m.setValue(NSValue(scnVector3: led?.1 ?? z), forKey: "ledB"); m.setValue(NSValue(scnVector4: led?.2 ?? SCNVector4(0, 0, 0, 0)), forKey: "ledTinta")
     }
     /// Anche muri, pavimento e oggetti con un altro materiale prendono la luce delle lampade.
@@ -37,7 +41,7 @@ final class Gloss {
         """ + Gloss.lampBody + "_output.color.rgb *= (1.0 + gWarm) * ora;\n"]
         near.add(m); shine(m); mood(m); return m
     }
-    private static let lampArgs = "float4 lume0;\nfloat4 lume1;\nfloat4 lume2;\nfloat4 lume3;\nfloat3 ora;\nfloat3 ledA;\nfloat3 ledB;\nfloat4 ledTinta;\n"
+    private static let lampArgs = "float4 lume0;\nfloat4 lume1;\nfloat4 lume2;\nfloat4 lume3;\nfloat3 ora;\nfloat3 ledA;\nfloat3 ledB;\nfloat4 ledTinta;\nfloat vampa;\n"
     /// Quanta luce calda arriva nel punto: cala col quadrato della distanza e con l'inclinazione della superficie.
     private static let lampBody = """
     float3 gWarm = float3(0.0);
@@ -50,6 +54,7 @@ final class Gloss {
         }
         gWarm = float3(1.0, 0.8, 0.56) * gSum / (1.0 + gSum / 2.2);
     }
+    if (vampa > 0.0) { float gTv = scn_frame.time; gWarm *= 1.0 + vampa * (0.055 * sin(gTv * 8.7) + 0.045 * sin(gTv * 14.3 + 1.0) + 0.03 * sin(gTv * 23.9)); }
     if (ledTinta.w > 0.0) {
         float3 gAB = ledB - ledA; float3 gPt = ledA + gAB * clamp(dot(gP - ledA, gAB) / max(0.0001, dot(gAB, gAB)), 0.0, 1.0) - gP;
         float gLd = dot(gPt, gPt); float gLs = ledTinta.w * (max(0.0, dot(gN, gPt / sqrt(gLd + 0.0001))) * 0.6 + 0.4) * 0.55 / (gLd + 0.09);

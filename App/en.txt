@@ -1953,3 +1953,144 @@ L'ho pulito	I cleaned it
 I minuti servono a contare le ore della puntina.	Minutes are used to count the stylus hours.
 Togli dalla libreria	Remove from the collection
 Disco	Record
+Di sera è acceso	Lit in the evening
+Aggiungi un camino	Add a fireplace
+Non c'è un muro libero abbastanza largo	No free wall is wide enough
+Il fuoco si muove e scalda la stanza	The fire moves and warms the room
+Camino e lampade contano nel calcolo come gli altri mobili.	Fireplaces and lamps count in the calculation like other furniture.
+1 titolo	1 title
+Aggiungi 1 titolo	Add 1 title
+Aggiungi {} titoli	Add {} titles
+Al DAC, col cavo ottico o coassiale: così la conversione la fa lui.	To the DAC, with an optical or coaxial cable, so the DAC does the conversion.
+Altri modi	Other ways
+Ampli per cuffie	Headphone amp
+Amplificazione	Amplification
+Analizzatore di spettro	Spectrum analyzer
+Anno	Year
+Apri la collezione	Open the collection
+Argento	Silver
+Ascolta e registra le cassette.	Plays and records cassettes.
+Ascolti	Plays
+Avvicinati, tieni i dorsi dritti e fai più luce. Meglio due foto di mezza parete che una da lontano.	Move closer, keep the spines straight and add light. Two photos of half the shelf work better than one from far away.
+CD	CDs
+Cassetta	Cassette
+Cassette	Cassettes
+Collezione	Collection
+Copertine dalle tue foto	Covers from your photos
+Corrente	Power
+Cuffie sul supporto	Headphones on a stand
+DAC	DAC
+Da Pre Out all'ingresso Main In dell'ampli. Se non c'è, in uno di linea.	From Pre Out to the amp's Main In. If there isn't one, use a line input.
+Da Pre Out all'ingresso del finale. Destra con destra, sinistra con sinistra.	From Pre Out to the power amp input. Right to right, left to left.
+Da Pre Out dell'ampli all'ingresso del finale. Se il tuo ampli non ha Pre Out, serve un preamplificatore.	From the amp's Pre Out to the power amp input. If your amp has no Pre Out, you need a preamp.
+Da Rec Out o da un'altra uscita di linea.	From Rec Out or another line output.
+Da Rec Out: guarda il segnale senza toccarlo.	From Rec Out: it watches the signal without touching it.
+Da dove arriva la musica	Where the music comes from
+Da guardare e da regolare	To watch and to adjust
+Da riascoltare	Due for a listen
+Dalla sua uscita all'ingresso delle casse.	From its output to the speakers' input.
+Dalle tue foto	From your photos
+Diario	Diary
+Doppio	Double
+Due cavi: uno a Tape In per ascoltare, uno da Rec Out per registrare.	Two cables: one to Tape In to listen, one from Rec Out to record.
+Elenco	List
+Fa girare i vinili.	Spins your records.
+Film e concerti in Blu-ray, e anche i CD.	Films and concerts on Blu-ray, and CDs too.
+Finale di potenza	Power amp
+Forme e misure tipiche, non di un modello preciso.	Typical shapes and sizes, not one exact model.
+Foto della collezione	Photo of the collection
+Fotografa la collezione	Photograph the collection
+Fotografali tutti in fila: leggo i titoli dai dorsi. Poi tocchi un dorso nella foto e lo metti su.	Photograph them all in a row: I read the titles on the spines. Then tap a spine in the photo to play it.
+Guarda la foto	See the photo
+Guarda le copertine	See the covers
+HDMI alla TV per l'immagine, e l'audio in un ingresso di linea.	HDMI to the TV for the picture, audio to a line input.
+Ho letto questi	I read these
+I cursori per alzare e abbassare le note.	The sliders that raise and lower the notes.
+I dischetti di fine anni Novanta: ascolta e registra.	The little discs of the late Nineties: plays and records.
+I più ascoltati	Most played
+I tuoi CD	Your CDs
+I tuoi ascolti	Your listening
+Il diario parte dal primo disco	The diary starts with your first record
+Il finale scalda: ha {} cm d'aria sopra, meglio almeno 10.	The power amp runs warm: it has {} cm of air above, at least 10 is better.
+Il nastro grande. Sta sul piano più alto.	The big tape. It goes on the top shelf.
+In collezione	In the collection
+In ordine di	Sort by
+In prestito a	Lent to
+In prestito a {}	Lent to {}
+In un ingresso di linea, non in Phono: il segnale è già pronto.	To a line input, not Phono: the signal is already prepared.
+In un ingresso di linea. Mai in Phono: suona fortissimo e distorto.	To a line input. Never Phono: it would be very loud and distorted.
+Indicatori a lancetta	Needle meters
+La musica in rete, senza telefono acceso.	Music from the network, without your phone.
+La radio, con la sua scala luminosa.	Radio, with its glowing dial.
+La tua collezione	Your collection
+Lampada	Lamp
+Lava i vinili e li asciuga: meno fruscio.	Washes and dries records: less crackle.
+Lavadischi	Record washer
+Le barre che ballano. In Serata si muovono da sole, non ascoltano la musica vera.	The dancing bars. In Evening they move on their own, they don't hear your real music.
+Le cuffie in vista.	Your headphones on show.
+Le lancette. In Serata si muovono da sole, non ascoltano la musica vera.	The needles. In Evening they move on their own, they don't hear your real music.
+Le spine di tutti vanno qui, per ultime e a interruttore spento. Controlla quanti watt regge.	All the plugs go here, last and with the switch off. Check how many watts it can take.
+Le tue cassette	Your cassettes
+Le tue raccolte	Your collections
+Legge i CD.	Plays CDs.
+Letti da questo telefono, senza internet. Qualche dorso può essere sbagliato: correggilo o toglilo.	Read on this phone, without internet. Some spines may be wrong: fix them or remove them.
+Lettore Blu-ray	Blu-ray player
+Lettore di rete	Network player
+Manda l'elenco	Send the list
+Metti su un disco: qui trovi quando lo hai ascoltato.	Play a record: you'll see here when you listened to it.
+MiniDisc	MiniDisc
+Multipresa filtrata	Power conditioner
+Nel giro Tape, o tra pre e finale: il segnale esce, passa di qui e rientra.	In the Tape loop, or between preamp and power amp: the signal leaves, passes through here and returns.
+Nel rack	On the rack
+Nell'ingresso Tuner o in uno di linea. Attacca anche l'antenna.	To the Tuner input or a line input. Connect the antenna too.
+Nell'ingresso del pre phono. Rosso a destra, bianco a sinistra.	To the phono preamp input. Red is right, white is left.
+Nessun disco con queste parole.	Nothing matches these words.
+Nessun preferito. Scorri un disco verso destra per aggiungerlo.	No favorites yet. Swipe a record to the right to add it.
+Non leggo i titoli	I can't read the titles
+Ordina e filtra	Sort and filter
+Ore di musica	Hours of music
+Oro	Gold
+Orologio a tubi	Tube clock
+Per ascoltare di notte.	For listening at night.
+Per bellezza	Just for looks
+Piantina	Small plant
+Piastra a cassette	Cassette deck
+Più ascoltati	Most played first
+Porta il segnale del giradischi al livello degli altri.	Brings the turntable signal up to the level of the others.
+Pre phono	Phono preamp
+Preamplificatore	Preamp
+Preferito	Favorite
+Radio FM	FM radio
+Registratore a bobine	Reel-to-reel recorder
+Sceglie la sorgente e regola il volume. Da solo non muove le casse: gli serve un finale.	Picks the source and sets the volume. It can't drive speakers alone: it needs a power amp.
+Segna l'ora con le cifre luminose.	Tells the time with glowing digits.
+Serve più altezza: {} cm.	Needs more height: {} cm.
+Server musicale	Music server
+Solo i preferiti	Favorites only
+Solo potenza per le casse. Volume e ingressi li mette il pre.	Just power for the speakers. The preamp handles volume and inputs.
+Sta dentro un ripiano, non sopra.	Goes inside a shelf, not on top.
+Tiene la tua musica e la dà al lettore di rete.	Stores your music and feeds the network player.
+Tieni solo la foto	Keep just the photo
+Titolo, artista, anno	Title, artist, year
+Toccali per aprire la collezione.	Tap them to open the collection.
+Togli la foto	Remove the photo
+Tolgo la foto? I dischi restano in elenco.	Remove the photo? The titles stay in the list.
+Trasforma il segnale digitale in musica per l'ampli.	Turns the digital signal into music for the amp.
+Tutte le spine in un posto solo.	All the plugs in one place.
+Tutti insieme	All at once
+Ultimi aggiunti	Last added
+Un po' di verde. Annaffiala lontano dall'ampli.	A touch of green. Water it away from the amp.
+Una luce calda, di sera si accende.	A warm light that comes on in the evening.
+Uno che non senti da un po'	One you haven't played in a while
+Uno per volta	One at a time
+Volume, ingressi e potenza in un pezzo solo.	Volume, inputs and power in one box.
+Vuole aria sopra: mettilo sul piano più alto.	It needs room above: put it on the top shelf.
+{} ore finora	{} hours so far
+{} titoli	{} titles
+È troppo largo per questo ripiano.	Too wide for this shelf.
+Al preamplificatore serve un finale: da solo non muove le casse.	The preamp needs a power amp: it can't drive speakers alone.
+Al finale serve un preamplificatore: è lui che regola il volume.	The power amp needs a preamp: that's what sets the volume.
+Manca un pezzo	One piece is missing
+Metti nel lettore	Put it in the player
+Metti nella piastra	Put it in the deck
+Vai alla sala	Go to the room

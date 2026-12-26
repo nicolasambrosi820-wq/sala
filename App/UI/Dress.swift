@@ -155,9 +155,11 @@ extension Objects3D {
         for (n, q) in f.racks.enumerated() where q != .vuoto {
             // Finché non scegli niente il mobile resta vuoto: gli apparecchi compaiono quando ci sono davvero.
             if q == .ampli, own == nil, f.gear == nil { continue }
+            // Il tuo ampli è uno: se sta da un'altra parte, qui non se ne disegna un secondo.
+            if q == .ampli, p.amp.model != nil, p.racked == nil { continue }
             let y = s[n].y, x = s[n].x; var o: SCNNode?, deep = 0.0
-            if q == .ampli, n == level, let own { o = amp(own); deep = min(0, (f.d - own.d / 1000) / 2 - 0.01) } else { o = gear(q, p, false, vinyl) }
-            guard let o else { continue }; o.position = SCNVector3(x, y, deep); g.addChildNode(o)
+            if q == .ampli, n == level, let own { o = amp(own); deep = min(0, (f.d - own.d / 1000) / 2 - 0.01) } else { o = gear(q, p, false, vinyl, f.tone(q)) }
+            guard let o else { continue }; if let m = q.media { o.name = "raccolta " + m.rawValue }; o.position = SCNVector3(x, y, deep); g.addChildNode(o)
             let s = blob(0.42, q == .vinili ? 0.3 : 0.32, 0.03, 0.35); s.position = SCNVector3(x, y + 0.0015, 0); s.castsShadow = false; g.addChildNode(s)
         }
     }
