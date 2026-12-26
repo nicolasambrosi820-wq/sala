@@ -1,3 +1,4 @@
+iPad|pannelli|chiaro|-shot pannelli -lingua it
 iPad|home|chiaro|-shot home -lingua it
 iPad|trattata|chiaro|-shot trattata -lingua it
 iPad|tramonto|chiaro|-shot tramonto -lingua it
