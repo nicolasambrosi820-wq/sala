@@ -49,7 +49,13 @@ enum Cubic {
 enum Sim {
     static let nf = 96
     static let freqs: [Double] = (0..<nf).map { 16 * pow(200 / 16, Double($0) / Double(nf - 1)) }
-    static func admittance(_ a: Double) -> Double { let r = (1 - min(0.999, max(0, a))).squareRoot(); return (1 - r) / (1 + r) }
+    /// Dal coefficiente da manuale a quanto cede il muro. In camera riverberante il suono arriva da tutte le direzioni: vale la formula di Paris, qui girata al contrario.
+    /// Oltre 0,95 è un'apertura: il suono esce e non torna.
+    static func admittance(_ a: Double) -> Double {
+        if a >= 0.95 { return 1 }; let a = max(0, a); if a < 1e-4 { return a / 8 }
+        func paris(_ y: Double) -> Double { 8 * y * (1 + y / (1 + y) - 2 * y * log(1 + 1 / y)) }
+        var lo = 0.0, hi = 0.64; for _ in 0..<40 { let m = (lo + hi) / 2; if paris(m) < a { lo = m } else { hi = m } }; return (lo + hi) / 2
+    }
 
     struct Grid {
         var nx = 0, ny = 0, nz = 0, sx = 0.0, sy = 0.0, sz = 0.0, x0 = 0.0, y0 = 0.0
@@ -72,9 +78,9 @@ enum Sim {
             return Cubic.around(m, d.0) { link($0, $1 ? 0 : 1) }.flatMap { a in Cubic.around(a.0, d.1) { link($0, $1 ? 2 : 3) }.flatMap { b in Cubic.around(b.0, d.2) { link($0, $1 ? 4 : 5) }.map { (Int32($0.0), Float($0.1 * b.1 * a.1)) } } }
         }
         /// Un piano orizzontale alla quota esatta: per ogni posto quattro celle in colonna.
-        func layer(_ z: Double) -> (map: [Int32], ears: [Ear]) {
+        func layer(_ z: Double, only: [Pt]? = nil) -> (map: [Int32], ears: [Ear]) {
             let k = max(1, min(nz, Int((z / sz + 0.5).rounded()))); var map = [Int32](repeating: -1, count: nx * ny), o: [Ear] = []
-            for j in 1...ny { for i in 1...nx { let m = index[id(i, j, k)]; if m >= 0 { map[(j - 1) * nx + i - 1] = Int32(o.count); o.append(Ear(Cubic.around(Int(m), z / sz + 0.5 - Double(k)) { link($0, $1 ? 4 : 5) })) } } }
+            for j in 1...ny { for i in 1...nx { let m = index[id(i, j, k)]; if m >= 0, only.map({ v in let p = pos(i, j, k); return v.contains { abs($0.x - p.0) < sx * 3.2 && abs($0.y - p.1) < sy * 3.2 } }) ?? true { map[(j - 1) * nx + i - 1] = Int32(o.count); o.append(Ear(Cubic.around(Int(m), z / sz + 0.5 - Double(k)) { link($0, $1 ? 4 : 5) })) } } }
             return (map, o)
         }
     }
@@ -89,10 +95,12 @@ enum Sim {
         let X = g.nx + 2, Y = g.ny + 2, Z = g.nz + 2
         // Ogni mobile al suo posto e col suo materiale: pannelli, imbottiture, piani.
         let things = r.things, shells = things.filter { if case .shell = $0.stuff { true } else { false } }, foams = things.compactMap { t -> (Thing, Double)? in if case .foam(let v) = t.stuff { (t, v) } else { nil } }, plates = things.filter { $0.stuff == .plate }
+        // Un punto esattamente sul muro sta dentro, da qualunque lato lo si guardi: così la stanza specchiata è la stessa.
+        func inside(_ x: Double, _ y: Double) -> Bool { r.contains(x, y) || r.poly.indices.contains { segment(x, y, r.poly[$0], r.poly[r.next($0)]) < 1e-6 } }
         var shut = [Int32](repeating: -1, count: X * Y * Z)
         g.index = [Int32](repeating: -1, count: X * Y * Z)
         for k in 1...g.nz { for j in 1...g.ny { for i in 1...g.nx {
-            let p = g.pos(i, j, k); guard r.contains(p.0, p.1), p.2 <= r.height(p.0, p.1) else { continue }
+            let p = g.pos(i, j, k); guard inside(p.0, p.1), p.2 <= r.height(p.0, p.1) else { continue }
             if let t = shells.firstIndex(where: { $0.holds(p.0, p.1, p.2) }) { shut[g.id(i, j, k)] = Int32(t); continue }
             g.index[g.id(i, j, k)] = Int32(g.cells.count); g.cells.append(g.id(i, j, k))
         } } }
@@ -115,9 +123,10 @@ enum Sim {
                 var be = 0.03; let t = shut[q + step[s]]
                 if t >= 0 { be = skins[Int(t)] } else if s == 5, k == 1 { be = rugs && r.rug(p.0, p.1) ? bf + 0.015 : bf } else if s == 4 { be = bc * tilt(p.0, p.1).z } else if s < 4 {
                     let ni = i + (s == 0 ? 1 : s == 1 ? -1 : 0), nj = j + (s == 2 ? 1 : s == 3 ? -1 : 0), c = g.pos(ni, nj, k)
-                    if r.contains(c.0, c.1) { be = p.2 > r.height(c.0, c.1) ? bc * abs(s < 2 ? tilt(c.0, c.1).x : tilt(c.0, c.1).y) : 0.03 } else {
+                    if inside(c.0, c.1) { be = p.2 > r.height(c.0, c.1) ? bc * abs(s < 2 ? tilt(c.0, c.1).x : tilt(c.0, c.1).y) : 0.03 } else {
                         var best = Double.infinity
-                        for w in r.poly.indices { let e = segment(p.0, p.1, r.poly[w], r.poly[r.next(w)]); if e < best { best = e; be = wall[w]; if !pads.isEmpty { let t = along(p.0, p.1, r.poly[w], r.poly[r.next(w)]); for q in pads where q.0 == w && t >= q.1 && t <= q.2 && p.2 >= q.3 && p.2 <= q.4 { be = max(be, q.5) } }; let n = lean[w]; be *= abs(s < 2 ? n.y : n.x) } }
+                        let fx = (p.0 + c.0) / 2, fy = (p.1 + c.1) / 2 // la parete che questa faccia tocca, non quella più vicina al centro: negli angoli cambia
+                        for w in r.poly.indices { let e = segment(fx, fy, r.poly[w], r.poly[r.next(w)]); if e < best - 1e-9 { best = e; be = wall[w]; if !pads.isEmpty { let t = along(p.0, p.1, r.poly[w], r.poly[r.next(w)]); for q in pads where q.0 == w && t >= q.1 && t <= q.2 && p.2 >= q.3 && p.2 <= q.4 { be = max(be, q.5) } }; let n = lean[w]; be *= abs(s < 2 ? n.y : n.x) } }
                     }
                 }
                 l += L * be / 2
@@ -156,14 +165,15 @@ enum Sim {
         // Al massimo circa 60 MB, poi via i più vecchi.
         gate.lock(); kept.append((key, v)); var size = 0; for q in kept { size += q.value.re.count * 32 }; while size > 60_000_000, kept.count > 1 { size -= kept.removeFirst().value.re.count * 32 }; gate.unlock(); return v
     }
-    static func work(_ p: Project, fine: Double = 1, stop: UnsafePointer<Int32>? = nil) -> Solution? {
+    /// `only`: servono solo i posti di casse e sub, non tutto il pavimento.
+    static func work(_ p: Project, fine: Double = 1, only: Bool = false, stop: UnsafePointer<Int32>? = nil) -> Solution? {
         let g = grid(p.room, fine: fine); guard g.cells.count > 20 else { return nil }
         var rec: [Ear] = [], layers: [[Int32]] = []
         // Un piano per ogni quota: 0 il pavimento per i sub, poi le casse, poi i sub appoggiati.
         var done: [Int: [Int32]] = [:]
         for z in p.heights {
             let k = Int((z * 1000).rounded()); if let m = done[k] { layers.append(m); continue }
-            let (m, ears) = g.layer(z), map = m.map { $0 < 0 ? $0 : $0 + Int32(rec.count) }; rec += ears; done[k] = map; layers.append(map)
+            let (m, ears) = g.layer(z, only: only ? p.speakers + p.subs.map { Pt(x: $0.x, y: $0.y) } : nil), map = m.map { $0 < 0 ? $0 : $0 + Int32(rec.count) }; rec += ears; done[k] = map; layers.append(map)
         }
         for i in layers.indices.dropFirst() where layers[i].allSatisfy({ $0 < 0 }) { layers[i] = layers[0] }
         guard !rec.isEmpty else { return nil }

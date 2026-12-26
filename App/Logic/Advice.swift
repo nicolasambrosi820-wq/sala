@@ -4,6 +4,8 @@ import Foundation
 struct Sound: Equatable {
     /// Fin dove scende, il rimbombo più forte e il buco più profondo.
     var low: Double
+    /// Lo stesso limite con soglie da 7 a 11 dB: per il voto, che non deve dipendere da un decimo.
+    var lows: [Double] = []
     /// Sotto questa frequenza non manca niente: con casse da terra per la musica bastano 45 Hz.
     var enough = 34.0; var rough = 0.0; var peak: (f: Double, db: Double)?; var dip: (f: Double, db: Double)?
     static func == (a: Sound, b: Sound) -> Bool { a.low == b.low && a.peak?.f == b.peak?.f && a.dip?.f == b.dip?.f }
@@ -11,7 +13,7 @@ struct Sound: Equatable {
         let d = Learn.soft(sum, 3), m = Audio.level(Sim.freqs, d), v = d.map { $0 - m }, f = Sim.freqs; var lo = f[0]
         // Un buco stretto non è la fine dei bassi: conta la media su un terzo d'ottava.
         let w = (0..<f.count).map { i -> Double in let k = f.indices.filter { abs(log2(f[$0] / f[i])) < 0.17 }; return k.map { v[$0] }.reduce(0, +) / Double(k.count) }
-        for i in f.indices.reversed() where f[i] < 75 { if w[i] < -9 { lo = f[min(i + 1, f.count - 1)]; break } }; low = lo
+        lows = [-7, -7.5, -8, -8.5, -9, -9.5, -10, -10.5, -11].map { t in f.indices.last { f[$0] < 75 && w[$0] < t }.map { f[min($0 + 1, f.count - 1)] } ?? f[0] }; lo = lows[4]; low = lo
         let mid = f.indices.filter { f[$0] >= max(24, lo) && f[$0] <= 180 }; rough = mid.isEmpty ? 0 : (mid.map { v[$0] * v[$0] }.reduce(0, +) / Double(mid.count)).squareRoot()
         let k = f.indices.dropFirst().dropLast().filter { f[$0] > max(24, lo) && f[$0] < 130 }
         peak = k.filter { v[$0] >= v[$0 - 1] && v[$0] >= v[$0 + 1] && v[$0] > 5 }.max { v[$0] < v[$1] }.map { (f[$0], v[$0]) }

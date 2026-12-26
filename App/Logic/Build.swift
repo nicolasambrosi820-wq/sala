@@ -452,7 +452,7 @@ extension Project {
         return max(0, abs(2 * atan2(h, max(0.1, a)) * 180 / .pi - 58) - 8) * 0.09 + max(0, deep - a - 0.7) * 2 + cramped * 4
     }
     /// Quanto l'angolo tra le casse esce da quello che il controllo chiama giusto: una mossa non deve mai portarti fuori per poi farti tornare indietro.
-    var spread: Double { guard speakers.count == 2, flush != true else { return 0 }; let a = abs(angle(speakers[0])) + abs(angle(speakers[1])); return max(0, 48 - a, a - 66) * 0.35 }
+    var spread: Double { guard speakers.count == 2, flush != true else { return 0 }; let a = abs(angle(speakers[0])) + abs(angle(speakers[1])); return max(0, 48 - a, a - 66) * 0.35 + max(0, 45.5 - a, a - 68.4) * 3 }
     /// Le casse un po' più avanti, indietro, larghe o strette: di solito pochi centimetri; oltre 60 solo se il voto sale molto, e mai dove non ci stanno.
     private func pushed(_ s: Solution, _ hunt: Hunt? = nil) -> Project? {
         guard speakers.count == 2, flush != true, support(.speaker(0)) == nil, support(.speaker(1)) == nil else { return nil }

@@ -44,7 +44,7 @@ struct Score: Equatable {
         return ramp(tot / Double(p.speakers.count), [(1, 100), (2, 86), (3, 68), (4.5, 45), (7, 20)])
     }
     static func bass(_ sum: [Double], _ flat: Double) -> Int {
-        let s = Sound(sum), even = min(flat, s.low > 26 ? Self.even(sum, from: s.low) : flat)
+        let s = Sound(sum), even = s.lows.map { min(flat, $0 > 26 ? Self.even(sum, from: $0) : flat) }.reduce(0, +) / Double(max(1, s.lows.count))
         // Una nota sola fuori posto pesa per quanto è fuori. I rimbombi si sentono più dei buchi (Bücklein 1981), quindi costano di più.
         let high = ramp(s.peak?.db ?? 0, [(5, 100), (6, 90), (8, 70), (11, 50), (15, 30)]), hole = ramp(-(s.dip?.db ?? 0), [(6, 100), (10, 82), (15, 62), (22, 45), (30, 35)])
         return min(ramp(even, [(1.8, 100), (3, 86), (4.5, 66), (6.5, 42), (10, 12)]), high, hole)
@@ -53,24 +53,27 @@ struct Score: Equatable {
         let s = Sound(sum); parts = []
         // Dove stanno le casse e dove stai tu.
         let bad = p.wrong, tight = p.cramped, room = p.airAround, need = p.airNeed; var place = 100
-        if let bad { place = switch bad { case .covered: 8; case .behind: 5; case .side: 20; case .near: 32; case .narrow: 45; case .wide: 45; case .uneven: 30 } }
-        else if p.speakers.count == 2 {
+        let hide = p.hidden?.much ?? 0
+        if p.speakers.count == 2, p.car == nil {
             let d = p.speakers.map { hypot($0.x - p.ear.x, $0.y - p.ear.y) }, w = hypot(p.speakers[0].x - p.speakers[1].x, p.speakers[0].y - p.speakers[1].y), a = acos(max(-1, min(1, (d[0] * d[0] + d[1] * d[1] - w * w) / max(0.01, 2 * d[0] * d[1])))) * 180 / .pi
-            place = Self.ramp(abs(a - 58), [(6, 100), (14, 88), (30, 62)]) - Int(min(25, abs(d[0] - d[1]) * 70)) - Int(tight * 30)
+            // Ogni difetto cresce un po' alla volta: un centimetro non fa passare da giusto a sbagliato.
+            let v = p.look, ahead = p.speakers.map { ($0.x - p.ear.x) * v.x + ($0.y - p.ear.y) * v.y }, mx = (p.speakers[0].x + p.speakers[1].x) / 2 - p.ear.x, my = (p.speakers[0].y + p.speakers[1].y) / 2 - p.ear.y, m = hypot(mx, my), facing = m > 0.05 ? (mx * v.x + my * v.y) / m : 1
+            place = max(5, min(Self.ramp(abs(a - 58), [(6, 100), (14, 88), (26, 62), (34, 45), (50, 36)]) - Int(min(25, abs(d[0] - d[1]) * 70)) - Int(tight * 30), Self.ramp(abs(d[0] - d[1]), [(0.2, 100), (0.28, 60), (0.45, 30)]), Self.ramp(d.min()! - p.least, [(-0.6, 32), (-0.25, 60), (-0.1, 100)]), Self.ramp(facing, [(0, 5), (0.6, 20), (0.8, 60), (0.92, 100)]), Self.ramp(ahead.min()!, [(-0.3, 5), (0.15, 40), (0.5, 100)]), Self.ramp(hide, [(0, 100), (1, 8)])))
             if a < 48 || a > 66 || abs(d[0] - d[1]) >= 0.08 { place = min(place, 86) } // stessi limiti del controllo completo
         }
         parts.append(Part(id: "posto", name: L("Posizione"), say: bad?.title ?? (place > 87 ? L("Tu e le casse siete messi bene.") : L("Quasi un triangolo: si può affinare.")), points: place, weight: 12))
         // Quanto i primi rimbalzi si mescolano al suono diretto: attaccate al muro o in mezzo ai mobili arrivano subito e forti.
         // Gli alti vanno dritti: se il tweeter punta alle ginocchia o sopra la testa arrivano spenti.
         let tilt = p.speakers.count == 2 ? p.steep : 0, dull = Int(min(42, max(0, tilt - 7) * 2.4)), cm = Int((abs(p.lift) * 100).rounded())
-        let hits = Wave.echoes(p), mud = Self.mud(p, hits), neat = Self.clean(p, hits), loud = neat < 88; parts.append(Part(id: "scena", name: L("Voci e scena"), say: bad != .covered && dull > 6 ? L("I tweeter sono \(cm) cm \(p.lift > 0 ? L("sopra") : L("sotto")) le orecchie: gli alti arrivano spenti.") : bad == .covered ? L("Tra te e una cassa c'è un mobile: voci e dettagli non arrivano.") : tight > 0.25 ? (need.back - room.back > need.side - room.side ? L("Le casse sono a \(Int((room.back * 100).rounded())) cm dal muro dietro le casse: con almeno \(Int((need.back * 20).rounded()) * 5) la scena prende profondità.") : L("Una cassa è a \(Int((room.side * 100).rounded())) cm dal muro di lato: con almeno \(Int((need.side * 20).rounded()) * 5) le voci sono più pulite.")) : mud > 0.6 ? L("I primi rimbalzi arrivano subito e coprono le voci.") : mud > 0.28 ? L("Più aria intorno alle casse darebbe più profondità.") : loud ? L("Le casse respirano, ma muri, soffitto o pavimento rimandano ancora troppo suono.") : L("Le casse respirano: voci pulite e scena profonda."), points: bad == .covered ? 10 : max(8, min(Self.ramp(mud, [(0.15, 100), (0.3, 85), (0.56, 60), (0.95, 38), (1.6, 12)]), neat, p.tuned == true && p.eqOn ? max(95, Self.warm(p, hits)) : Self.warm(p, hits)) - dull - Int(tight * 45)), weight: 20))
+        let hits = Wave.echoes(p), mud = Self.mud(p, hits), neat = Self.clean(p, hits), loud = neat < 88; parts.append(Part(id: "scena", name: L("Voci e scena"), say: bad != .covered && dull > 6 ? L("I tweeter sono \(cm) cm \(p.lift > 0 ? L("sopra") : L("sotto")) le orecchie: gli alti arrivano spenti.") : bad == .covered ? L("Tra te e una cassa c'è un mobile: voci e dettagli non arrivano.") : tight > 0.25 ? (need.back - room.back > need.side - room.side ? L("Le casse sono a \(Int((room.back * 100).rounded())) cm dal muro dietro le casse: con almeno \(Int((need.back * 20).rounded()) * 5) la scena prende profondità.") : L("Una cassa è a \(Int((room.side * 100).rounded())) cm dal muro di lato: con almeno \(Int((need.side * 20).rounded()) * 5) le voci sono più pulite.")) : mud > 0.6 ? L("I primi rimbalzi arrivano subito e coprono le voci.") : mud > 0.28 ? L("Più aria intorno alle casse darebbe più profondità.") : loud ? L("Le casse respirano, ma muri, soffitto o pavimento rimandano ancora troppo suono.") : L("Le casse respirano: voci pulite e scena profonda."), points: max(8, min(Self.ramp(hide, [(0, 100), (1, 10)]), Self.ramp(mud, [(0.15, 100), (0.3, 85), (0.56, 60), (0.95, 38), (1.6, 12)]), neat, p.tuned == true && p.eqOn ? max(95, Self.warm(p, hits)) : Self.warm(p, hits)) - dull - Int(tight * 45)), weight: 20))
         // Quanto ballano le note che la cassa sa suonare. Che non scenda in basso si conta sotto, una volta sola.
         // Vale metà dove sei seduto e metà i due punti a 20 cm: nessuno tiene la testa ferma.
         let here = Self.bass(sum, flat), near = side.map { Self.bass($0, Audio.flatness($0)) }, bass = near.isEmpty ? here : Int((Double(here) * 0.5 + Double(near.reduce(0, +)) / Double(near.count) * 0.5).rounded())
         parts.append(Part(id: "regolari", name: L("Bassi regolari"), say: here - bass > 12 ? L("Qui i bassi vanno bene, ma se ti sposti di 20 cm cambiano.") : s.plainRough, points: bass, weight: 22))
         // La stanza aiuta in basso, ma una sola nota che risuona non è un basso profondo: al massimo mezza ottava sotto quello che fanno le casse o il sub.
-        let own0 = p.subs.isEmpty ? p.speaker.knee : min(p.speaker.knee, p.subModel?.knee ?? Audio.f3(p.woofer, p.box)), deep = max(s.low, own0 * 0.7)
-        parts.append(Part(id: "profondi", name: L("Bassi profondi"), say: L("Scendono fino a \(Int(deep.rounded())) Hz."), points: Self.ramp(deep, [(24, 100), (34, 86), (45, 68), (60, 44), (90, 12)]), weight: 13))
+        // Il limite è dove il livello scende di 9 dB. Una nota che sta a un pelo dalla soglia non deve far saltare il voto: si fa la media tra 7 e 11.
+        let own0 = p.subs.isEmpty ? p.speaker.knee : min(p.speaker.knee, p.subModel?.knee ?? Audio.f3(p.woofer, p.box)), deep = max(s.low, own0 * 0.7), reach = s.lows.map { Self.ramp(max($0, own0 * 0.7), [(24, 100), (34, 86), (45, 68), (60, 44), (90, 12)]) }
+        parts.append(Part(id: "profondi", name: L("Bassi profondi"), say: L("Scendono fino a \(Int(deep.rounded())) Hz."), points: reach.reduce(0, +) / max(1, reach.count), weight: 13))
         // Quanto valgono le casse in sé, da come sono fatte: né marca né prezzo.
         let breath = p.speakerPeak - p.goal, own = Double(Self.ramp(breath, [(-16, 20), (-8, 45), (-2, 66), (4, 80), (10, 90), (18, 100)])) * 0.65 + Double(p.speaker.waysPoints) * 0.35
         parts.append(Part(id: "casse", name: L("Casse"), say: breath < -8 ? L("I woofer sono piccoli per questa distanza: ad alto volume faticano.") : breath < 0 ? L("Bene a volume normale, sui picchi forti sono al limite.") : p.speaker.waysPoints > 95 ? L("Reggono i picchi senza sforzo e hanno un altoparlante apposta per le voci.") : L("Reggono i picchi senza sforzo."), points: Int(own.rounded()), weight: 16))

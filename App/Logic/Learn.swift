@@ -21,12 +21,14 @@ enum Learn {
     static func fit(_ p: Project, _ takes: [Take], step: (Double) -> Void = { _ in }) -> Result? {
         guard !takes.isEmpty else { return nil }; var base = p; base.eqOn = false; base.room.damp = 1; base.low = 1
         let real = takes.map { onSim($0.data) }, damps = [1.0, 1.8, 3, 5, 8, 13], lows = stride(from: 0.8, through: 1.4, by: 0.04).map { $0 }; var best: Result?, before = 0.0, bs = Double.infinity, n = 0
-        for d in damps {
+        var todo = damps, at = 0
+        while at < todo.count {
+            let d = todo[at]; at += 1; defer { if at == damps.count, let b = best?.damp, let k = damps.firstIndex(of: b) { todo += [k > 0 ? (damps[k - 1] * b).squareRoot() : nil, k + 1 < damps.count ? (damps[k + 1] * b).squareRoot() : nil].compactMap { $0 } } } // poi si affina intorno al migliore
             var q = base; q.room.damp = d; var sums = [Double](repeating: 0, count: lows.count), plain = 0.0
             for (t, r) in zip(takes, real) {
                 q.ear = t.ear; q.earZ = t.z; guard let s = Sim.solve(q) else { return nil }
                 for (i, l) in lows.enumerated() { q.low = l; sums[i] += error(q.curve(s).sum, r) }; if d == 1 { q.low = 1; plain += error(q.curve(s).sum, r) }
-                n += 1; step(Double(n) / Double(damps.count * takes.count))
+                n += 1; step(min(1, Double(n) / Double((damps.count + 2) * takes.count)))
             }
             if d == 1 { before = plain / Double(takes.count) }
             // A parità di risultato si resta vicini ai valori da manuale.

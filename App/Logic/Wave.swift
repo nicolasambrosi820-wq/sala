@@ -35,7 +35,7 @@ enum Wave {
     static func tones(_ p: Project) -> Tones? {
         let g = Sim.grid(p.room); guard g.cells.count > 20 else { return nil }; let (s, rec) = slice(g, p.earZ); guard !rec.isEmpty else { return nil }; var re = [Float](repeating: 0, count: rec.count * Sim.nf), im = re
         func add(_ src: [(Int32, Float)], _ gain: [Cx]) -> Bool {
-            guard let r = Sim.run(g, from: src, to: rec, seconds: 0.9) else { return false }
+            guard let r = Sim.run(g, from: src, to: rec) else { return false }
             for c in rec.indices { for f in 0..<Sim.nf { let o = c * Sim.nf + f, a = Double(r.re[o]), b = Double(r.im[o]), q = gain[f]; re[o] += Float(a * q.re - b * q.im); im[o] += Float(a * q.im + b * q.re) } }; return true
         }
         let cut = p.filter.on && !p.subs.isEmpty, x = p.filter, sr = p.subResponse()
@@ -76,6 +76,11 @@ enum Wave {
         }
         func soak(_ k: FurnitureKind, _ top: Bool) -> Double { switch k { case .divano, .poltrona, .pouf: 0.6; case .letto, .lettoDoppio: 0.55; case .libreria: top ? 0.1 : 0.4; default: 0.08 } }
         func clear(_ a: SIMD3<Double>, _ b: SIMD3<Double>) -> Bool { !blocked(a, b) && (1..<20).allSatisfy { let t = Double($0) / 20 * 0.98 + 0.01, q = a + (b - a) * t; return r.contains(q.x, q.y) } }
+        // Un rimbalzo non è un punto: è una macchia larga una ventina di centimetri. Se un mobile o uno spigolo ne copre metà, ne torna metà.
+        let patch: [(Double, Double)] = [-0.2, -0.1, 0, 0.1, 0.2].flatMap { a in [-0.2, 0, 0.2].map { (a, $0) } }
+        func seen(_ s: SIMD3<Double>, _ hit: SIMD3<Double>, _ u: SIMD3<Double>, _ v: SIMD3<Double>, on: (SIMD3<Double>) -> Bool = { _ in true }, _ soft: (SIMD3<Double>) -> Double) -> (part: Double, alpha: Double) {
+            var ok = 0.0, a = 0.0; for (x, y) in patch { let q = hit + u * x + v * y; if on(q), clear(s, q), clear(q, ear) { ok += 1; a += soft(q) } }; return (ok / Double(patch.count), ok > 0 ? a / ok : 0)
+        }
         for n in p.speakers.indices {
             let s = SIMD3(p.speakers[n].x, p.speakers[n].y, p.base(.speaker(n)) + p.speaker.h / 1000 * 0.8), direct = len(s - ear); live = blocks.filter { !inside(s, $0) && !inside(ear, $0) }
             func push(_ name: String, _ hit: SIMD3<Double>, _ alpha: Double, _ wall: Int? = nil, _ along: Double = 0, calm: Bool = false) {
@@ -87,9 +92,10 @@ enum Wave {
                 // La parete in cui sono incassate non fa rimbalzi.
                 let t = d / (d + e), hit = SIMD3(s.x + (ear.x - s.x) * t - 2 * d * nx * (1 - t), s.y + (ear.y - s.y) * t - 2 * d * ny * (1 - t), s.z + (ear.z - s.z) * t), v = Sim.along(hit.x, hit.y, a, b)
                 // La sorgente specchiata sta a -d: il punto sul muro è a distanza zero dalla parete.
-                guard v > 0.02, v < l - 0.02 else { continue }; let base = r.walls.indices.contains(i) ? r.walls[i] : .muro; if base == .aperto { continue }
-                let pull = SIMD3(hit.x + nx * 0.03 * (d > 0 ? 1 : -1), hit.y + ny * 0.03 * (d > 0 ? 1 : -1), hit.z); guard clear(s, pull), clear(pull, ear) else { continue }
-                var alpha = base.mid; for q in pads where q.wall == i && v >= q.s0 && v <= q.s1 && hit.z >= q.z0 && hit.z <= q.z1 { alpha = max(alpha, q.a) }; push(L("Parete \(i + 1)"), hit, alpha, i, v, calm: alpha >= 0.5)
+                guard v > -0.2, v < l + 0.2 else { continue }; let base = r.walls.indices.contains(i) ? r.walls[i] : .muro; if base == .aperto { continue }
+                let pull = SIMD3(hit.x + nx * 0.03 * (d > 0 ? 1 : -1), hit.y + ny * 0.03 * (d > 0 ? 1 : -1), hit.z), mine = pads.filter { $0.wall == i }
+                let g = seen(s, pull, SIMD3((b.x - a.x) / l, (b.y - a.y) / l, 0), SIMD3(0, 0, 1)) { q in guard q.z > 0, q.z < r.height(q.x, q.y) else { return 1 }; let v = Sim.along(q.x, q.y, a, b); return mine.reduce(base.mid) { v >= $1.s0 && v <= $1.s1 && q.z >= $1.z0 && q.z <= $1.z1 ? max($0, $1.a) : $0 } }
+                guard g.part > 0.1 else { continue }; push(L("Parete \(i + 1)"), hit, g.alpha, i, min(l, max(0, v)), calm: g.alpha >= 0.5); o[o.count - 1].db += 20 * log10(g.part)
             }
             for b in live {
                 for i in 0..<3 { for up in i == 2 ? [true] : [true, false] {
@@ -100,18 +106,24 @@ enum Wave {
                         let a1 = len(hit - s), a2 = len(ear - hit), slant = max(0.2, (d + e) / max(0.01, a1 + a2)), zone = (0.17 * a1 * a2 / max(0.01, a1 + a2)).squareRoot(), v = ear - s, flat = max(1e-6, (v[u] * v[u] + v[w] * v[w]).squareRoot())
                         for q in [u, w] { let k = abs(v[q]) / flat, wide = 0.35 * zone * (1 + (1 / slant - 1) * k); for m in [hit[q] - b.lo[q], b.hi[q] - hit[q]] { fade *= 1 / (1 + exp(-m / max(0.01, wide))) } }
                         if b.raked { fade *= 0.25 }; guard fade > 0.1 else { continue }; for q in [u, w] { hit[q] = min(b.hi[q] - 0.001, max(b.lo[q] + 0.001, hit[q])) }
-                    } else { guard hit[u] > b.lo[u], hit[u] < b.hi[u], hit[w] > b.lo[w], hit[w] < b.hi[w] else { continue } }
+                    } else {
+                        guard hit[u] > b.lo[u] - 0.2, hit[u] < b.hi[u] + 0.2, hit[w] > b.lo[w] - 0.2, hit[w] < b.hi[w] + 0.2 else { continue }; var eu = SIMD3<Double>.zero, ew = eu, off = hit; eu[u] = 1; ew[w] = 1; off[i] += up ? 0.004 : -0.004
+                        // Una cassa a filo del fianco non ha più un rimbalzo a parte: suona insieme al mobile.
+                        fade = seen(s, off, eu, ew, on: { $0[u] > b.lo[u] && $0[u] < b.hi[u] && $0[w] > b.lo[w] && $0[w] < b.hi[w] && r.contains($0.x, $0.y) }) { _ in 0 }.part * min(1, (min(d, e) - 0.02) / 0.08)
+                        guard fade > 0.1 else { continue }; push(b.k.name, hit, soak(b.k, false)); o[o.count - 1].db += 20 * log10(fade); o[o.count - 1].thing = b.k; continue
+                    }
                     var off = hit; off[i] += up ? 0.004 : -0.004; guard r.contains(off.x, off.y), clear(s, off), clear(off, ear) else { continue }
                     push(b.k.name, hit, soak(b.k, i == 2)); o[o.count - 1].db += 20 * log10(fade); o[o.count - 1].thing = b.k; o[o.count - 1].top = i == 2
                 } }
             }
             let t0 = s.z / (s.z + ear.z), f = SIMD3(s.x + (ear.x - s.x) * t0, s.y + (ear.y - s.y) * t0, 0), rug = r.furniture.contains { q in q.kind == .tappeto && { let (a, b) = p.half(.furniture(q.id)); return abs(q.x - f.x) < a && abs(q.y - f.y) < b }() }
-            if clear(s, f + SIMD3(0, 0, 0.004)), clear(f + SIMD3(0, 0, 0.004), ear) { push(L("Pavimento"), f, rug ? max(0.5, r.floor.mid) : r.floor.mid, calm: rug || r.floor == .moquette) }
+            let g = seen(s, f + SIMD3(0, 0, 0.004), SIMD3(1, 0, 0), SIMD3(0, 1, 0)) { r.rug($0.x, $0.y) ? max(0.5, r.floor.mid) : r.floor.mid }; if g.part > 0.1 { push(L("Pavimento"), f, g.alpha, calm: rug || r.floor == .moquette); o[o.count - 1].db += 20 * log10(g.part) }
             // Soffitto: una falda alla volta. Anche quelle inclinate rimandano il suono, solo da un'altra parte.
             for (k, g) in r.slopes.enumerated() {
                 let m = (1 + g.x * g.x + g.y * g.y).squareRoot(), n0 = SIMD3(g.x, g.y, -1.0) / m, d = (g.x * s.x + g.y * s.y + g.z - s.z) / m, e = (g.x * ear.x + g.y * ear.y + g.z - ear.z) / m; guard d > 0.02, e > 0.02 else { continue }
                 let im = s - n0 * (2 * d), t = d / (d + e), c = im + (ear - im) * t; guard r.contains(c.x, c.y), r.slope(at: c.x, c.y) == k else { continue }
-                let under = c + n0 * 0.004; if clear(s, under), clear(under, ear) { let pad = r.clouds.contains { let (a, b) = $0.half; return abs($0.x - c.x) <= a && abs($0.y - c.y) <= b }; push(L("Soffitto"), c, pad ? 0.9 : r.top.mid, calm: pad || r.top.mid >= 0.5) }
+                let g = seen(s, c + n0 * 0.004, SIMD3(1, 0, g.x), SIMD3(0, 1, g.y)) { q in r.clouds.contains { let (a, b) = $0.half; return abs($0.x - q.x) <= a && abs($0.y - q.y) <= b } ? 0.9 : r.top.mid }
+                if g.part > 0.1 { push(L("Soffitto"), c, g.alpha, calm: g.alpha >= 0.5); o[o.count - 1].db += 20 * log10(g.part) }
             }
         }
         return o.sorted { $0.db > $1.db }

@@ -12,8 +12,10 @@ extension Project {
     /// Quanto stare lontani: sotto questa distanza woofer e tweeter si sentono separati.
     var least: Double { speaker.form == "m" || speaker.h < 260 ? 0.8 : speaker.h <= 420 && support(.speaker(0))?.kind == .scrivania ? 1.0 : speaker.form == "f" || speaker.h > 700 ? 1.9 : 1.4 }
     /// Il mobile che sta tra le tue orecchie e una delle due casse, all'altezza del tweeter.
-    var cover: Furniture? {
-        guard car == nil else { return nil }
+    var cover: Furniture? { hidden.flatMap { $0.much > 0.5 ? $0.by : nil } }
+    /// Quanto un mobile copre una cassa, da 0 a 1: sfiorarlo non è starci dietro. A 15 cm dentro è coperta del tutto.
+    var hidden: (by: Furniture, much: Double)? {
+        guard car == nil else { return nil }; var worst: (by: Furniture, much: Double)?
         for n in speakers.indices {
             let a = speakers[n], z0 = base(.speaker(n)) + body(.speaker(n)).h * 0.8, on = support(.speaker(n))?.id
             for f in room.furniture where f.id != on && !f.kind.hung && !f.kind.airy && f.kind != .tappeto && f.kind != .pianta {
@@ -21,10 +23,12 @@ extension Project {
                 // Il tratto della linea che passa sopra il mobile, e a che altezza ci passa.
                 let dx = ear.x - a.x, dy = ear.y - a.y; var t0 = 0.0, t1 = 1.0, out = false
                 for (p, d, c, r) in [(a.x, dx, f.x, h), (a.y, dy, f.y, k)] { if abs(d) < 1e-9 { if abs(p - c) >= r { out = true } } else { let u = (c - r - p) / d, v = (c + r - p) / d; t0 = max(t0, min(u, v)); t1 = min(t1, max(u, v)) } }
-                if out || t1 - t0 < 0.01 { continue }; let low = min(z0 + (earZ - z0) * t0, z0 + (earZ - z0) * t1); if f.z + f.h > low, f.z < max(z0, earZ) { return f }
+                if out || t1 - t0 < 0.01 { continue }; let low = min(z0 + (earZ - z0) * t0, z0 + (earZ - z0) * t1), high = max(z0 + (earZ - z0) * t0, z0 + (earZ - z0) * t1), len = hypot(dx, dy), nx = -dy / max(0.01, len), ny = dx / max(0.01, len)
+                // Di quanto bisogna spostarsi, di lato o in altezza, per rivedere la cassa.
+                let side = abs(nx) * h + abs(ny) * k - abs((f.x - a.x) * nx + (f.y - a.y) * ny), much = min(1, max(0, min(side, min(f.z + f.h - low, high - f.z)) / 0.15)); if much > (worst?.much ?? 0) { worst = (f, much) }
             }
         }
-        return nil
+        return worst
     }
     enum Wrong: Equatable { case covered, behind, side, near, narrow, wide, uneven
         /// Quanto pesa: prima si sistema il guaio più grosso, anche se ne resta uno piccolo.
@@ -56,7 +60,9 @@ extension Project {
         } }
         // A pochi centimetri dal muro non passano nemmeno i cavi: si propone solo se nella stanza non c'è un altro posto.
         // Se così il triangolo viene troppo largo o storto, meglio vicino al muro.
-        let free = o.filter { $0.0.airAround.back >= 0.18 }; return free.contains { $0.0.wrong == nil } ? free : o
+        let free = o.filter { $0.0.airAround.back >= 0.18 }, all = free.contains { $0.0.wrong == nil } ? free : o
+        // Se c'è un posto con l'angolo giusto non se ne propone uno che il controllo della scena boccia subito dopo.
+        let good = all.filter { let q = $0.0, w = hypot(q.speakers[0].x - q.speakers[1].x, q.speakers[0].y - q.speakers[1].y), d = hypot(q.speakers[0].x - q.ear.x, q.speakers[0].y - q.ear.y), g = 2 * asin(min(1, w / 2 / d)) * 180 / .pi; return g >= 45 && g <= 68.4 && q.wrong == nil }; return good.isEmpty ? all : good
     }
     /// Il posto migliore restando sul mobile dove sono già appoggiate. Vuoto se lì non possono andare bene.
     func shelved(_ s: Solution) -> Project? {
