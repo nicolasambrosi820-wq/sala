@@ -66,7 +66,7 @@ struct HomeView: View {
                 if focus != nil || panel != nil { LinearGradient(colors: [Theme.back, Theme.back.opacity(0.92), Theme.back.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: panel == nil ? 74 : 132).frame(maxHeight: .infinity, alignment: .top).padding(.trailing, wide ? column : 0).ignoresSafeArea().allowsHitTesting(false).transition(.opacity) }
                 VStack(spacing: 0) {
                     bar; if !Rete.shared.going.isEmpty, !building { HStack(spacing: 9) { ProgressView().controlSize(.small); Text(L("Scarico il modello 3D")).font(.footnote.weight(.semibold)) }.foregroundStyle(Theme.ink).padding(.horizontal, 14).frame(height: 36).background(Theme.form, in: .capsule).padding(.top, 6).transition(.opacity) }; Spacer(minLength: 0)
-                    if !wide, panel == nil { controls.transition(.move(edge: .bottom).combined(with: .opacity)) }
+                    if !wide, panel == nil { Group { if Theme.fresh, steady { glass } else { controls } }.transition(.move(edge: .bottom).combined(with: .opacity)) }
                 }
                 .padding(.trailing, wide ? column : 0)
                 if wide { rail.frame(width: column).frame(maxWidth: .infinity, alignment: .trailing).transition(.opacity) }
@@ -140,7 +140,7 @@ struct HomeView: View {
     private func round(_ t: String, _ icon: String, _ f: @escaping () -> Void) -> some View { Button(action: f) { disc(icon) }.buttonStyle(.plain).accessibilityLabel(Text(t)) }
     /// Un'icona che da sola non si capisce porta scritto sotto cosa fa.
     private func named(_ icon: String, _ t: String) -> some View { VStack(spacing: 2) { Image(systemName: icon).font(.body.weight(.medium)).frame(height: 24); Text(t).font(.caption.weight(.medium)).lineLimit(1) }.foregroundStyle(Theme.ink).frame(minWidth: 52, minHeight: 44).contentShape(.rect) }
-    private func disc(_ icon: String) -> some View { Image(systemName: icon).font(.title3.weight(.medium)).foregroundStyle(Theme.ink).frame(width: 44, height: 44).contentShape(.rect) }
+    private func disc(_ icon: String) -> some View { Image(systemName: icon).font(.title3.weight(.medium)).foregroundStyle(Theme.ink).frame(width: 44, height: 44).contentShape(.rect).glassEffect(Theme.fresh ? .regular.interactive() : .identity, in: .circle) }
     /// Come guardare la stanza: i tre punti di vista stanno insieme, qui e da nessun'altra parte.
     @ViewBuilder private var view: some View {
         if !asking, !building, !auto {
@@ -208,6 +208,21 @@ struct HomeView: View {
         .background { GeometryReader { g in Theme.back.ignoresSafeArea().onAppear { cardHeight = Double(g.size.height) }.onChange(of: Double(g.size.height)) { _, n in cardHeight = n } } }
         .animation(.smooth(duration: 0.3), value: store.selected).animation(.smooth(duration: 0.3), value: panel)
     }
+    /// Il vestito nuovo: scheda e voci sono due lastre di vetro posate sulla stanza, che si vede fino in fondo.
+    private var glass: some View {
+        GlassEffectContainer(spacing: 8) {
+            VStack(spacing: 8) {
+                VStack(spacing: 0) {
+                    if folds { grip } else { Color.clear.frame(height: 14) }
+                    if !(fold && folds) { Fitted(limit: framed - 98) { card } }
+                }.clipShape(.rect(cornerRadius: Theme.round)).glassEffect(.regular, in: .rect(cornerRadius: Theme.round))
+                HStack(spacing: 0) { tab(auto ? L("Consigli") : L("Suono"), "speaker.wave.2", .better); tab(auto ? L("Auto") : L("Stanza"), auto ? "car.side" : "square.split.bottomrightquarter", .room); tab(L("Costruisci"), "wrench.and.screwdriver", .build) }
+                    .padding(.vertical, 5).glassEffect(.regular, in: .capsule)
+            }
+        }
+        .frame(maxWidth: 560).padding(.horizontal, 12)
+        .onGeometryChange(for: Double.self) { Double($0.size.height) } action: { cardHeight = $0 }
+    }
     private var grip: some View {
         Button { withAnimation(.smooth(duration: 0.35)) { fold.toggle() } } label: { Capsule().fill(Theme.soft.opacity(0.4)).frame(width: 40, height: 5).frame(maxWidth: .infinity, minHeight: 24).contentShape(.rect) }
             .buttonStyle(.plain).simultaneousGesture(DragGesture(minimumDistance: 10).onEnded { v in withAnimation(.smooth(duration: 0.35)) { fold = v.translation.height > 0 } })
@@ -224,7 +239,7 @@ struct HomeView: View {
     }
     private func tab(_ t: String, _ icon: String, _ p: Tab) -> some View {
         let on = store.tab == p
-        return Button { withAnimation(.smooth(duration: 0.3)) { store.go(p) } } label: { VStack(spacing: 4) { Image(systemName: icon).font(.title3.weight(on ? .semibold : .regular)).frame(height: 24); Text(t).font(.caption.weight(on ? .semibold : .medium)) }.foregroundStyle(on ? Theme.ink : Theme.soft).frame(maxWidth: .infinity, minHeight: 48).contentShape(.rect) }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
+        return Button { withAnimation(.smooth(duration: 0.3)) { store.go(p) } } label: { VStack(spacing: 4) { Image(systemName: icon).font(.title3.weight(on ? .semibold : .regular)).frame(height: 24); Text(t).font(.caption.weight(on ? .semibold : .medium)) }.foregroundStyle(on ? (Theme.fresh ? Theme.blue : Theme.ink) : Theme.soft).frame(maxWidth: .infinity, minHeight: 48).contentShape(.rect) }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
     }
     private func selection(_ i: Item) -> some View {
         HStack(spacing: 4) {

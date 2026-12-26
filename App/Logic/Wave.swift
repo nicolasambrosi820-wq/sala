@@ -77,13 +77,17 @@ enum Wave {
         func soak(_ k: FurnitureKind, _ top: Bool) -> Double { switch k { case .divano, .poltrona, .pouf: 0.6; case .letto, .lettoDoppio: 0.55; case .libreria: top ? 0.1 : 0.4; default: 0.08 } }
         func clear(_ a: SIMD3<Double>, _ b: SIMD3<Double>) -> Bool { !blocked(a, b) && (1..<20).allSatisfy { let t = Double($0) / 20 * 0.98 + 0.01, q = a + (b - a) * t; return r.contains(q.x, q.y) } }
         // Un rimbalzo non è un punto: è una macchia larga una ventina di centimetri. Se un mobile o uno spigolo ne copre metà, ne torna metà.
+        let turn = r.poly.indices.reduce(0.0) { $0 + r.poly[$1].x * r.poly[r.next($1)].y - r.poly[r.next($1)].x * r.poly[$1].y } >= 0 ? 1.0 : -1.0
         // Il centro conta più del bordo.
         let patch: [(Double, Double, Double)] = (-4...4).flatMap { a in (-2...2).map { b in let x = Double(a) * 0.05, y = Double(b) * 0.1; return (x, y, (cos(x * 4 * .pi) + 1) * (cos(y * 4 * .pi) + 1)) } }, whole = patch.reduce(0) { $0 + $1.2 }
         func seen(_ s: SIMD3<Double>, _ hit: SIMD3<Double>, _ u: SIMD3<Double>, _ v: SIMD3<Double>, on: (SIMD3<Double>) -> Bool = { _ in true }, _ soft: (SIMD3<Double>) -> Double) -> (part: Double, alpha: Double) {
             // Anche la cassa è larga una ventina di centimetri: dietro uno spigolo sparisce poco alla volta.
             let w = hit - s, l = max(0.01, (w.x * w.x + w.y * w.y).squareRoot()), wide = SIMD3(-w.y / l, w.x / l, 0)
-            var ok = 0.0, a = 0.0; for (x, y, k) in patch { let q = hit + u * x + v * y; if on(q), clear(s + wide * (x * 0.5), q), clear(q, ear) { ok += k; a += soft(q) * k } }; return (ok / whole, ok > 0 ? a / ok : 0)
+            // Contano solo i mobili che stanno in mezzo. Se non ce ne sono e la stanza è convessa basta sapere se il punto è dentro.
+            let all = live, lo = pointwiseMin(pointwiseMin(s, ear), hit) - 0.35, hi = pointwiseMax(pointwiseMax(s, ear), hit) + 0.35; live = all.filter { b in (0..<3).allSatisfy { b.lo[$0] < hi[$0] && b.hi[$0] > lo[$0] } }; defer { live = all }; let open = live.isEmpty && convex
+            var ok = 0.0, a = 0.0; for (x, y, k) in patch { let q = hit + u * x + v * y, from = s + wide * (x * 0.5); if on(q), open ? r.contains(q.x, q.y) && r.contains(from.x, from.y) : clear(from, q) && clear(q, ear) { ok += k; a += soft(q) * k } }; return (ok / whole, ok > 0 ? a / ok : 0)
         }
+        let convex = r.poly.indices.allSatisfy { i in let a = r.poly[i], b = r.poly[r.next(i)], c = r.poly[r.next(r.next(i))]; return ((b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x)) * turn >= -1e-9 }
         for n in p.speakers.indices {
             let s = SIMD3(p.speakers[n].x, p.speakers[n].y, p.base(.speaker(n)) + p.speaker.h / 1000 * 0.8), direct = len(s - ear); live = blocks.filter { !inside(s, $0) && !inside(ear, $0) }
             func push(_ name: String, _ hit: SIMD3<Double>, _ alpha: Double, _ wall: Int? = nil, _ along: Double = 0, calm: Bool = false) {

@@ -148,8 +148,8 @@ struct BetterCard: View {
     }
     /// Quanti passi, quanto tempo e quanto vale: gli stessi che poi si vedono uno per uno.
     private func sum(_ q: Project.Fix) -> String {
-        let s = q.project.steps(from: store.project), a = store.score?.total ?? 0, b = Score(q).total
-        return (q.buy ? L("Da comprare. ") : "") + (s.isEmpty ? "" : s.size + ". ") + (b > a ? L("Voto da \(a) a \(b).") : "")
+        let s = q.project.steps(from: store.project), a = store.score?.total ?? 0, sc = Score(q), b = sc.total, sure = Project.Fix.sure(sc.exact - (store.score?.exact ?? 0))
+        return (q.buy ? L("Da comprare. ") : "") + (s.isEmpty ? "" : s.size + ". ") + (b > a ? L("Voto da \(a) a \(b), \(sure).") : "")
     }
     var body: some View {
         let p = store.project, todo = p.plan.firstIndex { !$0.done }
@@ -157,6 +157,7 @@ struct BetterCard: View {
             if p.car != nil { CarBest() }
             else if let k = todo { step(p.plan[k], k, p.plan.count) }
             else if !p.plan.isEmpty { done }
+            else if Theme.fresh { neat }
             else { problem }
         }.transition(.opacity)
     }
@@ -174,7 +175,7 @@ struct BetterCard: View {
                         Text(!ready ? L("Cerco la mossa migliore") : q.map { trim(moves.count > 1 ? moves[0].0 : $0.act.isEmpty ? $0.name : $0.act) } ?? (store.refused ? L("Hai scartato le mosse che contano di più") : L("Non c'è niente da spostare"))).font((moves.count < 2 && (q?.act.count ?? 0) > 75 ? Font.callout : .body).weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(4).fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 0); if let q { if why(q.id) != nil { Button { withAnimation(.smooth(duration: 0.25)) { open.toggle() } } label: { Image(systemName: open ? "xmark.circle" : "questionmark.circle").font(.title3).foregroundStyle(Theme.soft).frame(width: 44, height: 30).contentShape(.rect) }.buttonStyle(.plain).accessibilityLabel(Text(L("Perché?"))) } }
                     }
-                    if open, let w = q.flatMap({ why($0.id) }) { Text(w + (q.map(uneven) ?? "")).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) }
+                    if open, let w = q.flatMap({ why($0.id) }) { Text((q.map { $0.hear.isEmpty ? "" : $0.hear + ". " } ?? "") + w + (q.map(uneven) ?? "")).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) }
                     else if !ready { TimelineView(.periodic(from: .now, by: 0.3)) { _ in HStack(spacing: 9) { ProgressView().controlSize(.small); Text(store.tried > 0 ? L("Posizioni provate: \(store.tried)") : L("Comincio a provare")).monospacedDigit().contentTransition(.numericText()) }.font(.subheadline).foregroundStyle(Theme.soft) } }
                     else if let t = q.map({ sum($0) + (store.expert ? " " + $0.say : "") }) ?? store.spot { Text(t).font(.subheadline).foregroundStyle(Theme.soft).lineLimit(slim ? 1 : 3).fixedSize(horizontal: false, vertical: true) }
                     if let q { HStack(spacing: 10) { BigButton(title: L("Non posso"), main: false) { withAnimation { open = false; store.cannot(q) } }; BigButton(title: L("Mostrami")) { withAnimation { open = false; store.use(q) } } } }
@@ -186,6 +187,44 @@ struct BetterCard: View {
             }
         } else { Sheetlet(title: L("Ascolto la stanza"), say: L("Calcolo come suonano i bassi dove ti siedi.")) { ProgressView().frame(maxWidth: .infinity, minHeight: 54) } }
     }
+    /// Il vestito nuovo: quanto suona bene, una mossa, un pulsante. La curva e il perché stanno a un tocco.
+    @ViewBuilder private var neat: some View {
+        if let c = store.curve {
+            let s = { var s = Sound(c.sum); if store.project.speaker.form == "f", store.project.subs.isEmpty { s.enough = 45 }; return s }(), q = store.best, ready = store.fixes != nil
+            let moves: [(String, String)] = q?.id == "insieme" ? store.project.moves(to: q!.project) : []
+            let bad = q?.id == "assetto" || store.project.wrong == .covered ? store.project.wrong : nil
+            VStack(alignment: .leading, spacing: Theme.gap) {
+                Button { store.panel = .score } label: {
+                    HStack(spacing: 14) {
+                        if let v = store.score { Ring(value: v.total) }
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(bad?.title ?? (store.expert ? s.title : s.plain)).font(.title3.weight(.bold)).foregroundStyle(Theme.ink).lineLimit(2).minimumScaleFactor(0.8)
+                            Text(bad?.say ?? (store.expert ? s.meaning : cause(q, s))).font(.subheadline).foregroundStyle(Theme.soft).lineLimit(2)
+                        }.multilineTextAlignment(.leading)
+                        Spacer(minLength: 0); Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.soft)
+                    }.contentShape(.rect)
+                }.buttonStyle(.plain).accessibilityElement(children: .combine)
+                Divider()
+                HStack(alignment: .top, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(!ready ? L("Cerco la mossa migliore") : q.map { trim(moves.count > 1 ? moves[0].0 : $0.act.isEmpty ? $0.name : $0.act) } ?? (store.refused ? L("Hai scartato le mosse che contano di più") : L("Non c'è niente da spostare"))).font(.body.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(4)
+                        if !ready { TimelineView(.periodic(from: .now, by: 0.3)) { _ in Text(store.tried > 0 ? L("Posizioni provate: \(store.tried)") : L("Comincio a provare")).monospacedDigit().contentTransition(.numericText()) }.font(.subheadline).foregroundStyle(Theme.soft) }
+                        else if let t = q.map({ sum($0) + (store.expert ? " " + $0.say : "") }) ?? store.spot { Text(t).font(.subheadline).foregroundStyle(Theme.soft).lineLimit(3) }
+                    }.fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    if !ready { ProgressView() } else { Button { withAnimation(.smooth(duration: 0.25)) { open.toggle() } } label: { Image(systemName: open ? "chevron.up.circle.fill" : "questionmark.circle").font(.title3).foregroundStyle(Theme.blue).frame(width: 44, height: 44).contentShape(.rect) }.buttonStyle(.plain).padding(.trailing, -10).padding(.top, -10).accessibilityLabel(Text(L("Perché?"))) }
+                }
+                if open, ready { if let h = q?.hear, !h.isEmpty { Label(h, systemImage: "ear").font(.subheadline.weight(.medium)).foregroundStyle(Theme.ink) }; if let w = q.flatMap({ why($0.id) }) { Text(w + (q.map(uneven) ?? "")).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) }; NoteStrip() }
+                if let q { HStack(spacing: 10) { soft(L("Non posso")) { open = false; store.cannot(q) }; strong(L("Mostrami")) { open = false; store.use(q) } } }
+                else if !ready { EmptyView() }
+                else if store.refused { strong(L("Rivedi le mosse")) { store.reconsider() } }
+                else { soft(L("Prova altri posti per le casse")) { store.bestPlace() }.disabled(store.placing) }
+                Trio()
+            }.padding(.horizontal, Theme.rim).padding(.top, 4).padding(.bottom, 10)
+        } else { VStack(spacing: Theme.gap) { ProgressView(); Text(L("Calcolo come suonano i bassi dove ti siedi.")).font(.subheadline).foregroundStyle(Theme.soft).multilineTextAlignment(.center) }.frame(maxWidth: .infinity, minHeight: 150).padding(Theme.rim) }
+    }
+    private func strong(_ t: String, _ f: @escaping () -> Void) -> some View { Button { withAnimation { f() } } label: { Text(t).fontWeight(.semibold).lineLimit(1).minimumScaleFactor(0.75).foregroundStyle(Theme.onInk).frame(maxWidth: .infinity) }.buttonStyle(.borderedProminent).buttonBorderShape(.capsule).controlSize(.large).tint(Theme.blue) }
+    private func soft(_ t: String, _ f: @escaping () -> Void) -> some View { Button { withAnimation { f() } } label: { Text(t).fontWeight(.semibold).lineLimit(1).minimumScaleFactor(0.75).frame(maxWidth: .infinity) }.buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.large).tint(Theme.blue) }
     /// La causa se si vede, altrimenti cosa senti. Una frase sola.
     private func cause(_ q: Project.Fix?, _ s: Sound) -> String {
         let p = store.project
@@ -204,6 +243,18 @@ struct BetterCard: View {
         Sheetlet(title: L("Mossa fatta"), say: (store.before.flatMap { a in store.score.map { $0.total > a ? L("Il voto è passato da \(a) a \($0.total). ") : "" } } ?? "") + L("Cerco la prossima, oppure misuri e vedi se nella stanza vera è andata così.")) {
             HStack(spacing: 10) { BigButton(title: L("Prossima"), main: false) { withAnimation { store.dropPlan() } }; BigButton(title: L("Misura"), icon: "mic.fill") { withAnimation { store.dropPlan() }; store.panel = .measure } }
         }
+    }
+}
+/// Il voto come un anello: si legge prima ancora del numero.
+struct Ring: View {
+    var value: Int
+    @ScaledMetric(relativeTo: .title3) private var side = 56.0
+    var body: some View {
+        ZStack {
+            Circle().stroke(Color.primary.opacity(0.1), lineWidth: 5)
+            Circle().trim(from: 0, to: Double(value) / 100).stroke(value < 45 ? Theme.ember : Theme.blue, style: StrokeStyle(lineWidth: 5, lineCap: .round)).rotationEffect(.degrees(-90))
+            Text("\(value)").font(.title3.weight(.bold)).monospacedDigit().contentTransition(.numericText()).foregroundStyle(Theme.ink)
+        }.padding(3).frame(width: side, height: side).animation(.smooth(duration: 0.6), value: value).accessibilityElement(children: .ignore).accessibilityLabel(Text("\(value) " + L("su 100")))
     }
 }
 /// Le cose che puoi fare col suono: sempre le stesse, sempre qui.

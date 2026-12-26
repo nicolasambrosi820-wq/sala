@@ -107,6 +107,10 @@ final class RoomView: StageView {
         // Soffitto di legno: assi vere, non una tinta piatta.
         let boards = r.top.look == .wood ? Dress.wood(r.top == .legno ? "B27C4A" : "A8794C", from: "assi") : nil, flatTop = r.ceiling.kind == .flat
         if let i = boards { lid.diffuse.contents = i; lid.diffuse.wrapS = .repeat; lid.diffuse.wrapT = .repeat; lid.diffuse.mipFilter = .linear; lid.diffuse.maxAnisotropy = 8; if !flatTop { lid.diffuse.contentsTransform = SCNMatrix4MakeScale(0.42, 0.42, 1) }; lid.multiply.contents = UIColor(hex: Surf.night ? 0x5A5650 : 0xF2EEE8) }
+        // Vicino ai muri il soffitto prende meno luce: senza, dal divano sembrava un foglio bianco.
+        if flatTop, boards == nil { let n = 96, w = b.x1 - b.x0, l = b.y1 - b.y0, sides = r.poly.indices.map { (r.poly[$0], r.poly[r.next($0)]) }
+            let s = Glow.corner(Shade(w: n, h: n, v: [Float](repeating: 0.92, count: n * n))) { u, v in let x = b.x0 + u * w, y = b.y0 + v * l; return (sides.map { Sim.segment(x, y, $0.0, $0.1) }.min() ?? 1) * 0.55 }
+            if let i = Surf.shade(s, 0.62) { lid.multiply.contents = i; lid.multiply.mappingChannel = 1; lid.multiply.wrapS = .clamp; lid.multiply.wrapT = .clamp; lid.multiply.mipFilter = .linear } }
         gloss.warm(lid)
         if r.ceiling.kind == .flat { g = Mesh.floor(r.poly, y: r.ceiling.high, lid, scale: boards == nil ? 0.62 : 0.42) } else {
             var m = Mesh(); let N = 48, dx = (b.x1 - b.x0) / Double(N), dy = (b.y1 - b.y0) / Double(N); func at(_ x: Double, _ y: Double) -> SCNVector3 { SCNVector3(x, r.height(x, y), y) }

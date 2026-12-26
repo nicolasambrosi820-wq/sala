@@ -156,12 +156,14 @@ enum Sim {
     /// Gli ultimi calcoli fatti: i consigli tornano spesso sugli stessi posti, e anche annullare una mossa.
     private static var kept: [(key: String, value: Solution)] = []; private static let gate = NSLock()
     static func forget() { gate.lock(); kept = []; gate.unlock() }
+    /// Quanto sono fini le celle: 1 nell'app. Solo le prove con migliaia di stanze lo abbassano.
+    nonisolated(unsafe) static var detail = 1.0
     static func solve(_ p: Project, stop: UnsafePointer<Int32>? = nil) -> Solution? {
         // Al millimetro: spostando avanti e indietro i decimali non tornano mai identici.
         func mm(_ v: Double) -> Double { (v * 1000).rounded() / 1000 }; var r = p.room; for i in r.furniture.indices { r.furniture[i].x = mm(r.furniture[i].x); r.furniture[i].y = mm(r.furniture[i].y) }
         let key = "\(r)\(mm(p.ear.x)) \(mm(p.ear.y)) \(p.earZ)\(p.heights.map(mm))"; gate.lock()
         if let k = kept.firstIndex(where: { $0.key == key }) { let old = kept.remove(at: k); kept.append(old); gate.unlock(); return old.value }; gate.unlock()
-        guard let v = work(p, stop: stop) else { return nil }
+        guard let v = work(p, fine: detail, stop: stop) else { return nil }
         // Al massimo circa 60 MB, poi via i più vecchi.
         gate.lock(); kept.append((key, v)); var size = 0; for q in kept { size += q.value.re.count * 32 }; while size > 60_000_000, kept.count > 1 { size -= kept.removeFirst().value.re.count * 32 }; gate.unlock(); return v
     }
@@ -357,7 +359,7 @@ extension Project {
             let f = Audio.flatness((0..<Sim.nf).map { dB((base[$0] + s.value(r, $0) * p.gain[$0]).abs * p.eq[$0]) }); sc[q] = f
             let x = s.x0 + (Double(q % s.nx) + 0.5) * s.sx, y = s.y0 + (Double(q / s.nx) + 0.5) * s.sy
             let wall = room.poly.indices.map { Sim.segment(x, y, room.poly[$0], room.poly[room.next($0)]) }.min() ?? 0
-            if wall < h + 0.35, !doorway(x, y, h), !(cantSpots ?? []).contains(where: { hypot($0.x - x, $0.y - y) < 0.8 }), fits(x, y, h, h), hypot(x - ear.x, y - ear.y) > 0.5, !(probe.map { collides($0, x, y) } ?? blocked(x, y, h)) { good.append((f, Pt(x: x, y: y))) }
+            if wall < h + 0.35, !doorway(x, y, h) || hypot(x - (subs.indices.contains(n) ? subs[n].x : -9), y - (subs.indices.contains(n) ? subs[n].y : -9)) < 0.02, !(cantSpots ?? []).contains(where: { hypot($0.x - x, $0.y - y) < 0.8 }), fits(x, y, h, h), hypot(x - ear.x, y - ear.y) > 0.5, !(probe.map { collides($0, x, y) } ?? blocked(x, y, h)) { good.append((f, Pt(x: x, y: y))) }
         }
         let z = sc.compactMap { $0 }.sorted(); good.sort { $0.0 < $1.0 }; guard let lo = z.first else { return (Heat(v: sc, nx: s.nx, ny: s.ny, best: nil, bestFlat: 0), []) }
         let hi = z[min(z.count - 1, Int(Double(z.count) * 0.9))]
@@ -373,7 +375,14 @@ extension Project {
         return best
     }
     /// Davanti a una porta non si mette niente: deve potersi aprire.
-    private func doorway(_ x: Double, _ y: Double, _ h: Double) -> Bool { room.openings.contains { o in guard o.kind != .finestra, room.poly.indices.contains(o.wall) else { return false }; let c = room.onWall(o.wall, o.s); return hypot(c.x - x, c.y - y) < o.w / 2 + 0.35 + h } }
+    func doorway(_ x: Double, _ y: Double, _ h: Double) -> Bool { room.openings.contains { o in
+        guard o.kind != .finestra, room.poly.indices.contains(o.wall) else { return false }; let c = room.onWall(o.wall, o.s), a = room.poly[o.wall], b = room.poly[room.next(o.wall)], l = max(0.01, hypot(b.x - a.x, b.y - a.y)), tx = (b.x - a.x) / l, ty = (b.y - a.y) / l
+        return abs((x - c.x) * tx + (y - c.y) * ty) < o.w / 2 + h && abs((x - c.x) * ty - (y - c.y) * tx) < 0.7 + h } }
+    /// Una mossa non può finire davanti a una porta. Se una cosa ci sta già adesso, può restarci.
+    func blocksDoor(_ t: Project) -> Bool {
+        func bad(_ a: Pt, _ b: Pt, _ h: Double) -> Bool { hypot(a.x - b.x, a.y - b.y) > 0.02 && t.doorway(b.x, b.y, h) && !doorway(a.x, a.y, h) }
+        return zip(speakers, t.speakers).enumerated().contains { let h = t.half(.speaker($0.offset)); return bad($0.element.0, $0.element.1, min(h.0, h.1)) } || room.furniture.contains { f in guard f.kind == .divano || f.kind == .poltrona, let k = t.room.furniture.first(where: { $0.id == f.id }) else { return false }; return bad(Pt(x: f.x, y: f.y), Pt(x: k.x, y: k.y), f.d / 2) }
+    }
     private func blocked(_ x: Double, _ y: Double, _ h: Double) -> Bool {
         room.furniture.contains { f in if f.kind == .tappeto || f.kind.airy { return false }; let (a, b) = half(.furniture(f.id)); return abs(x - f.x) < a + h && abs(y - f.y) < b + h } || speakers.contains { hypot($0.x - x, $0.y - y) < h + 0.16 }
     }
@@ -382,11 +391,17 @@ extension Project {
         var p = self; p.eqOn = false; var best = p.filter, bf = Double.infinity
         // Qui si guarda solo dove sei seduto: i punti intorno servono al voto, non all'allineamento. Casse e sub si calcolano una volta, poi cambiano solo livello, ritardo e fase.
         p.filter.gain = 0; p.filter.delay = 0; p.filter.invert = false; let g = p.gains(), A = zip(s.tone(speakerSpot(s)), g.main).map { $0 * $1 }, C = zip(s.tone(subs.indices.flatMap { subSpot(s, $0) }), g.sub).map { $0 * $1 }
+        // |casse + sub|² si scrive con tre numeri per nota: cambiando livello e fase non si rifanno seni e coseni. La regolarità guarda solo da 25 a 120 Hz.
+        let band = Sim.freqs.indices.filter { Sim.freqs[$0] >= 25 && Sim.freqs[$0] <= 120 }, lo = band[0] - 1, n = band.count + 2, a2 = (0..<n).map { pow(A[lo + $0].abs, 2) }, c2 = (0..<n).map { pow(C[lo + $0].abs, 2) }
+        let X = (0..<n).map { i in A[lo + i].re * C[lo + i].re + A[lo + i].im * C[lo + i].im }, Y = (0..<n).map { i in A[lo + i].im * C[lo + i].re - A[lo + i].re * C[lo + i].im }; var d = [Double](repeating: 0, count: n), r = d
+        func turn(_ delay: Double) { for i in 0..<n { let ph = -2 * Double.pi * Sim.freqs[lo + i] * delay / 1000; r[i] = 2 * (X[i] * cos(ph) + Y[i] * sin(ph)) } }
         func attempt(_ f: SubFilter) {
-            let k = pow(10, f.gain / 20) * (f.invert ? -1 : 1), v = Audio.flatness(Sim.freqs.indices.map { i in let ph = -2 * Double.pi * Sim.freqs[i] * f.delay / 1000; return dB((A[i] + C[i] * Cx(k * cos(ph), k * sin(ph))).abs) }) + abs(f.gain) * 0.05 + f.delay * 0.02; if v < bf { bf = v; best = f }
+            let k = pow(10, f.gain / 20) * (f.invert ? -1 : 1); for i in 0..<n { d[i] = 10 * log10(max(1e-18, a2[i] + c2[i] * k * k + r[i] * k)) }
+            var m = 0.0, q = 0.0; for i in 1..<(n - 1) { let v = (d[i - 1] + d[i] * 2 + d[i + 1]) / 4; m += v; q += v * v }; m /= Double(n - 2)
+            let v = max(0, q / Double(n - 2) - m * m).squareRoot() + abs(f.gain) * 0.05 + f.delay * 0.02; if v < bf - 1e-9 { bf = v; best = f }
         }
-        for inv in [false, true] { for d in stride(from: 0.0, through: 20, by: 1) { for g in stride(from: -9.0, through: 9, by: 3) { var f = filter; f.invert = inv; f.delay = d; f.gain = g; attempt(f) } } }
-        let c = best; for d in stride(from: max(0, c.delay - 1), through: c.delay + 1, by: 0.25) { for g in stride(from: c.gain - 2, through: c.gain + 2, by: 1) { var f = c; f.delay = d; f.gain = g; attempt(f) } }
+        for t in stride(from: 0.0, through: 20, by: 1) { turn(t); for inv in [false, true] { for g in stride(from: -9.0, through: 9, by: 3) { var f = filter; f.invert = inv; f.delay = t; f.gain = g; attempt(f) } } }
+        let c = best; for t in stride(from: max(0, c.delay - 1), through: c.delay + 1, by: 0.25) { turn(t); for g in stride(from: c.gain - 2, through: c.gain + 2, by: 1) { var f = c; f.delay = t; f.gain = g; attempt(f) } }
         return best
     }
 }

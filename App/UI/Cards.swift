@@ -52,7 +52,7 @@ struct ItemCard: View {
         VStack(alignment: .leading, spacing: slim ? 6 : 14) {
             Text(name(p)).font((slim ? Font.title2 : .title).weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
             HStack(spacing: 4) {
-                Text(store.wall(item)).font(.body).lineLimit(1).minimumScaleFactor(0.75); Spacer(minLength: 4); key("minus", -0.05)
+                Text(store.wall(item)).font(.subheadline).lineLimit(2).fixedSize(horizontal: false, vertical: true); Spacer(minLength: 4); key("minus", -0.05)
                 Text(Units.long(store.gap(item))).font(.title3.weight(.semibold)).monospacedDigit().contentTransition(.numericText()).frame(width: 82); key("plus", 0.05)
             }
             if case .speaker = item, p.airNeed.back - p.airAround.back > 0.06 { Text(L("Meglio almeno \(Int((p.airNeed.back * 20).rounded()) * 5) cm: più profondità e voci più pulite.")).font(.subheadline).foregroundStyle(Theme.ember).fixedSize(horizontal: false, vertical: true) }

@@ -3,22 +3,29 @@ import SwiftUI
 /// Colori di fondo, chiari e scuri. Seguono il telefono.
 enum Theme {
     static func pair(_ light: UInt32, _ dark: UInt32) -> UIColor { UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: dark) : UIColor(hex: light) } }
-    static let back = Color(uiColor: pair(0xF4F2EE, 0x141413))
-    static let ink = Color(uiColor: pair(0x151515, 0xF3F0EA))
+    /// Il vestito nuovo, bianco e di vetro. Per ora si accende solo nelle prove: decide chi usa l'app quale tenere.
+    static let fresh = CommandLine.arguments.contains("-nuovo")
+    static func look(_ a: UInt32, _ b: UInt32, _ c: UInt32, _ d: UInt32) -> UIColor { fresh ? pair(c, d) : pair(a, b) }
+    /// L'unico colore che dice "tocca qui".
+    static let blue = Color(uiColor: pair(0x0A62DE, 0x5AA2FF))
+    /// Le misure del vestito nuovo: uno spazio tra le cose, uno dal bordo, un angolo per le schede.
+    static let gap = 12.0, rim = 20.0, round = 28.0
+    static let back = Color(uiColor: look(0xF4F2EE, 0x141413, 0xF7F8FA, 0x0E0F11))
+    static let ink = Color(uiColor: look(0x151515, 0xF3F0EA, 0x111214, 0xF4F5F7))
     static let onInk = Color(uiColor: pair(0xFFFFFF, 0x151515))
-    static let soft = Color(uiColor: pair(0x6B6862, 0xA29E96))
+    static let soft = Color(uiColor: look(0x6B6862, 0xA29E96, 0x5F646C, 0xA0A5AE))
     static let ember = Color(uiColor: pair(0xB23F11, 0xF07A45))
     static let good = Color(uiColor: pair(0x2C7A4B, 0x6FC48F))
     /// Manca poco, e da sistemare: gli stessi due colori ovunque si giudica.
     static let near = Color(uiColor: pair(0x8A5C06, 0xE5B454)), bad = Color(uiColor: pair(0xB83A1A, 0xF0805A))
-    static let quiet = Color(uiColor: pair(0xE1DCD2, 0x33312E))
+    static let quiet = Color(uiColor: look(0xE1DCD2, 0x33312E, 0xE9ECF0, 0x2A2C30))
     /// Bordo dei pulsanti secondari: si vede che si toccano.
-    static let edge = Color(uiColor: pair(0xBDB6A8, 0x57534D))
-    static let form = Color(uiColor: pair(0xEEEAE2, 0x171615))
-    static let cell = Color(uiColor: pair(0xFFFFFF, 0x232220))
-    static let pill = Color(uiColor: pair(0xEFECE6, 0x383633))
-    static let line = Color(uiColor: pair(0xCFC8BC, 0x3F3C37))
-    static func stage(_ night: Bool) -> UIColor { UIColor(hex: night ? 0x141413 : 0xF4F2EE) }
+    static let edge = Color(uiColor: look(0xBDB6A8, 0x57534D, 0xD3D8DF, 0x44484F))
+    static let form = Color(uiColor: look(0xEEEAE2, 0x171615, 0xF2F4F7, 0x141518))
+    static let cell = Color(uiColor: look(0xFFFFFF, 0x232220, 0xFFFFFF, 0x1E2023))
+    static let pill = Color(uiColor: look(0xEFECE6, 0x383633, 0xEDF0F4, 0x33363B))
+    static let line = Color(uiColor: look(0xCFC8BC, 0x3F3C37, 0xDDE1E7, 0x34373C))
+    static func stage(_ night: Bool) -> UIColor { UIColor(hex: fresh ? (night ? 0x0E0F11 : 0xF7F8FA) : (night ? 0x141413 : 0xF4F2EE)) }
 }
 extension View {
     /// Fondo dei pulsanti: pieno quello principale, chiaro col bordo gli altri. Uno solo per tutta l'app.

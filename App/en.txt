@@ -1611,3 +1611,11 @@ Togli questo pannello	Remove this panel
 Cambia stanza, gestisci, impostazioni	Switch room, manage, settings
 Annulla l'ultima modifica	Undo
 Forma indicativa	Approximate shape
+La voce torna in mezzo alle casse	Voices move back to the centre
+Piatti e voci arrivano più chiari	Cymbals and voices get clearer
+Le voci si capiscono meglio	Voices are easier to follow
+Controlla che i cavi arrivino.	Check that the cables reach.
+quasi sicuro	almost certain
+probabile	likely
+un ritocco, prova e ascolta	a small tweak, try and listen
+Voto da {} a {}, {}.	Score from {} to {}, {}.

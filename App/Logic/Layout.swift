@@ -45,7 +45,7 @@ extension Project {
     /// Il posto d'ascolto spostato lungo la direzione in cui guardi, col divano o la poltrona dietro. Vuoto se non ci sta.
     func sitting(_ a: Double) -> Project? {
         let v = look; var t = self; t.ear = Pt(x: ear.x + v.x * a, y: ear.y + v.y * a); guard t.fits(t.ear.x, t.ear.y, 0.2, 0.2) else { return nil }
-        if let k = room.furniture.firstIndex(where: { ($0.kind == .divano || $0.kind == .poltrona) && hypot($0.x - ear.x, $0.y - ear.y) < 0.8 }) { t.room.furniture[k].x += v.x * a; t.room.furniture[k].y += v.y * a; let f = t.room.furniture[k], h = t.half(.furniture(f.id)); guard t.fits(f.x, f.y, h.0, h.1), !t.collides(.furniture(f.id), f.x, f.y) else { return nil } }
+        if let k = room.furniture.firstIndex(where: { ($0.kind == .divano || $0.kind == .poltrona) && hypot($0.x - ear.x, $0.y - ear.y) < 0.8 }) { t.room.furniture[k].x += v.x * a; t.room.furniture[k].y += v.y * a; let f = t.room.furniture[k], h = t.half(.furniture(f.id)); guard t.fits(f.x, f.y, h.0, h.1), !t.collides(.furniture(f.id), f.x, f.y), !blocksDoor(t) else { return nil } }
         return t
     }
     /// Tutti i posti sensati per le due casse davanti a te, col loro difetto: zero è il triangolo ideale. `room` toglie il limite di distanza se la stanza è piccola.
@@ -55,7 +55,7 @@ extension Project {
         let order = wrong == .behind ? -side : side; var o: [(Project, Double)] = [], t0 = self; t0.rests = t0.rests.filter { !$0.key.hasPrefix("cassa") }; if speaker.form != "f", t0.speakerZ < 0.4, support(.speaker(0)) != nil { t0.speakerZ = 0.6 }
         for a in stride(from: 0.7, through: 6.0, by: 0.1) where deep - a < 1.25 { for h in stride(from: 0.5, through: 2.0, by: 0.1) {
             let d = hypot(a, h); if d < (tight ? 0.9 : least) { continue }; var t = t0; let p = [-1.0, 1].map { k in Pt(x: ear.x + v.x * a + ux * h * k * order, y: ear.y + v.y * a + uy * h * k * order) }; t.speakers = p
-            guard p.indices.allSatisfy({ let q = t.half(.speaker($0)); return t.fits(p[$0].x, p[$0].y, q.0, q.1) && !t.collides(.speaker($0), p[$0].x, p[$0].y) }), t.cover == nil else { continue }
+            guard p.indices.allSatisfy({ let q = t.half(.speaker($0)); return t.fits(p[$0].x, p[$0].y, q.0, q.1) && !t.collides(.speaker($0), p[$0].x, p[$0].y) }), t.cover == nil, !blocksDoor(t) else { continue }
             let angle = 2 * atan2(h, a) * 180 / .pi; o.append((t, t.cramped * 4 + max(0, abs(angle - 58) - 8) * 0.09 + max(0, deep - a - 0.7) * 2 + (tight ? max(0, least - d) * 3 : 0)))
         } }
         // A pochi centimetri dal muro non passano nemmeno i cavi: si propone solo se nella stanza non c'è un altro posto.

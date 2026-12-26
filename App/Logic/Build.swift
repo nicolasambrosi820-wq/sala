@@ -299,7 +299,7 @@ extension Room {
     var veils: [Pad] { openings.compactMap { o in poly.indices.contains(o.wall) ? Pad(wall: o.wall, s0: o.s - o.w / 2, s1: o.s + o.w / 2, z0: o.z, z1: o.z + o.h, a: o.mid) : nil } }
     func window(near p: Pt, reach: Double) -> Bool { openings.contains { o in poly.indices.contains(o.wall) && { let q = onWall(o.wall, o.s); return hypot(q.x - p.x, q.y - p.y) < o.w / 2 + reach + 0.05 }() } }
     var area: Double { abs(poly.indices.reduce(0.0) { let a = poly[$1], b = poly[next($1)]; return $0 + a.x * b.y - b.x * a.y }) / 2 }
-    var volume: Double { let b = bounds; var s = 0.0, n = 0.0; for i in 0..<20 { for j in 0..<20 { let x = b.x0 + (Double(i) + 0.5) / 20 * (b.x1 - b.x0), y = b.y0 + (Double(j) + 0.5) / 20 * (b.y1 - b.y0); if contains(x, y) { s += height(x, y); n += 1 } } }; return area * s / max(1, n) }
+    var volume: Double { if ceiling.kind == .flat { return area * ceiling.high }; let b = bounds; var s = 0.0, n = 0.0; for i in 0..<20 { for j in 0..<20 { let x = b.x0 + (Double(i) + 0.5) / 20 * (b.x1 - b.x0), y = b.y0 + (Double(j) + 0.5) / 20 * (b.y1 - b.y0); if contains(x, y) { s += height(x, y); n += 1 } } }; return area * s / max(1, n) }
     /// Rimbombo a 500 Hz con la formula di Sabine.
     var reverb: Double {
         var A = area * (floor.mid + top.mid); let h = volume / max(1, area)
@@ -377,6 +377,10 @@ extension Project {
     struct Fix: Identifiable { var curve: [Double] = []; var side: [[Double]] = []; var id: String; var name: String; var detail: String; var flat: Double; var reverb: Double; var project: Project
         /// Cosa fare e cosa cambia, in parole.
         var act = ""; var say = ""
+        /// Cosa sentirai di diverso, in una frase da persona normale.
+        var hear = ""
+        /// Quanto fidarsi. Provato su stanze a caso con misure, muri e posizioni un po' sbagliate: da 4 punti in su la mossa migliora sempre, da 2 a 4 nove volte su dieci, sotto è un ritocco.
+        static func sure(_ gain: Double) -> String { gain >= 4 ? L("quasi sicuro") : gain >= 2 ? L("probabile") : L("un ritocco, prova e ascolta") }
         /// Serve comprare qualcosa.
         var buy = false }
     /// Prova ogni rimedio sulla stanza vera e dice quanto migliora.
@@ -401,6 +405,9 @@ extension Project {
             default: f.act = f.detail
             }
             if f.id == "assetto", wrong != nil { let m = moves(to: q).filter { $0.1 != "casse" && !$0.1.hasPrefix("casse ") }; if !m.isEmpty { f.say += " " + m.map(\.0).joined(separator: ". ") + "." } }
+            f.hear = ["assetto", "altezza"].contains(f.id) && wrong != nil || f.id == "assetto" ? L("La voce torna in mezzo alle casse") : f.id == "altezza" ? L("Piatti e voci arrivano più chiari") : f.id == "pannelli" ? L("Le voci si capiscono meglio") : sound.plainChange(now, f.curve)
+            // Il cavo che c'è adesso non lo conosciamo: se la strada si allunga, lo si dice prima.
+            let far = zip(speakers, q.speakers).map { hypot($0.x - $1.x, $0.y - $1.y) }.max() ?? 0; if far > 1, !["due", "trappole", "pannelli", "dsp"].contains(f.id) { f.say += " " + L("Controlla che i cavi arrivino.") }
             f.buy = ["due", "trappole", "pannelli", "dsp", "tutto"].contains(f.id) || f.id == "posto" && none || f.id == "altezza" && stand < 0.2; return f
         }
         var out: [Fix] = []; if wrong != nil, let f = bestSpeakers(s) { out.append(f) }
@@ -419,10 +426,17 @@ extension Project {
         if hunt?.stop == true { return [] }
         var mid = self; mid.addReflections(); if mid.room.panels != room.panels { out.append(fix("pannelli", L("Pannelli sui rimbalzi"), mid.shopping(self), mid, s)) }
         var all = moved; all.addTraps(); all.addReflections(); if let q = Sim.solve(all) { all = dsp(all.optimized(q, moving: 0), q); out.append(fix("tutto", L("Tutto insieme"), none ? L("Un sub, trappole, pannelli e DSP.") : L("Posto, trappole, pannelli e DSP."), all, q)) }
-        return out.map(dress)
+        return out.filter { !blocksDoor($0.project) }.map(dress)
     }
     /// La mossa da proporre: prima quelle gratis, poi quelle da comprare, e solo se il voto sale davvero.
     func choose(_ f: [Fix], now: Score) -> Fix? {
+        guard let q = pick(f, now: now), !q.buy else { return pick(f, now: now) }
+        // Se un'altra mossa gratis rende di più e non lascia difetti peggiori, si propone quella.
+        let mine = Score(q).exact, no = cant ?? [], flaw = q.project.wrong?.weight ?? 0
+        let other = f.filter { !$0.buy && $0.id != q.id && !no.contains($0.id) && ($0.project.wrong?.weight ?? 0) <= flaw }.map { ($0, Score($0).exact) }.max { $0.1 < $1.1 }
+        if let o = other, o.1 > mine + 1 { return o.0 }; return q
+    }
+    private func pick(_ f: [Fix], now: Score) -> Fix? {
         let no = cant ?? []
         // Se si può sistemare tutto in una volta, si dice quello e basta.
         if let q = f.first(where: { $0.id == "insieme" }), !no.contains(q.id), Score(q).exact > now.exact + 0.7 { return q }
@@ -462,7 +476,7 @@ extension Project {
         let g = look, wall = room.poly.map { ($0.x - ear.x) * g.x + ($0.y - ear.y) * g.y }.max() ?? 3; func out(_ q: [Pt]) -> Double { wall - (q.map { ($0.x - ear.x) * g.x + ($0.y - ear.y) * g.y }.min() ?? 0) - body(.speaker(0)).d / 2 }; let far0 = max(1.2, out(speakers) + 0.01)
         for a in [-1.2, -0.9, -0.6, -0.45, -0.3, -0.15, 0, 0.15, 0.3] { if hunt?.stop == true { return nil }; hunt?.add(8); for e in [-1.05, -0.75, -0.45, -0.3, -0.15, 0, 0.15, 0.3] where (a != 0 || e != 0) && w + 2 * e > 1.1 {
             var t = self; let p = [Pt(x: speakers[0].x + fx * a - ux * e, y: speakers[0].y + fy * a - uy * e), Pt(x: speakers[1].x + fx * a + ux * e, y: speakers[1].y + fy * a + uy * e)]; t.speakers = p
-            guard p.indices.allSatisfy({ let h = t.half(.speaker($0)); return t.fits(p[$0].x, p[$0].y, h.0, h.1) && !t.collides(.speaker($0), p[$0].x, p[$0].y) && hypot(p[$0].x - ear.x, p[$0].y - ear.y) > least }), out(p) <= far0, t.wrong == nil else { continue }
+            guard p.indices.allSatisfy({ let h = t.half(.speaker($0)); return t.fits(p[$0].x, p[$0].y, h.0, h.1) && !t.collides(.speaker($0), p[$0].x, p[$0].y) && hypot(p[$0].x - ear.x, p[$0].y - ear.y) > least }), out(p) <= far0, t.wrong == nil, !blocksDoor(t) else { continue }
             if !t.subs.isEmpty { t.filter = t.aligned(s) }; let far: Double = max(0, abs(a) - 0.6) + max(0, abs(e) - 0.3), deep: Double = max(0, out(p) - max(0.85, out(speakers))) * 12, step: Double = abs(a) + (e < 0 ? 2.5 : 1.5) * abs(e); let c: Double = deep + step + 3 * far + t.spread - Score(t, t.curve(s)).exact; if c < bf { bf = c; best = t }
         } }
         return best
