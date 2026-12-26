@@ -153,8 +153,10 @@ struct NoteMap {
     }
     init(_ w: Tones, _ hz: Double) {
         slice = w.slice; let k = Sim.freqs.indices.min { abs(log(Sim.freqs[$0] / hz)) < abs(log(Sim.freqs[$1] / hz)) } ?? 0, near = max(0, k - 1)...min(Sim.nf - 1, k + 1)
-        // Tre frequenze vicine insieme: una nota vera non è mai un numero solo.
-        let e = (0..<w.slice.count).map { c -> Double in near.map { f in let o = c * Sim.nf + f, a = Double(w.re[o]), b = Double(w.im[o]); return a * a + b * b }.reduce(0, +) }, m = max(1e-20, e.reduce(0, +) / Double(max(1, e.count))); db = e.map { 10 * log10(max(1e-20, $0) / m) }; base = 10 * log10(m / Double(near.count))
+        // Le note vicine contano come nella curva (1 4 6 4 1): così titolo, curva e pavimento danno lo stesso giudizio.
+        let mix = [(-2, 1.0), (-1, 4.0), (0, 6.0), (1, 4.0), (2, 1.0)].map { (max(0, min(Sim.nf - 1, k + $0.0)), $0.1 / 16) }
+        let e = (0..<w.slice.count).map { c -> Double in near.map { f in let o = c * Sim.nf + f, a = Double(w.re[o]), b = Double(w.im[o]); return a * a + b * b }.reduce(0, +) }, m = max(1e-20, e.reduce(0, +) / Double(max(1, e.count))); let whole = 10 * log10(m / Double(near.count)); base = whole
+        db = (0..<w.slice.count).map { c -> Double in var v = 0.0; for (f, g) in mix { let o = c * Sim.nf + f, a = Double(w.re[o]), b = Double(w.im[o]); v += g * 10 * log10(max(1e-20, a * a + b * b)) }; return v - whole }
     }
     func at(_ p: Pt) -> Double? {
         let i = Int((p.x - slice.x0) / slice.sx), j = Int((p.y - slice.y0) / slice.sy); guard i >= 0, j >= 0, i < slice.nx, j < slice.ny else { return nil }; let c = slice.map[j * slice.nx + i]; return c >= 0 ? db[Int(c)] : nil
