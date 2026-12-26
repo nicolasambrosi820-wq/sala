@@ -501,6 +501,7 @@ do {
     if let m = Amps.all.first(where: { $0.h > 95 && $0.h < 160 && $0.w < 500 }) { p.pick(m); check("rack: ampli stretto scalda", p.rackNotes(p.room.furniture[k]).contains { $0.id == 1 && !$0.bad }, m.h) }
     let w = p.wires.map(\.id); check("cavi: giradischi, massa, lettore, casse", Set(["phono", "massa", "cd", "cassa0", "cassa1"]).isSubset(of: Set(w)), w); check("cavi: il sub solo se c'è", w.contains("sub") == !p.subs.isEmpty)
     var e = Project.start; e.room.furniture.removeAll { $0.kind == .rack }; e.bringDeck(); check("giradischi: arriva col suo rack", e.hasDeck && e.rack != nil)
+    if let alto = Amps.all.first(where: { $0.h > 180 && $0.h < 230 && $0.w <= 530 && $0.d <= 480 }) { var a = Project.start; a.room.furniture.removeAll { $0.kind == .rack }; a.pick(alto); a.bringDeck(); check("rack nuovo: un ampli alto ci sta da subito", a.rack.map { !a.rackNotes($0).contains { $0.bad } } ?? false) }
 }
 // I sogni: il vero resta intatto, si torna indietro uguali, la lista è solo quello che manca.
 do {

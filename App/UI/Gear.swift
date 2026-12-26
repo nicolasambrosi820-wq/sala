@@ -273,7 +273,7 @@ struct DreamPage: View {
                 else {
                     Section {
                         ForEach(w) { g in HStack(spacing: 12) { Image(systemName: g.kind.icon).foregroundStyle(Theme.ink).frame(width: 28); VStack(alignment: .leading, spacing: 1) { Text(g.name).font(.body.weight(.medium)).lineLimit(2).minimumScaleFactor(0.85); Text(g.count > 1 && g.kind == .casse ? L("La coppia") : g.count > 1 ? L("In tutto, sono \(g.count)") : g.kind.name).font(.footnote).foregroundStyle(Theme.soft) }; Spacer(minLength: 6); TextField(L("Prezzo"), value: Binding(get: { notes.book.prices[g.id] }, set: { v in notes.edit { $0.prices[g.id] = v } }), format: .number.locale(Lingua.locale)).keyboardType(.decimalPad).multilineTextAlignment(.trailing).monospacedDigit().frame(width: 84, height: 40); Text("€").foregroundStyle(Theme.soft) } }
-                        HStack { Text(L("Ti mancano")).font(.body.weight(.semibold)); Spacer(); Text(num(bill.sum, 0) + " €").font(.title3.weight(.bold)).monospacedDigit().contentTransition(.numericText()) }.foregroundStyle(Theme.ink)
+                        HStack { Text(L("Ti mancano")).font(.body.weight(.semibold)); Spacer(); Text(bill.sum == 0 && bill.blank > 0 ? "–" : num(bill.sum, 0) + " €").font(.title3.weight(.bold)).monospacedDigit().contentTransition(.numericText()) }.foregroundStyle(Theme.ink)
                     } header: { Text(L("Da comprare")) } footer: { Text(bill.blank > 0 ? L("Scrivi i prezzi che trovi: l'app non li inventa. Ne mancano \(bill.blank).") : L("Prezzi scritti da te.")).font(.footnote).foregroundStyle(Theme.soft) }
                     first
                 }

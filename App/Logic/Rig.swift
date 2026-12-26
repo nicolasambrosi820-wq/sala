@@ -77,11 +77,17 @@ extension Project {
             return nil
         }
     }
+    /// Il mobile che mette l'app nasce già giusto: se l'ampli è troppo alto per il ripiano normale, si prende quello alto, che ha un vano più grande.
+    private mutating func roomy(_ k: Int) {
+        let was = room.furniture[k]; guard rackNotes(was).contains(where: \.bad) else { return }; let s = Cabinet.torre.size
+        room.furniture[k].cabinet = .torre; room.furniture[k].w = s.w; room.furniture[k].d = s.d; room.furniture[k].h = s.h; room.furniture[k].gear = [.vinili, .vuoto, .vuoto, .ampli, .giradischi]
+        if rackNotes(room.furniture[k]).contains(where: \.bad) { room.furniture[k] = was; room.furniture[k].gear = [.ampli, .vuoto, .vuoto, .giradischi]; if rackNotes(room.furniture[k]).contains(where: \.bad) { room.furniture[k] = was } } // i più alti stanno in basso, al posto dei dischi
+    }
     var rack: Furniture? { room.furniture.first { $0.kind == .rack && $0.racks.contains(.giradischi) } ?? racked ?? room.furniture.first { $0.kind == .rack } }
     var hasDeck: Bool { room.furniture.contains { $0.racks.contains(.giradischi) } }
     /// Mette il giradischi in casa: nel rack che c'è, altrimenti con un rack nuovo.
     mutating func bringDeck() {
-        if hasDeck { return }; if !room.furniture.contains(where: { $0.kind == .rack }) { add(.rack); if let k = room.furniture.lastIndex(where: { $0.kind == .rack }) { room.furniture[k].gear = [.vinili, amp.model == nil ? .vuoto : .ampli, .vuoto, .giradischi] }; tidy(); return }
+        if hasDeck { return }; if !room.furniture.contains(where: { $0.kind == .rack }) { add(.rack); if let k = room.furniture.lastIndex(where: { $0.kind == .rack }) { room.furniture[k].gear = [.vinili, amp.model == nil ? .vuoto : .ampli, .vuoto, .giradischi]; if amp.model != nil { roomy(k) } }; tidy(); return }
         for k in room.furniture.indices where room.furniture[k].kind == .rack { let f = room.furniture[k]; var g = f.racks; if let n = g.indices.last(where: { f.choices($0).contains(.giradischi) }) { let old = g[n]; g[n] = .giradischi; if old != .vuoto, let m = g.indices.first(where: { g[$0] == .vuoto && f.choices($0).contains(old) }) { g[m] = old }; room.furniture[k].gear = g; return } }
     }
 }
