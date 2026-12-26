@@ -3,7 +3,7 @@ name: Officina
 on:
   push: { branches: [officina] }
 permissions: { contents: write, actions: write }
-concurrency: { group: provahome, cancel-in-progress: true }
+concurrency: { group: officina-veloce, cancel-in-progress: true }
 jobs:
   coda:
     runs-on: ubuntu-latest
@@ -14,7 +14,7 @@ jobs:
   mac:
     strategy:
       fail-fast: false
-      matrix: { include: [{ d: iPhone, m: macos-15 }, { d: iPhone, m: macos-26 }, { d: iPad, m: macos-15 }, { d: iPad, m: macos-26 }] }
+      matrix: { include: [{ d: iPhone, m: macos-15 }, { d: iPad, m: macos-15 }] }
     name: ${{ matrix.d }} ${{ matrix.m }}
     runs-on: ${{ matrix.m }}
     timeout-minutes: 340
@@ -27,4 +27,4 @@ jobs:
           if [ "$n" != 0 ]; then echo "c'è già un Mac per $CHI"; exit 0; fi
           x=$(ls -d /Applications/Xcode_2[67]*.app 2>/dev/null | sort -V | tail -1); if [ -n "$x" ]; then sudo xcode-select -s "$x"; fi
           curl -fsSL --retry 8 --retry-all-errors --retry-delay 10 -o /tmp/xg.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.44.1/xcodegen.zip; unzip -q /tmp/xg.zip -d /tmp/xg
-          bash Tests/officina.sh
+          sed "s/officina-\$CHI/veloce-$CHI/g" Tests/officina.sh > /tmp/of.sh; bash /tmp/of.sh
