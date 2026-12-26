@@ -190,13 +190,13 @@ struct NumberRow: View {
     var body: some View {
         let s = Scale.of(unit, value), r = range ?? s.range, picks = (quick ?? s.quick).filter { r.contains($0) }
         VStack(spacing: 10) {
-            HStack(spacing: 10) { Text(label).fixedSize(horizontal: false, vertical: true); Spacer(minLength: 4); ValuePill(label: label, text: show(value), step: s.step, tick: s.tick, range: r, value: $value, open: open) { withAnimation(.snappy(duration: 0.28)) { open.toggle(); typing = false } } }
+            HStack(spacing: 10) { Text(label).fixedSize(horizontal: false, vertical: true); Spacer(minLength: 4); ValuePill(label: label, text: show(value), step: s.step, tick: s.tick, range: r, value: $value, open: open) { withAnimation(.sala) { open.toggle(); typing = false } } }
             if open {
                 Ruler(tick: s.tick, range: r, major: 10, value: $value)
                 HStack(spacing: 6) {
                     if typing { TextField(label, value: Binding(get: { value }, set: { value = min(r.upperBound, max(r.lowerBound, $0)) }), format: .number.precision(.fractionLength(0...digits))).keyboardType(.decimalPad).multilineTextAlignment(.center).focused($on).frame(height: 34).background(RoundedRectangle(cornerRadius: 10).fill(Theme.pill)); Button(L("Fine")) { on = false; typing = false }.fontWeight(.semibold).buttonStyle(.borderless) }
                     else {
-                        ForEach(picks, id: \.self) { q in Button(show(q)) { withAnimation(.smooth(duration: 0.3)) { value = q } }.font(.footnote.weight(.medium)).buttonStyle(.bordered).controlSize(.small).lineLimit(1).minimumScaleFactor(0.7) }
+                        ForEach(picks, id: \.self) { q in Button(show(q)) { withAnimation(.sala) { value = q } }.font(.footnote.weight(.medium)).buttonStyle(.bordered).controlSize(.small).lineLimit(1).minimumScaleFactor(0.7) }
                         Spacer(minLength: 0); Button(L("Scrivi il numero"), systemImage: "keyboard") { typing = true; on = true }.labelStyle(.iconOnly).buttonStyle(.borderless)
                     }
                 }
@@ -408,7 +408,7 @@ struct PlanEditor: View {
                         .position(at(r.poly[i]))
                         .highPriorityGesture(DragGesture(minimumDistance: 2, coordinateSpace: .named("pianta")).onChanged { v in
                             if frozen == nil { frozen = b; active = i }; let lx = Double(v.location.x), ly = Double(v.location.y); move(i, Pt(x: (lx - ox) / k, y: (ly - oy) / k))
-                        }.onEnded { _ in withAnimation(.snappy) { frozen = nil; active = nil }; store.edit("angolo") { $0.tidy() } })
+                        }.onEnded { _ in withAnimation(.sala) { frozen = nil; active = nil }; store.edit("angolo") { $0.tidy() } })
                         .accessibilityLabel(Text(L("Angolo \(i + 1)")))
                 }
             }
@@ -645,7 +645,7 @@ struct CatalogView: View {
     }
     private func chip(_ t: String, _ b: String?) -> some View {
         let on = brand == b
-        return Button { withAnimation(.snappy) { brand = b } } label: { Text(t).font(.subheadline.weight(.semibold)).foregroundStyle(on ? Theme.onInk : Theme.ink).padding(.horizontal, 15).frame(height: 38).background(Capsule().fill(on ? Theme.touch : Theme.quiet)).contentShape(.capsule) }.buttonStyle(.plain).id(t).accessibilityAddTraits(on ? .isSelected : [])
+        return Button { withAnimation(.sala) { brand = b } } label: { Text(t).font(.subheadline.weight(.semibold)).foregroundStyle(on ? Theme.onInk : Theme.ink).padding(.horizontal, 15).frame(height: 38).background(Capsule().fill(on ? Theme.touch : Theme.quiet)).contentShape(.capsule) }.buttonStyle(.plain).id(t).accessibilityAddTraits(on ? .isSelected : [])
     }
     /// Prima le marche di cui abbiamo più modelli.
     private var brands: [String] { let n = Dictionary(grouping: list, by: \.brand).mapValues(\.count); return n.keys.filter { $0 != "Generica" }.sorted { n[$0]! != n[$1]! ? n[$0]! > n[$1]! : $0.lowercased() < $1.lowercased() } + (n["Generica"] == nil ? [] : ["Generica"]) }

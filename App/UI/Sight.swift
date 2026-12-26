@@ -198,7 +198,7 @@ struct Asked: View {
     @State private var open = false
     init(_ t: String) { text = t }
     var body: some View {
-        Button { withAnimation(.smooth(duration: 0.25)) { open.toggle() } } label: {
+        Button { withAnimation(.sala) { open.toggle() } } label: {
             VStack(alignment: .leading, spacing: 6) { HStack(spacing: 7) { Image(systemName: open ? "xmark.circle" : "questionmark.circle"); Text(L("Cosa sto guardando")) }.font(.subheadline.weight(.medium)).foregroundStyle(Theme.ink); if open { Text(text).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) } }.frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect)
         }.buttonStyle(.plain)
     }
@@ -219,7 +219,7 @@ struct ExamList: View {
             VStack(spacing: 0) {
                 ForEach(bad) { row($0, last: $0.id == bad.last?.id && good.isEmpty) }
                 if !good.isEmpty {
-                    Button { withAnimation(.smooth(duration: 0.25)) { all.toggle() } } label: { HStack(spacing: 12) { mark(.good); Text(L("A posto: \(good.count)")).font(.body.weight(.medium)); Spacer(); Image(systemName: "chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(Theme.soft).rotationEffect(.degrees(all ? 180 : 0)) }.foregroundStyle(Theme.ink).frame(minHeight: 52).contentShape(.rect) }.buttonStyle(.plain)
+                    Button { withAnimation(.sala) { all.toggle() } } label: { HStack(spacing: 12) { mark(.good); Text(L("A posto: \(good.count)")).font(.body.weight(.medium)); Spacer(); Image(systemName: "chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(Theme.soft).rotationEffect(.degrees(all ? 180 : 0)) }.foregroundStyle(Theme.ink).frame(minHeight: 52).contentShape(.rect) }.buttonStyle(.plain)
                     if all { ForEach(good) { row($0, last: $0.id == good.last?.id) } }
                 }
             }.padding(.horizontal, 16).background(RoundedRectangle(cornerRadius: 18).fill(Theme.cell))
@@ -231,7 +231,7 @@ struct ExamList: View {
     private func row(_ i: Exam.Item, last: Bool) -> some View {
         let on = open == i.id
         return VStack(alignment: .leading, spacing: 0) {
-            Button { withAnimation(.smooth(duration: 0.25)) { open = on ? nil : i.id } } label: {
+            Button { withAnimation(.sala) { open = on ? nil : i.id } } label: {
                 HStack(spacing: 12) { mark(i.level); Text(i.title).font(.body.weight(.medium)).multilineTextAlignment(.leading); Spacer(minLength: 8); Text(i.value).font(.subheadline).monospacedDigit().foregroundStyle(Theme.soft); Image(systemName: "chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(Theme.soft).rotationEffect(.degrees(on ? 180 : 0)) }.foregroundStyle(Theme.ink).frame(minHeight: 52).contentShape(.rect)
             }.buttonStyle(.plain)
             if on { VStack(alignment: .leading, spacing: 8) { Text(i.tip).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true); if i.byMove { Button(L("Vai alla mossa"), action: toMove).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ember).buttonStyle(.plain).frame(minHeight: 36) } }.padding(.leading, 38).padding(.bottom, 12) }

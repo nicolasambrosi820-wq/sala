@@ -15,7 +15,7 @@ struct CurveView: View {
             chart.frame(height: full ? 150 : 46)
             if full, store.referenceCurve != nil || store.measured != nil { legend }
         }
-        .animation(.snappy(duration: 0.25), value: store.curve?.flat)
+        .animation(.sala, value: store.curve?.flat)
         .accessibilityElement(children: .ignore).accessibilityLabel(Text(L("Curva dei bassi"))).accessibilityValue(Text(title))
     }
     private var title: String {

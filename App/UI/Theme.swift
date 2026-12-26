@@ -45,6 +45,8 @@ struct Fitted<C: View>: View {
 /// Quanto può essere alta la scheda in basso: oltre, il testo scorre e i pulsanti restano fermi.
 private struct CardRoomKey: EnvironmentKey { static let defaultValue: Double = 10_000 }
 extension EnvironmentValues { var cardRoom: Double { get { self[CardRoomKey.self] } set { self[CardRoomKey.self] = newValue } } }
+/// Un solo ritmo per tutto quello che si muove nelle schermate.
+extension Animation { static let sala = Animation.smooth(duration: 0.32) }
 extension AnyTransition {
     /// Una scheda al posto di un'altra: la vecchia esce subito, poi entra la nuova. Mai due testi uno sull'altro.
     static var swap: AnyTransition { .asymmetric(insertion: .opacity.animation(.smooth(duration: 0.24).delay(0.09)), removal: .opacity.animation(.easeOut(duration: 0.09))) }
