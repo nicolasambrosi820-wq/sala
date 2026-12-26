@@ -4,7 +4,7 @@ import UserNotifications
 import Vision
 
 /// I tuoi dischi e le schede dei pezzi. Restano su questo telefono: non vanno nella cartella condivisa né nei progetti che mandi.
-@MainActor @Observable final class Notebook {
+@Observable final class Notebook {
     static let shared = Notebook()
     private(set) var book = Taccuino()
     /// Avvisi solo se li chiedi.
@@ -43,7 +43,7 @@ import Vision
 
     // MARK: Copertine
     /// Trova la copertina nella foto, la raddrizza e la rende quadrata. Se non la trova usa il centro.
-    nonisolated static func square(_ i: UIImage) -> UIImage {
+    static func square(_ i: UIImage) -> UIImage {
         guard let up = upright(i), let c = up.cgImage else { return i }; let r = VNDetectRectanglesRequest(); r.minimumAspectRatio = 0.75; r.maximumAspectRatio = 1; r.minimumSize = 0.3; r.minimumConfidence = 0.6; r.maximumObservations = 1; try? VNImageRequestHandler(cgImage: c).perform([r])
         let w = CGFloat(c.width), h = CGFloat(c.height); var out = CIImage(cgImage: c)
         if let q = r.results?.first { let f = CIFilter.perspectiveCorrection(); f.inputImage = out; func p(_ a: CGPoint) -> CGPoint { CGPoint(x: a.x * w, y: a.y * h) }; f.topLeft = p(q.topLeft); f.topRight = p(q.topRight); f.bottomLeft = p(q.bottomLeft); f.bottomRight = p(q.bottomRight); if let o = f.outputImage { out = o } }
@@ -51,9 +51,9 @@ import Vision
         guard let g = CIContext().createCGImage(out, from: out.extent) else { return up }; let S = 700.0, f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = true
         return UIGraphicsImageRenderer(size: CGSize(width: S, height: S), format: f).image { _ in UIImage(cgImage: g).draw(in: CGRect(x: 0, y: 0, width: S, height: S)) }
     }
-    nonisolated private static func upright(_ i: UIImage) -> UIImage? { let k = min(1, 1600 / max(i.size.width, i.size.height)), z = CGSize(width: i.size.width * k, height: i.size.height * k), f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = true; return UIGraphicsImageRenderer(size: z, format: f).image { _ in i.draw(in: CGRect(origin: .zero, size: z)) } }
+    private static func upright(_ i: UIImage) -> UIImage? { let k = min(1, 1600 / max(i.size.width, i.size.height)), z = CGSize(width: i.size.width * k, height: i.size.height * k), f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = true; return UIGraphicsImageRenderer(size: z, format: f).image { _ in i.draw(in: CGRect(origin: .zero, size: z)) } }
     /// Il colore medio, per l'etichetta e il dorso.
-    nonisolated static func tone(_ i: UIImage) -> UInt32 {
+    static func tone(_ i: UIImage) -> UInt32 {
         guard let c = i.cgImage else { return 0x7A4E31 }; var p = [UInt8](repeating: 0, count: 4); guard let g = CGContext(data: &p, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return 0x7A4E31 }
         g.interpolationQuality = .medium; g.draw(c, in: CGRect(x: 0, y: 0, width: 1, height: 1)); return UInt32(p[0]) << 16 | UInt32(p[1]) << 8 | UInt32(p[2])
     }
