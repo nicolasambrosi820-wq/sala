@@ -9,8 +9,8 @@ extension Cord {
         switch self { case .nero: (0x1D1E21, 0x3C3E43, 0xC9CACC); case .argento: (0xA7ABB0, 0xE4E6E8, 0xD8DADC); case .blu: (0x1F3560, 0x5E7FB8, 0xC9CACC); case .rame: (0xB4693C, 0xE0A070, 0xD9B45B); case .bianco: (0xDFDCD4, 0xFAF8F2, 0xD9B45B); case .serie: (0x1B1C1E, 0x1B1C1E, 0xD9B45B) }
     }
     /// Un pezzetto di guaina che si ripete: fili chiari e scuri che passano uno sopra l'altro.
-    @MainActor private static var kept: [Cord: UIImage] = [:]
-    @MainActor var weave: UIImage {
+    private static var kept: [Cord: UIImage] = [:]
+    var weave: UIImage {
         if let i = Cord.kept[self] { return i }; let f = UIGraphicsImageRendererFormat.plain(); f.scale = 1; f.opaque = true; let N = 256.0, c = look
         func tone(_ h: UInt32, _ k: Double) -> UIColor { UIColor(hex: Objects3D.shade(h, k)) }
         let i = UIGraphicsImageRenderer(size: CGSize(width: N, height: N), format: f).image { x in
