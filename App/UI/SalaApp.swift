@@ -294,7 +294,11 @@ struct HomeView: View {
         guard let p = store.project.position(i) else { return "" }; let r = store.project.room, d = r.poly.indices.map { Sim.segment(p.x, p.y, r.poly[$0], r.poly[r.next($0)]) }.sorted()
         return L("Dai muri \(num(d[0], 2)) e \(num(d.count > 1 ? d[1] : d[0], 2)) m")
     }
+    /// Aspetta il consiglio, poi continua.
+    private func found(_ f: @escaping (Project.Fix) -> Void) { if let q = store.best { f(q) } else { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { found(f) } } }
     private func shot() {
+        // Il simulatore è lentissimo: per le foto basta il calcolo a maglie larghe.
+        if CommandLine.arguments.contains("svelta") { Sim.detail = 0.5 }
         guard let k = CommandLine.arguments.firstIndex(of: "-shot"), CommandLine.arguments.count > k + 1 else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
             switch CommandLine.arguments[k + 1] {
@@ -315,7 +319,7 @@ struct HomeView: View {
             case "storia", "misurata": DispatchQueue.main.asyncAfter(deadline: .now() + 4) { store.rehearse(); store.panel = CommandLine.arguments[k + 1] == "storia" ? .story : .measure }
             case "subito": store.edit { $0 = .fresh }; store.quick()
             case "pdf": store.go(.better); DispatchQueue.main.asyncAfter(deadline: .now() + 5) { store.rehearse(); if let u = Report.make(store), let q = CGPDFDocument(u as CFURL)?.page(at: 1) { let r = q.getBoxRect(.mediaBox); paper = UIGraphicsImageRenderer(size: r.size).image { x in UIColor.white.setFill(); x.fill(r); x.cgContext.translateBy(x: 0, y: r.height); x.cgContext.scaleBy(x: 1, y: -1); x.cgContext.drawPDFPage(q) } } }
-            case "altro": store.go(.better); DispatchQueue.main.asyncAfter(deadline: .now() + 7) { store.panel = .more }
+            case "altro": store.go(.better); found { _ in store.panel = .more }
             case "altro_cassa": store.selected = .speaker(0); store.panel = .more
             case "altro_build": store.openShop(.casse); store.panel = .more
             case "ampli_zoom": store.edit { p in if let m = Amps.all.first(where: { $0.name == "PM6007" }) { p.pick(m) } }; DispatchQueue.main.asyncAfter(deadline: .now() + 1) { store.selected = .amp }
@@ -324,7 +328,7 @@ struct HomeView: View {
             case "vetrina": store.example(); store.go(.room)
             case "misure": store.go(.room); store.panel = .room
             case "sposta": store.go(.room); store.arranging = true; store.top = true; DispatchQueue.main.asyncAfter(deadline: .now() + 1) { store.selected = store.project.room.furniture.first { $0.kind == .divano }.map { .furniture($0.id) } }
-            case "fatto": DispatchQueue.main.asyncAfter(deadline: .now() + 9) { if let q = store.best { store.finish(q) } }
+            case "fatto": found { store.finish($0) }
             case "porte": store.go(.room); store.panel = .doors
             case "mobili": store.go(.room); store.panel = .things
             case "impianto": store.go(.room); store.panel = .gear

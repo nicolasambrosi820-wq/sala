@@ -119,7 +119,7 @@ class StageView: SCNView {
     /// Distanza e centro che fanno stare tutti i punti nello spazio libero, con la vista di adesso.
     var steady = false
     private func need() -> (Double, Double, Double) {
-        let h: Double = max(1, Double(bounds.height)), w: Double = max(1, Double(bounds.width)), tv: Double = tan(fovY / 2), tx: Double = tv * max(120, w - side - 36) / h, ty: Double = tv * max(120, h - inset - topInset - 24) / h
+        let h: Double = max(1, Double(bounds.height)), w: Double = max(1, Double(bounds.width)), tv: Double = tan(fovY / 2), tx: Double = tv * max(120, w - side - max(36, (w - side) * 0.09)) / h, ty: Double = tv * max(120, h - inset - topInset - 24) / h
         let c = hull.reduce(SIMD3<Double>(0, 0, 0), +) / Double(hull.count), solid = steady ? drum(c) : hull, dir = SIMD3<Double>(cos(el) * sin(az), sin(el), cos(el) * cos(az)), up = SIMD3<Double>(-sin(el) * sin(az), cos(el), -sin(el) * cos(az)), right = SIMD3<Double>(cos(az), 0, -sin(az))
         let q: [SIMD3<Double>] = solid.map { let v = $0 - c; return SIMD3<Double>((v * right).sum(), (v * up).sum(), (v * dir).sum()) }
         // Centro dello spazio libero rispetto al centro della vista: il pannello sposta l'inquadratura.
