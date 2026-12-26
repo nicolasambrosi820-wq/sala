@@ -80,7 +80,7 @@ final class RoomView: StageView {
             }
             for (s, d) in [(0.0, -1.0), (L, 1)] { ends.quad(P(s, -0.2, 0), P(s, H(s), 0), P(s, H(s), th), P(s, -0.2, th), SCNVector3(ex * d, 0, ey * d), z) }
             let n = SCNNode(), w = SCNNode(face.geometry(skin)); w.name = "wall\(i)"; n.addChildNode(w)
-            if mat.look != .open { n.add(SCNNode(rear.geometry(back)), SCNNode(rim.geometry(edge)), SCNNode(ends.geometry(abs(ex) > abs(ey) ? flat(0xCDD0D5, 0x403C36) : flat(0xEBEDF0, 0x4F4B44)))); // Lo zoccolino si ferma dove c'è una porta.
+            if mat.look != .open { n.add(SCNNode(rear.geometry(back)), SCNNode(rim.geometry(edge)), SCNNode(ends.geometry(abs(ex) > abs(ey) ? flat(0xD8D6D3, 0x403C36) : flat(0xEFEEEB, 0x4F4B44)))); // Lo zoccolino si ferma dove c'è una porta.
                 var from = 0.0; let doors = gaps.filter { $0.2 < 0.07 }.sorted { $0.0 < $1.0 }.map { ($0.0 - 0.07, $0.1 + 0.07) } + [(L, L)]
                 for d in doors { if d.0 - from > 0.03 { let m = (from + d.0) / 2, s = SCNNode.box(d.0 - from, 0.07, 0.016, 0.003, skirt, p.x + ex * m - nx * 0.008, 0.035, p.y + ey * m - ny * 0.008); s.eulerAngles.y = Float(-atan2(ey, ex)); n.addChildNode(s) }; from = max(from, d.1) } }
             if !r.openings.isEmpty { stripKey = "" }
@@ -151,7 +151,7 @@ final class RoomView: StageView {
         lamps(p)
         let box = Glow.blocks(p) { !self.unseen($0) }, r = p.room, key = Lit(box: box, poly: r.poly, ceiling: r.ceiling, holes: r.openings, mode: fast ? 1 : 0); guard key != lightKey else { return }; if lightBusy { waiting = (p, fast); return }
         let go = fast ? carried(p) : [], rest = fast ? Glow.blocks(p) { !go.contains($0) && !self.unseen($0) } : box, move = fast ? Glow.blocks(p) { go.contains($0) } : [], stay = Lit(box: rest, poly: r.poly, ceiling: r.ceiling, holes: r.openings, mode: Surf.night ? 3 : 2), ready = still?.key == stay ? still : nil
-        lightKey = key; lightBusy = true; let b = r.bounds, w = b.x1 - b.x0, l = b.y1 - b.y0, tall = r.ceiling.high, f = ahead, turn = hand, toward = (x: -f.x * 0.55 + f.y * hand, y: -f.y * 0.55 - f.x * hand), lamp = Glow.lamp(r, toward), shell = Glow.walls(r, toward), stamp = walls.count, sides = walls.map { ($0.a, $0.b, $0.n) }, sun = Surf.night ? nil : Glow.sun(r), fill = Surf.night ? nil : Glow.fill(r, (f.x, f.y)), holes = walls.indices.map { i in r.openings.filter { $0.wall == i } }
+        lightKey = key; lightBusy = true; let b = r.bounds, w = b.x1 - b.x0, l = b.y1 - b.y0, tall = r.ceiling.high, f = ahead, turn = hand, toward = (x: -f.x * 0.55 + f.y * hand, y: -f.y * 0.55 - f.x * hand), lamp = Glow.lamp(r, toward), shell = Glow.walls(r, toward), stamp = walls.count, sides = walls.map { ($0.a, $0.b, $0.n) }, sun = Surf.night ? nil : Glow.sun(r, (f.x, f.y)), fill = Surf.night ? nil : Glow.fill(r, (f.x, f.y)), holes = walls.indices.map { i in r.openings.filter { $0.wall == i } }
         // Le pareti tolgono aria agli angoli, ma non fermano la lampada: davanti sono aperte.
         DispatchQueue.global(qos: .userInitiated).async {
             func ground(_ box: [Float], _ cell: Double, _ most: Int, _ rays: Int) -> Shade { func n(_ m: Double) -> Int { max(16, min(most, Int(m / cell))) }; return Glow.plane(SIMD3(b.x0, b.y0, 0), SIMD3(w, 0, 0), SIMD3(0, l, 0), SIMD3(0, 0, 1), n(w), n(l), box, lamp, rays) }
