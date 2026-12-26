@@ -4,7 +4,8 @@ import UniformTypeIdentifiers
 /// L'immagine da mandare si prepara prima, mentre leggi la pagina: quando tocchi, il foglio di condivisione si apre subito.
 struct ShareImage: View {
     @Environment(Store.self) private var store
-    @State private var url: URL?, of: String?
+    @State private var url: URL?
+    @State private var of: String?
     @State private var small: Image?
     @State private var failed = false
     @State private var again = 0
