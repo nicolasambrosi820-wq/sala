@@ -269,7 +269,7 @@ struct HomeView: View {
             if let i = store.selected, i != .ear { Tools(seat: i, list: tools(i)) }
             HStack(spacing: 10) {
                 BigButton(title: asking ? L("Fatto") : L("Fine")) { withAnimation(.smooth) { if asking { store.selected = nil } else { store.selected = nil; store.arranging = false; store.top = false; store.panel = nil; store.mark("posto") } } }
-                Menu { ForEach(FurnitureKind.allCases) { k in Button(k.name, systemImage: k.icon) { let id = UUID(); withAnimation { store.edit { $0.add(k, id: id) }; store.selected = .furniture(id) } } } } label: { Image(systemName: "plus").font(.body.weight(.semibold)).foregroundStyle(Theme.ink).frame(width: 48, height: 48).background(Theme.ink.opacity(0.07), in: .circle).contentShape(.circle) }.buttonStyle(.plain).accessibilityLabel(Text(L("Aggiungi un mobile")))
+                RoundKey(icon: "plus", name: L("Aggiungi un mobile")) { store.back = nil; store.panel = .things }
             }
         }
     }
@@ -291,10 +291,13 @@ struct HomeView: View {
     private func place(_ i: Item) -> String {
         if case .extra(let c) = i, let e = store.project.extras.first(where: { $0.id == c }) { let t = store.project.target(e.ch); return L("\(num(store.project.measured(e), 0))°, ideale \(num(t.lo, 0))-\(num(t.hi, 0))°") }
         if let f = store.project.support(i), let k = store.project.restKey(i), let r = store.project.rests[k] { return "\(f.kind.name), " + (store.project.seats(i, on: f).first { $0.rest == r }?.name.lowercased() ?? "") }
-        guard let p = store.project.position(i) else { return "" }; let r = store.project.room, d = r.poly.indices.map { Sim.segment(p.x, p.y, r.poly[$0], r.poly[r.next($0)]) }.sorted()
-        return L("Dai muri \(num(d[0], 2)) e \(num(d.count > 1 ? d[1] : d[0], 2)) m")
+        return store.project.tape(i)
     }
+    /// Aspetta il consiglio, poi continua.
+    private func found(_ f: @escaping (Project.Fix) -> Void) { if let q = store.best { f(q) } else { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { found(f) } } }
     private func shot() {
+        // Il simulatore è lentissimo: per le foto basta il calcolo a maglie larghe.
+        if CommandLine.arguments.contains("svelta") { Sim.detail = 0.5 }
         guard let k = CommandLine.arguments.firstIndex(of: "-shot"), CommandLine.arguments.count > k + 1 else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
             switch CommandLine.arguments[k + 1] {
@@ -315,7 +318,7 @@ struct HomeView: View {
             case "storia", "misurata": DispatchQueue.main.asyncAfter(deadline: .now() + 4) { store.rehearse(); store.panel = CommandLine.arguments[k + 1] == "storia" ? .story : .measure }
             case "subito": store.edit { $0 = .fresh }; store.quick()
             case "pdf": store.go(.better); DispatchQueue.main.asyncAfter(deadline: .now() + 5) { store.rehearse(); if let u = Report.make(store), let q = CGPDFDocument(u as CFURL)?.page(at: 1) { let r = q.getBoxRect(.mediaBox); paper = UIGraphicsImageRenderer(size: r.size).image { x in UIColor.white.setFill(); x.fill(r); x.cgContext.translateBy(x: 0, y: r.height); x.cgContext.scaleBy(x: 1, y: -1); x.cgContext.drawPDFPage(q) } } }
-            case "altro": store.go(.better); DispatchQueue.main.asyncAfter(deadline: .now() + 7) { store.panel = .more }
+            case "altro": store.go(.better); found { _ in store.panel = .more }
             case "altro_cassa": store.selected = .speaker(0); store.panel = .more
             case "altro_build": store.openShop(.casse); store.panel = .more
             case "ampli_zoom": store.edit { p in if let m = Amps.all.first(where: { $0.name == "PM6007" }) { p.pick(m) } }; DispatchQueue.main.asyncAfter(deadline: .now() + 1) { store.selected = .amp }
@@ -324,7 +327,7 @@ struct HomeView: View {
             case "vetrina": store.example(); store.go(.room)
             case "misure": store.go(.room); store.panel = .room
             case "sposta": store.go(.room); store.arranging = true; store.top = true; DispatchQueue.main.asyncAfter(deadline: .now() + 1) { store.selected = store.project.room.furniture.first { $0.kind == .divano }.map { .furniture($0.id) } }
-            case "fatto": DispatchQueue.main.asyncAfter(deadline: .now() + 9) { if let q = store.best { store.finish(q) } }
+            case "fatto": found { store.finish($0) }
             case "porte": store.go(.room); store.panel = .doors
             case "mobili": store.go(.room); store.panel = .things
             case "impianto": store.go(.room); store.panel = .gear
@@ -434,7 +437,7 @@ struct RoomStage: UIViewRepresentable {
     final class Memo { var heat: Double?; var ready = false }
     func makeCoordinator() -> Memo { Memo() }
     func makeUIView(context: Context) -> RoomView {
-        let v = RoomView(), s = store; v.topInset = 100; v.onReady = ready
+        let v = Mark.time("vista") { RoomView() }, s = store; v.topInset = 100; v.onReady = ready
         v.onGrab = { s.beginDrag($0) }; v.onDrag = { s.dragging($0, to: $1) }; v.onDrop = { s.endDrag() }; v.onLeaveTop = { s.top = false }; v.current = { s.project }
         s.portrait = { [weak v] in v?.portrait() }
         v.onHold = { i in s.panel = nil; s.arranging = true; s.selected = i }
@@ -459,7 +462,7 @@ struct RoomStage: UIViewRepresentable {
         v.film(store.film.show, store.project)
         v.arranging = store.arranging
         switch store.selected { case .speaker, .sub, .extra: v.movable = store.arranging ? store.selected : nil; v.focus(store.seat || store.top || store.arranging ? nil : store.selected, store.project, animated: true); default: v.movable = store.arranging ? store.selected : nil; v.focus(nil, store.project, animated: true) }
-        let calm = store.tab == .better && store.project.ask == nil && store.panel == nil && store.sight == nil && store.film.show == nil && !store.seat && !store.arranging && v.closeUp == nil; v.tint(calm ? store.picked : nil, calm ? store.pickedStamp : "")
+        let calm = store.tab == .better && store.project.ask == nil && store.panel == nil && store.sight == nil && store.film.show == nil && !store.seat && !store.arranging && v.closeUp == nil; Mark.time("nota") { v.tint(calm ? store.picked : nil, calm ? store.pickedStamp : "") }
         v.sound(store.sight, store.project)
         v.hint(store.panel == nil && !store.arranging && !store.seat ? store.trail : nil)
         if m.heat != store.heat?.bestFlat { m.heat = store.heat?.bestFlat; v.heat(store.heat, store.solution) }

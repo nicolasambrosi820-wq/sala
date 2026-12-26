@@ -164,10 +164,10 @@ final class Gloss {
     struct Tile { var p: [SIMD3<Double>]; var c: UInt32 }
     private var job = 0
     /// Disegna i sei lati di quello che si vede dal centro, con ogni cosa al suo posto. Fuori dal filo principale e senza toccare la scena: la vista non aspetta mai.
-    func mirror(_ tiles: [Tile]) {
+    func mirror(_ tiles: [Tile], done: @escaping () -> Void = {}) {
         job += 1; let mine = job, c = SIMD3(Double(heart.x), Double(heart.y), Double(heart.z))
         DispatchQueue.global(qos: .userInitiated).async {
-            let i = Gloss.draw(tiles, c); DispatchQueue.main.async { guard self.job == mine else { return }; self.atlas = i; for m in self.all.allObjects { self.push(m) } }
+            let i = Gloss.draw(tiles, c); DispatchQueue.main.async { guard self.job == mine else { done(); return }; self.atlas = i; for m in self.all.allObjects { self.push(m) }; done() }
         }
     }
     private static func draw(_ tiles: [Tile], _ eye: SIMD3<Double>) -> UIImage {
