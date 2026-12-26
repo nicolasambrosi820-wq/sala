@@ -46,7 +46,7 @@ final class RoomView: StageView {
         Gloss.current = gloss; defer { Gloss.current = .studio }
         walls.forEach { $0.node.removeFromParentNode() }; walls = []; corners.forEach { $0.node.removeFromParentNode() }; corners = []; clouds = []; roof = nil; world.childNodes.filter { $0.name == "floor" || $0.name == "lastra" }.forEach { $0.removeFromParentNode() }; lightKey = nil
         let b = r.bounds; func high(_ q: Pt) -> Double { r.height(min(b.x1 - 0.001, max(b.x0 + 0.001, q.x)), min(b.y1 - 0.001, max(b.y0 + 0.001, q.y))) }
-        wide = r.poly.flatMap { q in [SIMD3(q.x, -0.2, q.y), SIMD3(q.x, high(q), q.y)] }; aimSun(SIMD3((b.x0 + b.x1) / 2, 0, (b.y0 + b.y1) / 2), 6); scene?.rootNode.childNode(withName: "terra", recursively: false)?.isHidden = true
+        wide = r.poly.flatMap { q in [SIMD3(q.x, -0.2, q.y), SIMD3(q.x, high(q), q.y)] }; aimSun(SIMD3((b.x0 + b.x1) / 2, 0, (b.y0 + b.y1) / 2), 6, Surf.night ? nil : Glow.pane(r)?.out); scene?.rootNode.childNode(withName: "terra", recursively: false)?.isHidden = true
         let skin = Surf.lit(r.floor, r.floorColor, floor: true), glow = r.floorColor ?? r.floor.hex, f = SCNNode(Mesh.floor(r.poly, y: 0, skin, scale: r.floor.look == .wood ? 0.4167 : 0.62)); soil = skin; f.name = "floor"; world.addChildNode(f)
         // L'ombra cade dalla parte opposta alla luce: così il bordo chiaro della soletta si stacca dallo sfondo.
         let sh = Objects3D.shade(r.poly, 0.6, Surf.night ? 0.5 : 0.17); sh.position = SCNVector3((b.x0 + b.x1) / 2 - ahead.y * hand * 0.32, -0.24, (b.y0 + b.y1) / 2 + ahead.x * hand * 0.32); sh.name = "lastra"; world.addChildNode(sh)
@@ -151,7 +151,7 @@ final class RoomView: StageView {
         lamps(p)
         let box = Glow.blocks(p) { !self.unseen($0) }, r = p.room, key = Lit(box: box, poly: r.poly, ceiling: r.ceiling, holes: r.openings, mode: fast ? 1 : 0); guard key != lightKey else { return }; if lightBusy { waiting = (p, fast); return }
         let go = fast ? carried(p) : [], rest = fast ? Glow.blocks(p) { !go.contains($0) && !self.unseen($0) } : box, move = fast ? Glow.blocks(p) { go.contains($0) } : [], stay = Lit(box: rest, poly: r.poly, ceiling: r.ceiling, holes: r.openings, mode: Surf.night ? 3 : 2), ready = still?.key == stay ? still : nil
-        lightKey = key; lightBusy = true; let b = r.bounds, w = b.x1 - b.x0, l = b.y1 - b.y0, tall = r.ceiling.high, f = ahead, turn = hand, toward = (x: -f.x * 0.55 + f.y * hand, y: -f.y * 0.55 - f.x * hand), lamp = Glow.lamp(r, toward), shell = Glow.walls(r, toward), stamp = walls.count, sides = walls.map { ($0.a, $0.b, $0.n) }, sun = Surf.night ? nil : Glow.sun(r, (f.x, f.y)), fill = Surf.night ? nil : Glow.fill(r, (f.x, f.y)), holes = walls.indices.map { i in r.openings.filter { $0.wall == i } }
+        lightKey = key; lightBusy = true; let b = r.bounds, w = b.x1 - b.x0, l = b.y1 - b.y0, tall = r.ceiling.high, f = ahead, turn = hand, toward = (x: -f.x * 0.55 + f.y * hand, y: -f.y * 0.55 - f.x * hand), pane = Surf.night ? nil : Glow.pane(r), lamp = pane?.lamp ?? Glow.lamp(r, toward), shell = Glow.walls(r, toward, but: pane?.wall), stamp = walls.count, sides = walls.map { ($0.a, $0.b, $0.n) }, sun = Surf.night ? nil : Glow.sun(r, (f.x, f.y)), holes = walls.indices.map { i in r.openings.filter { $0.wall == i } }
         // Le pareti tolgono aria agli angoli, ma non fermano la lampada: davanti sono aperte.
         DispatchQueue.global(qos: .userInitiated).async {
             func ground(_ box: [Float], _ cell: Double, _ most: Int, _ rays: Int) -> Shade { func n(_ m: Double) -> Int { max(16, min(most, Int(m / cell))) }; return Glow.plane(SIMD3(b.x0, b.y0, 0), SIMD3(w, 0, 0), SIMD3(0, l, 0), SIMD3(0, 0, 1), n(w), n(l), box, lamp, rays) }
@@ -160,8 +160,7 @@ final class RoomView: StageView {
             if let ready { floor = ready.floor; skins = ready.walls } else {
                 floor = Glow.corner(ground(rest + shell, 0.024, 260, 30), { u, v in let x = b.x0 + u * w, y = b.y0 + v * l; return sides.map { Sim.segment(x, y, $0.0, $0.1) }.min() ?? 1 })
                 skins = sides.enumerated().map { i, s in
-                    let L = hypot(s.1.x - s.0.x, s.1.y - s.0.y); var k = side(s, rest + shell, 0.024, 260, 30, lamp)
-                    if let fill, let q = Optional(-s.2.x * (Double(fill.lamp[0]) - s.0.x) - s.2.z * (Double(fill.lamp[1]) - s.0.y)), q > 0.3 { k = Glow.mix(k, side(s, rest, 0.024, 260, 24, fill.lamp), 0.18) }
+                    let L = hypot(s.1.x - s.0.x, s.1.y - s.0.y); let k = side(s, rest + shell, 0.024, 260, 30, lamp)
                     return Glow.wall(k, L, tall, i < holes.count ? holes[i] : [], dim: (s.2.x * f.y - s.2.z * f.x) * turn > 0.3)
                 }
             }
