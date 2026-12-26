@@ -71,7 +71,7 @@ extension Project {
                 var q = fitted(all[k]); if let v = prices[all[k].id], v > w.budget { return }
                 if !q.speaker.active {
                     // L'ampli più piccolo che basta davvero, tra quelli che non sfondano la spesa.
-                    let left = w.budget - (prices[all[k].id] ?? 0), ok = Amps.all.filter { a in a.channels >= q.channelsNeeded && (prices[a.id] ?? 0) <= left && { var t = q; t.pick(a); return t.ampVerdict?.level == .good && t.level(t.farthest) >= loud - 3 }() }
+                    let left = w.budget - (prices[all[k].id] ?? 0), ok = Amps.all.filter { a in a.channels >= q.channelsNeeded && a.kind != .finale && a.kind != .valvole && (prices[a.id] ?? 0) <= left && { var t = q; t.pick(a); return t.ampVerdict?.level == .good && t.level(t.farthest) >= loud - 3 }() }
                     guard let a = ok.min(by: { ($0.seen ? 0 : 1, $0.w8, $0.id) < ($1.seen ? 0 : 1, $1.w8, $1.id) }) else { return }; q.pick(a)
                 }
                 let v = Score(q, q.curve(s)).exact; half.lock(); got.append(Match(speaker: all[k], amp: q.amp.model, project: q, score: v)); half.unlock()

@@ -190,6 +190,7 @@ struct DecksPage: View {
                     if d.id == on, d.hues.count > 1 { HStack(spacing: 10) { ForEach(d.hues.indices, id: \.self) { k in Button { withAnimation { store.edit { $0.deckHue = k == 0 ? nil : k } } } label: { Circle().fill(Color(uiColor: UIColor(hex: d.hues[k]))).stroke((p.deckHue ?? 0) == k ? Theme.blue : Color.primary.opacity(0.15), lineWidth: (p.deckHue ?? 0) == k ? 3 : 1).frame(width: 32, height: 32).frame(minWidth: 40, minHeight: 40) }.buttonStyle(.plain).accessibilityLabel(Text(L("Colore \(k + 1)"))) }; Spacer() } }
                 }
             } footer: { Text(L("Misure dichiarate da chi li fa. Le forme sono rifatte da più foto, senza loghi.")).font(.footnote).foregroundStyle(Theme.soft) }
+            if p.hasDeck { Section { NavigationLink { ArmPage() } label: { IconRow(title: L("Regola la puntina"), detail: L("Peso, allineamento e antiskating"), icon: "dial.medium") } } }
             if p.hasDeck { Section { MoreRow(title: L("Vedilo sul rack"), icon: "cabinet") { store.openRack() }; Button(L("Togli il giradischi"), systemImage: "trash", role: .destructive) { withAnimation { store.edit { q in for k in q.room.furniture.indices where q.room.furniture[k].kind == .rack { q.room.furniture[k].gear = q.room.furniture[k].racks.map { $0 == .giradischi ? .vuoto : $0 } } } } } } }
         }.task { for d in Deck.all { pics[d.id] = Figurine.deck(d, nil); await Task.yield() } }
     }
