@@ -193,5 +193,5 @@ struct ReportButton: View {
             else { Button { busy = true; Task { try? await Task.sleep(for: .milliseconds(60)); url = Report.make(store); busy = false } } label: { label(L("Prepara la relazione in PDF"), "doc.richtext") }.disabled(busy || store.score == nil) }
         }.buttonStyle(.plain).onChange(of: store.project) { _, _ in url = nil }
     }
-    private func label(_ t: String, _ i: String) -> some View { HStack(spacing: 13) { if busy { ProgressView().frame(width: 28) } else { Image(systemName: i).frame(width: 28) }; Text(t); Spacer(minLength: 0) }.foregroundStyle(Theme.ink).frame(minHeight: 44).contentShape(.rect) }
+    private func label(_ t: String, _ i: String) -> some View { HStack(spacing: 13) { if busy { ProgressView().frame(width: 28) } else { Image(systemName: i).frame(width: 28) }; Text(t); Spacer(minLength: 0) }.foregroundStyle(Theme.ink).contentShape(.rect) }
 }

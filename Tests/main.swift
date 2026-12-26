@@ -475,4 +475,20 @@ do {
     check("cartella condivisa: dieci casi", v.allSatisfy { Sync.decide(here: $0.0, there: $0.1, last: $0.2) == $0.3 })
     var p = Project(); p.done = []; let tutto = Trust.margin(p); p.done = ["stanza", "posto", "casse"]; check("margine: più cose sai, più si stringe", Trust.margin(p) == 4 && tutto == 15, tutto)
 }
+// Le stanze dove il consiglio sbagliava: peggiorava il voto, metteva una cassa davanti alla porta o il sub in un mobile, o ne ignorava uno molto migliore.
+for n in [988, 1986, 2084, 4301, 4415, 5102, 5418, 5932, 5980, 6010, 7348, 7819, 8347, 9026, 9121, 9948] {
+    let (p, _) = Stanze.crea(n); let d = Sim.detail; Sim.detail = 0.5; defer { Sim.detail = d }
+    guard let s = Sim.solve(p) else { check("stanza \(n): si calcola", false); continue }
+    let now = Score(p, p.curve(s)), f = p.fixes(s); guard let q = p.choose(f, now: now) else { continue }
+    let v = Score(q).exact, best = f.filter { !$0.buy }.map { Score($0).exact }.max() ?? 0
+    check("stanza \(n): la mossa migliora", v > now.exact, "\(q.id) \(now.exact) -> \(v)"); check("stanza \(n): porta libera, niente dentro un mobile", !p.blocksDoor(q.project), q.id); check("stanza \(n): nessuna gratis molto migliore", v >= best - 3.01, "\(q.id) \(v) contro \(best)")
+}
+// Le manopole scritte nei passi: gli stessi numeri del progetto, tutte in un posto.
+do {
+    var a = Project(); a.tidy(); var b = a; for i in b.speakers.indices { b.speakers[i].y += 0.2 }; b.filter.gain = -4; b.filter.delay = 6; b.eqOn = true; b.eq = [Band(f: 50, g: -5, q: 3), Band(f: 82, g: -3, q: 4)]
+    let s = b.steps(from: a); check("casse: un passo solo per due", s.filter { $0.id.hasPrefix("cass") }.count == 1, s.map(\.id))
+    let r = s.first { $0.id == "regola" }?.knobs ?? [], e = s.first { $0.id == "eq" }?.knobs ?? []
+    check("sub: volume e ritardo tra le manopole", r.contains { $0.value.contains("4") } && r.contains { $0.value.contains("6") }, r); check("equalizzatore: una manopola per filtro", e.count == 2, e)
+    check("nessuna mossa, nessun passo", a.steps(from: a).isEmpty)
+}
 print(bad == 0 ? "TUTTO BENE" : "\(bad) ERRORI"); exit(bad == 0 ? 0 : 1)
