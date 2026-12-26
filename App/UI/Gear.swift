@@ -295,6 +295,13 @@ struct DreamPage: View {
 struct MoodPage: View {
     @Environment(Store.self) private var store
     let close: () -> Void
+    @State private var full = false
+    /// Il camino va su un muro libero. Se non ci sta non si mette, e lo dice.
+    private func hearth() {
+        var p = store.project; let id = UUID(); p.add(.camino, id: id); let i = Item.furniture(id)
+        guard let q = p.position(i), !p.collides(i, q.x, q.y) else { withAnimation { full = true }; return }
+        withAnimation(.sala) { store.edit { $0 = p } }
+    }
     private static let glows: [UInt32] = [0xFFB45A, 0xFF6A4D, 0xE24BC0, 0x7B5CFF, 0x4F7BFF, 0x38C7E0, 0x57D98A]
     var body: some View {
         let m = store.project.air
@@ -308,7 +315,11 @@ struct MoodPage: View {
                 }
             } header: { Text(L("Striscia di luce")) } footer: { Text(L("Sta dietro la TV o il mobile dell'impianto. Di sera si vede di più.")).font(.footnote).foregroundStyle(Theme.soft) }
             Section { ColorRow(label: L("Colore dei muri"), start: 0xF4F2EC, value: Binding(get: { store.project.room.wallColor }, set: { c in store.edit("muri") { $0.room.wallColor = c } })) }
-            Section { MoreRow(title: L("Aggiungi una lampada"), detail: L("Piantana, applique o lampadario"), icon: "lamp.floor") { store.open(.things) } }
+            Section {
+                if let f = store.project.room.furniture.first(where: { $0.kind == .camino }) { MoreRow(title: L("Camino"), detail: L("Di sera è acceso"), icon: "flame") { store.back = .mood; store.panel = .furniture(f.id) } }
+                else { MoreRow(title: L("Aggiungi un camino"), detail: full ? L("Non c'è un muro libero abbastanza largo") : L("Il fuoco si muove e scalda la stanza"), icon: "flame") { hearth() } }
+                MoreRow(title: L("Aggiungi una lampada"), detail: L("Piantana, applique o lampadario"), icon: "lamp.floor") { store.open(.things) }
+            } footer: { Text(L("Camino e lampade contano nel calcolo come gli altri mobili.")).font(.footnote).foregroundStyle(Theme.soft) }
         }
     }
 }

@@ -22,6 +22,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         if: steps.turno.outputs.mio == 'si'
+      # Senza password l'ipa non si pubblica: meglio fermarsi prima di compilare.
+      - name: Password
+        if: steps.turno.outputs.mio == 'si'
+        env: { IPA_PASSWORD: "${{ secrets.IPA_PASSWORD }}" }
+        run: node Strumenti/chiudi.js
       - name: Xcode 26
         if: steps.turno.outputs.mio == 'si'
         run: |
@@ -54,8 +59,10 @@ jobs:
           zip -qry out/Sala.ipa Payload
       - name: Salva l'ipa
         if: always() && steps.turno.outputs.mio == 'si'
+        env: { IPA_PASSWORD: "${{ secrets.IPA_PASSWORD }}" }
         run: |
-          mkdir -p out; cd out; if [ -f Sala.ipa ] && [ "$(stat -f%z Sala.ipa)" -gt 95000000 ]; then split -b 45m Sala.ipa Sala.ipa.; rm Sala.ipa; fi; git init -q -b ipa; git add -A
+          mkdir -p out; if [ -f out/Sala.ipa ]; then mv out/Sala.ipa "$RUNNER_TEMP/Sala.ipa"; node Strumenti/chiudi.js "$RUNNER_TEMP/Sala.ipa" out ${{ github.run_number }}; fi
+          cd out; [ -n "$(ls)" ] || exit 0; git init -q -b ipa; git add -A
           git -c user.name=Sala -c user.email=sala@users.noreply.github.com commit -qm "Build ${{ github.run_number }}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ipa
       - name: Schermate

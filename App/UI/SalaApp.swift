@@ -332,7 +332,7 @@ struct HomeView: View {
             case "luci": store.go(.room); store.panel = .mood
             case "tramonto": store.go(.room); store.setMood { $0.sky = .tramonto; $0.strip = 0xFFB45A }
             case "notte": store.go(.room); store.setMood { $0.sky = .sera; $0.strip = 0x7B5CFF }
-            case "serata": store.edit { p in p.pick(Amps.all.first { $0.name == "EVO 300" } ?? Amps.all[0]); p.bringDeck(); p.deck = "sl1200" }; store.go(.room); store.startEvening()
+            case "serata": store.edit { p in p.pick(Amps.all.first { $0.name == "EVO 300" } ?? Amps.all[0]); p.bringDeck(); p.deck = "sl1200"; p.add(.camino) }; store.go(.room); store.startEvening()
             case "sogno": store.go(.room); store.panel = .dream
             case "desideri": store.dream(true); store.edit { p in p.speaker = Catalog.all.first { $0.name == "Cornwall IV" } ?? p.speaker; p.speakerZ = 0; p.pick(Amps.all.first { $0.name == "MA252" } ?? Amps.all[0]); p.bringDeck(); p.deck = "td1601"; p.tidy() }; store.go(.room); store.panel = .dream
             case "esplora": store.go(.room); store.panel = .explore

@@ -1953,3 +1953,8 @@ L'ho pulito	I cleaned it
 I minuti servono a contare le ore della puntina.	Minutes are used to count the stylus hours.
 Togli dalla libreria	Remove from the collection
 Disco	Record
+Di sera è acceso	Lit in the evening
+Aggiungi un camino	Add a fireplace
+Non c'è un muro libero abbastanza largo	No free wall is wide enough
+Il fuoco si muove e scalda la stanza	The fire moves and warms the room
+Camino e lampade contano nel calcolo come gli altri mobili.	Fireplaces and lamps count in the calculation like other furniture.

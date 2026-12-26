@@ -166,8 +166,10 @@ final class RackView: StageView {
     }
     private func build(_ f: Furniture, _ p: Project, _ vinyl: Vinyl?) {
         world.childNodes.forEach { $0.removeFromParentNode() }; nodes = [:]; Gloss.current = .studio; world.addChildNode(f.frame == .classico ? Objects3D.furniture(f) : Objects3D.cabinet(f)); let s = f.slots
+        // Chi non ci sta si vede trasparente: è il posto che manca, non un ampli che buca il ripiano.
+        let bad = Set(p.rackNotes(f).filter { $0.bad }.map { $0.id })
         for (n, q) in f.racks.enumerated() where s.indices.contains(n) {
-            guard let g = Objects3D.gear(q, p, true, vinyl) else { continue }; let o = SCNNode(); o.name = "posto \(n)"; o.addChildNode(g); let b = p.bulk(q), z = q == .ampli ? max(-0.02, min(0, (f.d - b.d) / 2 - 0.01)) : 0; if let r = Objects3D.rear(q, p) { o.addChildNode(r) }; o.position = SCNVector3(s[n].x, s[n].y, z); world.addChildNode(o); nodes[n] = o
+            guard let g = Objects3D.gear(q, p, true, vinyl) else { continue }; let o = SCNNode(); o.name = "posto \(n)"; o.addChildNode(g); let b = p.bulk(q), z = q == .ampli ? max(-0.02, min(0, (f.d - b.d) / 2 - 0.01)) : 0; if let r = Objects3D.rear(q, p) { o.addChildNode(r) }; o.position = SCNVector3(s[n].x, s[n].y, z); if bad.contains(n) { o.opacity = 0.45 }; world.addChildNode(o); nodes[n] = o
         }
         world.addChildNode(cables); let R = max(f.w, f.h + 0.2) * 0.85; aimSun(SIMD3(0, f.h / 2, 0), R)
     }
