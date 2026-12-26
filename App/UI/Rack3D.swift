@@ -98,15 +98,23 @@ extension Objects3D {
     // MARK: Mobili rack
     static func cabinet(_ f: Furniture) -> SCNNode {
         let g = SCNNode(), s = Gloss.current, c = f.frame, w = f.w, d = f.d, h = f.h, hex = f.color ?? c.tint, iron = s.skin(0x1D1E21, 0.38, metal: 0.55), q = f.slots
-        let board: SCNMaterial = f.color == nil && c != .vetro ? (Dress.wood(String(format: "%06X", hex)).map { s.skin(0xFFFFFF, 0.42, map: $0, zoom: 1.3) } ?? s.skin(hex, 0.42)) : s.skin(hex, 0.4)
+        /// La vena segue il lato lungo del pezzo, e ogni pezzo è tagliato da un punto diverso della tavola.
+        var cuts: Float = 0
+        func timber(up: Bool) -> SCNMaterial {
+            guard f.color == nil, c != .vetro else { return s.skin(hex, 0.4) }; guard let i = Dress.wood(String(format: "%06X", hex)) else { return s.skin(hex, 0.42) }
+            let m = s.skin(0xFFFFFF, 0.42, map: i, zoom: 1.3); cuts += 1; let slide = SCNMatrix4MakeTranslation(cuts * 0.37, cuts * 0.61, 0), size = SCNMatrix4MakeScale(1.3, 1.3, 1); m.diffuse.contentsTransform = SCNMatrix4Mult(up ? SCNMatrix4Mult(SCNMatrix4MakeRotation(.pi / 2, 0, 0, 1), size) : size, slide); return m
+        }
+        let board = timber(up: false), upright = timber(up: true)
+        /// Sotto un altro ripiano arriva meno luce.
+        func dim(_ y: Double, _ a: Double) { let n = blob(a - 0.16, d - 0.12, 0.09, 0.26); n.position = SCNVector3(0, y + 0.0006, 0); n.renderingOrder = -1; g.addChildNode(n) }
         func at(_ n: SCNNode, _ x: Double, _ y: Double, _ z: Double) { n.position = SCNVector3(x, y, z); g.addChildNode(n) }
         func plank(_ x: Double, _ y: Double, _ a: Double, _ t: Double, _ m: SCNMaterial) { at(Mesh.shell(a, t, d, 0.003, [], m, m), x, y - t, 0) }
         switch c {
         case .classico, .torre, .doppio:
-            let t = 0.024, p = 0.034; for y in Set(q.map(\.y)) { plank(0, y, w - (y < h - 0.001 ? p * 2 : 0), t, board) }
-            for x in c == .doppio ? [-1.0, 0, 1] : [-1.0, 1] { for z in [-1.0, 1] { at(Mesh.shell(p, h - t, p, 0.004, [], board, board), x * (w / 2 - p / 2), 0, z * (d / 2 - p / 2)) } }
+            let t = 0.024, p = 0.034; for y in Set(q.map(\.y)) { let low = y < h - 0.001; plank(0, y, w - (low ? p * 2 : 0), t, timber(up: false)); if low { dim(y, w - p * 2) } }
+            for x in c == .doppio ? [-1.0, 0, 1] : [-1.0, 1] { for z in [-1.0, 1] { at(Mesh.shell(p, h - t, p, 0.004, [], upright, upright), x * (w / 2 - p / 2), 0, z * (d / 2 - p / 2)) } }
         case .basso, .largo:
-            let t = 0.024, foot = max(0.04, q[0].y - t); plank(0, h, w, t, board); plank(0, foot + t, w, t, board); for x in c == .largo ? [-1.0, 0, 1] : [-1.0, 1] { at(Mesh.shell(t, h - foot - 2 * t, d, 0.002, [], board, board), x * (w / 2 - t / 2), foot + t, 0) }
+            let t = 0.024, foot = max(0.04, q[0].y - t); plank(0, h, w, t, board); plank(0, foot + t, w, t, board); dim(foot + t, w - t * 2); for x in c == .largo ? [-1.0, 0, 1] : [-1.0, 1] { at(Mesh.shell(t, h - foot - 2 * t, d, 0.002, [], upright, upright), x * (w / 2 - t / 2), foot + t, 0) }
             for x in [-1.0, 1] { for z in [-1.0, 1] { at(.rod(0.011, foot, iron, 0, 0, 0), x * (w / 2 - 0.07), foot / 2, z * (d / 2 - 0.06)) } }
         case .vetro:
             let glass = s.skin(0x8FA9A0, 0.04), clear = SCNMaterial(); glass.transparency = 0.42; clear.lightingModel = .constant; _ = clear; let post = f.color == nil ? iron : board
