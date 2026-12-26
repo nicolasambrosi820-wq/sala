@@ -79,7 +79,8 @@ class StageView: SCNView {
         place()
     }
     required init?(coder: NSCoder) { fatalError() }
-    func aimSun(_ c: SIMD3<Double>, _ R: Double) { sun.position = SCNVector3(c.x - R * 1.1, c.y + R * 2.1, c.z + R * 1.3); sun.look(at: SCNVector3(c.x, c.y, c.z)); sun.light?.orthographicScale = R; sun.light?.zFar = R * 6 }
+    /// `from` è il verso della finestra: anche le ombre fra gli oggetti vengono da lì.
+    func aimSun(_ c: SIMD3<Double>, _ R: Double, _ from: (x: Double, y: Double)? = nil) { let px: Double = from.map { $0.x * 1.7 } ?? -1.1, pz: Double = from.map { $0.y * 1.7 } ?? 1.3; sun.position = SCNVector3(c.x + R * px, c.y + R * 2.1, c.z + R * pz); sun.look(at: SCNVector3(c.x, c.y, c.z)); sun.light?.orthographicScale = R; sun.light?.zFar = R * 6 }
 
     // Telecamera
     /// La stanza si guarda da lontano con un teleobiettivo: i muri restano dritti, come in un disegno. Il resto si guarda da vicino.
