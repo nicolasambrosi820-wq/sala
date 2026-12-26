@@ -1739,3 +1739,37 @@ Condividi e gestisci	Share and manage
 Vista e impostazioni	View and settings
 Modificata	Edited
 Chiuso	Closed
+{}, lungo {} m	{}, {} m long
+{} cm {}, {} cm dal muro di fianco, tutte e due	{} cm {}, {} cm from the side wall, both of them
+Sposta le due casse	Move both speakers
+Volume	Volume
+Scrivi {} nell'equalizzatore	Enter {} in your equaliser
+questo filtro	this filter
+questi filtri	these filters
+Nell'app del tuo ampli o del DSP, alla voce equalizzatore parametrico	In your amp or DSP app, under parametric equaliser
+Rifai la stanza da capo	Start the room over
+Mentre sposti le cose puoi anche toccare una parete.	While moving things you can also tap a wall.
+Tocca per aggiungere	Tap to add
+Nella stanza	In the room
+Puoi anche toccare un muro nella stanza: ci va sopra.	You can also tap a wall in the room: it moves there.
+Usa questa	Use this one
+Trascina il pallino dove ti siedi	Drag the dot to where you sit
+Gira la stanza per tornare in 3D.	Turn the room to go back to 3D.
+Con un dito giri la stanza.	Turn the room with one finger.
+Provalo nella stanza	Try it in the room
+Fai così	Do this
+Non ho un equalizzatore	I don't have an equaliser
+Sono le manopole dietro al sub. Se una manca, saltala.	They are the knobs on the back of the sub. If one is missing, skip it.
+Copia o manda i filtri	Copy or send the filters
+1 porta	1 door
+{} porte	{} doors
+1 finestra	1 window
+{} finestre	{} windows
+Sposta le cose	Move things
+Tutti i mobili	All furniture
+Appoggia	Place on
+Annulla l'ultima mossa	Undo the last move
+Conta solo per il volume. Se basta, uno più costoso non cambia il voto; se non basta, il voto scende.	It only matters for loudness. If it's enough, a pricier one won't change the score; if it isn't, the score drops.
+Dove sta, cavi, potenza	Position, cables, power
+Fatto. Il voto è passato da {} a {}.	Done. The score went from {} to {}.
+Fatto.	Done.

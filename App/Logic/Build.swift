@@ -501,6 +501,7 @@ extension Project {
                 guard let t = p.sitting(a) else { return nil }; let gap = t.room.poly.indices.map { Sim.segment(t.ear.x, t.ear.y, t.room.poly[$0], t.room.poly[t.room.next($0)]) }.min() ?? 1; return gap < 0.4 ? nil : t }
             let lock = NSLock(); var found: [Int: (Project, Solution, Double)] = [:]; let base = p, here = q
             DispatchQueue.concurrentPerform(iterations: seats.count + 1) { k in
+                Calm.rest()
                 let t = k == 0 ? base : seats[k - 1]; guard let u = k == 0 ? here : Sim.solve(t) else { return }; var o: (Project, Solution, Double)?
                 func look(_ v: Project, _ cost: Double) { guard v.wrong == nil else { return }; var v = v; if !v.subs.isEmpty { v.filter = v.aligned(u) }; let c = Score(v, v.curve(u)).exact - cost - v.spread; if c > (o?.2 ?? -.infinity) { o = (v, u, c) } }
                 let mid = t.middle; if k > 0 { look(t, 0.4 + mid) }; if !no.contains("casse"), let v = t.pushed(u, hunt) { look(v, (k > 0 ? 0.6 : 0) + mid) }
@@ -533,18 +534,27 @@ extension Project {
         // Mai più vicino di quanto serve alle casse, mai con la testa contro il muro.
         let tries = (bad == nil ? [0.3, 0.6, -0.3, -0.6] : bad == .narrow ? [0.3, 0.6, 0.9, 1.2] : [-0.3, -0.45, -0.6, -0.9]).compactMap { a -> Project? in guard let t = sitting(a), t.wrong == nil else { return nil }; let gap = t.room.poly.indices.map { Sim.segment(t.ear.x, t.ear.y, t.room.poly[$0], t.room.poly[t.room.next($0)]) }.min() ?? 1; return gap < (bad == nil ? 0.4 : 0.3) ? nil : t }
         // Una prova per ogni nucleo: sul telefono sono quattro calcoli insieme invece che in fila.
-        let lock = NSLock(); var found: [Int: Solution] = [:]; DispatchQueue.concurrentPerform(iterations: tries.count) { k in if let q = Sim.solve(tries[k]) { lock.lock(); found[k] = q; lock.unlock() } }
+        let lock = NSLock(); var found: [Int: Solution] = [:]; DispatchQueue.concurrentPerform(iterations: tries.count) { k in Calm.rest(); if let q = Sim.solve(tries[k]) { lock.lock(); found[k] = q; lock.unlock() } }
         for k in tries.indices { guard let q = found[k] else { continue }; var t = tries[k]; if !t.subs.isEmpty { t.filter = t.aligned(q) }; let c = t.spread - Score(t, t.curve(q)).exact; if c < bf { bf = c; best = (t, q) } }
         return best
     }
 }
 
 /// Una ricerca in corso: quante posizioni ha provato, la prima mossa buona appena c'è, e il modo di fermarla.
+/// Mentre la vista si muove i calcoli lunghi si fermano un attimo: il processore serve allo schermo.
+enum Calm {
+    private static let lock = NSLock(); private static var until = 0.0
+    private static var now: Double { ProcessInfo.processInfo.systemUptime }
+    static func hold(_ s: Double) { let t = now + s; lock.lock(); if t > until { until = t }; lock.unlock() }
+    static func free() { lock.lock(); until = 0; lock.unlock() }
+    /// Aspetta che la vista stia ferma, ma mai più di tre secondi di fila.
+    static func rest() { for _ in 0..<150 { lock.lock(); let t = until; lock.unlock(); if now >= t { return }; Thread.sleep(forTimeInterval: 0.02) } }
+}
 final class Hunt: @unchecked Sendable {
     private let lock = NSLock(); private var n = 0, off = false
     var early: ((Project.Fix) -> Void)?
     init(early: ((Project.Fix) -> Void)? = nil) { self.early = early }
-    func add(_ k: Int) { lock.lock(); n += k; lock.unlock() }
+    func add(_ k: Int) { Calm.rest(); lock.lock(); n += k; lock.unlock() }
     var tried: Int { lock.lock(); defer { lock.unlock() }; return n }
     var stop: Bool { get { lock.lock(); defer { lock.unlock() }; return off } set { lock.lock(); off = newValue; lock.unlock() } }
 }
@@ -606,7 +616,7 @@ enum Chooser {
         }
         // Ogni nucleo prova la sua parte di catalogo.
         var parts = [[Pick]](repeating: [], count: 8); let lock = NSLock()
-        DispatchQueue.concurrentPerform(iterations: 8) { n in let mine = stride(from: n, to: all.count, by: 8).compactMap { one(all[$0]) }; lock.lock(); parts[n] = mine; lock.unlock() }
+        DispatchQueue.concurrentPerform(iterations: 8) { n in let mine = stride(from: n, to: all.count, by: 8).compactMap { k in Calm.rest(); return one(all[k]) }; lock.lock(); parts[n] = mine; lock.unlock() }
         let r = parts.flatMap { $0 }
         return Array(r.sorted { $0.score != $1.score ? $0.score > $1.score : $0.driver.id < $1.driver.id }.prefix(40))
     }

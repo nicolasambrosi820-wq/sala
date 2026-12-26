@@ -48,25 +48,40 @@ enum Cotta {
     private static func load(_ name: String) -> Part? {
         // Una cassa generica non ha nome: con un nome vuoto il sistema darebbe il primo modello che trova.
         guard !name.isEmpty else { return nil }; if let q = parts[name] { return q }; if none.contains(name) || !Rete.here(name) { none.insert(name); Task { @MainActor in Rete.shared.want(name) }; return nil }
-        guard let u = where_(name) ?? Bundle.main.url(forResource: name, withExtension: "cassa"), let raw = try? Data(contentsOf: u), let d = open(raw), d.count > 16 else { none.insert(name); return nil }
-        let q: Part? = d.withUnsafeBytes { (b: UnsafeRawBufferPointer) -> Part? in
+        if let q = read(name) { parts[name] = q; return q }; none.insert(name); return nil
+    }
+    private static func read(_ name: String) -> Part? {
+        guard let u = where_(name) ?? Bundle.main.url(forResource: name, withExtension: "cassa"), let raw = try? Data(contentsOf: u), let d = open(raw), d.count > 16 else { return nil }
+        return d.withUnsafeBytes { (b: UnsafeRawBufferPointer) -> Part? in
             func w(_ o: Int) -> Int { Int(b.loadUnaligned(fromByteOffset: o, as: UInt32.self)) }; let short = w(0) >> 31 == 1, nv = w(0) & 0x7FFF_FFFF, c = [w(4), w(8), w(12)], step = short ? 2 : 4, o1 = 16, o2 = o1 + nv * 6, o3 = o2 + nv * 4, o4 = o3 + nv * 4; guard d.count == o4 + (c[0] + c[1] + c[2]) * step else { return nil }
             var r = Part(p: [], n: [], uv: [], sets: []); r.p.reserveCapacity(nv); r.n.reserveCapacity(nv); r.uv.reserveCapacity(nv)
             func s(_ o: Int) -> Float { Float(b.loadUnaligned(fromByteOffset: o, as: Int16.self)) / 20000 }; func t(_ o: Int) -> CGFloat { CGFloat(b.loadUnaligned(fromByteOffset: o, as: UInt16.self)) / 65535 }; func m(_ o: Int) -> Float { Float(b.loadUnaligned(fromByteOffset: o, as: Int8.self)) / 127 }
             for i in 0..<nv { let x = o1 + i * 6, y = o2 + i * 4, z = o3 + i * 4; r.p.append(SCNVector3(s(x), s(x + 2), s(x + 4))); r.uv.append(CGPoint(x: t(y), y: t(y + 2))); r.n.append(SCNVector3(m(z), m(z + 1), m(z + 2))) }
             var o = o4; for k in c { r.sets.append(short ? (0..<k).map { Int32(b.loadUnaligned(fromByteOffset: o + $0 * 2, as: UInt16.self)) } : (0..<k).map { Int32(bitPattern: b.loadUnaligned(fromByteOffset: o + $0 * 4, as: UInt32.self)) }); o += k * step }; return r
         }
-        if let q { parts[name] = q } else { none.insert(name) }; return q
     }
     /// La foto cotta, oppure la stessa col mobile in un altro colore: restano ombre e vena, cambia la tinta.
     private static func image(_ name: String, _ f: Finish?) -> UIImage? {
-        guard !name.isEmpty else { return nil }; let key = name + (f?.rawValue ?? ""); if let i = looks[key] { return i }; guard let u = where_(name, "webp") ?? Bundle.main.url(forResource: "c_" + name, withExtension: "webp") ?? Bundle.main.url(forResource: name, withExtension: "jpg"), let i = UIImage(contentsOfFile: u.path(percentEncoded: false)) else { return nil }
-        guard let f, let c = i.cgImage else { looks[key] = i; return i }
+        guard !name.isEmpty else { return nil }; let key = name + (f?.rawValue ?? ""); if let i = looks[key] { return i }; let i = picture(name, f); if let i { looks[key] = i }; return i
+    }
+    private static func picture(_ name: String, _ f: Finish?) -> UIImage? {
+        guard let u = where_(name, "webp") ?? Bundle.main.url(forResource: "c_" + name, withExtension: "webp") ?? Bundle.main.url(forResource: name, withExtension: "jpg"), let i = UIImage(contentsOfFile: u.path(percentEncoded: false)) else { return nil }
+        guard let f, let c = i.cgImage else { return i }
         let w = c.width, h = c.height; var px = [UInt8](repeating: 255, count: w * h * 4); guard let g = CGContext(data: &px, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return i }; g.draw(c, in: CGRect(x: 0, y: 0, width: w, height: h))
         let from: Double = switch born[name] ?? .legno { case .bianco: 205; case .nero: 34; default: 122 }, want: [Double] = switch f { case .nero: [30, 31, 33]; case .bianco: [222, 221, 217]; default: [122, 82, 56] }, power = f == .bianco ? 0.55 : 0.9
         let t: [[UInt8]] = want.map { v in (0..<256).map { l in UInt8(max(0, min(255, v * min(1.4, pow(Double(l) / from, power))))) } }
         for o in stride(from: 0, to: px.count, by: 4) { let l = (Int(px[o]) * 77 + Int(px[o + 1]) * 151 + Int(px[o + 2]) * 28) >> 8; for j in 0..<3 { px[o + j] = t[j][l] } }
-        guard let q = Surf.bitmap(px, w, h) else { return i }; let r = UIImage(cgImage: q); looks[key] = r; return r
+        guard let q = Surf.bitmap(px, w, h) else { return i }; return UIImage(cgImage: q)
+    }
+    /// Legge e apre i modelli di questa stanza lontano dallo schermo: quando servono sono già pronti.
+    @MainActor static func warm(_ p: Project) async {
+        var jobs: [(name: String, finish: Finish?)] = []
+        func add(_ n: String, _ f: Finish?) { guard !n.isEmpty, parts[n] == nil, !none.contains(n), Rete.here(n), !jobs.contains(where: { $0.name == n && $0.finish == f }) else { return }; jobs.append((n, f == (born[n] ?? .legno) ? nil : f)) }
+        add(slug(p.speaker), p.speakerFinish); if !p.subs.isEmpty { add(slug(p.subLook), p.subFinish) }; if let m = p.amp.model { add(slug(m.full), nil) }; for f in p.room.furniture { if let n = f.made { add(n, nil) } }
+        let list = jobs, got = await Task.detached(priority: .userInitiated) { () -> [(String, Finish?, Part?, UIImage?, UIImage?)] in
+            _ = Surf.studio; return list.map { j in let own = picture(j.name, nil); return (j.name, j.finish, read(j.name), own?.preparingForDisplay() ?? own, j.finish.flatMap { picture(j.name, $0) }) }
+        }.value
+        for (n, f, q, own, dyed) in got { if let q, parts[n] == nil { parts[n] = q }; if let own, looks[n] == nil { looks[n] = own }; if let f, let dyed, looks[n + f.rawValue] == nil { looks[n + f.rawValue] = dyed } }
     }
     /// Un ampli modellato pezzo per pezzo dalle foto: `nil` se quel modello non c'è ancora.
     static func amp(_ m: AmpModel) -> SCNNode? {

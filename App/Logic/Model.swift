@@ -488,7 +488,9 @@ enum Aim: String, Codable, CaseIterable, Identifiable {
     var name: String { switch self { case .dritte: L("Dritte"); case .verso: L("Verso di te"); case .angolo: L("Angolo") } }
     var info: String { switch self { case .dritte: L("Scena più larga, voci meno a fuoco."); case .verso: L("Voci più a fuoco, il punto giusto è uno solo."); case .angolo: L("Una via di mezzo: di solito 10 o 20 gradi.") } }
 }
-enum Item: Hashable { case speaker(Int), sub(Int), extra(String), furniture(UUID), ear }
+enum Item: Hashable { case speaker(Int), sub(Int), extra(String), furniture(UUID), ear
+    /// L'amplificatore: si guarda da vicino come una cassa, ma non si trascina.
+    static let amp = Item.extra("ampli") }
 
 extension Project {
     /// Verso dove guarda la cassa, in radianti. Zero è verso il basso della pianta, come per i mobili.
@@ -500,6 +502,7 @@ extension Project {
     func position(_ i: Item) -> Pt? {
         switch i {
         case .ear: ear
+        case .amp: ampBox?.p
         case .extra(let c): extras.first { $0.id == c }.map { Pt(x: $0.x, y: $0.y) }
         case .speaker(let n): speakers.indices.contains(n) ? speakers[n] : nil
         case .sub(let n): subs.indices.contains(n) ? Pt(x: subs[n].x, y: subs[n].y) : nil
@@ -562,17 +565,17 @@ extension Project {
         }
     }
     // MARK: appoggi
-    func restKey(_ i: Item) -> String? { switch i { case .speaker(let n): "cassa\(n)"; case .sub(let n): "sub\(n)"; case .extra(let c): c.hasPrefix("t") ? nil : "altra-\(c)"; default: nil } }
+    func restKey(_ i: Item) -> String? { switch i { case .speaker(let n): "cassa\(n)"; case .sub(let n): "sub\(n)"; case .amp: nil; case .extra(let c): c.hasPrefix("t") ? nil : "altra-\(c)"; default: nil } }
     /// Da una chiave degli appoggi alla cassa.
     func item(_ k: String) -> Item { k.hasPrefix("sub") ? .sub(Int(k.dropFirst(3)) ?? 0) : k.hasPrefix("altra-") ? .extra(String(k.dropFirst(6))) : .speaker(Int(k.dropFirst(5)) ?? 0) }
-    func support(_ i: Item) -> Furniture? { guard let k = restKey(i), let r = rests[k] else { return nil }; return room.furniture.first { $0.id == r.on } }
+    func support(_ i: Item) -> Furniture? { if i == .amp { return ampBox?.on }; guard let k = restKey(i), let r = rests[k] else { return nil }; return room.furniture.first { $0.id == r.on } }
     /// Quota della base della cassa.
     func base(_ i: Item) -> Double {
-        let free: Double; if case .speaker = i { free = speakerZ } else { free = 0 }
+        if i == .amp { return ampBox?.z ?? 0 }; let free: Double; if case .speaker = i { free = speakerZ } else { free = 0 }
         guard let k = restKey(i), let r = rests[k], let f = support(i) else { return free }
         if r.level == -1 { return f.z + f.h }; if r.level == -2 { return 0 }; let b = f.bays; return b.isEmpty ? f.z + f.h : b[min(r.level, b.count - 1)].y
     }
-    func body(_ i: Item) -> (w: Double, h: Double, d: Double) { if case .sub = i { let m = subLook; return (m.w / 1000, m.h / 1000, m.d / 1000) }; if case .extra(let c) = i { if c == "c" { return centreSize }; let m = surround.model; return ((m?.w ?? 170) / 1000, (m?.h ?? 280) / 1000, (m?.d ?? 160) / 1000) }; return (speaker.w / 1000, speaker.h / 1000, speaker.d / 1000) }
+    func body(_ i: Item) -> (w: Double, h: Double, d: Double) { if i == .amp { let m = amp.model; return ((m?.w ?? 430) / 1000, (m?.h ?? 120) / 1000, (m?.d ?? 350) / 1000) }; if case .sub = i { let m = subLook; return (m.w / 1000, m.h / 1000, m.d / 1000) }; if case .extra(let c) = i { if c == "c" { return centreSize }; let m = surround.model; return ((m?.w ?? 170) / 1000, (m?.h ?? 280) / 1000, (m?.d ?? 160) / 1000) }; return (speaker.w / 1000, speaker.h / 1000, speaker.d / 1000) }
     struct Seat: Equatable { var rest: Rest; var name: String; var fits: Bool }
     /// Tutti i posti possibili su un mobile. Dentro serve aria: 2 cm ai lati e 3 sopra.
     func seats(_ i: Item, on f: Furniture) -> [Seat] {

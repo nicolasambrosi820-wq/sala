@@ -50,7 +50,7 @@ struct ScorePage: View {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(L("Come salire")).font(.title2.weight(.bold)).foregroundStyle(Theme.ink).padding(.bottom, 4)
                         if let up {
-                            ForEach(up, id: \.fix.id) { u in climb(u.gain, u.fix.act.isEmpty ? u.fix.name : u.fix.act, u.fix.buy ? L("Da comprare") : L("Gratis")) { withAnimation { store.use(u.fix) }; close() } }
+                            ForEach(up, id: \.fix.id) { u in climb(u.gain, u.fix.act.isEmpty ? u.fix.name : u.fix.act, u.fix.buy ? L("Da comprare") : L("Gratis")) { close(); withAnimation { store.pick(u.fix) } } }
                             if let amp { climb(amp.gain, L("Un ampli da circa \(amp.watt) W"), L("Il tuo non basta per queste casse a questa distanza")) { store.panel = .pickAmp } }
                             if up.isEmpty, amp == nil { Text(L("Con quello che hai è già messo al meglio.")).font(.callout).foregroundStyle(Theme.soft).padding(.vertical, 10) }
                         } else { HStack(spacing: 10) { ProgressView(); Text(L("Provo ogni mossa nella tua stanza")).font(.callout).foregroundStyle(Theme.soft) }.padding(.vertical, 14) }
