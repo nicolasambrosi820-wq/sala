@@ -1,5 +1,5 @@
-iPhone|home|chiaro|-shot home -lingua it
-iPhone|fatto|chiaro|-shot fatto -lingua it
+iPhone|home|chiaro|-shot home -lingua it svelta
+iPhone|fatto|chiaro|-shot fatto -lingua it svelta
 iPhone|scatti|chiaro|-shot scatti -lingua it
 iPhone|scatti_prima|chiaro|-shot scatti prima -lingua it
 iPhone|stanza|chiaro|-shot posti -lingua it
@@ -9,17 +9,25 @@ iPhone|mobili|chiaro|-shot mobili -lingua it
 iPhone|sposta|chiaro|-shot sposta -lingua it
 iPhone|ampli_zoom|chiaro|-shot ampli_zoom -lingua it
 iPhone|sub_zoom|chiaro|-shot sub_zoom -lingua it
-iPhone|altro|chiaro|-shot altro -lingua it
-iPhone|voto|chiaro|-shot voto -lingua it
+iPhone|altro|chiaro|-shot altro -lingua it svelta
+iPhone|voto|chiaro|-shot voto -lingua it svelta
 iPhone|impianto|chiaro|-shot impianto -lingua it
-iPhone|home_scuro|scuro|-shot home -lingua it
-iPhone|home_grande|grande|-shot home -lingua it
-iPhone|home_en|chiaro|-shot home -lingua en
+iPhone|home_scuro|scuro|-shot home -lingua it svelta
+iPhone|home_grande|chiaro grande|-shot home -lingua it svelta
+iPhone|home_en|chiaro|-shot home -lingua en svelta
 iPhone|stanza_en|chiaro|-shot posti -lingua en
-iPad|home|chiaro|-shot home -lingua it
-iPad|fatto|chiaro|-shot fatto -lingua it
+iPad|home|chiaro|-shot home -lingua it svelta
+iPad|fatto|chiaro|-shot fatto -lingua it svelta
 iPad|porte|chiaro|-shot porte -lingua it
 iPad|mobili|chiaro|-shot mobili -lingua it
 iPad|sposta|chiaro|-shot sposta -lingua it
 iPad|sub_zoom|chiaro|-shot sub_zoom -lingua it
 iPad|ampli_zoom|chiaro|-shot ampli_zoom -lingua it
+iPhone|vetrina|chiaro|-shot vetrina vetrina -lingua it
+iPhone|vetrina_scuro|scuro|-shot vetrina vetrina -lingua it
+iPhone|alti|chiaro|-shot alti -lingua it
+iPhone|pdf|chiaro|-shot pdf -lingua it svelta
+iPhone|storia|chiaro|-shot storia -lingua it svelta
+iPhone|listen|chiaro|-shot listen -lingua it
+iPhone|gestisci|chiaro|-shot gestisci -lingua it
+iPhone|stanza_grande|chiaro grande|-shot posti -lingua it
