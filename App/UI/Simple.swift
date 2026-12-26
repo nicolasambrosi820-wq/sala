@@ -82,18 +82,18 @@ struct SoundCard: View {
                     }
                     Spacer(minLength: 0)
                 }
-                if let q, !steps.isEmpty { Todos(steps: steps, note: store.climb(q), skip: q.id == "dsp" ? { withAnimation { store.cannot(q) } } : nil) }
+                if let q, !steps.isEmpty { Todos(steps: steps, note: store.climb(q), skip: q.id == "dsp" ? { withAnimation { store.cannot(q) } } : nil).transition(.swap) }
                 else {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(!ready ? L("Cerco la mossa migliore") : q.map(store.move) ?? (store.refused ? L("Hai scartato le mosse che contano di più") : L("Non c'è niente da spostare"))).font(.body.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(4)
                         if !ready { TimelineView(.periodic(from: .now, by: 0.3)) { _ in Text(store.tried > 0 ? L("Posizioni provate: \(store.tried)") : L("Comincio a provare")).monospacedDigit().contentTransition(.numericText()) }.font(.subheadline).foregroundStyle(Theme.soft) }
                         else if let g = q.flatMap(store.climb) { Text(g).font(.subheadline).foregroundStyle(Theme.soft) }
                         else if let t = store.spot { Text(t).font(.subheadline).foregroundStyle(Theme.soft).lineLimit(3) }
-                    }.fixedSize(horizontal: false, vertical: true)
+                    }.fixedSize(horizontal: false, vertical: true).transition(.swap)
                 }
             } foot: {
-                if let q { Actions(title: q.buy ? L("Provalo nella stanza") : L("Fatto"), icon: q.buy ? nil : "checkmark") { store.finish(q) } }
-                else if !ready { Actions(title: L("Un attimo"), busy: true) {} }
+                if let q { Actions(title: q.buy ? L("Provalo nella stanza") : L("Fatto"), icon: q.buy ? nil : "checkmark") { store.finish(q) }.transition(.swap) }
+                else if !ready { Actions(title: L("Un attimo"), busy: true) {}.transition(.swap) }
                 else if store.refused { Actions(title: L("Rivedi le mosse")) { store.reconsider() } }
                 else if store.measured == nil { Actions(title: L("Misura la stanza"), icon: "mic.fill") { store.back = nil; store.panel = .measure } }
                 else { Actions(title: L("Prova altri posti per le casse"), busy: store.placing) { store.bestPlace() } }
