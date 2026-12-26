@@ -199,7 +199,7 @@ struct ListSheet: View {
                 if words.isEmpty, !loved {
                     Section {
                         Button { if let r = b.surprise(media, roll: .random(in: 0..<1)) { pick(r) } } label: { IconRow(title: L("Scegli tu"), detail: L("Uno che non senti da un po'"), icon: "dice") }.buttonStyle(.plain)
-                        NavigationLink { DiaryPage() } label: { IconRow(title: L("I tuoi ascolti"), detail: b.listened < 1 ? L("Il diario parte dal primo disco") : L("\(num(b.listened, 0)) ore finora"), icon: "chart.bar") }
+                        NavigationLink { ListeningPage() } label: { IconRow(title: L("I tuoi ascolti"), detail: b.listened < 1 ? L("Il diario parte dal primo disco") : L("\(num(b.listened, 0)) ore finora"), icon: "chart.bar") }
                     }
                 }
                 Section {
@@ -225,7 +225,7 @@ struct ListSheet: View {
         }
     }
 }
-struct DiaryPage: View {
+struct ListeningPage: View {
     private var notes: Notebook { .shared }
     var body: some View {
         let b = notes.book, names = Dictionary(b.records.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }), top = b.records.filter { $0.plays > 0 }.sorted { $0.plays > $1.plays }.prefix(5), last = b.diary.suffix(60).reversed()
