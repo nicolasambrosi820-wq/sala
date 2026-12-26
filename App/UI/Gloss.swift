@@ -48,7 +48,7 @@ final class Gloss {
         float3 gN = normalize((scn_frame.inverseViewTransform * float4(_surface.normal, 0.0)).xyz);
         if (dot(gN, (scn_frame.inverseViewTransform * float4(0.0, 0.0, 0.0, 1.0)).xyz - gP) < 0.0) { gN = -gN; }
 
-        """ + Gloss.lampBody + "_output.color.rgb *= (1.0 + gWarm + gSole * 0.9) * ora * mix(float3(1.0), terra.rgb, terra.w * exp(-max(0.0, gP.y) / 0.55));\n" + Gloss.grade]
+        """ + Gloss.lampBody + "_output.color.rgb *= gEspo * (1.0 + gWarm + gSole * 0.9) * ora * mix(float3(1.0), terra.rgb, terra.w * exp(-max(0.0, gP.y) / 0.55));\n" + Gloss.grade]
         m.setValue(NSValue(scnVector4: up), forKey: "terra"); near.add(m); shine(m); mood(m); return m
     }
     /// Pavimento lucidato: la sua luce resta quella calcolata, sopra ci si specchia la stanza.
@@ -89,7 +89,7 @@ final class Gloss {
     // Dove sotto c'è un mobile il riflesso della finestra non arriva: lo dice l'ombra già calcolata.
     float gBuio = dot(_surface.multiply.rgb, float3(0.333));
     float gOmbra = 0.2 + 0.8 * gBuio * gBuio;
-    _output.color.rgb = _output.color.rgb * (1.0 + gWarm) * ora * (1.0 - gFr) + gEnv * gFr * gOmbra * ora;
+    _output.color.rgb = _output.color.rgb * gEspo * (1.0 + gWarm) * ora * (1.0 - gFr) + gEnv * gFr * gOmbra * ora;
     """ + "\n" + grade
     private static let lampArgs = "float4 lume0;\nfloat4 lume1;\nfloat4 lume2;\nfloat4 lume3;\nfloat3 ora;\nfloat3 ledA;\nfloat3 ledB;\nfloat4 ledTinta;\nfloat vampa;\nfloat4 sole;\nfloat4 vetroA;\nfloat4 vetroB;\n"
     /// Quanta luce calda arriva nel punto: cala col quadrato della distanza e con l'inclinazione della superficie.
@@ -112,6 +112,8 @@ final class Gloss {
     }
     // Dal punto si risale verso il sole: se il raggio passa dal vetro, lì batte. Il pavimento ha già il suo, con le ombre dei mobili.
     float3 gSole = float3(0.0);
+    // Col sole si espone per il chiaro, come in una foto: pavimento e tappeto attorno alla macchia restano più bassi, se no il sole non si vede.
+    float gEspo = sole.w > 0.0 && gP.y <= 0.045 ? 0.8 : 1.0;
     if (sole.w > 0.0 && gP.y > 0.045) {
         float2 gFuori = float2(vetroA.w, -vetroA.z) * vetroB.w;
         float gVerso = max(0.05, dot(sole.xz, gFuori));
@@ -228,7 +230,7 @@ final class Gloss {
         float gWd = 0.006 + ruvido * ruvido * 0.45;
         gEnv += giorno * 1.5 * (exp((dot(gR, normalize(gBk * 0.55 - gRt * 0.62 + gUp * 0.56)) - 1.0) / gWd) + 0.5 * exp((dot(gR, normalize(gBk * 0.45 + gRt * 0.85 + gUp * 0.18)) - 1.0) / gWd));
     }
-    float3 gCol = mix(gBase * (1.0 - metallo) * gIrr, gBase * giorno, cotto) + gBase * (1.0 - metallo) * 0.3 * gWarm + gEnv * gF * mix(gAo, 1.0, cotto);
+    float3 gCol = mix(gBase * (1.0 - metallo) * gIrr, gBase * giorno, cotto) * gEspo + gBase * (1.0 - metallo) * 0.3 * gWarm + gEnv * gF * mix(gAo, 1.0, cotto);
     gCol += gBase * (1.0 - metallo) * gSole * (cotto > 0.5 ? 0.6 : 1.0);
     _output.color = float4(gCol * ora, 1.0);
 

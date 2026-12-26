@@ -52,12 +52,14 @@ enum Glow {
         return o
     }
     /// Verso il sole, dalla finestra più grande: alto quanto basta per stendersi sul pavimento, un po' di lato verso il centro della stanza.
-    static func sun(_ r: Room) -> (dir: [Float], win: [Float])? {
+    static func sun(_ r: Room, _ front: (x: Double, y: Double)? = nil) -> (dir: [Float], win: [Float])? {
         let c = r.poly.reduce((0.0, 0.0)) { ($0.0 + $1.x / Double(r.poly.count), $0.1 + $1.y / Double(r.poly.count)) }, area = r.poly.indices.reduce(0.0) { let a = r.poly[$1], b = r.poly[r.next($1)]; return $0 + a.x * b.y - b.x * a.y }, sg = area > 0 ? 1.0 : -1.0
         var all: [(o: Opening, p: Pt, e: (Double, Double), n: (Double, Double))] = []
         for o in r.openings where o.kind == .finestra && r.poly.indices.contains(o.wall) { let a = r.poly[o.wall], b = r.poly[r.next(o.wall)], l = max(0.01, r.length(o.wall)), ex = (b.x - a.x) / l, ey = (b.y - a.y) / l; all.append((o, Pt(x: a.x + ex * o.s, y: a.y + ey * o.s), (ex, ey), (ey * sg, -ex * sg))) }
         guard let m = all.max(by: { $0.o.w * $0.o.h < $1.o.w * $1.o.h }) else { return nil }
-        let side = (c.0 - m.p.x) * m.e.0 + (c.1 - m.p.y) * m.e.1 >= 0 ? -1.0 : 1.0, k = 0.42 * side, x = m.n.0 + m.e.0 * k, y = m.n.1 + m.e.1 * k, z = 0.86, l = (x * x + y * y + z * z).squareRoot(), d = (x / l, y / l, z / l); var w: [Float] = []
+        // Il sole si stende verso le casse, dove il pavimento è libero: verso il divano finirebbe nascosto dietro.
+        let ahead: Double = front.map { $0.x * m.e.0 + $0.y * m.e.1 } ?? 0, inner: Double = (c.0 - m.p.x) * m.e.0 + (c.1 - m.p.y) * m.e.1
+        let side: Double = abs(ahead) > 0.3 ? (ahead > 0 ? -1 : 1) : inner >= 0 ? -1 : 1, k: Double = 0.5 * side, x = m.n.0 + m.e.0 * k, y = m.n.1 + m.e.1 * k, z = 0.86, l = (x * x + y * y + z * z).squareRoot(), d = (x / l, y / l, z / l); var w: [Float] = []
         for q in all where q.n.0 * d.0 + q.n.1 * d.1 > 0.15 { let shut = q.o.curtain != nil && q.o.closed, pass = !shut ? 1.0 : q.o.curtain == .pesante ? 0.03 : q.o.curtain == .media ? 0.12 : 0.3; w += [q.p.x, q.p.y, q.e.0, q.e.1, q.o.z, q.o.w, q.o.h, pass, q.o.curtain != nil && !shut ? 0.8 : 1].map(Float.init) }
         return w.isEmpty ? nil : ([d.0, d.1, d.2].map(Float.init), w)
     }
