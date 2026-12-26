@@ -434,8 +434,14 @@ final class RoomView: StageView {
         let k = on ? "\(p.speaker)\(p.subModel?.id ?? "")\(p.subs.count)\(p.turntable.id)\(disc?.id.uuidString ?? "")\(nodes.count)" : ""; guard k != partyKey else { return }; let was = partyKey.isEmpty; partyKey = k; glowing(p); gloss.fire(on && !UIAccessibility.isReduceMotionEnabled && p.room.furniture.contains { $0.kind == .camino })
         world.enumerateChildNodes { n, _ in if n.name == "piatto" { n.removeAllActions(); if on { n.runAction(.repeatForever(.rotateBy(x: 0, y: -2 * .pi, z: 0, duration: 60 / 33.333))) } } }
         for (i, o) in nodes { switch i { case .speaker: beat(o.node, p.speaker, on); case .sub: beat(o.node, p.subLook, on); default: break } }
-        if on, was { let l = CADisplayLink(target: self, selector: #selector(stroll)); l.preferredFrameRateRange = CAFrameRateRange(minimum: 24, maximum: 30, preferred: 30); l.add(to: .main, forMode: .common); partyLink = l; partyLast = 0; partyTime = 0; preferredFramesPerSecond = 30; go(el: 0.34, dist: 0.78, target: target, animated: true) }
+        if on, was { let l = CADisplayLink(target: self, selector: #selector(stroll)); l.preferredFrameRateRange = CAFrameRateRange(minimum: 24, maximum: 30, preferred: 30); l.add(to: .main, forMode: .common); partyLink = l; partyLast = 0; partyTime = 0; preferredFramesPerSecond = 30; go(az: cosySide(p), el: 0.34, dist: 0.78, target: target, animated: true) }
         if !on { partyLink?.invalidate(); partyLink = nil; preferredFramesPerSecond = 60; frame(animated: true) }; run()
+    }
+    /// Da dove guardare la serata: col camino, il lato che lo mostra insieme all'impianto. Il muro davanti a chi guarda è tagliato, e quello che ci sta contro non si vede.
+    private func cosySide(_ p: Project) -> Double {
+        guard let f = p.room.furniture.first(where: { $0.kind == .camino }) else { return az }
+        let n: Pt = [Pt(x: 0, y: 1), Pt(x: -1, y: 0), Pt(x: 0, y: -1), Pt(x: 1, y: 0)][((f.turns % 4) + 4) % 4], w = p.front; var x = n.x - w.x * 0.9, y = n.y - w.y * 0.9
+        if hypot(x, y) < 0.3 { x = n.x + 0.6 * abs(n.y); y = n.y + 0.6 * abs(n.x) }; let to = atan2(x, y); return to + 2 * .pi * ((az - to) / (2 * .pi)).rounded()
     }
     @objc private func stroll(_ l: CADisplayLink) { let d = partyLast > 0 ? min(0.1, l.targetTimestamp - partyLast) : 0; partyLast = l.targetTimestamp; guard !flying, !UIAccessibility.isReduceMotionEnabled else { return }; let was = 0.42 * sin(partyTime * 0.09); partyTime += d; az += 0.42 * sin(partyTime * 0.09) - was; place() }
     /// I coni dei modelli veri avanzano e tornano di pochi millimetri: si muovono i vertici, senza rifare la cassa.
