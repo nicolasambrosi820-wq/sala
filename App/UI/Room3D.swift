@@ -177,15 +177,15 @@ final class RoomView: StageView {
     /// La prima volta la scheda video prepara materiali e immagini da parte: solo dopo la stanza si mostra.
     /// Finché non è tutto pronto la vista resta spenta: disegnarla sotto il velo, un pezzo per volta, teneva fermo il telefono per secondi.
     var onReady: (() -> Void)? { didSet { guard onReady != nil, oldValue == nil else { return }; isHidden = true; DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in self?.reveal() } } }
-    private var veiled: (() -> Void)?
+    private var whenReady: (() -> Void)?
     /// Riaccende la vista, lascia passare il primo disegno e poi toglie il velo.
     private func reveal() {
-        guard isHidden else { return }; isHidden = false; let go = veiled ?? onReady; veiled = nil; onReady = nil; setNeedsDisplay()
+        guard isHidden else { return }; isHidden = false; let go = whenReady ?? onReady; whenReady = nil; onReady = nil; setNeedsDisplay()
         if later, let p = current?() { objects(p) }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { go?() }
     }
     private func warm() {
-        if later { owed = true; return }; guard let go = onReady, let scene else { return }; veiled = go; onReady = nil
+        if later { owed = true; return }; guard let go = onReady, let scene else { return }; whenReady = go; onReady = nil
         // Anche quello che arriva dopo (la nota sul pavimento, le frecce, i segni) si prepara adesso: se no lo scatto arriva quando la stanza è già in vista.
         let spare = SCNNode(); func add(_ blend: SCNBlendMode, _ depth: Bool, _ channel: Int, _ clear: CGFloat) {
             let k = SCNMaterial(); k.lightingModel = .constant; k.blendMode = blend; k.writesToDepthBuffer = false; k.readsFromDepthBuffer = depth; k.transparency = clear; k.diffuse.contents = RoomView.blank; k.diffuse.mappingChannel = channel; spare.addChildNode(SCNNode(Mesh.floor([Pt(x: 0, y: 0), Pt(x: 1, y: 0), Pt(x: 0, y: 1)], y: 0, k, scale: 1)))
