@@ -17,7 +17,7 @@ jobs:
       - name: Progetto
         run: |
           x=$(ls -d /Applications/Xcode_2[67]*.app 2>/dev/null | sort -V | tail -1); if [ -n "$x" ]; then sudo xcode-select -s "$x"; fi
-          curl -sSL -o /tmp/xg.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.44.1/xcodegen.zip; unzip -q /tmp/xg.zip -d /tmp/xg; /tmp/xg/xcodegen/bin/xcodegen generate
+          curl -fsSL --retry 8 --retry-all-errors --retry-delay 10 -o /tmp/xg.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.44.1/xcodegen.zip; unzip -q /tmp/xg.zip -d /tmp/xg; /tmp/xg/xcodegen/bin/xcodegen generate
       - name: Tocca ogni pagina
         run: |
           D=$(xcrun simctl list devices available -j | python3 -c "

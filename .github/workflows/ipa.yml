@@ -34,7 +34,7 @@ jobs:
       - name: Progetto
         if: steps.turno.outputs.mio == 'si'
         run: |
-          curl -sSL -o /tmp/xg.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.44.1/xcodegen.zip
+          curl -fsSL --retry 8 --retry-all-errors --retry-delay 10 -o /tmp/xg.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.44.1/xcodegen.zip
           unzip -q /tmp/xg.zip -d /tmp/xg
           /tmp/xg/xcodegen/bin/xcodegen generate
       - name: IPA
