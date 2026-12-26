@@ -15,7 +15,13 @@ struct ProjectFile: Transferable {
 
 @main struct SalaApp: App {
     @State private var store = Store.shared
-    var body: some Scene { WindowGroup { HomeView().environment(store).onOpenURL { store.receive($0) }.tint(Theme.touch).dynamicTypeSize(...DynamicTypeSize.accessibility1).environment(\.locale, Lingua.locale) } }
+    var body: some Scene { WindowGroup { Turned { HomeView() }.environment(store).onOpenURL { store.receive($0) }.tint(Theme.touch).dynamicTypeSize(...DynamicTypeSize.accessibility1).environment(\.locale, Lingua.locale) } }
+}
+
+/// Solo per le foto di prova: il simulatore non si gira, quindi si gira l'app.
+struct Turned<C: View>: View {
+    @ViewBuilder var content: () -> C
+    var body: some View { if CommandLine.arguments.contains("orizzontale") { GeometryReader { g in content().frame(width: g.size.height, height: g.size.width).rotationEffect(.degrees(-90)).position(x: g.size.width / 2, y: g.size.height / 2) }.ignoresSafeArea() } else { content() } }
 }
 
 enum Panel: Hashable { case pad(UUID), room, system, improve, wall(Int), furniture(UUID), listen, measure, score, templates, step(Craft), trust, sound, pickSpeaker, pickSub, pickAmp, pickSurround, speakers, sub, amp, format, todo, manage, settings, story, more, gear, doors, things, piece(GearPiece.Kind), decks, cabinet(UUID), records, mood, dream, explore }
@@ -308,8 +314,6 @@ struct HomeView: View {
     private func shot() {
         // Il simulatore è lentissimo: per le foto basta il calcolo a maglie larghe.
         if CommandLine.arguments.contains("svelta") { Sim.detail = 0.5 }
-        // Solo per le foto di controllo: l'iPad girato.
-        if CommandLine.arguments.contains("orizzontale") { for case let w as UIWindowScene in UIApplication.shared.connectedScenes { w.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) } }
         guard let k = CommandLine.arguments.firstIndex(of: "-shot"), CommandLine.arguments.count > k + 1 else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
             switch CommandLine.arguments[k + 1] {
@@ -319,8 +323,8 @@ struct HomeView: View {
             case "arrange": store.arranging = true; DispatchQueue.main.asyncAfter(deadline: .now() + 1) { store.selected = store.project.room.furniture.first { $0.kind == .divano }.map { .furniture($0.id) } }
             case "componi": store.edit { p in p.pick(Amps.all.first { $0.name == "EVO 300" } ?? Amps.all[0]); p.bringDeck(); p.deck = "sl1200" }; store.go(.room); store.openRack()
             case "ripiano": store.edit { p in p.pick(Amps.all.first { $0.name == "MODEL 30" } ?? Amps.all[0]); p.bringDeck(); p.deck = "td1601"; if let k = p.room.furniture.firstIndex(where: { $0.kind == .rack }) { p.room.furniture[k].change(.largo) } }; store.go(.room); store.openRack(); store.slot = 2
-            case "dietro": store.edit { p in p.pick(Amps.all.first { $0.name == "MODEL 30" } ?? Amps.all[0]); p.bringDeck(); p.deck = "planar3" }; store.go(.room); store.openRack(back: true)
-            case "mobili": store.edit { $0.bringDeck() }; store.go(.room); if let f = store.project.rack { store.panel = .cabinet(f.id) }
+            case "cavi": store.edit { p in p.pick(Amps.all.first { $0.name == "MODEL 30" } ?? Amps.all[0]); p.bringDeck(); p.deck = "planar3" }; store.go(.room); store.openRack(back: true)
+            case "ripiani": store.edit { $0.bringDeck() }; store.go(.room); if let f = store.project.rack { store.panel = .cabinet(f.id) }
             case "giradischi": store.edit { $0.bringDeck() }; store.go(.room); store.panel = .decks
             case "dischi": store.go(.room); store.panel = .records
             case "scheda": store.go(.room); store.panel = .piece(.casse)
@@ -332,7 +336,7 @@ struct HomeView: View {
             case "sogno": store.go(.room); store.panel = .dream
             case "desideri": store.dream(true); store.edit { p in p.speaker = Catalog.all.first { $0.name == "Cornwall IV" } ?? p.speaker; p.speakerZ = 0; p.pick(Amps.all.first { $0.name == "MA252" } ?? Amps.all[0]); p.bringDeck(); p.deck = "td1601"; p.tidy() }; store.go(.room); store.panel = .dream
             case "esplora": store.go(.room); store.panel = .explore
-            case "settanta", "essenziale", "valvole", "cinema": if let r = Ready(rawValue: k) { store.visit(r) }
+            case "visita_settanta", "visita_essenziale", "visita_valvole", "visita_cinema": if let r = Ready(rawValue: String(CommandLine.arguments[k + 1].dropFirst(7))) { store.visit(r) }
             case "rack": store.edit { p in p.add(.rack); if let m = Amps.all.first(where: { $0.name == "C 3050" }) { p.pick(m) } }; store.go(.room)
             case "card": store.selected = .speaker(0)
             case "divano": store.sit(true)
