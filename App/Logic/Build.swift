@@ -433,11 +433,11 @@ extension Project {
     }
     /// La mossa da proporre: prima quelle gratis, poi quelle da comprare, e solo se il voto sale davvero.
     func choose(_ f: [Fix], now: Score) -> Fix? {
-        guard let q = pick(f, now: now), !q.buy else { return pick(f, now: now) }
+        guard let q = pick(f, now: now) else { return nil }
         // Se un'altra mossa gratis rende di più e non lascia difetti peggiori, si propone quella.
         let mine = Score(q).exact, no = cant ?? [], flaw = q.project.wrong?.weight ?? 0
-        let other = f.filter { !$0.buy && $0.id != q.id && !no.contains($0.id) && ($0.project.wrong?.weight ?? 0) <= flaw }.map { ($0, Score($0).exact) }.max { $0.1 < $1.1 }
-        if let o = other, o.1 > mine + 1 { return o.0 }; return q
+        let other = f.filter { !$0.buy && $0.id != q.id && !no.contains($0.id) && (q.buy ? ($0.project.wrong?.weight ?? 0) <= flaw : true) }.map { ($0, Score($0).exact) }.max { $0.1 < $1.1 }
+        if let o = other, o.1 > mine + (q.buy ? 1 : 3) { return o.0 }; return q
     }
     private func pick(_ f: [Fix], now: Score) -> Fix? {
         let no = cant ?? []

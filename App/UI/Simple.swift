@@ -41,7 +41,7 @@ struct Tile: View {
                 Image(systemName: icon).font(.title3).foregroundStyle(Theme.blue).frame(height: 28, alignment: .leading).padding(.bottom, 4)
                 Text(title).font(.body.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(1)
                 Text(value).font(.subheadline).foregroundStyle(Theme.soft).lineLimit(1).minimumScaleFactor(0.8)
-            }.frame(maxWidth: .infinity, alignment: .leading).padding(14).background(Theme.ink.opacity(0.05), in: .rect(cornerRadius: 20)).contentShape(.rect(cornerRadius: 20))
+            }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).padding(14).background(Theme.ink.opacity(0.05), in: .rect(cornerRadius: 20)).contentShape(.rect(cornerRadius: 20))
         }.buttonStyle(.plain).accessibilityElement(children: .combine).accessibilityAddTraits(.isButton)
     }
 }
@@ -187,7 +187,7 @@ struct RoomCard: View {
                     Tile(title: L("Mobili"), value: r.furniture.isEmpty ? L("Nessuno") : L("\(r.furniture.count) nella stanza"), icon: "sofa") { go(.things) }
                     Tile(title: L("Impianto"), value: p.speaker.label, icon: "hifispeaker") { go(.gear) }
                 }
-            }
+            }.fixedSize(horizontal: false, vertical: true)
             Actions(title: L("Sposta le cose"), icon: "hand.draw", more: false) { store.selected = nil; store.arranging = true; store.top = true }
         }
     }

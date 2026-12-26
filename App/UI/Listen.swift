@@ -83,8 +83,8 @@ struct ListenPage: View {
             Section {
                 VStack(spacing: 16) {
                     Text(player.title).font(.headline).lineLimit(1)
-                    Button { player.toggle() } label: { Group { if player.busy { ProgressView().tint(.white) } else { Image(systemName: player.playing ? "pause.fill" : "play.fill").font(.title) } }.foregroundStyle(Theme.onInk).frame(width: 76, height: 76).background(Circle().fill(Theme.ink)).contentShape(.circle) }.buttonStyle(.plain).disabled(player.busy || player.ready == 0).accessibilityLabel(Text(player.playing ? L("Pausa") : L("Ascolta")))
-                    Picker(L("Versione"), selection: $player.pick) { ForEach(0..<max(1, player.ready), id: \.self) { Text(names[min($0, names.count - 1)]).tag($0) } }.pickerStyle(.segmented)
+                    Button { player.toggle() } label: { Group { if player.busy { ProgressView().tint(.white) } else { Image(systemName: player.playing ? "pause.fill" : "play.fill").font(.title) } }.foregroundStyle(Theme.onInk).frame(width: 76, height: 76).background(Circle().fill(Theme.blue)).contentShape(.circle) }.buttonStyle(.plain).disabled(player.busy || player.ready == 0).accessibilityLabel(Text(player.playing ? L("Pausa") : L("Ascolta")))
+                    if player.ready > 1 { Picker(L("Versione"), selection: $player.pick) { ForEach(0..<max(1, player.ready), id: \.self) { Text(names[min($0, names.count - 1)]).tag($0) } }.pickerStyle(.segmented) }
                 }
                 .frame(maxWidth: .infinity).padding(.vertical, 10)
             } footer: { Text(what).font(.footnote).foregroundStyle(Theme.soft) }
