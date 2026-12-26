@@ -245,7 +245,7 @@ enum Objects3D {
             if on {
                 for (z, x, e, turn) in [(-0.14, -0.02, 1.0, 0.0), (-0.02, 0.05, 0.72, 0.5)] { // due veli di fiamma tra i ceppi
                     let m = SCNMaterial(); m.lightingModel = .constant; m.isDoubleSided = true; m.blendMode = .add; m.writesToDepthBuffer = false; m.diffuse.contents = flames
-                    let big = min(a * 0.95, b * 1.05) * e, q = SCNPlane(width: big, height: big); q.materials = [m]; let n = SCNNode(q, x * a, 0.1 + big * 0.42, z * d); n.eulerAngles.y = Float(turn); n.castsShadow = false; n.renderingOrder = 3; g.addChildNode(n)
+                    let big = min(a * 0.95, b * 1.05) * e, q = SCNPlane(width: big, height: big); q.widthSegmentCount = 6; q.heightSegmentCount = 14; m.shaderModifiers = [.geometry: blaze(big, turn)]; q.materials = [m]; let n = SCNNode(q, x * a, 0.1 + big * 0.42, z * d); n.eulerAngles.y = Float(turn); n.castsShadow = false; n.renderingOrder = 3; g.addChildNode(n)
                 }
                 let l = glow(0, 0.35, 2.0); l.position.z = Float(d / 2 + 0.1); g.addChildNode(l)
             }
@@ -309,6 +309,16 @@ enum Objects3D {
         if !all.p.isEmpty { g.addChildNode(SCNNode(all.geometry(ink))) }
     }
     /// Una lampada accesa: la luce la calcolano i materiali della stanza, vedi Gloss.
+    /// La fiamma si allunga e ondeggia verso la punta, i piedi restano sui ceppi.
+    private static func blaze(_ size: Double, _ shift: Double) -> String {
+        let s = String(format: "%.4f", size), k = String(format: "%.2f", shift * 7)
+        return """
+        float gTime = scn_frame.time * 1.0 + \(k);
+        float gUp = clamp(_geometry.position.y / \(s) + 0.5, 0.0, 1.0);
+        _geometry.position.x += \(s) * gUp * gUp * (0.075 * sin(gTime * 5.3 + gUp * 5.0) + 0.04 * sin(gTime * 11.7 + gUp * 9.0));
+        _geometry.position.y += \(s) * gUp * (0.07 * sin(gTime * 7.1) + 0.05 * sin(gTime * 12.9 + _geometry.position.x * 30.0));
+        """
+    }
     final class Lume: SCNNode { var power = 0.0 }
     static func glow(_ x: Double, _ y: Double, _ power: Double) -> SCNNode { let n = Lume(); n.power = power; n.position = SCNVector3(x, y, 0); return n }
     static func shade(_ hex: UInt32, _ k: Double) -> UInt32 { func c(_ s: UInt32) -> UInt32 { UInt32(Double((hex >> s) & 255) * k) << s }; return c(16) | c(8) | c(0) }
