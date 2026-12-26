@@ -245,7 +245,7 @@ final class RoomView: StageView {
         let f = UIGraphicsImageRendererFormat.plain(); f.scale = 1; f.opaque = true
         return UIGraphicsImageRenderer(size: CGSize(width: 64, height: 32), format: f).image { c in
             for j in 0..<32 { for i in 0..<64 {
-                let u: Double = (Double(i) + 0.5) / 64, v: Double = (Double(j) + 0.5) / 32, edge: Double = min(1, min(v, 1 - v) / 0.3), start: Double = min(1, u / 0.06), a: Double = 0.022 * pow(1 - u, 1.3) * edge * edge * (3 - 2 * edge) * start
+                let u: Double = (Double(i) + 0.5) / 64, v: Double = (Double(j) + 0.5) / 32, edge: Double = min(1, min(v, 1 - v) / 0.3), start: Double = min(1, u / 0.06), a: Double = 0.17 * pow(1 - u, 1.3) * edge * edge * (3 - 2 * edge) * start
                 UIColor(white: a, alpha: 1).setFill(); c.fill(CGRect(x: i, y: j, width: 1, height: 1))
             } }
         }
