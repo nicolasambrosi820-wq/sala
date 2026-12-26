@@ -245,7 +245,7 @@ struct Sleeve: View {
         else { ZStack(alignment: .topLeading) { Color(uiColor: UIColor(hex: record.hue)); if !small { VStack(alignment: .leading, spacing: 4) { Text(record.name).font(.title3.weight(.bold)); Text(record.artist).font(.subheadline).opacity(0.8) }.foregroundStyle(record.hue.light ? .black : .white).padding(16) } } }
     }
 }
-private extension UInt32 { var light: Bool { Double((self >> 16) & 255) * 0.3 + Double((self >> 8) & 255) * 0.59 + Double(self & 255) * 0.11 > 165 } }
+private extension UInt32 { var light: Bool { let r = Double((self >> 16) & 255), g = Double((self >> 8) & 255), b = Double(self & 255); let y: Double = r * 0.3 + g * 0.59 + b * 0.11; return y > 165 } }
 struct RoundFace: View { var icon: String; var body: some View { Image(systemName: icon).font(.body.weight(.semibold)).foregroundStyle(Theme.ink).frame(width: 48, height: 48).background(Theme.ink.opacity(0.07), in: .circle).contentShape(.circle) } }
 struct RecordEditor: View {
     @State var record: Record
