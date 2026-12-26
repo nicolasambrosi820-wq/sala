@@ -32,9 +32,9 @@ extension Gear {
     var media: Media? { switch self { case .vinili: .vinile; case .compact: .cd; case .nastri: .cassetta; default: nil } }
     /// Quelli arrivati dopo: entrano solo dove ci stanno davvero.
     /// Quelli che si scelgono neri, argento o oro.
-    var tinted: Bool { switch self { case .pre, .finale, .phono, .dac, .streamer, .tuner, .cassette, .bobine, .eq, .spettro, .vu, .cuffie, .corrente, .minidisc, .video: true; default: false } }
+    var tinted: Bool { switch self { case .cd, .pre, .finale, .phono, .dac, .streamer, .tuner, .cassette, .bobine, .eq, .spettro, .vu, .cuffie, .corrente, .minidisc, .video: true; default: false } }
     /// Il colore con cui nasce: 0 nero, 1 argento, 2 oro.
-    var tone: Int { switch self { case .pre, .tuner, .cassette, .bobine, .dac, .cuffie: 1; default: 0 } }
+    var tone: Int { switch self { case .cd, .ampli, .pre, .tuner, .cassette, .bobine, .dac, .cuffie: 1; default: 0 } }
     /// Niente cavi del segnale dietro.
     var mute: Bool { media != nil || self == .vuoto || Group.belle.all.contains(self) || self == .server || self == .lavadischi }
     static let more: [Gear] = [.pre, .finale, .phono, .dac, .streamer, .tuner, .cassette, .bobine, .eq, .spettro, .vu, .cuffie, .corrente, .compact, .nastri, .minidisc, .video, .server, .lavadischi, .supporto, .orologio, .lume, .piantina, .mostra]
