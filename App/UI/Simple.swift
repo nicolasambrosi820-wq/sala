@@ -318,6 +318,7 @@ struct MorePage: View {
         Section {
             MoreRow(title: L("Ascolta prima e dopo"), detail: L("Con un brano tuo, in cuffia"), icon: "headphones") { store.open(.listen) }
             MoreRow(title: L("Misura la stanza"), detail: store.measured == nil ? L("Col microfono, 10 secondi") : L("Fatta in questo punto."), icon: "mic") { store.open(.measure) }
+            NavigationLink { BuyPage() } label: { IconRow(title: L("Prima di comprare"), detail: L("Prova tappeti, tende, casse e ampli"), icon: "cart") }
             MoreRow(title: L("Guarda le onde"), detail: L("Il suono che si muove nella stanza"), icon: "dot.radiowaves.left.and.right") { store.open(.sound) }
             if p.places.count > 1 { NavigationLink { Page(title: L("Per tutto il divano")) { Section { SofaSection(close: close) } } } label: { IconRow(title: L("Per tutto il divano"), detail: L("Come suona a chi ti sta accanto"), icon: "person.3") } }
         }
@@ -331,10 +332,11 @@ struct MorePage: View {
     @ViewBuilder private func thing(_ i: Item) -> some View {
         let p = store.project
         Section {
-            if i == .amp { Text(L("Conta solo per il volume. Se basta, uno più costoso non cambia il voto; se non basta, il voto scende.")).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) } else { SeatMenu(item: i) { HStack { Text(L("Dove sta")); Spacer(); Text(SeatMenu<EmptyView>.now(i, p)).foregroundStyle(Theme.soft); Image(systemName: "chevron.up.chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(Theme.soft) }.foregroundStyle(Theme.ink).contentShape(.rect) } }
+            if i == .amp { Text((p.ampVerdict.map { $0.title + ". " + ($0.why.first ?? "") + " " } ?? "") + L("Conta solo per il volume. Se basta, uno più costoso non cambia il voto; se non basta, il voto scende.")).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) } else { SeatMenu(item: i) { HStack { Text(L("Dove sta")); Spacer(); Text(SeatMenu<EmptyView>.now(i, p)).foregroundStyle(Theme.soft); Image(systemName: "chevron.up.chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(Theme.soft) }.foregroundStyle(Theme.ink).contentShape(.rect) } }
             if case .speaker = i { AimRow(); if p.steep > 9, let q = p.level { Button(L("Porta i tweeter all'altezza delle orecchie")) { withAnimation { store.edit { $0 = q } } } } }
         } footer: { if case .sub = i, let f = p.support(i) { Text(L("Mettici sotto dei piedini di gomma, così \(f.kind == .libreria || f.kind == .scrivania ? "la" : "il") \(f.kind.name.lowercased()) non vibra.")).font(.footnote).foregroundStyle(Theme.soft) } }
         Section {
+            if case .speaker = i { NavigationLink { DuelPage() } label: { IconRow(title: L("Confronta con un altro modello"), detail: L("Stessa stanza, stesso posto"), icon: "arrow.left.arrow.right") } }
             if case .speaker = i { MoreRow(title: L("Trova il posto migliore"), detail: L("Provo tutta la stanza"), icon: "scope") { close(); store.go(.better); store.bestPlace() } }
             MoreRow(title: L("Tutte le opzioni"), detail: i == .amp ? L("Dove sta, cavi, potenza") : L("Finitura, altezza, livello"), icon: "slider.horizontal.3") { store.open({ switch i { case .amp: .amp; case .sub: .sub; case .extra: .format; default: .speakers } }()) }
         }

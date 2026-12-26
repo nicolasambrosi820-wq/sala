@@ -31,16 +31,58 @@ final class Gloss {
         m.setValue(NSValue(scnVector3: hour), forKey: "ora"); let z = SCNVector3(0, 0, 0); m.setValue(NSValue(scnVector3: led?.0 ?? z), forKey: "ledA"); m.setValue(NSValue(scnVector3: led?.1 ?? z), forKey: "ledB"); m.setValue(NSValue(scnVector4: led?.2 ?? SCNVector4(0, 0, 0, 0)), forKey: "ledTinta")
     }
     /// Anche muri, pavimento e oggetti con un altro materiale prendono la luce delle lampade.
-    @discardableResult func warm(_ m: SCNMaterial) -> SCNMaterial {
+    @discardableResult func warm(_ m: SCNMaterial, from ground: UInt32? = nil) -> SCNMaterial {
         guard self !== Gloss.studio else { return m }
-        m.shaderModifiers = [.fragment: "#pragma arguments\n" + Gloss.lampArgs + "#pragma body\n" + """
+        // Il pavimento manda un po' del suo colore in basso sui muri: è quello che fa sembrare vera una stanza bianca col parquet.
+        var up = SCNVector4(0, 0, 0, 0); if let h = ground { let c = [16, 8, 0].map { pow(Double(h >> UInt32($0) & 255) / 255, 2.2) }, top = max(0.05, c.max() ?? 1); up = SCNVector4(c[0] / top, c[1] / top, c[2] / top, 0.2) }
+        m.shaderModifiers = [.fragment: "#pragma arguments\n" + Gloss.lampArgs + "float4 terra;\n#pragma body\n" + """
         float3 gP = (scn_frame.inverseViewTransform * float4(_surface.position, 1.0)).xyz;
         float3 gN = normalize((scn_frame.inverseViewTransform * float4(_surface.normal, 0.0)).xyz);
         if (dot(gN, (scn_frame.inverseViewTransform * float4(0.0, 0.0, 0.0, 1.0)).xyz - gP) < 0.0) { gN = -gN; }
 
-        """ + Gloss.lampBody + "_output.color.rgb *= (1.0 + gWarm) * ora;\n"]
-        near.add(m); shine(m); mood(m); return m
+        """ + Gloss.lampBody + "_output.color.rgb *= (1.0 + gWarm) * ora * mix(float3(1.0), terra.rgb, terra.w * exp(-max(0.0, gP.y) / 0.55));\n"]
+        m.setValue(NSValue(scnVector4: up), forKey: "terra"); near.add(m); shine(m); mood(m); return m
     }
+    /// Pavimento lucidato: la sua luce resta quella calcolata, sopra ci si specchia la stanza.
+    func polish(_ m: SCNMaterial, _ rough: Double, _ shine: Double) -> SCNMaterial {
+        guard self !== Gloss.studio else { return m }
+        m.shaderModifiers = [.fragment: Gloss.mirrored]; m.setValue(NSNumber(value: Float(rough)), forKey: "ruvido"); m.setValue(NSNumber(value: Float(shine)), forKey: "lucido")
+        all.add(m); push(m); self.shine(m); mood(m); return m
+    }
+    private static let mirrored = "#pragma arguments\n" + lampArgs + """
+    texture2d<float, access::sample> specchio;
+    float ruvido;
+    float lucido;
+    float potenza;
+    float giorno;
+    float3 sMin;
+    float3 sMax;
+    float3 cuore;
+    float3 lampada;
+    #pragma body
+
+    """ + """
+    constexpr sampler gSam(filter::linear, mip_filter::linear, address::clamp_to_edge);
+    float metallo = 0.0;
+    float3 gP = (scn_frame.inverseViewTransform * float4(_surface.position, 1.0)).xyz;
+    float3 gN = float3(0.0, 1.0, 0.0);
+    float3 gV = normalize((scn_frame.inverseViewTransform * float4(0.0, 0.0, 0.0, 1.0)).xyz - gP);
+
+    """ + lampBody + """
+    float gNV = max(0.001, dot(gN, gV));
+
+    """ + envBody + """
+    // La finestra è molto più chiara dei muri: nel riflesso si deve vedere.
+    float gTop = max(gEnv.r, max(gEnv.g, gEnv.b));
+    gEnv += smoothstep(0.9, 1.0, gTop) * 0.8 * giorno;
+    // Le fughe e le venature scure riflettono meno del resto della doga.
+    float gVena = 0.6 + 0.5 * smoothstep(0.02, 0.4, dot(_surface.diffuse.rgb, float3(0.3, 0.59, 0.11)));
+    float gFr = (lucido + (1.0 - ruvido - lucido) * pow(1.0 - gNV, 5.0)) * gVena;
+    // Dove sotto c'è un mobile il riflesso della finestra non arriva: lo dice l'ombra già calcolata.
+    float gBuio = dot(_surface.multiply.rgb, float3(0.333));
+    float gOmbra = 0.2 + 0.8 * gBuio * gBuio;
+    _output.color.rgb = _output.color.rgb * (1.0 + gWarm) * ora * (1.0 - gFr) + gEnv * gFr * gOmbra * ora;
+    """
     private static let lampArgs = "float4 lume0;\nfloat4 lume1;\nfloat4 lume2;\nfloat4 lume3;\nfloat3 ora;\nfloat3 ledA;\nfloat3 ledB;\nfloat4 ledTinta;\nfloat vampa;\n"
     /// Quanta luce calda arriva nel punto: cala col quadrato della distanza e con l'inclinazione della superficie.
     private static let lampBody = """
@@ -94,6 +136,23 @@ final class Gloss {
     #pragma body
 
     """ + body
+    /// Da che punto della stanza arriva il riflesso, e di che colore è.
+    private static let envBody = """
+    float3 gR = reflect(-gV, gN);
+    float3 gQ = (mix(sMin, sMax, step(float3(0.0), gR)) - gP) / (gR + float3(0.00001));
+    float gT = max(0.0, min(gQ.x, min(gQ.y, gQ.z)));
+    float3 gDir = gP + gR * gT - cuore;
+    float3 gA = abs(gDir);
+    float gM; float gX; float gY; float2 gC;
+    if (gA.x >= gA.y && gA.x >= gA.z) { gM = gA.x; gY = gDir.y; if (gDir.x > 0.0) { gX = gDir.z; gC = float2(0.0, 0.0); } else { gX = -gDir.z; gC = float2(1.0, 0.0); } }
+    else if (gA.y >= gA.z) { gM = gA.y; gX = gDir.x; if (gDir.y > 0.0) { gY = gDir.z; gC = float2(2.0, 0.0); } else { gY = -gDir.z; gC = float2(0.0, 1.0); } }
+    else { gM = gA.z; gY = gDir.y; if (gDir.z > 0.0) { gX = -gDir.x; gC = float2(1.0, 1.0); } else { gX = gDir.x; gC = float2(2.0, 1.0); } }
+    float gLod = min(5.0, ruvido * 6.0);
+    float gPad = min(0.2, 0.75 * exp2(gLod) / 512.0);
+    float2 gUv = clamp(float2(0.5 + 0.5 * gX / gM, 0.5 - 0.5 * gY / gM), gPad, 1.0 - gPad);
+    float3 gEnv = specchio.sample(gSam, (gC + gUv) / float2(3.0, 2.0), level(gLod)).rgb;
+
+    """
     private static let body = """
     constexpr sampler gSam(filter::linear, mip_filter::linear, address::clamp_to_edge);
     float3 gP = (scn_frame.inverseViewTransform * float4(_surface.position, 1.0)).xyz;
@@ -129,19 +188,8 @@ final class Gloss {
     float gNV = max(0.001, dot(gN, gV));
     float3 gF0 = mix(float3(lucido), gBase, metallo);
     float3 gF = gF0 + (max(float3(1.0 - ruvido), gF0) - gF0) * pow(1.0 - gNV, 5.0);
-    float3 gR = reflect(-gV, gN);
-    float3 gQ = (mix(sMin, sMax, step(float3(0.0), gR)) - gP) / (gR + float3(0.00001));
-    float gT = max(0.0, min(gQ.x, min(gQ.y, gQ.z)));
-    float3 gDir = gP + gR * gT - cuore;
-    float3 gA = abs(gDir);
-    float gM; float gX; float gY; float2 gC;
-    if (gA.x >= gA.y && gA.x >= gA.z) { gM = gA.x; gY = gDir.y; if (gDir.x > 0.0) { gX = gDir.z; gC = float2(0.0, 0.0); } else { gX = -gDir.z; gC = float2(1.0, 0.0); } }
-    else if (gA.y >= gA.z) { gM = gA.y; gX = gDir.x; if (gDir.y > 0.0) { gY = gDir.z; gC = float2(2.0, 0.0); } else { gY = -gDir.z; gC = float2(0.0, 1.0); } }
-    else { gM = gA.z; gY = gDir.y; if (gDir.z > 0.0) { gX = -gDir.x; gC = float2(1.0, 1.0); } else { gX = gDir.x; gC = float2(2.0, 1.0); } }
-    float gLod = min(5.0, ruvido * 6.0);
-    float gPad = min(0.2, 0.75 * exp2(gLod) / 512.0);
-    float2 gUv = clamp(float2(0.5 + 0.5 * gX / gM, 0.5 - 0.5 * gY / gM), gPad, 1.0 - gPad);
-    float3 gEnv = specchio.sample(gSam, (gC + gUv) / float2(3.0, 2.0), level(gLod)).rgb;
+
+    """ + envBody + """
     gEnv = mix(mix(float3(dot(gEnv, float3(0.3, 0.59, 0.11))), gEnv, 0.35) * 0.72, gEnv, metallo);
     if (gR.y > 0.02) {
         float3 gH = gP + gR * ((lampada.y - gP.y) / gR.y) - lampada;

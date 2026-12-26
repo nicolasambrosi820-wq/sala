@@ -37,6 +37,7 @@ struct GearPages: View {
         switch panel {
         case .piece(let k): PiecePage(kind: k, close: close)
         case .decks: DecksPage(close: close)
+        case .units(let g): UnitsPage(gear: g)
         case .cabinet(let id): CabinetPage(id: id)
         case .shelf(let id, let n): ShelfPage(id: id, at: n, close: close)
         case .records: RecordsPage(close: close)
@@ -190,8 +191,33 @@ struct DecksPage: View {
                     if d.id == on, d.hues.count > 1 { HStack(spacing: 10) { ForEach(d.hues.indices, id: \.self) { k in Button { withAnimation { store.edit { $0.deckHue = k == 0 ? nil : k } } } label: { Circle().fill(Color(uiColor: UIColor(hex: d.hues[k]))).stroke((p.deckHue ?? 0) == k ? Theme.blue : Color.primary.opacity(0.15), lineWidth: (p.deckHue ?? 0) == k ? 3 : 1).frame(width: 32, height: 32).frame(minWidth: 40, minHeight: 40) }.buttonStyle(.plain).accessibilityLabel(Text(L("Colore \(k + 1)"))) }; Spacer() } }
                 }
             } footer: { Text(L("Misure dichiarate da chi li fa. Le forme sono rifatte da più foto, senza loghi.")).font(.footnote).foregroundStyle(Theme.soft) }
+            if p.hasDeck { Section { NavigationLink { ArmPage() } label: { IconRow(title: L("Regola la puntina"), detail: L("Peso, allineamento e antiskating"), icon: "dial.medium") } } }
             if p.hasDeck { Section { MoreRow(title: L("Vedilo sul rack"), icon: "cabinet") { store.openRack() }; Button(L("Togli il giradischi"), systemImage: "trash", role: .destructive) { withAnimation { store.edit { q in for k in q.room.furniture.indices where q.room.furniture[k].kind == .rack { q.room.furniture[k].gear = q.room.furniture[k].racks.map { $0 == .giradischi ? .vuoto : $0 } } } } } } }
         }.task { for d in Deck.all { pics[d.id] = Figurine.deck(d, nil); await Task.yield() } }
+    }
+}
+
+/// I modelli veri di un tipo di apparecchio, guardandoli.
+struct UnitsPage: View {
+    let gear: Gear
+    @Environment(Store.self) private var store
+    @State private var pics: [String: UIImage] = [:]
+    var body: some View {
+        let p = store.project, on = p.unit(gear)?.id
+        PanelForm {
+            Section {
+                row(L("Tipo semplice"), size(gear.size.w * 100, gear.size.d * 100, gear.size.h * 100), pics[""], on == nil) { set(nil) }
+                ForEach(Unit.of(gear)) { u in row(u.label, size(u.w / 10, u.d / 10, u.h / 10), pics[u.id], on == u.id) { set(u) } }
+            } footer: { Text(L("Misure dichiarate da chi li fa. Le forme sono rifatte da più foto, senza loghi.")).font(.footnote).foregroundStyle(Theme.soft) }
+            if p.room.furniture.contains(where: { $0.racks.contains(gear) }) { Section { MoreRow(title: L("Vedilo sul rack"), icon: "cabinet") { store.openRack() } } }
+        }.task { var q = store.project; q.units = nil; pics[""] = Figurine.gear(gear, q); for u in Unit.of(gear) { pics[u.id] = Figurine.unit(u); await Task.yield() } }
+    }
+    private func size(_ w: Double, _ d: Double, _ h: Double) -> String { L("\(num(w, 0)) × \(num(d, 0)) cm, alto \(num(h, 0))") }
+    private func set(_ u: Unit?) { withAnimation { store.edit { q in q.choose(u, for: gear); q.bring(gear) } } }
+    private func row(_ name: String, _ say: String, _ pic: UIImage?, _ on: Bool, _ f: @escaping () -> Void) -> some View {
+        Button(action: f) {
+            HStack(spacing: 14) { Group { if let i = pic { Image(uiImage: i).resizable().scaledToFit() } else { Color.clear } }.frame(width: 104, height: 72); VStack(alignment: .leading, spacing: 2) { Text(name).font(.body.weight(.semibold)).foregroundStyle(Theme.ink); Text(say).font(.subheadline).monospacedDigit().foregroundStyle(Theme.soft) }; Spacer(minLength: 0); if on { Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(Theme.blue) } }.contentShape(.rect)
+        }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 
@@ -245,7 +271,8 @@ struct RackCard: View {
                 VStack(alignment: .leading, spacing: 2) { Text(L("Cosa ci metti qui?")).font(.title3.weight(.bold)).foregroundStyle(Theme.ink); Text(f.slots[s].free > 5 ? L("Sopra è libero") : L("Spazio sopra: \(num(f.slots[s].free * 100, 0)) cm")).font(.subheadline).foregroundStyle(Theme.soft).monospacedDigit() }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 8)], spacing: 8) { ForEach(quick(f, s)) { q in chip(q.name, f.racks[s] == q) { put(q, s) } }; chip(L("Altro"), false) { store.back = nil; store.panel = .shelf(id, s) } }
                 if let m = f.racks[s].media { Button { store.media = m; store.back = nil; store.panel = .records } label: { Text(L("Apri la collezione")).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.blue).frame(minHeight: 36).contentShape(.rect) }.buttonStyle(.plain) }
-                if f.racks[s].tinted { tones(f, f.racks[s]) }
+                if p.unit(f.racks[s]).map({ $0.tones.count > 1 }) ?? f.racks[s].tinted { tones(f, f.racks[s]) }
+                if !Unit.of(f.racks[s]).isEmpty { Button { store.back = nil; store.panel = .units(f.racks[s]) } label: { Text(p.unit(f.racks[s])?.label ?? L("Scegli un modello vero")).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.blue).lineLimit(1).frame(minHeight: 36).contentShape(.rect) }.buttonStyle(.plain) }
                 if f.racks[s] == .giradischi || f.racks[s] == .ampli { Button { store.back = nil; store.panel = f.racks[s] == .ampli ? .pickAmp : .decks } label: { Text(f.racks[s] == .ampli ? p.amp.model?.label ?? L("Scegli l'ampli") : p.turntable.label).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.blue).lineLimit(1).frame(minHeight: 36).contentShape(.rect) }.buttonStyle(.plain) }
             } else {
                 VStack(alignment: .leading, spacing: 4) {
@@ -281,7 +308,7 @@ struct RackCard: View {
     /// I più comuni, e quello che c'è già. Tutti gli altri stanno in "Altro".
     private func quick(_ f: Furniture, _ s: Int) -> [Gear] { let l = f.choices(s); return l.filter { [.giradischi, .ampli, .cd, .vinili].contains($0) || $0 == f.racks[s] && $0 != .vuoto } + [.vuoto] }
     private func tones(_ f: Furniture, _ q: Gear) -> some View {
-        HStack(spacing: 8) { Text(L("Colore")).font(.subheadline).foregroundStyle(Theme.soft); Spacer(); ForEach(Array([(UInt32(0x222327), L("Nero")), (0xC3C2BD, L("Argento")), (0xCDB98C, L("Oro"))].enumerated()), id: \.offset) { k, c in let on = f.tone(q) == k
+        HStack(spacing: 8) { Text(L("Colore")).font(.subheadline).foregroundStyle(Theme.soft); Spacer(); ForEach(Array([(UInt32(0x222327), L("Nero")), (0xC3C2BD, L("Argento")), (0xCDB98C, L("Oro"))].enumerated()).filter { store.project.unit(q)?.tones.contains($0.offset) ?? true }, id: \.offset) { k, c in let on = store.project.tone(q, in: f) == k
             Button { withAnimation { store.edit { p in if let n = p.room.furniture.firstIndex(where: { $0.id == id }) { p.room.furniture[n].tones = (p.room.furniture[n].tones ?? [:]).merging([q.rawValue: k]) { $1 } } } } } label: { Circle().fill(Color(uiColor: UIColor(hex: c.0))).stroke(on ? Theme.blue : Color.primary.opacity(0.15), lineWidth: on ? 3 : 1).frame(width: 30, height: 30).frame(minWidth: 44, minHeight: 44).contentShape(.rect) }.buttonStyle(.plain).accessibilityLabel(Text(c.1)).accessibilityAddTraits(on ? .isSelected : []) } }
     }
     private func chip(_ name: String, _ on: Bool, _ f: @escaping () -> Void) -> some View { Button(action: f) { Text(name).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.75).foregroundStyle(on ? Theme.onInk : Theme.ink).padding(.horizontal, 8).frame(maxWidth: .infinity, minHeight: 46).background(on ? Theme.touch : Theme.ink.opacity(0.06), in: .rect(cornerRadius: 14)).contentShape(.rect) }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : []) }

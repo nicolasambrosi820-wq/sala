@@ -228,11 +228,44 @@ do {
     check("catalogo auto", CarSpec.all.count == 56 && Set(CarSpec.all.map(\.id)).count == 56 && CarSpec.all.allSatisfy { $0.size.l > 3.4 && $0.size.l < 5 && $0.size.base > 2.2 && $0.front >= 130 }, CarSpec.all.count)
     var ok = true; for s in CarSpec.all { var c = Car(); c.pick(s); let q = c.curve(Woofer(), Build.sized(Box(), litres: 30)); if !q.sum.allSatisfy(\.isFinite) || c.boost(25) < 5 || c.boost(25) > 20 { ok = false; print("  strana", s.id, c.boost(25)) }; c.sub = false; if !c.curve(Woofer(), Box()).sum.allSatisfy(\.isFinite) { ok = false } }; check("tutte le auto si calcolano", ok)
 }
+// Materiali: sei bande credibili e coerenti coi due numeri usati dal motore.
+do {
+    check("sei bande", Mat.allCases.allSatisfy { m in m.bands.count == 6 && m.bands.allSatisfy { $0 >= 0 && $0 <= 1 } && m.alpha == m.bands[0] && m.mid == m.bands[2] && m.most >= m.alpha } && Curtain.allCases.allSatisfy { $0.bands.count == 6 })
+    check("tappeto più spesso assorbe di più", zip(Furniture.piles, Furniture.piles.dropFirst()).allSatisfy { a, b in Pile.bands(b)[2] > Pile.bands(a)[2] && Pile.bands(b)[3] >= Pile.bands(a)[3] })
+    check("correzione entro il credibile", Mat.allCases.allSatisfy { m in [0.5, 1, 3, 13].allSatisfy { m.soaked($0) <= max(m.most, m.alpha) + 1e-9 } } && Mat.muro.soaked(1) == Mat.muro.alpha)
+    var p = Project.start; let e = p.room.echoes; check("eco sulle sei bande", e.count == 6 && e.allSatisfy { $0 > 0.05 && $0 < 8 } && abs(e[2] - p.room.reverb) < 1e-12, e)
+    p.add(.divano); if let k = p.room.furniture.firstIndex(where: { $0.kind == .divano }) { let a = p.room.furniture[k].soak(2); p.room.furniture[k].hide = true; let b = p.room.furniture[k].soak(2); p.room.furniture[k].hide = nil; p.room.furniture[k].thick = 250; let c = p.room.furniture[k].soak(1); p.room.furniture[k].thick = 80; let d = p.room.furniture[k].soak(1); check("divano: pelle meno, imbottitura spessa di più", b < a && c > d, (a, b, c, d)); let j = try! JSONEncoder().encode(p.room.furniture[k]); check("spessore salvato", try! JSONDecoder().decode(Furniture.self, from: j) == p.room.furniture[k]) }
+    var r = Room(); r.walls = [.muro, .gesso, .vetro, .muro]; check("muri incerti", r.unsure == [0, 1, 3]); var a = r, b = r; a.knocked(0, hollow: true, same: true); b.knocked(0, hollow: false, same: false)
+    check("nocche", a.walls == [.gesso, .gesso, .vetro, .gesso] && b.walls == [.muro, .gesso, .vetro, .gesso] && a.unsure.isEmpty, (a.walls, b.walls))
+}
+// Trattamento scelto coi calcoli: mai peggio della ricetta fissa, e tipi diversi in stanze diverse.
+do {
+    var kinds = Set<String>(), worse = 0
+    for (w, d, h) in [(3.0, 3.6, 2.7), (4.2, 5.5, 2.7), (5.5, 7.0, 3.0)] {
+        var p = Project.start; p.resize(w, d, h); p.room.panels = []; p.tidy(); guard let s = Sim.solve(p), let b = p.bassTreated(s) else { continue }
+        var v = p; v.addTraps(); let q = Sim.solve(v)!; if !v.subs.isEmpty { v.filter = v.aligned(q) }; if Score(b.p, b.p.curve(b.s)).exact < Score(v, v.curve(q)).exact - 1.5 { worse += 1 }
+        kinds.insert(Set(b.p.added(to: p).map { $0.pad.kind.rawValue + $0.pad.measure }).sorted().joined()); let r = p.reflectionsTreated(s); check("pannelli scelti provandoli", r.tried > 4 && r.p.room.panels.count > 0, r.tried)
+    }
+    check("trattamento mai peggio", worse == 0, worse); check("trattamento diverso da stanza a stanza", kinds.count > 1, kinds)
+    var p = Project.start; p.room.panels = [AcousticPanel(kind: .accordato, wall: 0, s: 1)]; p.room.panels[0].hz = 50; let a = Sim.solve(p)!; p.room.panels[0].hz = 90; let b = Sim.solve(p)!; check("la nota del pannello accordato conta", zip(a.re, b.re).contains { abs($0 - $1) > 1e-6 })
+}
+// Ampli e casse, budget, prova prima di comprare, puntina, misure ripetute.
+do {
+    var p = Project.start; p.speaker = Catalog.speakers.first { $0.db != nil && $0.ohm != nil && $0.form == "s" && !$0.active }!; p.pick(Amps.all.max { $0.w4 < $1.w4 }!); let good = p.ampVerdict!; p.sens = 80; p.pick(Amps.all.min { $0.w8 < $1.w8 }!); let bad = p.ampVerdict!
+    check("ampli: potente meglio di minuscolo", good.level.rawValue > bad.level.rawValue && !good.why.isEmpty, (good.level, bad.level)); p.speaker = Catalog.speakers.first { $0.active }!; check("casse attive: niente ampli", p.ampVerdict?.level == .bad)
+    let t = Date(), m = Project.start.matches(Spend(), prices: [:]); print("  budget", Date().timeIntervalSince(t), "s", m.map { "\($0.speaker.full) + \($0.amp?.full ?? "-") \($0.score)" }); check("tre abbinamenti di marche diverse", m.count == 3 && Set(m.map(\.speaker.brand)).count == 3 && m.allSatisfy { $0.speaker.active || $0.project.ampVerdict?.level == .good })
+    check("budget: nessuna marca da migliaia di euro", m.allSatisfy { Tier.of($0.speaker.full) == 1 && ($0.amp.map { Tier.of($0.full) == 1 } ?? true) }); check("fasce", Tier.of("Pass Labs INT-25") == 3 && Tier.of("KEF Q150") == 1 && Tier.of("KEF R3") == 2 && Tier.of("KEF Reference 1 Meta") == 3)
+    let dear = [m[0].speaker.id: 5000.0], n = Project.start.matches(Spend(), prices: dear); check("troppo caro esce", !n.contains { $0.speaker.id == m[0].speaker.id })
+    let s = Project.start, c = s.curve(Sim.solve(s)!), l = s.trials(c); print("  prove", l.map { "\($0.name) \($0.say) \($0.gain) \($0.after)" }); check("prova prima di comprare", l.count > 3 && l.allSatisfy { $0.after < $0.before } && l.map(\.gain) == l.map(\.gain).sorted(by: >), l.count); check("due modelli a confronto", s.duel(m[0].speaker) != nil)
+    check("sporgenza della puntina", abs(Arm.overhang(230) - 18.05) < 0.05 && abs(Arm.offset(230) - 23.97) < 0.05, (Arm.overhang(230), Arm.offset(230))); check("cinque passi per la puntina", Arm.steps(weight: 1.8, long: 230).count == 5)
+    let base = Audio.mf.map { 70 + 6 * sin(log($0) * 4) }; func run(_ k: Double) -> [Double] { Audio.mf.indices.map { base[$0] + k + (Audio.mf[$0] < 50 ? 6 * k : 0.2 * k) } }
+    let q = Repeat([run(-1), run(0.2), run(1)], calibrated: false)!; check("misure ripetute: dice dove fidarsi", q.good.map { $0.lowerBound > 40 && $0.lowerBound < 70 && $0.upperBound > 8000 && $0.upperBound <= 10000 } ?? false, q.say); check("misure in disaccordo", Repeat([run(0), Audio.mf.indices.map { base[$0] + 15 * sin(Double($0) * 1.7) }], calibrated: true)!.good == nil)
+}
 // Impara da un punto e prevede meglio un altro punto.
 do {
     var t = Project(); t.subs = []; t.room.poly = [Pt(x: 0, y: 0), Pt(x: 4.36, y: 0), Pt(x: 4.36, y: 7.15), Pt(x: 0, y: 7.15)]; t.room.furniture = []; t.speakers = [Pt(x: 0.4, y: 0.4), Pt(x: 2.2, y: 0.4)]
     func take(_ e: Pt, _ k: Double) -> Take { var q = t; q.room.damp = 6; q.low = 1.15; q.ear = e; let c = q.curve(Sim.solve(q)!).sum; return Take(ear: e, z: t.earZ, data: Audio.mf.map { f in c[min(95, Sim.freqs.firstIndex { $0 >= f } ?? 95)] + 1.2 * sin(log(f) * 9 + k) + 20 }) }
-    let a = take(Pt(x: 1.2, y: 1.8), 0.3), b = take(Pt(x: 1.4, y: 3.6), 1.7), r = Learn.fit(t, [a])!; var q = t; q.ear = b.ear; let e0 = Learn.error(q, Sim.solve(q)!, b); q.room.damp = r.damp; q.low = r.low; let e1 = Learn.error(q, Sim.solve(q)!, b); check("impara e vale altrove", r.after < r.before && e1 < e0 * 0.6, (e0, e1))
+    let a = take(Pt(x: 1.2, y: 1.8), 0.3), b = take(Pt(x: 1.4, y: 3.6), 1.7), r = Learn.fit(t, [a])!; var q = t; q.ear = b.ear; let e0 = Learn.error(q, Sim.solve(q)!, b); q.room.damp = r.damp; q.low = r.low; let e1 = Learn.error(q, Sim.solve(q)!, b); q.room.damp = 6; q.low = 1.15; let floor = Learn.error(q, Sim.solve(q)!, b); check("impara e vale altrove", r.after < r.before && e1 < e0 * 0.75 && e1 < floor + 0.4, (e0, e1, floor))
 }
 // Misura con ritardo di AirPlay e un po' di rumore: un picco a 60 Hz deve uscire giusto.
 do {
@@ -585,5 +618,17 @@ do {
     } }
     check("sub: mai dentro una trappola", inside == 0 && moved > 0, (inside, moved)); check("sub: il woofer guarda la stanza", wrong == 0, wrong); check("trappole: negli altri angoli ci sono", traps >= 16, traps)
     var p = Project.start; p.subs = [Sub(x: 0.4, y: 0.4)]; p.tidy(); p.subs[0].turns = 2; p.subs[0].hand = true; p.tidy(); check("sub: girato da te resta così", p.subs[0].turns == 2)
+}
+do {
+    check("apparecchi veri: nomi diversi", Set(Unit.all.map(\.id)).count == Unit.all.count, 0)
+    for u in Unit.all {
+        check("vero \(u.id): misure credibili", u.w >= 100 && u.w <= 450 && u.h >= 30 && u.h <= 180 && u.d >= 60 && u.d <= 450, (u.w, u.h, u.d))
+        var p = Project.start; p.add(.rack); if let k = p.room.furniture.lastIndex(where: { $0.kind == .rack }) { p.room.furniture[k].gear = Array(repeating: .vuoto, count: p.room.furniture[k].slots.count) }; p.choose(u, for: u.gear); p.bring(u.gear); let b = p.bulk(u.gear); check("vero \(u.id): il rack usa le sue misure", abs(b.w * 1000 - u.w) < 0.01 && abs(b.h * 1000 - u.h) < 0.01, b.w)
+        if let f = p.room.furniture.first(where: { $0.racks.contains(u.gear) }), let n = f.racks.firstIndex(of: u.gear) { check("vero \(u.id): ci sta", !p.rackNotes(f).contains { $0.id == n && $0.bad }, f.racks.count); check("vero \(u.id): non esce dal ripiano", p.forward(u.gear, in: f) + b.d / 2 <= f.d / 2 + 0.001, p.forward(u.gear, in: f)); check("vero \(u.id): colore che esiste", u.tones.isEmpty || u.tones.contains(p.tone(u.gear, in: f)), 0) } else { check("vero \(u.id): finisce nel rack", false, 0) }
+        let back = (try? JSONEncoder().encode(p)).flatMap { try? JSONDecoder().decode(Project.self, from: $0) }; check("vero \(u.id): si salva", back?.unit(u.gear) == u, 0)
+        var c = Project.start; c.copy([.giradischi], from: Impianto(p)); check("vero \(u.id): entra nel tuo impianto", Impianto(p).units == p.units, 0)
+        p.choose(nil, for: u.gear); check("vero \(u.id): si toglie", p.unit(u.gear) == nil && p.units == nil, 0)
+    }
+    var w = Project.start; w.units = ["dac": "cd6007", "cd": "boh"]; check("vero: un modello sbagliato non conta", w.unit(.dac) == nil && w.unit(.cd) == nil, 0)
 }
 print(bad == 0 ? "TUTTO BENE" : "\(bad) ERRORI"); exit(bad == 0 ? 0 : 1)

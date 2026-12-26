@@ -22,12 +22,6 @@ enum Mat: String, Codable, CaseIterable, Identifiable {
         case .piastrelle: L("Piastrelle"); case .moquette: L("Moquette o tappeto"); case .tenda: L("Tenda pesante"); case .trappola: L("Pannelli per bassi"); case .aperto: L("Aperto"); case .fonda: L("Trappola profonda da studio")
         }
     }
-    /// Assorbimento tipico a 125 Hz, valori da manuale.
-    var alpha: Double {
-        switch self { case .muro: 0.02; case .mattone: 0.01; case .gesso: 0.25; case .vetro: 0.2; case .legno: 0.28; case .parquet: 0.12; case .piastrelle: 0.01; case .moquette: 0.04; case .tenda: 0.1; case .trappola: 0.6; case .aperto: 0.99; case .fonda: 0.85 }
-    }
-    /// Assorbimento a 500 Hz: serve per il rimbombo.
-    var mid: Double { switch self { case .muro: 0.03; case .mattone: 0.03; case .gesso: 0.05; case .vetro: 0.06; case .legno: 0.1; case .parquet: 0.07; case .piastrelle: 0.015; case .moquette: 0.2; case .tenda: 0.5; case .trappola: 0.9; case .aperto: 1; case .fonda: 0.95 } }
     var hex: UInt32 {
         switch self { case .muro: 0xF3F2EF; case .mattone: 0xC98F74; case .gesso: 0xEFEBE5; case .vetro: 0xCFE6F2; case .legno: 0xC79C6B; case .parquet: 0xC29C72; case .piastrelle: 0xE9EAE9; case .moquette: 0xCFD2D6; case .tenda: 0xB9C0CC; case .trappola: 0x7D848E; case .aperto: 0xFFFFFF; case .fonda: 0x5E5148 }
     }
@@ -80,12 +74,14 @@ struct Furniture: Codable, Equatable, Identifiable {
     var cabinet: Cabinet?
     /// Modellato apposta dalle foto: il nome del pezzo. Se un pezzo unico vale per piu' mobili (una parete attrezzata), uno solo si disegna e gli altri, `quiet`, contano per il suono e le ombre.
     var made: String?; var quiet: Bool?
+    /// Spessore del morbido in millimetri, e se è rivestito di pelle.
+    var thick: Double?; var hide: Bool?
     /// Ripiani del rack pieni come li hai scelti tu.
     var racks: [Gear] { guard kind == .rack else { return [] }; let g = gear ?? Gear.start; return frame.slots.indices.map { g.indices.contains($0) ? g[$0] : .vuoto } }
     init(id: UUID = UUID(), kind: FurnitureKind, x: Double, y: Double, turns: Int = 0) { self.id = id; self.kind = kind; self.x = x; self.y = y; self.turns = turns; let s = kind.size; w = s.w; d = s.d; h = s.h; z = kind == .tv ? 0.95 : kind == .quadro ? 1.3 : kind == .lampada ? 2 : kind == .termosifone ? 0.12 : kind == .specchio ? 0.75 : kind == .mensola ? 1.2 : kind == .applique ? 1.65 : 0 }
     init(from c: Decoder) throws {
         let k = try c.container(keyedBy: CodingKeys.self); self.init(id: try k.decode(UUID.self, forKey: .id), kind: try k.decode(FurnitureKind.self, forKey: .kind), x: try k.decode(Double.self, forKey: .x), y: try k.decode(Double.self, forKey: .y), turns: try k.decodeIfPresent(Int.self, forKey: .turns) ?? 0)
-        cabinet = (try? k.decodeIfPresent(Cabinet.self, forKey: .cabinet)) ?? nil; w = try k.decodeIfPresent(Double.self, forKey: .w) ?? w; d = try k.decodeIfPresent(Double.self, forKey: .d) ?? d; h = try k.decodeIfPresent(Double.self, forKey: .h) ?? h; z = try k.decodeIfPresent(Double.self, forKey: .z) ?? z; shelves = try k.decodeIfPresent(Int.self, forKey: .shelves) ?? shelves; low = try k.decodeIfPresent(Double.self, forKey: .low) ?? low; color = try k.decodeIfPresent(UInt32.self, forKey: .color); gear = try k.decodeIfPresent([String].self, forKey: .gear)?.map { Gear(rawValue: $0) ?? .vuoto }; tones = try k.decodeIfPresent([String: Int].self, forKey: .tones); round = try k.decodeIfPresent(Bool.self, forKey: .round); made = try k.decodeIfPresent(String.self, forKey: .made); quiet = try k.decodeIfPresent(Bool.self, forKey: .quiet)
+        cabinet = (try? k.decodeIfPresent(Cabinet.self, forKey: .cabinet)) ?? nil; w = try k.decodeIfPresent(Double.self, forKey: .w) ?? w; d = try k.decodeIfPresent(Double.self, forKey: .d) ?? d; h = try k.decodeIfPresent(Double.self, forKey: .h) ?? h; z = try k.decodeIfPresent(Double.self, forKey: .z) ?? z; shelves = try k.decodeIfPresent(Int.self, forKey: .shelves) ?? shelves; low = try k.decodeIfPresent(Double.self, forKey: .low) ?? low; color = try k.decodeIfPresent(UInt32.self, forKey: .color); thick = try k.decodeIfPresent(Double.self, forKey: .thick); hide = try k.decodeIfPresent(Bool.self, forKey: .hide); gear = try k.decodeIfPresent([String].self, forKey: .gear)?.map { Gear(rawValue: $0) ?? .vuoto }; tones = try k.decodeIfPresent([String: Int].self, forKey: .tones); round = try k.decodeIfPresent(Bool.self, forKey: .round); made = try k.decodeIfPresent(String.self, forKey: .made); quiet = try k.decodeIfPresent(Bool.self, forKey: .quiet)
     }
     /// Vani della libreria dal basso: quota del ripiano e spazio libero sopra.
     var bays: [(y: Double, free: Double)] {
@@ -103,11 +99,9 @@ struct Furniture: Codable, Equatable, Identifiable {
 struct Rest: Codable, Equatable { var on: UUID; var level: Int }
 /// Tenda davanti a una finestra: conta quanto è pesante e se è chiusa.
 enum Curtain: String, Codable, CaseIterable, Identifiable {
-    case leggera, pesante
+    case leggera, media, pesante
     var id: String { rawValue }
-    var name: String { self == .leggera ? L("Leggera") : L("Pesante") }
-    /// Assorbimento a 500 Hz da chiusa, valori da manuale.
-    var mid: Double { self == .leggera ? 0.2 : 0.55 }
+    var name: String { switch self { case .leggera: L("Leggera"); case .media: L("Media"); case .pesante: L("Pesante") } }
 }
 /// Pannello orizzontale appeso sotto il soffitto.
 struct Cloud: Codable, Equatable, Identifiable { var id = UUID(); var x: Double; var y: Double; var turned = false; static let size = (w: 1.2, d: 0.6, h: 0.05, gap: 0.1); var half: (Double, Double) { turned ? (0.3, 0.6) : (0.6, 0.3) } }
@@ -117,10 +111,8 @@ struct Opening: Codable, Equatable, Identifiable {
     var id = UUID(); var kind = Kind.porta; var wall = 0; var s = 0.6; var w = 0.8; var h = 2.1; var z = 0.0; var open = false
     var curtain: Curtain?; var drawn: Bool?; var cloth: UInt32?
     var closed: Bool { get { drawn ?? true } set { drawn = newValue } }
-    /// Quanto trattiene a 500 Hz, tenda compresa.
-    var mid: Double { let base = open || kind == .varco ? 0.95 : 0.05; guard kind == .finestra, let c = curtain, closed else { return base }; return 1 - (1 - base) * (1 - c.mid) }
     var name: String { kind.name + (open && kind != .varco ? L(" aperta") : "") }
-    var alpha: Double { open || kind == .varco ? 0.99 : kind == .porta ? 0.15 : min(0.35, 0.2 + (closed ? curtain.map { $0 == .pesante ? 0.1 : 0.03 } ?? 0 : 0)) }
+    var alpha: Double { open || kind == .varco ? 0.99 : kind == .porta ? 0.15 : min(0.35, 0.2 + (closed ? curtain.map { $0 == .pesante ? 0.1 : $0 == .media ? 0.05 : 0.03 } ?? 0 : 0)) }
 }
 
 /// Trattamento acustico appeso ai muri o messo negli angoli.
@@ -162,6 +154,8 @@ struct AcousticPanel: Codable, Equatable, Identifiable {
     var w: Double?; var h: Double?; var d: Double?; var hz: Double?
     /// Aria tra il pannello e il muro, in metri.
     var gap: Double?
+    /// Solo per il calcolo: assorbimento imposto in una banda.
+    var force: Double?
     var size: (w: Double, h: Double, d: Double) { let k = kind.size, W = w ?? k.w; return (W, h ?? k.h, kind == .trappola ? W * 0.7 : kind == .tubo ? W : d ?? k.d) }
     /// Nell'angolo la lana è profonda in mezzo e sottile ai lati: conta quella media.
     var depth: Double { switch kind { case .trappola: size.d * 0.57; case .tubo: size.w * 0.6; default: size.d } }
@@ -177,7 +171,7 @@ struct AcousticPanel: Codable, Equatable, Identifiable {
         }
     }
     /// Media tra 40 e 80 Hz e valore a 500 Hz. Un pannello piccolo assorbe più della sua superficie, per via dei bordi.
-    var low: Double { kind == .accordato ? 0.5 : [40.0, 50, 63, 80].map(alpha).reduce(0, +) / 4 }
+    var low: Double { force ?? [40.0, 50, 63, 80].map(alpha).reduce(0, +) / 4 }
     var mid: Double { kind == .accordato ? 0.15 : kind.wool ? min(1, alpha(500) * 1.7) : alpha(500) }
     /// Quanto smorza un rimbalzo verso di te: il diffusore non assorbe ma lo sparpaglia.
     var hush: Double { kind == .diffusore ? 0.72 : mid }
@@ -202,6 +196,8 @@ struct Room: Codable, Equatable {
     var floorColor: UInt32?
     /// Quanto assorbono i muri veri rispetto al manuale. Lo decide la misura.
     var damp = 1.0
+    /// Sai già di che cosa sono i muri: l'hai detto tu o l'ha detto la misura.
+    var knock: Bool?
 
     var bounds: (x0: Double, y0: Double, x1: Double, y1: Double) {
         let xs = poly.map(\.x), ys = poly.map(\.y); return (xs.min() ?? 0, ys.min() ?? 0, xs.max() ?? 1, ys.max() ?? 1)
@@ -475,6 +471,8 @@ struct Project: Codable, Equatable {
     var plan: [Step] = []
     /// Il giradischi scelto e il suo colore.
     var deck: String?, deckHue: Int?
+    /// I modelli veri scelti per gli altri apparecchi: tipo e quale.
+    var units: [String: String]?
     /// L'altro impianto: quello dei sogni quando guardi il tuo, il tuo quando guardi il sogno.
     var other: Impianto?, dreaming: Bool?
     var mood: Mood?
