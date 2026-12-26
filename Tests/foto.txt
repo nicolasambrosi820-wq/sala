@@ -1,11 +1,8 @@
 iPhone|componi|chiaro|-shot componi -lingua it
-iPad|valvole|chiaro|-shot visita_valvole -lingua it
 iPhone|dietro|chiaro|-shot cavi -lingua it
-iPad|settanta|chiaro|-shot visita_settanta -lingua it
 iPhone|ripiano|chiaro|-shot ripiano -lingua it
 iPad|cinema|chiaro|-shot visita_cinema -lingua it
 iPhone|giradischi|chiaro|-shot giradischi -lingua it
-iPad|essenziale|chiaro|-shot visita_essenziale -lingua it
 iPhone|dischi|chiaro|-shot dischi -lingua it
 iPad|serata|chiaro|-shot serata -lingua it
 iPhone|serata|chiaro|-shot serata -lingua it
@@ -13,9 +10,7 @@ iPad|largo_stanza|chiaro|-shot posti -lingua it orizzontale
 iPhone|mobili|chiaro|-shot ripiani -lingua it
 iPad|largo_componi|chiaro|-shot componi -lingua it orizzontale
 iPhone|impianto|chiaro|-shot impianto -lingua it
-iPad|dietro|chiaro|-shot cavi -lingua it
 iPhone|tramonto|chiaro|-shot tramonto -lingua it
-iPad|dischi|chiaro|-shot dischi -lingua it
 iPhone|notte|chiaro|-shot notte -lingua it
 iPad|largo_home|chiaro|-shot home svelta -lingua it orizzontale
 iPhone|scheda|chiaro|-shot scheda -lingua it
@@ -25,7 +20,6 @@ iPhone|luci|chiaro|-shot luci -lingua it
 iPhone|sogno|chiaro|-shot sogno -lingua it
 iPhone|desideri|chiaro|-shot desideri svelta -lingua it
 iPhone|esplora|chiaro|-shot esplora -lingua it
-iPhone|settanta|chiaro|-shot visita_settanta -lingua it
 iPhone|scatti|chiaro|-shot scatti -lingua it
 iPhone|impianto_en|chiaro|-shot impianto -lingua en
 iPhone|componi_scuro|scuro|-shot componi -lingua it
@@ -43,3 +37,7 @@ iPhone|impostazioni|chiaro|-shot impostazioni -lingua it
 iPhone|stanza_scuro|scuro|-shot posti -lingua it
 iPhone|altro_scuro|scuro|-shot altro svelta -lingua it
 iPhone|altro_en|chiaro|-shot altro svelta -lingua en
+iPad|home|chiaro|-shot home svelta -lingua it
+iPad|desideri|chiaro|-shot desideri svelta -lingua it
+iPad|luci|chiaro|-shot luci -lingua it
+iPad|impianto|chiaro|-shot impianto -lingua it
