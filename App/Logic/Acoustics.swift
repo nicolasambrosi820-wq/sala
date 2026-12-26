@@ -105,9 +105,9 @@ enum Sim {
             g.index[g.id(i, j, k)] = Int32(g.cells.count); g.cells.append(g.id(i, j, k))
         } } }
         let M = g.cells.count, dt = g.dt, lam = g.sides.map { 343 * dt / $0 }, step = [1, -1, X, -X, X * Y, -X * Y]
-        func soak(_ a: Double) -> Double { admittance(a >= 0.6 ? a : min(0.6, a * r.damp)) }
+        func soak(_ m: Mat) -> Double { admittance(m.soaked(r.damp)) }
         let skins = shells.map { t -> Double in if case .shell(let a) = t.stuff { admittance(a) } else { 0.03 } }, rugs = r.furniture.contains { $0.kind == .tappeto }
-        let wall = r.poly.indices.map { soak((r.walls.indices.contains($0) ? r.walls[$0] : .muro).alpha) }, pads = (r.pads(\.low) + r.holes).map { ($0.wall, $0.s0, $0.s1, $0.z0, $0.z1, admittance($0.a)) }, bf = soak(r.floor.alpha), bc = soak(r.top.alpha)
+        let wall = r.poly.indices.map { soak((r.walls.indices.contains($0) ? r.walls[$0] : .muro)) }, pads = (r.pads(\.low) + r.holes).map { ($0.wall, $0.s0, $0.s1, $0.z0, $0.z1, admittance($0.a)) }, bf = soak(r.floor), bc = soak(r.top)
         // Un muro o un soffitto obliquo sulla griglia è una scaletta, più lunga del vero: ogni gradino conta per quanto guarda da quella parte.
         let lean = r.poly.indices.map { i -> Pt in let a = r.poly[i], b = r.poly[r.next(i)], q = max(1e-9, hypot(b.x - a.x, b.y - a.y)); return Pt(x: (b.x - a.x) / q, y: (b.y - a.y) / q) }, slopes = r.slopes
         func tilt(_ x: Double, _ y: Double) -> SIMD3<Double> { let v = slopes[min(slopes.count - 1, r.slope(at: x, y))], q = (v.x * v.x + v.y * v.y + 1).squareRoot(); return SIMD3(v.x / q, v.y / q, 1 / q) }
@@ -163,9 +163,20 @@ enum Sim {
         func mm(_ v: Double) -> Double { (v * 1000).rounded() / 1000 }; var r = p.room; for i in r.furniture.indices { r.furniture[i].x = mm(r.furniture[i].x); r.furniture[i].y = mm(r.furniture[i].y) }
         let key = "\(r)\(mm(p.ear.x)) \(mm(p.ear.y)) \(p.earZ)\(p.heights.map(mm))"; gate.lock()
         if let k = kept.firstIndex(where: { $0.key == key }) { let old = kept.remove(at: k); kept.append(old); gate.unlock(); return old.value }; gate.unlock()
-        guard let v = work(p, fine: detail, stop: stop) else { return nil }
+        guard let v = tuned(p, stop) else { return nil }
         // Al massimo circa 60 MB, poi via i più vecchi.
         gate.lock(); kept.append((key, v)); var size = 0; for q in kept { size += q.value.re.count * 32 }; while size > 60_000_000, kept.count > 1 { size -= kept.removeFirst().value.re.count * 32 }; gate.unlock(); return v
+    }
+    /// Un pannello accordato lavora solo intorno alla sua nota: si calcola la stanza due volte, con quello che fa lì e con quello che fa altrove, e si uniscono.
+    static func tuned(_ p: Project, _ stop: UnsafePointer<Int32>? = nil, fine: Double = detail, only: Bool = false) -> Solution? {
+        let mine = p.room.panels.filter { $0.kind == .accordato && $0.force == nil }; guard let hz = mine.first.map({ $0.hz ?? 60 }) else { return work(p, fine: fine, only: only, stop: stop) }
+        func with(_ f: Double) -> Project { var q = p; for i in q.room.panels.indices where q.room.panels[i].kind == .accordato { q.room.panels[i].force = q.room.panels[i].alpha(f) }; return q }
+        guard var a = work(with(hz * 4), fine: fine, only: only, stop: stop), let b = work(with(hz), fine: fine, only: only, stop: stop), a.re.count == b.re.count else { return nil }
+        func join(_ x: inout Solution, _ y: Solution) {
+            let n = freqs.count, m = x.re.count / n; guard m * n == x.re.count else { return }
+            for k in 0..<n { let q: Double = log2(freqs[k] / hz) / 0.45, w = Float(exp(-q * q)); for i in stride(from: k, to: m * n, by: n) { x.re[i] += (y.re[i] - x.re[i]) * w; x.im[i] += (y.im[i] - x.im[i]) * w } }
+        }
+        join(&a, b); for i in a.around.indices where b.around.indices.contains(i) { join(&a.around[i], b.around[i]) }; return a
     }
     /// `only`: servono solo i posti di casse e sub, non tutto il pavimento.
     static func work(_ p: Project, fine: Double = 1, only: Bool = false, stop: UnsafePointer<Int32>? = nil) -> Solution? {

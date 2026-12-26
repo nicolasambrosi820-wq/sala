@@ -2239,3 +2239,136 @@ Di serie	Stock cable
 Usa per tutti	Use for all
 Cavo	Cable
 Tipo, misura e posto	Type, size and position
+Affidabile da {} a {} Hz.	Reliable from {} to {} Hz.
+Allinea la testina	Align the cartridge
+Ampli già dentro	Amp already built in
+Antiskating a zero, cappuccio tolto. Gira il contrappeso finché il braccio resta sospeso da solo, diritto.	Anti-skate at zero, stylus guard off. Turn the counterweight until the arm floats level on its own.
+Azzera la ghiera senza girare il contrappeso, poi giralo tutto insieme fino a questo numero. Se hai una bilancina, fidati di quella.	Zero the dial without turning the counterweight, then turn both together to this number. If you have a stylus scale, trust that.
+Bassi fino a	Bass down to
+Basta anche una coperta grande sopra.	A large throw over it works too.
+Basta un lettore con l'uscita regolabile.	A player with a variable output is all you need.
+Bussa con le nocche	Knock with your knuckles
+Bussa e rispondi a due domande	Knock and answer two questions
+Bussa un colpo su ognuno. Se anche solo uno è diverso, rispondi di no.	Knock once on each. If even one is different, answer no.
+Cambia l'altra	Change the other one
+Che casse e ampli prendo?	Which speakers and amp should I get?
+Che muro hai?	What are your walls made of?
+Collega l'impianto	Connect your system
+Con la puntina sul disco il braccio deve stare parallelo al piatto. Se pende dietro il suono è cupo, se pende davanti è aspro.	With the stylus on the record the arm should be parallel to the platter. Low at the back sounds dull, low at the front sounds harsh.
+Con questa spesa non trovo un abbinamento che basti. Alza la cifra o cambia risposta.	I can't find a pairing that is enough at this budget. Raise it or change an answer.
+Confronta con	Compare with
+Confronta con un altro modello	Compare with another model
+Controlla l'altezza	Check the height
+Cosa ci fai di più?	What will you use it for most?
+Cotone leggero, quasi teso	Light cotton, almost flat
+Cotone pesante, ben arricciato	Heavy cotton, well gathered
+Da te arriva a {} dB, con {} W per cassa: il volume basta.	It reaches {} dB at your seat, with {} W per speaker: loud enough.
+Da te arriva a {} dB: per i picchi ne servono {}.	It reaches {} dB at your seat: peaks need {}.
+Dai il peso alla puntina	Set the tracking force
+Dalla misura i tuoi muri sembrano di cartongesso: li ho cambiati.	The measurement suggests your walls are drywall: I changed them.
+Dalla misura i tuoi muri sembrano pieni, non di cartongesso: li ho cambiati.	The measurement suggests your walls are solid, not drywall: I changed them.
+Domanda {} di 3	Question {} of 3
+Dove le metti?	Where will they go?
+Due modelli a confronto	Two models compared
+Eco da {} a {} s	Echo from {} to {} s
+Fa lo stesso	Either
+Fuori budget: cercane un'altra	Over budget: find another
+Gli altri muri suonano uguale?	Do the other walls sound the same?
+I tuoi muri li conosco già.	I already know your walls.
+I tuoi numeri	Your numbers
+Il carico va bene: le casse sono da {} Ω.	The load is fine: the speakers are {} Ω.
+Il cartongesso si muove coi bassi e li assorbe dieci volte più di un muro pieno: per questo cambia i consigli.	Drywall moves with the bass and absorbs ten times more of it than a solid wall: that is why it changes the advice.
+Il divano di stoffa al posto della pelle	A fabric sofa instead of leather
+Il limite sono le casse, non l'ampli: sui bassi forti finiscono prima loro.	The speakers are the limit, not the amp: they run out first on loud bass.
+Il peso è sulla scheda della testina, la lunghezza su quella del giradischi. 230 mm è il braccio più comune.	The force is on the cartridge data sheet, the length on the turntable's. 230 mm is the most common arm.
+Il suono deve uscire dalle tue casse, non dal telefono: cavo, AirPlay o Bluetooth. Volume come quando ascolti un po' forte.	The sound must come from your speakers, not the phone: cable, AirPlay or Bluetooth. Volume as when you listen fairly loud.
+Il timbro è gusto: quello non si calcola.	Tone is a matter of taste: that can't be calculated.
+Imbottitura	Padding
+In ordine di come suonano nella tua stanza: il timbro è gusto e non si calcola, ascoltale prima. I prezzi li scrivi tu, l'app non li conosce.	Ranked by how they sound in your room. Tone is taste and can't be calculated, so listen first. You enter the prices, the app doesn't know them.
+In secondi. Assorbimenti da tabelle pubblicate: i tuoi materiali possono essere un po' diversi, la misura li corregge.	In seconds. Absorption from published tables: your materials may differ a little, a measurement corrects them.
+In tutto	Total
+Insieme no	Not together
+Insieme sono al limite	Borderline together
+La pelle lascia passare meno suono della stoffa: a parità di divano la stanza resta un po' più viva.	Leather lets less sound through than fabric: with the same sofa the room stays a little livelier.
+La puntina deve passare di tanto così oltre il perno del piatto. Sulla dima, a 66 e a 120,9 mm dal centro, la testina sta dritta con le righe.	The stylus should pass the spindle by this much. On the protractor, at 66 and 120.9 mm from the centre, the cartridge sits square to the lines.
+Le casse sono da {} Ω e a 4 Ω l'ampli non cresce: ad alto volume si scalda di più.	The speakers are {} Ω and the amp doesn't gain power at 4 Ω: it runs hotter when loud.
+Le casse sono da {} Ω e l'ampli non dichiara i watt a 4 Ω: controlla sulla scheda che li accetti.	The speakers are {} Ω and the amp has no 4 Ω rating: check the data sheet to see if it accepts them.
+Le misure non sono d'accordo tra loro. Tieni fermo il telefono, fai silenzio e riprova.	The measurements don't agree. Keep the phone still, stay quiet and try again.
+Le provo nella tua stanza	Trying them in your room
+Le provo tutte nella tua stanza	Trying them all in your room
+Lunghezza effettiva del braccio	Effective arm length
+Metti il braccio in equilibrio	Balance the arm
+Metti il telefono dove tieni la testa	Put the phone where your head goes
+Metti queste nella stanza	Put these in the room
+Metti un disco che conosci: le voci devono stare ferme in mezzo e non sibilare.	Play a record you know: voices should sit still in the middle without hissing.
+Metti un pannello per i bassi dove ti mostro.	Put one bass panel where I show you.
+Metti {} pannelli per i bassi dove ti mostro.	Put {} bass panels where I show you.
+Misura affidabile	Reliable measurement
+Misura passo passo	Measure step by step
+Misura {} di {}	Measurement {} of {}
+No, sono diversi	No, they differ
+Parti dallo stesso numero del peso. Se nei punti forti senti gracchiare solo a destra, alzalo di poco; solo a sinistra, abbassalo.	Start with the same number as the force. If loud passages crackle only on the right, raise it slightly; only on the left, lower it.
+Pelo alto col sottotappeto, 20 mm	Deep pile with underlay, 20 mm
+Pelo alto, 12 mm	Deep pile, 12 mm
+Pelo normale, 6 mm	Normal pile, 6 mm
+Peso consigliato	Recommended force
+Peso, allineamento e antiskating	Force, alignment and anti-skate
+Più è spesso, più calma voci e acuti. Sui bassi nessun tappeto fa quasi niente.	The thicker it is, the more it calms voices and treble. No rug does much for bass.
+Prima di comprare	Before you buy
+Prova in stanza	Try in your room
+Prova su: {}. Bussa in due o tre punti lontani dagli angoli.	Try: {}. Knock in two or three spots away from the corners.
+Prova tappeti, tende, casse e ampli	Try rugs, curtains, speakers and amps
+Provali in stanza	Try them in the room
+Provo tappeti, tende e pannelli	Trying rugs, curtains and panels
+Provo tipi e misure diversi nella tua stanza e tengo i più piccoli tra quelli che rendono di più.	I try different types and sizes in your room and keep the smallest of the best.
+Quanto dura il suono, dai bassi agli acuti	How long sound lasts, from bass to treble
+Quanto vuoi spendere in tutto?	How much do you want to spend in total?
+Quest'ampli non mi va	I don't want this amp
+Queste casse hanno già l'ampli dentro: un altro ampli non si collega.	These speakers have their amp built in: you can't connect another one.
+Queste casse non mi vanno	I don't want these speakers
+Qui non serve altro di morbido: la stanza è già a posto.	Nothing soft is needed here: the room is already fine.
+Regola l'antiskating	Set the anti-skate
+Regola la puntina	Set up the stylus
+Resta fermo e in silenzio. Tre volte lo stesso suono: così si vede quali note sono sicure.	Stay still and quiet. The same sound three times shows which notes can be trusted.
+Rifai le tre misure	Redo the three measurements
+Rivestito di pelle	Leather cover
+Scegli l'altra	Choose the other one
+Scelto provando {} soluzioni: è la più piccola tra le migliori.	Chosen by trying {} options: the smallest of the best.
+Scrivi il prezzo	Enter the price
+Se il libretto del tuo giradischi dice altro, segui quello.	If your turntable manual says otherwise, follow that.
+Sottile	Thin
+Sottile, 3 mm	Thin, 3 mm
+Sotto c'è troppo rumore: alza un po' il volume o aspetta che passi il traffico.	Below that there is too much noise: turn it up a little or wait for the traffic to pass.
+Spessa	Thick
+Stanno bene insieme	They go well together
+Stessa stanza, stesso posto	Same room, same spot
+Stesso posto, stesso ampli, stessa stanza. Il timbro non si calcola: quello lo decidi ascoltando.	Same spot, same amp, same room. Tone can't be calculated: you decide that by listening.
+Su un cavalletto o una pila di libri sul divano, microfono verso il soffitto. Non tenerlo in mano. Finestre chiuse, niente lavatrice.	On a tripod or a pile of books on the sofa, microphone facing the ceiling. Don't hold it. Windows closed, no washing machine.
+Su un mobile o su stand	On furniture or stands
+Suona pieno, fa male alle dita	Sounds solid, hurts your knuckles
+Suona vuoto	Sounds hollow
+Sì, tutti uguali	Yes, all the same
+Tende alle finestre, chiuse	Curtains on the windows, closed
+Tessuto fitto	Dense fabric
+Tipo e misura scelti provandoli qui	Type and size chosen by trying them here
+Tocca per metterlo nella stanza. Per toglierlo, tocca ancora. Assorbimenti da tabelle pubblicate, non di una marca precisa.	Tap to put it in the room, tap again to remove it. Absorption from published tables, not a specific brand.
+Trattamento per i bassi	Bass treatment
+Tre domande, tre abbinamenti provati qui	Three questions, three pairings tried here
+Tre misure, un minuto: ti dico quali note sono sicure	Three measurements, one minute: I tell you which notes to trust
+Un passo per volta	One step at a time
+Un tappeto più spesso	A thicker rug
+Un tappeto {} m tra te e le casse	A {} m rug between you and the speakers
+Un'altra cifra	Another amount
+Una sola, veloce	Just one, quick
+Una tenda alla finestra, chiusa	A curtain on the window, closed
+Usa questa misura	Use this measurement
+Verde: le tre misure dicono la stessa cosa. Grigio: non fidarti di quella zona della curva.	Green: the three measurements agree. Grey: don't trust that part of the curve.
+Volume massimo	Maximum volume
+Voto nella tua stanza	Score in your room
+Voto nella tua stanza: {}	Score in your room: {}
+con {}	with {}
+dal {}% al {}%	from {}% to {}%
+o	or
+{} col tuo ampli	{} with your amp
+È a posto	It's in place
+È collegato	It's connected

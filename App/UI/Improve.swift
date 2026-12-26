@@ -28,11 +28,16 @@ struct CompareSection: View {
 func ranked(_ f: [Project.Fix]) -> [Project.Fix] { f.sorted { a, b in (a.id == "tutto" ? 2 : a.buy ? 1 : 0, a.flat) < (b.id == "tutto" ? 2 : b.buy ? 1 : 0, b.flat) } }
 struct PadsPage: View {
     @Environment(Store.self) private var store
+    @State private var busy = false
+    private func place() {
+        guard let s = store.solution else { return }; busy = true; let p = store.project
+        Task { let q = await Task.detached(priority: .userInitiated) { p.treated(s) }.value; busy = false; guard store.project == p else { return }; withAnimation { store.edit { $0 = q } } }
+    }
     var body: some View {
         let p = store.project
         Page(title: L("Pannelli acustici")) {
-            Section { Text(p.room.reverb > 0.6 ? L("La stanza è viva: l'eco copre le voci. Servono materiali morbidi.") : p.room.reverb < 0.25 ? L("La stanza è già molto spenta.") : L("L'eco è giusta per ascoltare musica.")); LabeledContent(L("Durata dell'eco")) { Text(L("\(num(p.room.reverb)) s, bene tra 0,3 e 0,5")).foregroundStyle(p.room.reverb > 0.6 ? Theme.ember : Color.secondary) } }
-            Section { MainButton(title: L("Mettili nei punti migliori"), icon: "sparkles") { withAnimation { store.edit { $0.addTraps(); $0.addReflections(); $0.addClouds() } } } }
+            Section { Text(p.room.reverb > 0.6 ? L("La stanza è viva: l'eco copre le voci. Servono materiali morbidi.") : p.room.reverb < 0.25 ? L("La stanza è già molto spenta.") : L("L'eco è giusta per ascoltare musica.")); LabeledContent(L("Durata dell'eco")) { Text(L("\(num(p.room.reverb)) s, bene tra 0,3 e 0,5")).foregroundStyle(p.room.reverb > 0.6 ? Theme.ember : Color.secondary) }; EchoBars(room: p.room); WallAsk() }
+            Section { MainButton(title: L("Mettili nei punti migliori"), icon: "sparkles", busy: busy) { place() }.disabled(store.solution == nil) } footer: { Text(L("Provo tipi e misure diversi nella tua stanza e tengo i più piccoli tra quelli che rendono di più.")).font(.footnote).foregroundStyle(Theme.soft) }
             Section {
                 if !p.room.recipes.isEmpty { NavigationLink { RecipesPage() } label: { IconRow(title: L("Costruiscili da te"), detail: L("La spesa e i tagli, uno per uno"), icon: "hammer") } }
                 ForEach(p.room.panels) { q in NavigationLink { PadEditor(id: q.id) } label: { VStack(alignment: .leading, spacing: 2) { Text(q.name); Text((q.kind.corner ? L("Angolo \(q.wall + 1)") : L("Parete \(q.wall + 1)")) + ", " + q.measure).font(.footnote).foregroundStyle(Theme.soft) } } }.onDelete { s in store.edit { $0.room.panels.remove(atOffsets: s) } }

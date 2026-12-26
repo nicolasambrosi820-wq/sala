@@ -141,7 +141,7 @@ struct Favorite: Codable, Identifiable {
             let r = Learn.fit(p, t) { v in DispatchQueue.main.async { if self.learning != nil { self.learning = v } } }
             DispatchQueue.main.async {
                 self.learning = nil; guard self.current == id, let r else { return }
-                if r.after < r.before - 0.4 { self.edit { $0.room.damp = r.damp; $0.low = r.low; $0.eqOn = false }; self.learned = L("Fatto. Da adesso i consigli valgono per la tua stanza, non per una da manuale. Errore da \(num(r.before)) a \(num(r.after)) dB.") }
+                if r.after < r.before - 0.4 { self.edit { $0.room.damp = r.damp; $0.low = r.low; $0.eqOn = false; if let w = r.walls, w.count == $0.room.walls.count { $0.room.walls = w; $0.room.knock = true } }; self.learned = (r.walls.map { $0.contains(.gesso) ? L("Dalla misura i tuoi muri sembrano di cartongesso: li ho cambiati.") + " " : L("Dalla misura i tuoi muri sembrano pieni, non di cartongesso: li ho cambiati.") + " " } ?? "") + L("Fatto. Da adesso i consigli valgono per la tua stanza, non per una da manuale. Errore da \(num(r.before)) a \(num(r.after)) dB.") }
                 else { self.learned = L("Non riesco ad avvicinarmi alla misura. Controlla le misure della stanza, le casse scelte e il punto in cui hai messo il microfono.") }
             }
         }
@@ -521,6 +521,8 @@ struct Favorite: Codable, Identifiable {
     enum Phase: Equatable { case idle, running(Double), failed(String), done }
     var phase = Phase.idle
     @ObservationIgnored private var engine: AVAudioEngine?
+    /// Chi vuole la curva per sé, come la misura ripetuta, la riceve qui e non finisce tra le misure salvate.
+    @ObservationIgnored var keep: (([Double]) -> Void)?
     var running: Bool { if case .running = phase { true } else { false } }
 
     func start(play: Bool) {
@@ -553,7 +555,7 @@ struct Favorite: Codable, Identifiable {
             while i + w < r.count { var q: Float = 0; for k in i..<(i + w) { q += r[k] * r[k]; pk = max(pk, abs(r[k])) }; q = (q / Float(w)).squareRoot(); mx = max(mx, q); mn = min(mn, q); i += w }
             let bad = mx < mn * 4 || mx < 1e-5 ? L("Segnale troppo debole. Alza un po' il volume e riprova.") : pk > 0.98 ? L("Troppo forte: il microfono distorce. Abbassa il volume e riprova.") : nil
             let raw = bad == nil ? Audio.analyse(r, x, fs) : [], c = raw.isEmpty ? raw : cal?.fix(raw) ?? raw
-            DispatchQueue.main.async { if let bad { self.phase = .failed(bad) } else { Store.shared.remember(c); self.phase = .done } }
+            DispatchQueue.main.async { if let bad { self.phase = .failed(bad) } else { self.phase = .done; if let k = self.keep { k(c) } else { Store.shared.remember(c) } } }
         }
     }
     private final class Tape { var data: [Float]; private(set) var count = 0; init(_ n: Int) { data = [Float](repeating: 0, count: n) }; func add(_ p: UnsafePointer<Float>, _ n: Int) -> Bool { for i in 0..<n where count < data.count { data[count] = p[i]; count += 1 }; return count >= data.count } }
