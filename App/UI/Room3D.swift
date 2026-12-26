@@ -177,7 +177,7 @@ final class RoomView: StageView {
     /// La prima volta la scheda video prepara materiali e immagini da parte: solo dopo la stanza si mostra.
     var onReady: (() -> Void)?
     private func warm() {
-        guard let go = onReady, let scene else { return }; onReady = nil
+        if later { owed = true; return }; guard let go = onReady, let scene else { return }; onReady = nil
         // Anche quello che arriva dopo (la nota sul pavimento, le frecce, i segni) si prepara adesso: se no lo scatto arriva quando la stanza è già in vista.
         let spare = SCNNode(); func add(_ blend: SCNBlendMode, _ depth: Bool, _ channel: Int, _ clear: CGFloat) {
             let k = SCNMaterial(); k.lightingModel = .constant; k.blendMode = blend; k.writesToDepthBuffer = false; k.readsFromDepthBuffer = depth; k.transparency = clear; k.diffuse.contents = RoomView.blank; k.diffuse.mappingChannel = channel; spare.addChildNode(SCNNode(Mesh.floor([Pt(x: 0, y: 0), Pt(x: 1, y: 0), Pt(x: 0, y: 1)], y: 0, k, scale: 1)))
@@ -405,7 +405,12 @@ final class RoomView: StageView {
     private func follow(_ p: Project, _ h: Item) { SCNTransaction.begin(); SCNTransaction.disableActions = true; for i in carried(p) where i != h { if let q = p.position(i), let n = nodes[i]?.node { n.position = SCNVector3(q.x, Double(n.position.y), q.y) } }; SCNTransaction.commit() }
     private let gloss = Gloss()
     private var ampNode: SCNNode?, ampSig = "", settled = false
+    /// All'apertura gli oggetti si montano pochi per volta, un fotogramma dopo l'altro: tutti insieme fermavano lo schermo per quasi un secondo.
+    private var later = false, owed = false, opened = false
     private func objects(_ p: Project) {
+        let start = CACurrentMediaTime(); var made = opened ? 0 : 1; later = false; defer { opened = true }
+        /// Vero se questo pezzo va lasciato al prossimo fotogramma.
+        func full() -> Bool { guard onReady != nil else { return false }; if made > 0, !opened || CACurrentMediaTime() - start > 0.008 { later = true; return true }; made += 1; return false }
         studio(p); Gloss.current = gloss; defer { Gloss.current = .studio }
         var alive = Set<Item>(), fresh = false
         func put(_ i: Item, _ sig: String, _ at: Pt, _ rot: Double, _ make: () -> SCNNode) {
@@ -414,7 +419,8 @@ final class RoomView: StageView {
             func near(_ a: Double, _ now: Double) -> Double { a + 2 * .pi * ((now - a) / (2 * .pi)).rounded() }
             if let o = nodes[i], o.sig == sig { let rot = near(rot, Double(o.node.eulerAngles.y)); if held?.0 != i { SCNTransaction.begin(); SCNTransaction.animationDuration = 0.45; SCNTransaction.animationTimingFunction = CAMediaTimingFunction(name: .easeInEaseOut); o.node.position = pos; o.node.eulerAngles.y = Float(rot); SCNTransaction.commit() }; return }
             // Una cosa nuova appare con dolcezza; una che cambia aspetto parte da dov'era e va al suo posto.
-            fresh = true; let was = nodes[i]?.node, first = nodes.isEmpty || !settled, n = make(); was?.removeFromParentNode(); let end = near(rot, Double(was?.eulerAngles.y ?? Float(rot)))
+            if full() { return }
+            fresh = true; let was = nodes[i]?.node, first = nodes.isEmpty || !settled, n = Mark.time("\(i)".prefix(9).description, make); was?.removeFromParentNode(); let end = near(rot, Double(was?.eulerAngles.y ?? Float(rot)))
             n.position = was?.position ?? pos; n.eulerAngles.y = was?.eulerAngles.y ?? Float(rot); world.addChildNode(n); nodes[i] = (sig, n)
             if was != nil, held?.0 != i, !first { SCNTransaction.begin(); SCNTransaction.animationDuration = 0.45; SCNTransaction.animationTimingFunction = CAMediaTimingFunction(name: .easeInEaseOut); n.position = pos; n.eulerAngles.y = Float(end); SCNTransaction.commit() } else { n.position = pos; n.eulerAngles.y = Float(end); if was == nil, !first, i != .ear { n.opacity = 0; SCNTransaction.begin(); SCNTransaction.animationDuration = 0.3; n.opacity = 1; SCNTransaction.commit() } }
         }
@@ -434,10 +440,12 @@ final class RoomView: StageView {
             put(.furniture(f.id), "\(f.kind)\(f.w)\(f.d)\(f.h)\(f.z)\(f.shelves)\(f.low)\(f.color ?? 0)\(f.round == true)\(f.made ?? "")\(f.quiet == true)\([.camino, .piantana, .applique].contains(f.kind) && Surf.night)\(f.racks)\(f.id == p.racked?.id || f.id == host ? p.amp.model.map { Cotta.ready($0) } ?? true : true)\(f.id == p.racked?.id ? p.amp.model?.id ?? "" : "")\(busy.sorted())\(f.kind == .lampada && Surf.night)\(f.id == host ? "\(p.amp.model?.id ?? "")\(slot)\(spot?.level ?? -1)" : "")", Pt(x: f.x, y: f.y), -Double(f.turns) * .pi / 2) { let g = SCNNode(), own = f.made.flatMap(Cotta.piece), n = own.map { f.quiet == true ? SCNNode() : $0 } ?? Objects3D.furniture(f, busy: busy); n.position.y = Float(f.z); g.addChildNode(n); if f.kind == .rack { Objects3D.fill(f, f.id == p.racked?.id ? p.amp.model : nil, p.ampLevel(f), g) }; if f.id == host, let m = p.amp.model { let a = Objects3D.amp(m); a.position = SCNVector3(slot, spot?.y ?? f.z + f.h, max(0, min(0, (f.d - m.d / 1000) / 2))); g.addChildNode(a) }; return g }
         }
         let down = p.ampFloor, sig = down.map { "\(p.amp.model.map { Cotta.ready($0) } ?? true)\(p.amp.model?.id ?? "")\($0.p)\($0.turns)" } ?? ""
-        if sig != ampSig { ampSig = sig; ampNode?.removeFromParentNode(); ampNode = nil; fresh = true; if let f = down, let m = p.amp.model { let g = Objects3D.amp(m); g.position = SCNVector3(f.p.x, 0, f.p.y); g.eulerAngles.y = Float(-Double(f.turns) * .pi / 2); world.addChildNode(g); ampNode = g } }
+        if sig != ampSig, !full() { ampSig = sig; ampNode?.removeFromParentNode(); ampNode = nil; fresh = true; if let f = down, let m = p.amp.model { let g = Objects3D.amp(m); g.position = SCNVector3(f.p.x, 0, f.p.y); g.eulerAngles.y = Float(-Double(f.turns) * .pi / 2); world.addChildNode(g); ampNode = g } }
         let look2 = Pt(x: p.speakers.map(\.x).reduce(0, +) / Double(max(1, p.speakers.count)), y: p.speakers.map(\.y).reduce(0, +) / Double(max(1, p.speakers.count)))
         put(.ear, "\(p.earZ)", p.ear, atan2(look2.x - p.ear.x, look2.y - p.ear.y)) { Objects3D.ear(p.earZ) }
-        for (i, o) in nodes where !alive.contains(i) { fresh = true; nodes[i] = nil; let gone = o.node; SCNTransaction.begin(); SCNTransaction.animationDuration = 0.22; SCNTransaction.completionBlock = { gone.removeFromParentNode() }; gone.opacity = 0; SCNTransaction.commit() }; settled = true; if fresh { mirrorSoon() }
+        for (i, o) in nodes where !alive.contains(i) { fresh = true; nodes[i] = nil; let gone = o.node; SCNTransaction.begin(); SCNTransaction.animationDuration = 0.22; SCNTransaction.completionBlock = { gone.removeFromParentNode() }; gone.opacity = 0; SCNTransaction.commit() }
+        if later { DispatchQueue.main.async { if self.later, let q = self.current?() { self.objects(q) } }; return }
+        settled = true; if owed { owed = false; warm() }; if fresh { mirrorSoon() }
     }
     private func mark(_ i: Item?, _ p: Project) {
         halo.removeFromParentNode(); guard let i, i != .ear, movable != nil, let o = nodes[i]?.node else { return }
