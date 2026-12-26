@@ -19,14 +19,14 @@ struct ChamberPage: View {
     var body: some View {
         let c = chamber, a = store.lab ?? Lab(), r = report
         Page(title: L("Camera anecoica")) {
-            if c.low == nil || c.high == nil { Section { Label(L("Woofer e tweeter qui sono perfetti: vedi solo cosa fanno il mobile e il crossover. Per sapere come suona davvero, carica le curve vere più sotto."), systemImage: "exclamationmark.circle").font(.system(size: 15)).foregroundStyle(Theme.ink) } }
+            if c.low == nil || c.high == nil { Section { Label(L("Woofer e tweeter qui sono perfetti: vedi solo cosa fanno il mobile e il crossover. Per sapere come suona davvero, carica le curve vere più sotto."), systemImage: "exclamationmark.circle").font(.subheadline).foregroundStyle(Theme.ink) } }
             Section {
                 if let r { ToneCurve(front: r.front, now: a == Lab() ? nil : c.curve(a.side, a.up, zero: r.zero), kept: kept).frame(height: 190) } else { ProgressView().frame(maxWidth: .infinity, minHeight: 190) }
                 Picker(L("Movimento"), selection: $tall) { Text(L("Di lato")).tag(false); Text(L("Su e giù")).tag(true) }.pickerStyle(.segmented).onChange(of: tall) { _, _ in store.lab = Lab() }
                 if tall { SliderRow(label: L("Alza il microfono"), text: "\(num(a.up, 0))°", value: Binding(get: { a.up }, set: { store.lab = Lab(up: $0) }), range: -30...30, step: 1) }
                 else { SliderRow(label: L("Gira la cassa"), text: "\(num(a.side, 0))°", value: Binding(get: { a.side }, set: { store.lab = Lab(side: $0) }), range: 0...90, step: 1) }
                 if let r { Button(kept == nil ? L("Tieni questa curva per confronto") : L("Togli il confronto")) { kept = kept == nil ? r.front : nil } }
-            } footer: { Text(L("Nero davanti, arancio dalla posizione scelta\(kept == nil ? "" : L(", tratteggiata quella di prima")). Microfono a 2 metri, senza stanza.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
+            } footer: { Text(L("Nero davanti, arancio dalla posizione scelta\(kept == nil ? "" : L(", tratteggiata quella di prima")). Microfono a 2 metri, senza stanza.")).font(.footnote).foregroundStyle(Theme.soft) }
             if let r {
                 Section(L("In numeri")) {
                     LabeledContent(L("Davanti, 200 Hz – 10 kHz"), value: "± \(num(r.ripple, 1)) dB")
@@ -35,16 +35,16 @@ struct ChamberPage: View {
                     LabeledContent(L("Su o giù di 15°, al taglio"), value: r.dip(c.passive.fc) < 0.5 ? L("non cala") : "−\(num(r.dip(c.passive.fc), 0)) dB")
                 }
                 Section(L("Cosa cambierei")) { ForEach(advice(c, r), id: \.self) { Text($0) } }
-                Section { Spread(side: r.side).frame(height: 170) } header: { Text(L("Dove va il suono")) } footer: { Text(L("In orizzontale le frequenze, in verticale i gradi di lato. Più è scuro, meno suono arriva: una cassa buona si scurisce piano, senza macchie.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
+                Section { Spread(side: r.side).frame(height: 170) } header: { Text(L("Dove va il suono")) } footer: { Text(L("In orizzontale le frequenze, in verticale i gradi di lato. Più è scuro, meno suono arriva: una cassa buona si scurisce piano, senza macchie.")).font(.footnote).foregroundStyle(Theme.soft) }
             }
             Section {
                 Text(L("Prova a cambiare")).font(.headline)
                 NumberRow(label: L("Taglio"), unit: "Hz", value: store.number(\.passive.fc, 300...8000), digits: 0, range: 300...8000, quick: [1800, 2200, 2600, 3000])
                 Picker(L("Pendenza"), selection: store.bind(\.passive.slope)) { ForEach(Slope.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented)
                 Picker(L("Compensa il mobile"), selection: Binding(get: { c.passive.step ?? 0 }, set: { v in store.edit { $0.passive.step = v == 0 ? nil : v } })) { Text(L("No")).tag(0.0); ForEach([3.0, 4.5, 6], id: \.self) { Text("\(num($0, $0 == 4.5 ? 1 : 0)) dB").tag($0) } }
-            } footer: { if let b = c.passive.baffle(c.step * 0.7) { Text(L("Una bobina da \(num(b.mH, 1)) mH e una resistenza da \(num(b.ohm, 1)) Ω in parallelo tra loro, in serie al woofer. La cassa suona \(num(c.passive.step ?? 0, 0)) dB più piano.")).font(.system(size: 14)).foregroundStyle(Theme.soft) } }
-            Section { real(false); real(true) } header: { Text(L("Altoparlanti veri")) } footer: { Text(L("Molti produttori danno il file .frd con la curva misurata: scaricalo dalla loro pagina e aprilo qui. Senza file, l'altoparlante è considerato perfetto.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
-            Section { if let u = URL(string: "https://www.spinorama.org") { Link(destination: u) { IconRow(title: L("Misure di casse vere"), detail: L("Su spinorama.org, si apre nel browser"), icon: "safari") } } } footer: { Text(L("Le curve della tua cassa sono calcolate, non misurate: altoparlanti ideali, della stessa forza, sul mobile che hai disegnato. Quella vera va misurata con un microfono.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
+            } footer: { if let b = c.passive.baffle(c.step * 0.7) { Text(L("Una bobina da \(num(b.mH, 1)) mH e una resistenza da \(num(b.ohm, 1)) Ω in parallelo tra loro, in serie al woofer. La cassa suona \(num(c.passive.step ?? 0, 0)) dB più piano.")).font(.footnote).foregroundStyle(Theme.soft) } }
+            Section { real(false); real(true) } header: { Text(L("Altoparlanti veri")) } footer: { Text(L("Molti produttori danno il file .frd con la curva misurata: scaricalo dalla loro pagina e aprilo qui. Senza file, l'altoparlante è considerato perfetto.")).font(.footnote).foregroundStyle(Theme.soft) }
+            Section { if let u = URL(string: "https://www.spinorama.org") { Link(destination: u) { IconRow(title: L("Misure di casse vere"), detail: L("Su spinorama.org, si apre nel browser"), icon: "safari") } } } footer: { Text(L("Le curve della tua cassa sono calcolate, non misurate: altoparlanti ideali, della stessa forza, sul mobile che hai disegnato. Quella vera va misurata con un microfono.")).font(.footnote).foregroundStyle(Theme.soft) }
         }
         .fileImporter(isPresented: $picking, allowedContentTypes: [.plainText, .commaSeparatedText, .data]) { load($0) }
         .alert(L("Non trovo una curva in questo file"), isPresented: $wrong) { Button("OK") {} } message: { Text(L("Serve un testo con due colonne: frequenza e livello in dB.")) }
@@ -56,8 +56,8 @@ struct ChamberPage: View {
         let p = store.project, n = high ? p.tweeter : p.mainWoofer.name, t = (high ? p.highTrace : p.lowTrace).flatMap { $0.driver == n ? $0 : nil }, u = Drivers.all.first { $0.name == n }?.url.flatMap(URL.init(string:))
         VStack(alignment: .leading, spacing: 8) {
             HStack { Text(high ? "Tweeter" : "Woofer").fontWeight(.semibold); Spacer(); Text(t == nil ? L("Perfetto") : L("Curva vera")).foregroundStyle(t == nil ? Theme.soft : Theme.good) }
-            Text(n).font(.system(size: 14)).foregroundStyle(Theme.soft)
-            HStack(spacing: 18) { Button(t == nil ? L("Apri il file .frd") : L("Togli la curva")) { if t == nil { store.tracing = high; picking = true } else { store.edit { if high { $0.highTrace = nil } else { $0.lowTrace = nil } } } }; if t == nil, let u { Link(destination: u) { Text(L("Pagina del produttore")) } } }.buttonStyle(.borderless).font(.system(size: 15, weight: .semibold))
+            Text(n).font(.footnote).foregroundStyle(Theme.soft)
+            HStack(spacing: 18) { Button(t == nil ? L("Apri il file .frd") : L("Togli la curva")) { if t == nil { store.tracing = high; picking = true } else { store.edit { if high { $0.highTrace = nil } else { $0.lowTrace = nil } } } }; if t == nil, let u { Link(destination: u) { Text(L("Pagina del produttore")) } } }.buttonStyle(.borderless).font(.subheadline.weight(.semibold))
         }.padding(.vertical, 4)
     }
     private func load(_ r: Result<URL, Error>) {

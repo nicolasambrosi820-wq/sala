@@ -29,6 +29,13 @@ enum Famous: String, CaseIterable, Identifiable {
             r.openings = [Opening(kind: .finestra, wall: 0, s: wf / 2, w: 2.4, h: 0.75, z: 0.9)]
             var desk = f(.tavolo, cx, ey - 0.78, 0, self == .angeles ? 3.6 : 3.0, 0.95, 0.85); desk.raked = true; desk.color = 0x2C2F35
             r.furniture = [desk, f(.divano, cx, len - 0.75, 2, 2.6, 0.95, 0.8), f(.sedia, cx, ey + 0.05, 2, 0.6, 0.6, 1.0)]
+            if self == .angeles {
+                // Rack degli effetti ai lati del divano, diffusori sul fondo e pannelli morbidi di fianco al banco.
+                for s in [-1.0, 1] { var q = f(.rack, cx + s * 1.95, len - 0.42, 2, 0.6, 0.5, 1.15); q.gear = [.ampli, .cd, .ampli, .vuoto]; r.furniture.append(q) }
+                func pad(_ kind: PanelKind, _ wall: Int, _ s: Double, _ w: Double, _ h: Double, _ z: Double) { var q = AcousticPanel(kind: kind, wall: wall); q.s = s; q.w = w; q.h = h; q.z = z; r.panels.append(q) }
+                for s in [-0.95, 0, 0.95] { pad(.diffusore, 3, wr / 2 + s, 0.9, 1.1, 1.65) }
+                let l = hypot(o, sv); for q in [0.42, 0.75] { pad(.spesso, 1, l * q, 0.6, 1.2, 1.25); pad(.spesso, 5, l * (1 - q), 0.6, 1.2, 1.25) }
+            }
             p.room = r; p.speaker = Self.wall; p.speakerZ = 1.45; let half = 1.68 * k; p.speakers = [Pt(x: cx - half, y: 0.27), Pt(x: cx + half, y: 0.27)]; p.ear = Pt(x: cx, y: ey); p.earZ = 1.2; p.flush = true; p.speakerFinish = .legno
             // In quelle regie l'equalizzatore era parte dell'impianto.
             p.tuned = true; p.eqOn = true; p.eq = self == .angeles ? [Band(f: 46.3, g: -6, q: 2.1), Band(f: 120.7, g: -5, q: 6.1)] : [Band(f: 50.2, g: -6.5, q: 1.6)]

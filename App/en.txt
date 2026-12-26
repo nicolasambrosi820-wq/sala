@@ -1572,3 +1572,33 @@ Grigia quella salvata, arancione quella di adesso.	Grey is the saved one, orange
 Con la mossa consigliata: 	With the suggested move: 
 Con tutto	With everything
 Con tutti i rimedi insieme, anche quelli da comprare.	With all the fixes together, including the ones to buy.
+Costa poche decine di euro. 	It costs a few tens of euros. 
+Anche piccolo, l'abitacolo lo aiuta. 	Even a small one, the cabin helps it. 
+La scena torna davanti a te. Non costa niente.	The stage comes back in front of you. It costs nothing.
+La tua auto è a buon punto	Your car is in good shape
+Restano le casse davanti e i filtri.	What's left is the front speakers and the filters.
+Tutti i consigli	All the advice
+Provalo	Try it
+Circa {} dB in più a {} Hz, stimati.	About {} dB more at {} Hz, estimated.
+Tutte fatte	All done
+Scegli il modello, poi casse e sub. Il disegno è una prima versione: forma di base, non quella esatta.	Pick the model, then speakers and sub. The drawing is a first version: a basic shape, not the exact one.
+L'immagine non è pronta, riprova	The image isn't ready, try again
+Preparo l'immagine	Preparing the image
+Un progetto di Sala che ti hanno mandato.	A Sala project someone sent you.
+Elimina questo progetto	Delete this project
+Aggiunge i numeri, la curva completa, l'equalizzatore e i pannelli.	Adds the numbers, the full curve, the equalizer and the panels.
+Metri	Metres
+Piedi e pollici	Feet and inches
+Lingua	Language
+Si cambia nelle Impostazioni del telefono, alla voce Sala.	Change it in your phone's Settings, under Sala.
+Cancella stanze, auto, misure e preferiti.	Deletes rooms, cars, measurements and favourites.
+Gestisci	Manage
+Impostazioni	Settings
+Colora il pavimento: verde dove il sub suona meglio per te.	Colours the floor: green where the sub sounds best for you.
+Nuovo progetto	New project
+La linea spessa arriva diretta a te. Le altre toccano qualcosa prima: più sono rosse, più sporcano voci e strumenti. In verde quelle che hai già calmato.	The thick line reaches you directly. The others touch something first: the redder they are, the more they blur voices and instruments. In green, the ones you've already tamed.
+Il colpo parte dalle casse, ti raggiunge e torna indietro dai muri.	The hit leaves the speakers, reaches you and comes back from the walls.
+Cosa sto guardando	What am I looking at
+Stanza di esempio	Example room
+Guarda un esempio	See an example
+DISTINTA DI TAGLIO	CUT LIST

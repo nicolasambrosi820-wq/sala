@@ -11,18 +11,18 @@ enum SightMode: String, CaseIterable, Identifiable {
         case .colpo: L("Un colpo parte dalle casse, ti raggiunge e poi torna indietro dai muri. Tutto quello che vedi dopo il primo passaggio è la stanza che suona insieme alla musica. Per sapere cosa fare guarda Bassi e Rimbalzi.")
         case .nota: L("Quanto è forte quella nota in ogni punto, all'altezza delle orecchie. Dove è rosso rimbomba, dove è blu sparisce.")
         case .alti: L("Più sali, più il suono si stringe davanti alla cassa. Forma tipica per queste misure, non quella esatta del tuo modello.")
-        case .rimbalzi: L("Il blu arriva diretto a te. Gli altri toccano qualcosa prima: più sono rossi, più sporcano voci e strumenti. In verde quelli che hai già calmato.")
+        case .rimbalzi: L("La linea spessa arriva diretta a te. Le altre toccano qualcosa prima: più sono rosse, più sporcano voci e strumenti. In verde quelle che hai già calmato.")
         }
     }
 }
 struct Sight { var mode: SightMode; var stamp: Int; var tone: Double; var pulse: Pulse?; var tones: Tones?; var echoes: [Echo] }
 
 enum Sight3D {
-    /// Da blu a rosso passando per il trasparente: dove l'aria è ferma si vede la stanza.
+    /// Una tinta sola, più piena dove l'aria si muove di più. Rosso e blu restano per "troppo" e "troppo poco".
     private static let ramp: UIImage = {
         let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = false
         return UIGraphicsImageRenderer(size: CGSize(width: 256, height: 4), format: f).image { x in
-            for i in 0..<256 { let v = Double(i) / 127.5 - 1, a: Double = 0.1 + 0.82 * pow(abs(v), 0.7), hex: UInt32 = v < 0 ? 0x1E6FE0 : 0xF0432F; UIColor(hex: hex, CGFloat(a)).setFill(); x.fill(CGRect(x: Double(i), y: 0, width: 1, height: 4)) }
+            for i in 0..<256 { let v = Double(i) / 127.5 - 1, a: Double = 0.1 + 0.82 * pow(abs(v), 0.7), hex: UInt32 = 0x1F8A84; UIColor(hex: hex, CGFloat(a)).setFill(); x.fill(CGRect(x: Double(i), y: 0, width: 1, height: 4)) }
         }
     }()
     /// Mappa: azzurro sparisce, bianco giusto, corallo rimbomba.
@@ -98,7 +98,7 @@ enum Sight3D {
             let legs = zip(path, path.dropFirst()).map { a, b -> Double in let d = b - a; return (d * d).sum().squareRoot() }, total = legs.reduce(0, +), speed = 1.7, wait = 6.0
             o.runAction(.repeatForever(.customAction(duration: wait) { node, t in var q = Double(t) * speed; node.isHidden = q > total; for (i, l) in legs.enumerated() { if q <= l { let v = path[i] + (path[i + 1] - path[i]) * (q / max(1e-6, l)); node.position = SCNVector3(v.x, v.y, v.z); return }; q -= l } })); all.addChildNode(o)
         }
-        for n in p.speakers.indices { line([SIMD3(p.speakers[n].x, p.base(.speaker(n)) + p.speaker.h / 1000 * 0.8, p.speakers[n].y), ear], 0x0A84FF, 0.9, 0.009) }
+        for n in p.speakers.indices { line([SIMD3(p.speakers[n].x, p.base(.speaker(n)) + p.speaker.h / 1000 * 0.8, p.speakers[n].y), ear], 0x6B6862, 0.95, 0.014) }
         for q in e.prefix(8) { let hex: UInt32 = q.calm ? 0x34C759 : q.db > -8 ? 0xF0432F : q.db > -13 ? 0xF59A23 : 0x9AA3AD; line([up(q.from), up(q.hit), ear], hex, q.db > -13 ? 0.75 : 0.4, 0.006) }
         return all
     }
@@ -112,7 +112,7 @@ struct SoundPage: View {
             Section { Picker(L("Vista"), selection: $st.sightMode) { ForEach(SightMode.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented).listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)).listRowBackground(Color.clear) }
             if store.sightBusy { Section { HStack(spacing: 10) { ProgressView(); Text(L("Calcolo il suono")) } } }
             switch m {
-            case .colpo: Section { Text(m.info) }
+            case .colpo: Section { Text(L("Il colpo parte dalle casse, ti raggiunge e torna indietro dai muri.")); Asked(m.info) }
             case .nota: note
             case .alti: beam
             case .rimbalzi: echoes
@@ -127,10 +127,10 @@ struct SoundPage: View {
         if let t = store.sight?.tones { let n = NoteMap(t, store.tone, from: store.project.ear), v = n.at(store.project.ear) ?? 0, s = NoteMap.state(v), go = store.project.fixSeat(n)
             Section { verdict(s == .good ? "checkmark.circle.fill" : "exclamationmark.circle.fill", s == .good ? .green : s == .boom ? .red : .blue, s == .good ? L("Dove sei, i \(num(store.tone, 0)) Hz si sentono bene") : s == .boom ? L("Dove sei, i \(num(store.tone, 0)) Hz rimbombano") : L("Dove sei, i \(num(store.tone, 0)) Hz spariscono"), go?.say ?? (s == .good ? L("Non serve spostarsi per questa nota.") : L("Nei dintorni non migliora: serve un sub o spostare le casse."))) }
         }
-        Section { SliderRow(label: L("Nota"), text: "\(num(store.tone, 0)) Hz", value: $st.tone, range: 20...200, step: 1); worst; legend } footer: { Text(SightMode.nota.info).font(.system(size: 14)).foregroundStyle(Theme.soft) }
+        Section { SliderRow(label: L("Nota"), text: "\(num(store.tone, 0)) Hz", value: $st.tone, range: 20...200, step: 1); worst; legend; Asked(SightMode.nota.info) }
     }
-    private var legend: some View { HStack(spacing: 16) { dot(.blue, L("Sparisce")); dot(.green, L("Giusto")); dot(.red, L("Rimbomba")) }.font(.subheadline) }
-    private func dot(_ c: Color, _ t: String) -> some View { HStack(spacing: 6) { Circle().fill(c).frame(width: 10, height: 10); Text(t) } }
+    private var legend: some View { HStack(spacing: 16) { dot(.blue, L("Sparisce")); dot(Color(uiColor: Theme.pair(0xE9EDF2, 0xF3F5F8)), L("Giusto")); dot(.red, L("Rimbomba")) }.font(.subheadline) }
+    private func dot(_ c: Color, _ t: String) -> some View { HStack(spacing: 6) { Circle().fill(c).stroke(Theme.edge, lineWidth: 0.5).frame(width: 10, height: 10); Text(t) } }
     @ViewBuilder private var worst: some View {
         if let c = store.curve { let s = Sound(c.sum); if s.peak != nil || s.dip != nil { HStack(spacing: 10) { if let q = s.peak { Button(L("Rimbombo, \(num(q.f, 0)) Hz")) { store.tone = q.f.rounded() } }; if let q = s.dip { Button(L("Buco, \(num(q.f, 0)) Hz")) { store.tone = q.f.rounded() } } }.buttonStyle(.bordered).font(.subheadline) } }
     }
@@ -139,7 +139,7 @@ struct SoundPage: View {
         let a = Beam.aim(store.project, store.high), lost: Double = -20 * log10(max(0.01, a.level)), good = lost < 3
         let tip: String = good ? L("Le casse puntano bene per questa frequenza.") : L("Le casse guardano \(num(a.degrees, 0))° di lato rispetto a te. Girale verso di te di circa \(num(max(5, a.degrees * 0.7 / 5).rounded() * 5, 0))°.")
         Section { verdict(good ? "checkmark.circle.fill" : "exclamationmark.circle.fill", good ? .green : .orange, good ? L("Ti arriva quasi tutto") : L("Ne perdi \(num(lost, 0)) dB"), tip) }
-        Section { slider } footer: { Text(SightMode.alti.info).font(.system(size: 14)).foregroundStyle(Theme.soft) }
+        Section { slider; Asked(SightMode.alti.info) }
     }
     private var slider: some View {
         let f = store.high, name: String = f < 500 ? L("Voce maschile") : f < 1200 ? L("Voce, chitarra") : f < 3500 ? L("Presenza, violini") : f < 8000 ? L("Piatti, S della voce") : L("Aria, brillantezza")
@@ -151,7 +151,7 @@ struct SoundPage: View {
     // Rimbalzi: uno per posto, il più forte
     @ViewBuilder private var echoes: some View {
         let all = store.sight?.echoes ?? [], p = store.project, list = all.reduce(into: [Echo]()) { o, e in if !o.contains(where: { p.placeName($0) == p.placeName(e) }) { o.append(e) } }, bad = list.filter { !$0.fine }
-        Section { verdict(bad.isEmpty ? "checkmark.circle.fill" : "exclamationmark.circle.fill", bad.isEmpty ? .green : .orange, bad.isEmpty ? L("Nessun rimbalzo disturba") : bad.count == 1 ? L("Un rimbalzo da sistemare") : L("\(bad.count) rimbalzi da sistemare"), bad.first.map { L("Comincia da qui: ") + p.placeName($0).lowercased() + "." } ?? L("Voci e strumenti restano puliti.")) } footer: { Text(SightMode.rimbalzi.info).font(.system(size: 14)).foregroundStyle(Theme.soft) }
+        Section { verdict(bad.isEmpty ? "checkmark.circle.fill" : "exclamationmark.circle.fill", bad.isEmpty ? .green : .orange, bad.isEmpty ? L("Nessun rimbalzo disturba") : bad.count == 1 ? L("Un rimbalzo da sistemare") : L("\(bad.count) rimbalzi da sistemare"), bad.first.map { L("Comincia da qui: ") + p.placeName($0).lowercased() + "." } ?? L("Voci e strumenti restano puliti.")); Asked(SightMode.rimbalzi.info) }
         ForEach(list.prefix(5)) { e in Section { echo(e) } }
     }
     @ViewBuilder private func echo(_ e: Echo) -> some View {
@@ -167,6 +167,17 @@ struct SoundPage: View {
     }
     private func verdict(_ icon: String, _ c: Color, _ t: String, _ d: String) -> some View {
         HStack(alignment: .top, spacing: 13) { Image(systemName: icon).font(.title3).foregroundStyle(c); VStack(alignment: .leading, spacing: 3) { Text(t).font(.headline); Text(d).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) } }.padding(.vertical, 4)
+    }
+}
+/// La spiegazione lunga sta chiusa: chi la vuole tocca il punto di domanda.
+struct Asked: View {
+    var text: String
+    @State private var open = false
+    init(_ t: String) { text = t }
+    var body: some View {
+        Button { withAnimation(.smooth(duration: 0.25)) { open.toggle() } } label: {
+            VStack(alignment: .leading, spacing: 6) { HStack(spacing: 7) { Image(systemName: open ? "xmark.circle" : "questionmark.circle"); Text(L("Cosa sto guardando")) }.font(.subheadline.weight(.medium)).foregroundStyle(Theme.ink); if open { Text(text).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) } }.frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect)
+        }.buttonStyle(.plain)
     }
 }
 /// Il controllo completo, dentro la pagina del voto: una riga per cosa, prima quelle che pesano di più. Il perché si apre toccando.

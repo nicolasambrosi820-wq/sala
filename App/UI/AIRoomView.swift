@@ -17,8 +17,8 @@ struct AIRoomView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Button(L("Indietro"), systemImage: "chevron.left") { if plan != nil { plan = nil } else { dismiss() } }.labelStyle(.iconOnly).font(.system(size: 20, weight: .medium)).foregroundStyle(Theme.ink).frame(width: 44, height: 44).buttonStyle(.plain)
-                Spacer(); Text(L("Stanza dalle foto con l'IA")).font(.headline); Text("beta").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.ember); Spacer(); Color.clear.frame(width: 44, height: 44)
+                Button(L("Indietro"), systemImage: "chevron.left") { if plan != nil { plan = nil } else { dismiss() } }.labelStyle(.iconOnly).font(.title3.weight(.medium)).foregroundStyle(Theme.ink).frame(width: 44, height: 44).buttonStyle(.plain)
+                Spacer(); Text(L("Stanza dalle foto con l'IA")).font(.headline); Text("beta").font(.caption.weight(.semibold)).foregroundStyle(Theme.ember); Spacer(); Color.clear.frame(width: 44, height: 44)
             }.padding(.horizontal, 16).padding(.vertical, 8)
             ScrollView {
                 VStack(alignment: .leading, spacing: 26) {
@@ -47,7 +47,7 @@ struct AIRoomView: View {
     @ViewBuilder private func check(_ p: Recipe.Plan) -> some View {
         let z = p.size
         VStack(alignment: .leading, spacing: 8) {
-            Text(L("Controlla le misure")).font(.system(size: 26, weight: .bold))
+            Text(L("Controlla le misure")).font(.title2.weight(.bold))
             Text(L("Sono stime. Misurane una col metro e scrivila: le altre si aggiustano da sole.")).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
         }
         VStack(spacing: 12) {
@@ -61,12 +61,12 @@ struct AIRoomView: View {
     private func field(_ t: String, _ v: Double, _ set: @escaping (Double) -> Void) -> some View { NumberRow(label: t, unit: "m", value: Binding(get: { v }, set: { set(min(20, max(1.5, $0))) }), range: 1.5...20) }
     private func step<C: View>(_ n: Int, _ t: String, _ d: String, @ViewBuilder _ c: () -> C) -> some View {
         HStack(alignment: .top, spacing: 14) {
-            Text("\(n)").font(.system(size: 17, weight: .bold)).foregroundStyle(Theme.onInk).frame(width: 32, height: 32).background(Circle().fill(Theme.ink))
-            VStack(alignment: .leading, spacing: 10) { VStack(alignment: .leading, spacing: 3) { Text(t).font(.system(size: 19, weight: .semibold)); Text(d).font(.system(size: 16)).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) }; c() }.frame(maxWidth: .infinity, alignment: .leading)
+            Text("\(n)").font(.body.weight(.bold)).foregroundStyle(Theme.onInk).frame(width: 32, height: 32).background(Circle().fill(Theme.ink))
+            VStack(alignment: .leading, spacing: 10) { VStack(alignment: .leading, spacing: 3) { Text(t).font(.body.weight(.semibold)); Text(d).font(.callout).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) }; c() }.frame(maxWidth: .infinity, alignment: .leading)
         }
     }
     private func label(_ t: String, _ icon: String, _ wait: Bool, main: Bool) -> some View {
-        HStack(spacing: 9) { if wait { ProgressView() } else { Image(systemName: icon) }; Text(t).lineLimit(1).minimumScaleFactor(0.8) }.font(.system(size: 17, weight: .semibold)).foregroundStyle(main ? Theme.onInk : Theme.ink).padding(.horizontal, 12).frame(maxWidth: .infinity, minHeight: 50).background(RoundedRectangle(cornerRadius: 14).fill(main ? Theme.ink : Theme.quiet)).contentShape(.rect)
+        HStack(spacing: 9) { if wait { ProgressView() } else { Image(systemName: icon) }; Text(t).lineLimit(1).minimumScaleFactor(0.8) }.font(.body.weight(.semibold)).foregroundStyle(main ? Theme.onInk : Theme.ink).padding(.horizontal, 12).frame(maxWidth: .infinity, minHeight: 50).key(main).contentShape(.rect)
     }
     private func load(_ n: [PhotosPickerItem]) {
         guard !n.isEmpty else { return }; busy = true; problem = nil; sent = false
@@ -100,14 +100,14 @@ struct TodoPage: View {
             Section { ForEach(l) { t in
                 Button { go(t.id) } label: {
                     HStack(spacing: 13) {
-                        Image(systemName: t.done ? "checkmark.circle.fill" : "circle").font(.system(size: 24)).foregroundStyle(t.done ? Theme.good : Theme.soft)
-                        VStack(alignment: .leading, spacing: 1) { Text(t.title).font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.ink); Text(t.say).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) }
-                        Spacer(minLength: 0); Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.soft)
+                        Image(systemName: t.done ? "checkmark.circle.fill" : "circle").font(.title2).foregroundStyle(t.done ? Theme.good : Theme.soft)
+                        VStack(alignment: .leading, spacing: 1) { Text(t.title).font(.body.weight(.semibold)).foregroundStyle(Theme.ink); Text(t.say).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) }
+                        Spacer(minLength: 0); Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Theme.soft)
                     }.contentShape(.rect).padding(.vertical, 3)
                 }.buttonStyle(.plain).accessibilityElement(children: .combine)
             } } header: { Text(L("\(n) di \(l.count) fatte")) }
-            Section { Text(L("Più cose spunti, più i consigli sono i tuoi. Sala calcola i bassi tra 20 e 200 Hz: nella stanza vera qualcosa può cambiare, per questo la misura conta più di tutto.")).font(.system(size: 15)).foregroundStyle(Theme.soft) }
-            Section { Button(L("Rifai la configurazione"), systemImage: "arrow.counterclockwise") { close(); store.ask(0) } } footer: { Text(L("Ripassa stanza, casse, sub, ampli e posizioni una alla volta. Quello che hai scelto resta.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
+            Section { Text(L("Più cose spunti, più i consigli sono i tuoi. Sala calcola i bassi tra 20 e 200 Hz: nella stanza vera qualcosa può cambiare, per questo la misura conta più di tutto.")).font(.subheadline).foregroundStyle(Theme.soft) }
+            Section { Button(L("Rifai la configurazione"), systemImage: "arrow.counterclockwise") { close(); store.ask(0) } } footer: { Text(L("Ripassa stanza, casse, sub, ampli e posizioni una alla volta. Quello che hai scelto resta.")).font(.footnote).foregroundStyle(Theme.soft) }
         }
     }
     private func go(_ id: String) {

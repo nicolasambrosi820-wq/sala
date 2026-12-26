@@ -15,6 +15,8 @@ struct PanelView: View {
                 case .measure: MeasurePanel()
                 case .trust: TodoPage { store.panel = nil }
                 case .todo: TodoPage(close: close)
+                case .manage: ManagePage(close: close)
+                case .settings: SettingsPage()
                 case .score: ScorePage(close: close)
                 case .speakers: SpeakersPage()
                 case .sub: SubPage()
@@ -38,7 +40,7 @@ struct PanelView: View {
         }
         .id(panel)
     }
-    private var title: String { switch panel { case .pad: L("Pannello"); case .room: auto ? L("Auto") : L("Stanza"); case .system: L("Casse e ampli"); case .improve: auto ? L("Consigli") : L("Correggi"); case .measure: L("Misura"); case .trust: L("Cose da fare"); case .todo: L("Cose da fare"); case .score: L("Il voto"); case .speakers: L("Casse"); case .sub: L("Sub"); case .amp: L("Amplificatore"); case .format: "Surround"; case .pickSpeaker: L("Le tue casse"); case .pickSub: L("Il tuo sub"); case .pickSurround: L("Surround"); case .pickAmp: L("Il tuo ampli"); case .templates: L("Progetti pronti"); case .step(let c): switch c { case .proposte: L("Proposte"); case .tipi: L("Confronta i tipi"); case .cono: L("Altoparlante"); case .cassa: L("Cassa"); case .incrocio: L("Crossover"); case .tagli: L("Tagli e fori"); case .suono: L("Come suona"); case .camera: L("Camera anecoica") }; case .wall(let i): L("Parete \(i + 1)"); case .furniture: L("Mobile"); case .listen: L("Prima e dopo"); case .sound: L("Onde in 3D") } }
+    private var title: String { switch panel { case .pad: L("Pannello"); case .room: auto ? L("Auto") : L("Stanza"); case .system: L("Casse e ampli"); case .improve: auto ? L("Consigli") : L("Correggi"); case .measure: L("Misura"); case .trust: L("Cose da fare"); case .todo: L("Cose da fare"); case .score: L("Il voto"); case .speakers: L("Casse"); case .sub: L("Sub"); case .amp: L("Amplificatore"); case .format: "Surround"; case .pickSpeaker: L("Le tue casse"); case .pickSub: L("Il tuo sub"); case .pickSurround: L("Surround"); case .pickAmp: L("Il tuo ampli"); case .templates: L("Progetti pronti"); case .step(let c): switch c { case .proposte: L("Proposte"); case .tipi: L("Confronta i tipi"); case .cono: L("Altoparlante"); case .cassa: L("Cassa"); case .incrocio: L("Crossover"); case .tagli: L("Tagli e fori"); case .suono: L("Come suona"); case .camera: L("Camera anecoica") }; case .wall(let i): L("Parete \(i + 1)"); case .furniture: L("Mobile"); case .listen: L("Prima e dopo"); case .sound: L("Onde in 3D"); case .manage: L("Gestisci"); case .settings: L("Impostazioni") } }
 }
 
 /// Riga con icona, titolo e riassunto: è il mattone di tutti i pannelli.
@@ -47,7 +49,7 @@ struct IconRow: View {
     var color = Theme.ink
     var body: some View {
         HStack(spacing: 13) {
-            Image(systemName: icon).font(.system(size: 19)).foregroundStyle(Theme.ink).frame(width: 28)
+            Image(systemName: icon).font(.body).foregroundStyle(Theme.ink).frame(width: 28)
             VStack(alignment: .leading, spacing: 1) { Text(title).foregroundStyle(Color.primary); if !detail.isEmpty { Text(detail).font(.subheadline).foregroundStyle(Theme.soft).lineLimit(2).fixedSize(horizontal: false, vertical: true) } }
         }
         .padding(.vertical, 3)
@@ -71,7 +73,7 @@ struct MainButton: View {
     var busy = false
     let action: () -> Void
     var body: some View {
-        Button(action: action) { HStack(spacing: 9) { if busy { ProgressView().tint(Theme.onInk) } else { Image(systemName: icon) }; Text(title) }.font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.onInk).frame(maxWidth: .infinity, minHeight: 54).background(RoundedRectangle(cornerRadius: 14).fill(Theme.ink)).contentShape(.rect) }
+        Button(action: action) { HStack(spacing: 9) { if busy { ProgressView().tint(Theme.onInk) } else { Image(systemName: icon) }; Text(title) }.font(.body.weight(.semibold)).foregroundStyle(Theme.onInk).frame(maxWidth: .infinity, minHeight: 54).background(RoundedRectangle(cornerRadius: 14).fill(Theme.ink)).contentShape(.rect) }
             .buttonStyle(.plain).disabled(busy).opacity(busy ? 0.6 : 1).listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)).listRowBackground(Color.clear).listRowSeparator(.hidden)
     }
 }
@@ -79,10 +81,13 @@ struct MainButton: View {
 /// Modulo con lo stesso aspetto ovunque: fondo chiaro, riquadri bianchi.
 struct PanelForm<C: View>: View {
     @Environment(\.horizontalSizeClass) private var width
+    /// Altezza del contenuto, per aprire il pannello della misura giusta anche quando ci torni.
+    @State private var own = 0.0
     /// Dentro il vetro dell'iPad il fondo non serve.
     private var clear: Bool { width != .compact }
     @ViewBuilder var content: () -> C
-    var body: some View { Form { Group { content() }.listRowBackground(Color.clear).listRowSeparatorTint(Color(uiColor: .separator)) }.scrollContentBackground(.hidden).contentMargins(.top, 6, for: .scrollContent).listSectionSpacing(18).background(clear ? Color.clear : Theme.form).containerBackground(.clear, for: .navigation) }
+    var body: some View { Form { Group { content() }.listRowBackground(Theme.cell).listRowSeparatorTint(Theme.line) }.scrollContentBackground(.hidden).contentMargins(.top, 6, for: .scrollContent).listSectionSpacing(16)
+        .onScrollGeometryChange(for: Double.self) { Double($0.contentSize.height + $0.contentInsets.top) } action: { _, n in own = n; Store.shared.panelNeed = n }.onAppear { if own > 0 { Store.shared.panelNeed = own } }.background(clear ? Color.clear : Theme.form).containerBackground(.clear, for: .navigation) }
 }
 
 /// Quanto vale uno scatto e fin dove si va, in base all'unità.
@@ -129,7 +134,7 @@ struct ValuePill: View {
         .accessibilityElement(children: .ignore).accessibilityLabel(Text(label)).accessibilityValue(Text(text)).accessibilityAdjustableAction { d in switch d { case .increment: move(1); case .decrement: move(-1); default: break } }
     }
     private func key(_ i: String, _ d: Double) -> some View {
-        Button { move(d) } label: { Image(systemName: i).font(.system(size: 14, weight: .bold)).foregroundStyle(Theme.ink).frame(width: 40, height: 36).contentShape(.rect) }.buttonStyle(.plain).buttonRepeatBehavior(.enabled).disabled(d < 0 ? value <= range.lowerBound : value >= range.upperBound)
+        Button { move(d) } label: { Image(systemName: i).font(.footnote.weight(.bold)).foregroundStyle(Theme.ink).frame(width: 40, height: 36).contentShape(.rect) }.buttonStyle(.plain).buttonRepeatBehavior(.enabled).disabled(d < 0 ? value <= range.lowerBound : value >= range.upperBound)
     }
     /// Uno scatto porta sempre su un numero tondo.
     private func move(_ d: Double) { let q = value / step; set((d > 0 ? floor(q + 1.0001) : ceil(q - 1.0001)) * step) }
@@ -194,7 +199,7 @@ struct NumberRow: View {
         }
         .padding(.vertical, 1)
     }
-    private func show(_ v: Double) -> String { if v == 0, let zero { return zero }; return unit.isEmpty ? num(v, digits) : "\(num(v, digits)) \(unit)" }
+    private func show(_ v: Double) -> String { if v == 0, let zero { return zero }; return unit.isEmpty ? num(v, digits) : Units.turn("\(num(v, digits)) \(unit)") }
 }
 struct SliderRow: View {
     var label: String, text: String
@@ -231,7 +236,7 @@ struct RoomPanel: View {
             Section {
                 Menu { ForEach(RoomShape.allCases) { s in Button(s.name) { apply(s) } } } label: { LabeledContent(L("Parti da una forma")) { Image(systemName: "chevron.up.chevron.down").font(.footnote) } }
                 NumberRow(label: L("Larghezza"), unit: "m", value: side(true), range: 1.5...15); NumberRow(label: L("Profondità"), unit: "m", value: side(false), range: 1.5...15)
-            } footer: { Text(L("Gli angoli si trascinano nella pianta. + ne aggiunge uno, tieni premuto per toglierlo.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
+            } footer: { Text(L("Gli angoli si trascinano nella pianta. + ne aggiunge uno, tieni premuto per toglierlo.")).font(.footnote).foregroundStyle(Theme.soft) }
             Section(L("Soffitto")) {
                 Picker(L("Forma"), selection: store.bind(\.room.ceiling.kind)) { ForEach(CeilingKind.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented)
                 NumberRow(label: r.ceiling.kind == .flat ? L("Altezza") : L("Punto più alto"), unit: "m", value: store.number(\.room.ceiling.high, 1.8...6), range: 1.8...6)
@@ -248,7 +253,7 @@ struct RoomPanel: View {
             Section(L("Colori")) { ColorRow(label: L("Pareti"), start: (r.walls.first ?? .muro).hex, value: store.bind(\.room.wallColor)); ColorRow(label: L("Pavimento"), start: r.floor.hex, value: store.bind(\.room.floorColor)) }
             Section { ForEach(r.poly.indices, id: \.self) { i in DisclosureGroup { ColorRow(label: L("Colore"), start: (r.wallColor ?? r.walls[min(i, r.walls.count - 1)].hex), value: tint(i)) } label: { LabeledContent(L("Parete \(i + 1), \(num(r.length(i), 2)) m")) { if let t = r.tints?[i] { Circle().fill(Color(uiColor: UIColor(hex: t))).frame(width: 20, height: 20) } } } } } header: { Text(L("Una parete diversa")) }
             Section { MatPicker(label: L("Pavimento"), mat: store.bind(\.room.floor)); MatPicker(label: L("Soffitto"), mat: store.bind(\.room.top)) }
-            Section { ForEach(r.poly.indices, id: \.self) { i in MatPicker(label: L("Parete \(i + 1), \(num(r.length(i), 2)) m"), mat: wall(i)) } } footer: { Text(L("Da Mobili puoi anche toccare una parete nella stanza.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
+            Section { ForEach(r.poly.indices, id: \.self) { i in MatPicker(label: L("Parete \(i + 1), \(num(r.length(i), 2)) m"), mat: wall(i)) } } footer: { Text(L("Da Mobili puoi anche toccare una parete nella stanza.")).font(.footnote).foregroundStyle(Theme.soft) }
         }
     }
     private func tint(_ i: Int) -> Binding<UInt32?> { Binding(get: { store.project.room.tints?[i] }, set: { v in store.edit("parete\(i)") { p in var t = p.room.tints ?? [:]; t[i] = v; p.room.tints = t.isEmpty ? nil : t } }) }
@@ -257,11 +262,11 @@ struct RoomPanel: View {
         return Page(title: L("Mobili")) {
             Section {
                 ForEach(r.furniture) { f in
-                    NavigationLink { FurniturePage(id: f.id) } label: { LabeledContent { Text("\(num(f.w, 2)) × \(num(f.d, 2)) m") } label: { Label(f.kind.name, systemImage: f.kind.icon) } }
+                    NavigationLink { FurniturePage(id: f.id) } label: { LabeledContent { Text(Units.area(f.w, f.d)) } label: { Label(f.kind.name, systemImage: f.kind.icon) } }
                 }
                 .onDelete { s in store.selected = nil; store.edit { $0.room.furniture.remove(atOffsets: s) } }
                 Menu(L("Aggiungi"), systemImage: "plus") { ForEach(FurnitureKind.allCases) { k in Button(k.name, systemImage: k.icon) { add(k) } } }
-            } footer: { Text(L("Solo armadio, libreria e mobile TV cambiano i bassi.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
+            } footer: { Text(L("Solo armadio, libreria e mobile TV cambiano i bassi.")).font(.footnote).foregroundStyle(Theme.soft) }
             let mine = store.saved.filter { $0.role == .mobile }
             if !mine.isEmpty { Section(L("I tuoi preferiti")) { ForEach(mine) { f in Button { withAnimation { store.place(f) } } label: { HStack { Label(f.name, systemImage: f.furniture?.kind.icon ?? "star"); Spacer(); Image(systemName: "plus.circle.fill").foregroundStyle(Theme.ink) }.contentShape(.rect) }.buttonStyle(.plain) }.onDelete { s in s.map { mine[$0] }.forEach(store.unkeep) } } }
         }
@@ -296,12 +301,12 @@ struct FurniturePage: View {
             let f = store.project.room.furniture[k], top = store.project.room.ceiling.high
             Page(title: f.kind.name) {
                 if f.kind == .rack {
-                    Section { ForEach([3, 2, 1, 0], id: \.self) { n in Picker(Gear.places[n], selection: Binding(get: { f.racks[n] }, set: { v in withAnimation { set { var g = $0.racks; g[n] = v; $0.gear = g } } })) { ForEach(Gear.choices(n)) { Text($0.name).tag($0) } } } } header: { Text(L("Cosa ci metti")) } footer: { Text(store.project.amp.model.map { L("Dove scegli Amplificatore c'è il tuo \($0.full).") } ?? L("Scegli il tuo ampli in Stanza e lo vedi qui sul suo ripiano.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
+                    Section { ForEach([3, 2, 1, 0], id: \.self) { n in Picker(Gear.places[n], selection: Binding(get: { f.racks[n] }, set: { v in withAnimation { set { var g = $0.racks; g[n] = v; $0.gear = g } } })) { ForEach(Gear.choices(n)) { Text($0.name).tag($0) } } } } header: { Text(L("Cosa ci metti")) } footer: { Text(store.project.amp.model.map { L("Dove scegli Amplificatore c'è il tuo \($0.full).") } ?? L("Scegli il tuo ampli in Stanza e lo vedi qui sul suo ripiano.")).font(.footnote).foregroundStyle(Theme.soft) }
                 }
                 Section { row(L("Larghezza"), \.w, 0.2...6); if !f.kind.hung { row(L("Profondità"), \.d, 0.15...4) }; if ![.letto, .lettoDoppio, .divano, .tappeto].contains(f.kind) { row(f.kind == .lampada ? L("Quanto scende") : L("Altezza"), \.h, 0.2...max(0.3, top - 0.02)) } } footer: { if f.kind == .tv { Text(L("\(num(Project.inches(f.w), 0)) pollici")) } }
-                if f.kind != .tappeto, f.kind != .lampada { Section { SliderRow(label: L("Da terra"), text: "\(num(f.z * 100, 0)) cm", value: value(\.z), range: 0...max(0.05, top - f.h), step: 0.01) } }
+                if f.kind != .tappeto, f.kind != .lampada { Section { SliderRow(label: L("Da terra"), text: Units.turn("\(num(f.z * 100, 0)) cm"), value: value(\.z), range: 0...max(0.05, top - f.h), step: 0.01) } }
                 if f.kind == .libreria {
-                    Section { Stepper(L("Ripiani: \(f.shelves)"), value: whole(\.shelves), in: 1...10); Toggle(L("Vano grande in basso"), isOn: Binding(get: { f.low > 0 }, set: { on in set { $0.low = on ? max(0.4, store.project.subLook.h / 1000 + 0.05) : 0 } })); if f.low > 0 { SliderRow(label: L("Altezza del vano"), text: "\(num(f.low * 100, 0)) cm", value: value(\.low), range: 0.2...max(0.3, f.h - 0.3), step: 0.01) } } footer: { Text(L("Per il sub lascia 3 cm d'aria sopra e 2 ai lati: non deve toccare il mobile.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
+                    Section { Stepper(L("Ripiani: \(f.shelves)"), value: whole(\.shelves), in: 1...10); Toggle(L("Vano grande in basso"), isOn: Binding(get: { f.low > 0 }, set: { on in set { $0.low = on ? max(0.4, store.project.subLook.h / 1000 + 0.05) : 0 } })); if f.low > 0 { SliderRow(label: L("Altezza del vano"), text: Units.turn("\(num(f.low * 100, 0)) cm"), value: value(\.low), range: 0.2...max(0.3, f.h - 0.3), step: 0.01) } } footer: { Text(L("Per il sub lascia 3 cm d'aria sopra e 2 ai lati: non deve toccare il mobile.")).font(.footnote).foregroundStyle(Theme.soft) }
                 }
                 if [.tappeto, .tavolo, .specchio].contains(f.kind) { Section { Toggle(f.kind == .tappeto ? L("Rotondo") : L("Tondo"), isOn: Binding(get: { f.round == true }, set: { on in withAnimation { set { $0.round = on ? true : nil; if on { let m = $0.kind == .specchio ? min($0.w, $0.h) : min($0.w, $0.d); $0.w = m; if $0.kind == .specchio { $0.h = m } else { $0.d = m } } } } })) } }
                 if f.kind.painted { Section { ColorRow(label: L("Colore"), start: f.kind == .lampada || f.kind == .piantana || f.kind == .applique ? 0xF4EFE6 : f.kind == .termosifone ? 0xF6F6F4 : f.kind == .camino ? 0xEDEAE4 : f.kind == .quadro ? 0x2B2724 : 0xA66E43, value: Binding(get: { index.map { store.project.room.furniture[$0].color } ?? nil }, set: { c in set { $0.color = c } })) } }
@@ -326,7 +331,7 @@ struct OpeningsPage: View {
             Section {
                 ForEach(r.openings) { o in NavigationLink { OpeningEditor(id: o.id) } label: { LabeledContent(o.name) { Text(L("Parete \(o.wall + 1)")) } } }.onDelete { s in store.edit { $0.room.openings.remove(atOffsets: s) } }
                 Menu(L("Aggiungi"), systemImage: "plus") { Button(L("Porta"), systemImage: "door.left.hand.closed") { add(.porta) }; Button(L("Finestra"), systemImage: "window.vertical.closed") { add(.finestra) }; Button(L("Passaggio senza porta"), systemImage: "rectangle.portrait") { add(.varco) } }
-            } footer: { Text(L("Una porta aperta fa uscire i bassi: le punte si abbassano, ma ne perdi un po'.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
+            } footer: { Text(L("Una porta aperta fa uscire i bassi: le punte si abbassano, ma ne perdi un po'.")).font(.footnote).foregroundStyle(Theme.soft) }
         }
     }
     private func add(_ k: Opening.Kind) { store.edit { p in let w = k == .porta ? 0.8 : 1.2; func free(_ i: Int) -> Double { p.room.length(i) - p.room.openings.filter { $0.wall == i }.map(\.w).reduce(0, +) }; let i = p.room.poly.indices.max { free($0) < free($1) } ?? 0, l = p.room.length(i); let s = stride(from: w / 2 + 0.1, through: max(w / 2 + 0.1, l - w / 2), by: 0.1).first { v in !p.room.openings.contains { $0.wall == i && abs($0.s - v) < ($0.w + w) / 2 + 0.1 } } ?? l / 2; p.room.openings.append(Opening(kind: k, wall: i, s: s, w: w, h: k == .finestra ? 1.2 : 2.1, z: k == .finestra ? 0.9 : 0)); p.tidy() } }
@@ -340,10 +345,10 @@ struct OpeningEditor: View {
         if let k = r.openings.firstIndex(where: { $0.id == id }) {
             let o = r.openings[k], long = r.length(o.wall)
             Page(title: o.kind.name) {
-                Section { if o.kind != .varco { Toggle(L("Aperta"), isOn: bind(\.open, true)) }; Picker(L("Parete"), selection: bind(\.wall, 0)) { ForEach(r.poly.indices, id: \.self) { Text("\($0 + 1)").tag($0) } }; SliderRow(label: L("Lungo la parete"), text: "\(num(o.s, 2)) m", value: bind(\.s, 0), range: o.w / 2...max(o.w / 2 + 0.05, long - o.w / 2), step: 0.01) }
-                Section { SliderRow(label: L("Larghezza"), text: "\(num(o.w * 100, 0)) cm", value: bind(\.w, 1), range: 0.4...max(0.5, min(5, long - 0.1)), step: 0.01); SliderRow(label: L("Altezza"), text: "\(num(o.h * 100, 0)) cm", value: bind(\.h, 1), range: 0.3...max(0.4, r.ceiling.high - o.z), step: 0.01); if o.kind == .finestra { SliderRow(label: L("Da terra"), text: "\(num(o.z * 100, 0)) cm", value: bind(\.z, 0), range: 0...max(0.05, r.ceiling.high - o.h), step: 0.01) } }
+                Section { if o.kind != .varco { Toggle(L("Aperta"), isOn: bind(\.open, true)) }; Picker(L("Parete"), selection: bind(\.wall, 0)) { ForEach(r.poly.indices, id: \.self) { Text("\($0 + 1)").tag($0) } }; SliderRow(label: L("Lungo la parete"), text: Units.turn("\(num(o.s, 2)) m"), value: bind(\.s, 0), range: o.w / 2...max(o.w / 2 + 0.05, long - o.w / 2), step: 0.01) }
+                Section { SliderRow(label: L("Larghezza"), text: Units.turn("\(num(o.w * 100, 0)) cm"), value: bind(\.w, 1), range: 0.4...max(0.5, min(5, long - 0.1)), step: 0.01); SliderRow(label: L("Altezza"), text: Units.turn("\(num(o.h * 100, 0)) cm"), value: bind(\.h, 1), range: 0.3...max(0.4, r.ceiling.high - o.z), step: 0.01); if o.kind == .finestra { SliderRow(label: L("Da terra"), text: Units.turn("\(num(o.z * 100, 0)) cm"), value: bind(\.z, 0), range: 0...max(0.05, r.ceiling.high - o.h), step: 0.01) } }
                 if o.kind == .finestra {
-                    Section { Picker(L("Tenda"), selection: bind(\.curtain, nil)) { Text(L("Nessuna")).tag(Curtain?.none); ForEach(Curtain.allCases) { Text($0.name).tag(Curtain?.some($0)) } }.pickerStyle(.segmented); if o.curtain != nil { Toggle(L("Chiusa"), isOn: bind(\.closed, true)); ColorRow(label: L("Colore"), start: 0xE6DFD3, value: bind(\.cloth, nil)) } } header: { Text(L("Tenda")) } footer: { Text(L("Da chiusa calma voci e alti che rimbalzano sul vetro. I bassi passano lo stesso.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
+                    Section { Picker(L("Tenda"), selection: bind(\.curtain, nil)) { Text(L("Nessuna")).tag(Curtain?.none); ForEach(Curtain.allCases) { Text($0.name).tag(Curtain?.some($0)) } }.pickerStyle(.segmented); if o.curtain != nil { Toggle(L("Chiusa"), isOn: bind(\.closed, true)); ColorRow(label: L("Colore"), start: 0xE6DFD3, value: bind(\.cloth, nil)) } } header: { Text(L("Tenda")) } footer: { Text(L("Da chiusa calma voci e alti che rimbalzano sul vetro. I bassi passano lo stesso.")).font(.footnote).foregroundStyle(Theme.soft) }
                 }
                 Section { Button(L("Elimina"), role: .destructive) { dismiss(); store.edit { $0.room.openings.removeAll { $0.id == id } } } }
             }
@@ -388,8 +393,8 @@ struct PlanEditor: View {
                 ForEach(r.poly.indices, id: \.self) { i in
                     let p = at(r.poly[i]), q = at(r.poly[r.next(i)]), m = CGPoint(x: (p.x + q.x) / 2, y: (p.y + q.y) / 2), l = max(1, hypot(q.x - p.x, q.y - p.y)), s = outward(r.poly), n = CGPoint(x: (q.y - p.y) / l * s, y: -(q.x - p.x) / l * s)
                     // I muri corti stanno più in fuori, così le scritte non si toccano.
-                    if l > 26 { Text("\(num(r.length(i), 2)) m").font((l < 60 ? Font.caption2 : .footnote).weight(.medium)).monospacedDigit().foregroundStyle(.secondary).position(x: m.x + n.x * 38, y: m.y + n.y * 17) }
-                    if l > 70 { Button { split(i) } label: { Image(systemName: "plus.circle.fill").font(.system(size: 17)).foregroundStyle(.white, Theme.ember).frame(width: 40, height: 40).contentShape(.rect) }.buttonStyle(.plain).position(m).accessibilityLabel(Text(L("Aggiungi un angolo sulla parete \(i + 1)"))) }
+                    if l > 26 { Text(Units.turn("\(num(r.length(i), 2)) m")).font((l < 60 ? Font.caption2 : .footnote).weight(.medium)).monospacedDigit().foregroundStyle(.secondary).position(x: m.x + n.x * 38, y: m.y + n.y * 17) }
+                    if l > 70 { Button { split(i) } label: { Image(systemName: "plus.circle.fill").font(.body).foregroundStyle(.white, Theme.ember).frame(width: 40, height: 40).contentShape(.rect) }.buttonStyle(.plain).position(m).accessibilityLabel(Text(L("Aggiungi un angolo sulla parete \(i + 1)"))) }
                 }
                 ForEach(r.poly.indices, id: \.self) { i in
                     Circle().fill(.white).stroke(Theme.ember, lineWidth: 3).frame(width: active == i ? 24 : min(18, max(11, near(i) * k * 0.55))).shadow(color: .black.opacity(0.15), radius: 3, y: 1).frame(width: 44, height: 44).contentShape(.circle)
@@ -431,14 +436,14 @@ struct FormatPage: View {
                     }
                 }
                 .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)).listRowBackground(Color.clear)
-            } footer: { Text(p.shownFormat.info + L(". Le casse vanno da sole al loro posto.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
+            } footer: { Text(p.shownFormat.info + L(". Le casse vanno da sole al loro posto.")).font(.footnote).foregroundStyle(Theme.soft) }
             if p.format.parts[0] > 2 {
                 Section {
                     Toggle(L("Centrale fantasma"), isOn: Binding(get: { p.phantom }, set: { v in withAnimation { store.edit { $0.phantom = v; $0.arrange() } } }))
-                    if !p.phantom { Text(L("Attivala se non hai la centrale.")).font(.system(size: 14)).foregroundStyle(Theme.soft).listRowSeparator(.hidden, edges: .top) }
+                    if !p.phantom { Text(L("Attivala se non hai la centrale.")).font(.footnote).foregroundStyle(Theme.soft).listRowSeparator(.hidden, edges: .top) }
                     if !p.phantom { NavigationLink { CatalogView(title: L("Centrale"), list: Catalog.centres, current: p.surround.centre) { m in store.edit { $0.surround.centre = m; $0.tidy() } } } label: { LabeledContent(L("Centrale")) { Text(p.surround.centre?.label ?? L("Generica")).lineLimit(1) } } }
                     if p.format.parts[0] > 3 { NavigationLink { SurroundPage() } label: { LabeledContent(L("Surround")) { Text((p.surround.model?.label ?? L("Generiche")) + (p.surround.bipole ? L(", bipolari") : "")).lineLimit(1) } } }
-                } footer: { Text(p.phantom ? L("Hai un \(p.formatName): le voci le fanno sinistra e destra. ") + (p.offCenter < 0.15 ? L("Sei al centro, funziona bene.") : L("Sei spostato di \(num(p.offCenter * 100, 0)) cm verso una cassa: le voci tireranno da quella parte.")) : "").font(.system(size: 14)).foregroundStyle(Theme.soft) }
+                } footer: { Text(p.phantom ? L("Hai un \(p.formatName): le voci le fanno sinistra e destra. ") + (p.offCenter < 0.15 ? L("Sei al centro, funziona bene.") : L("Sei spostato di \(num(p.offCenter * 100, 0)) cm verso una cassa: le voci tireranno da quella parte.")) : "").font(.footnote).foregroundStyle(Theme.soft) }
             }
             if p.format.parts[0] > 2 {
                 Section {
@@ -447,7 +452,7 @@ struct FormatPage: View {
                 }
             }
             if !p.extras.isEmpty {
-                Section { ForEach(p.extras) { e in let ok = p.good(e); Button { store.selected = .extra(e.id) } label: { HStack { VStack(alignment: .leading, spacing: 1) { Text(e.ch.name).foregroundStyle(Color.primary); if !ok { Text(L("Ideale tra \(num(p.target(e.ch).lo, 0)) e \(num(p.target(e.ch).hi, 0))°")).font(.subheadline).foregroundStyle(Theme.soft) } }; Spacer(); Text("\(num(p.measured(e), 0))°").monospacedDigit().foregroundStyle(Theme.soft); Image(systemName: ok ? "checkmark.circle.fill" : "exclamationmark.circle.fill").foregroundStyle(ok ? Theme.ink : Theme.ember) }.contentShape(.rect) }.buttonStyle(.plain) } } header: { Text(L("Angoli da dove ascolti")) } footer: { Text(L("Secondo le guide Dolby. In arancione quelli da ritoccare.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
+                Section { ForEach(p.extras) { e in let ok = p.good(e); Button { store.selected = .extra(e.id) } label: { HStack { VStack(alignment: .leading, spacing: 1) { Text(e.ch.name).foregroundStyle(Color.primary); if !ok { Text(L("Ideale tra \(num(p.target(e.ch).lo, 0)) e \(num(p.target(e.ch).hi, 0))°")).font(.subheadline).foregroundStyle(Theme.soft) } }; Spacer(); Text("\(num(p.measured(e), 0))°").monospacedDigit().foregroundStyle(Theme.soft); Image(systemName: ok ? "checkmark.circle.fill" : "exclamationmark.circle.fill").foregroundStyle(ok ? Theme.ink : Theme.ember) }.contentShape(.rect) }.buttonStyle(.plain) } } header: { Text(L("Angoli da dove ascolti")) } footer: { Text(L("Secondo le guide Dolby. In arancione quelli da ritoccare.")).font(.footnote).foregroundStyle(Theme.soft) }
                 Section { Button(L("Rimetti agli angoli giusti"), systemImage: "arrow.triangle.2.circlepath") { withAnimation { store.edit { $0.arrange() } } } }
             }
         }
@@ -462,14 +467,14 @@ struct SurroundPage: View {
                 NavigationLink { CatalogView(title: L("Surround"), list: Catalog.speakers, current: u.model) { m in store.edit { $0.surround.model = m } } } label: { LabeledContent(L("Modello")) { Text(u.model?.label ?? L("Generiche")).lineLimit(1) } }
                 if store.project.speaker != u.model { Button(L("Uguali alle casse davanti")) { store.edit { $0.surround.model = $0.speaker } } }
                 if u.model != nil { Button(L("Torna alle generiche")) { store.edit { $0.surround.model = nil } } }
-            } footer: { Text(L("Stessa marca e serie delle casse davanti: gli effetti che girano intorno non cambiano timbro.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
+            } footer: { Text(L("Stessa marca e serie delle casse davanti: gli effetti che girano intorno non cambiano timbro.")).font(.footnote).foregroundStyle(Theme.soft) }
             Section {
                 Picker(L("Montaggio"), selection: store.bind(\.surround.mount)) { ForEach(Surround.Mount.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented)
-                SliderRow(label: L("Sopra le orecchie"), text: "\(num(u.raise * 100, 0)) cm", value: Binding(get: { u.raise }, set: { v in store.edit("raise") { p in p.surround.raise = v; for k in p.extras.indices { p.extras[k].z = p.extraZ(p.extras[k]) } } }), range: 0...1, step: 0.05)
-            } footer: { Text(store.project.format.atmos ? L("Con Atmos tienile all'altezza delle orecchie: in alto ci pensano le casse a soffitto.") : L("Un po' sopra le orecchie: chi hai accanto non le copre.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
+                SliderRow(label: L("Sopra le orecchie"), text: Units.turn("\(num(u.raise * 100, 0)) cm"), value: Binding(get: { u.raise }, set: { v in store.edit("raise") { p in p.surround.raise = v; for k in p.extras.indices { p.extras[k].z = p.extraZ(p.extras[k]) } } }), range: 0...1, step: 0.05)
+            } footer: { Text(store.project.format.atmos ? L("Con Atmos tienile all'altezza delle orecchie: in alto ci pensano le casse a soffitto.") : L("Un po' sopra le orecchie: chi hai accanto non le copre.")).font(.footnote).foregroundStyle(Theme.soft) }
             Section {
                 Picker(L("Tipo"), selection: Binding(get: { u.bipole }, set: { v in withAnimation { store.edit { $0.surround.bipole = v; $0.arrange() } } })) { Text(L("Dirette")).tag(false); Text(L("Bipolari")).tag(true) }.pickerStyle(.segmented)
-            } footer: { Text(u.bipole ? L("Suonano verso due lati: avvolgono di più e vanno bene se le hai molto vicine. Stanno di fianco, tra 90 e 110 gradi. Con Atmos sono sconsigliate.") : L("Puntano verso di te: effetti precisi. Vanno appena dietro, tra 110 e 120 gradi nel 5.1.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
+            } footer: { Text(u.bipole ? L("Suonano verso due lati: avvolgono di più e vanno bene se le hai molto vicine. Stanno di fianco, tra 90 e 110 gradi. Con Atmos sono sconsigliate.") : L("Puntano verso di te: effetti precisi. Vanno appena dietro, tra 110 e 120 gradi nel 5.1.")).font(.footnote).foregroundStyle(Theme.soft) }
         }
     }
 }
@@ -482,12 +487,12 @@ struct FilmPage: View {
                 if let s = p.screen { LabeledContent(L("La tua TV"), value: L("\(num(s.inches, 0)) pollici a \(num(s.meters, 1)) m")); LabeledContent(L("Quanto riempie")) { Text("\(num(s.angle, 0))°").foregroundStyle(s.angle < 28 ? Theme.ember : Theme.ink) } }
                 else { Button(L("Aggiungi la TV"), systemImage: "tv") { store.edit { $0.add(.tv) } } }
                 LabeledContent(L("Da \(num(d, 1)) m ci starebbe"), value: L("\(num(Project.inches(Project.screenWidth(d, angle: 30)), 0))-\(num(Project.inches(Project.screenWidth(d, angle: 40)), 0)) pollici"))
-            } header: { Text(L("Schermo")) } footer: { Text(L("Come al cinema: lo schermo dovrebbe riempire tra 30 e 40 gradi di quello che vedi.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
+            } header: { Text(L("Schermo")) } footer: { Text(L("Come al cinema: lo schermo dovrebbe riempire tra 30 e 40 gradi di quello che vedi.")).font(.footnote).foregroundStyle(Theme.soft) }
             Section {
-                ForEach(p.setup) { c in LabeledContent(c.name) { Text("\(num(c.meters, 2)) m" + (c.id.hasPrefix("sub") ? "" : ", \(c.trim > 0 ? "+" : "")\(num(c.trim)) dB")).monospacedDigit() } }
+                ForEach(p.setup) { c in LabeledContent(c.name) { Text((Units.feet ? "\(num(c.meters / 0.3048, 1)) ft" : "\(num(c.meters, 2)) m") + (c.id.hasPrefix("sub") ? "" : ", \(c.trim > 0 ? "+" : "")\(num(c.trim)) dB")).monospacedDigit() } }
                 LabeledContent(L("Tutte le casse"), value: L("Piccola, \(num(p.filter.fc, 0)) Hz")); LabeledContent(L("Filtro LFE"), value: "120 Hz"); if p.phantom { LabeledContent(L("Centrale"), value: L("Nessuna")) }
                 ShareLink(L("Condividi i valori"), item: text(p))
-            } header: { Text(L("Da scrivere nel sintoampli")) } footer: { Text(L("Distanze misurate dall'app. I dB valgono con casse uguali: se sono diverse, controlla col fonometro.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
+            } header: { Text(L("Da scrivere nel sintoampli")) } footer: { Text(L("Distanze misurate dall'app. I dB valgono con casse uguali: se sono diverse, controlla col fonometro.")).font(.footnote).foregroundStyle(Theme.soft) }
             Section {
                 if p.phantom { tip("person.wave.2", L("Centrale su Nessuna"), L("Se lasci la centrale attiva nel sintoampli senza averla collegata, perdi le voci.")) }
                 if p.phantom { tip("arrow.left.and.right", L("Siediti al centro"), L("Senza centrale le voci sembrano venire dallo schermo solo da lì. Se guardate in tanti, vale la pena aggiungerla.")) }
@@ -509,19 +514,19 @@ struct AmpPage: View {
             Section {
                 VStack(alignment: .leading, spacing: 8) {
                     if let m = p.amp.model, let i = Portrait.photo(m.full) { Image(uiImage: i).resizable().scaledToFit().frame(maxWidth: .infinity).frame(height: 150).accessibilityHidden(true) }
-                    Text(p.amp.model == nil ? (p.speaker.active ? L("Non ti serve") : L("Che ampli hai?")) : ok ? L("Ti basta") : L("Non ti basta")).font(.system(size: 28, weight: .bold)).tracking(-0.4).foregroundStyle(ok || p.amp.model == nil ? Theme.ink : Theme.ember)
-                    Text(p.ampSay).font(.system(size: 17)).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
+                    Text(p.amp.model == nil ? (p.speaker.active ? L("Non ti serve") : L("Che ampli hai?")) : ok ? L("Ti basta") : L("Non ti basta")).font(.title.weight(.bold)).tracking(-0.4).foregroundStyle(ok || p.amp.model == nil ? Theme.ink : Theme.ember)
+                    Text(p.ampSay).font(.body).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
                 }.padding(.vertical, 4)
             }
             Section { NavigationLink { AmpCatalog() } label: { IconRow(title: p.amp.model?.label ?? L("Scegli il tuo"), detail: p.amp.model == nil ? L("\(Amps.all.count) modelli") : L("\(p.amp.channels) canali da \(num(p.amp.watt, 0)) W"), icon: "amplifier") } }
             if p.amp.model != nil {
-                Section { Picker(L("Dove sta"), selection: Binding(get: { p.amp.place ?? "" }, set: { v in withAnimation { store.edit { $0.amp.place = v.isEmpty ? nil : v } } })) { Text(L("Scegli tu")).tag(""); ForEach(p.ampPlaces) { f in Text(f.name).tag(f.id) }; Text(L("Per terra")).tag("terra") } } footer: { Text(p.ampPlaces.isEmpty ? L("Su nessun mobile c'è posto: togli qualcosa o mettine uno più grande.") : L("Da solo lo metto sul mobile della TV, vicino alle casse.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
+                Section { Picker(L("Dove sta"), selection: Binding(get: { p.amp.place ?? "" }, set: { v in withAnimation { store.edit { $0.amp.place = v.isEmpty ? nil : v } } })) { Text(L("Scegli tu")).tag(""); ForEach(p.ampPlaces) { f in Text(f.name).tag(f.id) }; Text(L("Per terra")).tag("terra") } } footer: { Text(p.ampPlaces.isEmpty ? L("Su nessun mobile c'è posto: togli qualcosa o mettine uno più grande.") : L("Da solo lo metto sul mobile della TV, vicino alle casse.")).font(.footnote).foregroundStyle(Theme.soft) }
             }
-            if let l = p.cable(0), let r = p.cable(1) { Section { LabeledContent(L("Cavo a sinistra"), value: "\(num(l, 1)) m"); LabeledContent(L("Cavo a destra"), value: "\(num(r, 1)) m") } footer: { Text(L("Seguendo i muri, col margine già dentro. Prendili lunghi uguali: \(num(max(l, r), 1)) m per parte.")).font(.system(size: 14)).foregroundStyle(Theme.soft) } }
+            if let l = p.cable(0), let r = p.cable(1) { Section { LabeledContent(L("Cavo a sinistra"), value: Units.turn("\(num(l, 1)) m")); LabeledContent(L("Cavo a destra"), value: Units.turn("\(num(r, 1)) m")) } footer: { Text(L("Seguendo i muri, col margine già dentro. Prendili lunghi uguali: \(num(max(l, r), 1)) m per parte.")).font(.footnote).foregroundStyle(Theme.soft) } }
             Section {
                 Picker(L("Le tue casse sono da"), selection: Binding(get: { p.amp.ohm }, set: { v in store.edit { q in q.amp.ohm = v; if let m = q.amp.model { q.amp.watt = m.watt(v) } } })) { Text("4 Ω").tag(4.0); Text("6 Ω").tag(6.0); Text("8 Ω").tag(8.0) }
                 NumberRow(label: L("Sensibilità delle casse"), unit: "dB", value: store.number(\.sens, 75...110), digits: 1, range: 75...110)
-            } footer: { Text(L("Li trovi dietro le casse o sulla scheda. Con 4 Ω controlla che l'ampli li accetti.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
+            } footer: { Text(L("Li trovi dietro le casse o sulla scheda. Con 4 Ω controlla che l'ampli li accetti.")).font(.footnote).foregroundStyle(Theme.soft) }
             Details {
                 Stepper(L("Canali: \(p.amp.channels)"), value: own(\.amp.channels), in: 1...16)
                 NumberRow(label: L("Watt per canale"), unit: "W", value: Binding(get: { p.amp.watt }, set: { v in store.edit("watt") { $0.amp.watt = min(2000, max(1, v)); $0.amp.model = nil } }), digits: 0, range: 1...2000)
@@ -545,11 +550,11 @@ struct AmpCatalog: View {
         let list = Amps.all.filter { m in words.allSatisfy { m.label.localizedCaseInsensitiveContains($0) } && (!fit || { var q = p; q.pick(m); return q.ampOK }()) }
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                HStack(spacing: 10) { Image(systemName: "magnifyingglass").foregroundStyle(Theme.soft); TextField(L("Marca o modello"), text: $query).font(.system(size: 17)).autocorrectionDisabled() }.padding(.horizontal, 14).frame(height: 50).overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.soft.opacity(0.6), lineWidth: 1) }
-                Toggle(L("Solo quelli che ti bastano"), isOn: $fit).font(.system(size: 15, weight: .semibold)).tint(Theme.ink)
+                HStack(spacing: 10) { Image(systemName: "magnifyingglass").foregroundStyle(Theme.soft); TextField(L("Marca o modello"), text: $query).font(.body).autocorrectionDisabled() }.padding(.horizontal, 14).frame(height: 50).overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.soft.opacity(0.6), lineWidth: 1) }
+                Toggle(L("Solo quelli che ti bastano"), isOn: $fit).font(.subheadline.weight(.semibold)).tint(Theme.ink)
                 if list.isEmpty { Text(L("Non c'è. Scrivi i watt a mano nella pagina dell'ampli.")).foregroundStyle(Theme.soft) }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 16)], spacing: 26) { ForEach(list) { m in cell(m, m.id == on) } }
-                Text(L("Watt e misure indicativi. Il segno indica quelli ricontrollati sulla scheda. Le immagini sono disegni.")).font(.system(size: 14)).foregroundStyle(Theme.soft)
+                Text(L("Watt e misure indicativi. Il segno indica quelli ricontrollati sulla scheda. Le immagini sono disegni.")).font(.footnote).foregroundStyle(Theme.soft)
             }.padding(.horizontal, 24).padding(.top, 8).padding(.bottom, 20)
         }
         .background(Theme.form).navigationTitle(L("Amplificatori")).navigationBarTitleDisplayMode(.inline)
@@ -559,9 +564,9 @@ struct AmpCatalog: View {
         Button { chosen = m.id; Rete.shared.want(Cotta.slug(m.full)) } label: {
             VStack(spacing: 4) {
                 Group { if let i = Portrait.photo(m.full) { Image(uiImage: i).resizable().scaledToFit() } else { Image(systemName: "amplifier").font(.system(size: 40)).foregroundStyle(Theme.soft) } }.frame(height: 100).accessibilityHidden(true)
-                HStack(spacing: 7) { if on { Circle().fill(Theme.ember).frame(width: 9, height: 9) }; Text(Ld(m.name)).font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.7) }
-                Text(Ld(m.brand)).font(.system(size: 14)).foregroundStyle(Theme.soft)
-                HStack(spacing: 4) { Text("\(m.channels) × \(num(m.w8, 0)) W"); if m.seen { Image(systemName: "checkmark.seal").accessibilityLabel(Text(L("Dati controllati"))) } }.font(.system(size: 14)).foregroundStyle(Theme.soft)
+                HStack(spacing: 7) { if on { Circle().fill(Theme.ember).frame(width: 9, height: 9) }; Text(Ld(m.name)).font(.callout.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.7) }
+                Text(Ld(m.brand)).font(.footnote).foregroundStyle(Theme.soft)
+                HStack(spacing: 4) { Text("\(m.channels) × \(num(m.w8, 0)) W"); if m.seen { Image(systemName: "checkmark.seal").accessibilityLabel(Text(L("Dati controllati"))) } }.font(.footnote).foregroundStyle(Theme.soft)
             }.frame(maxWidth: .infinity).contentShape(.rect)
         }.buttonStyle(.plain)
     }
@@ -572,15 +577,13 @@ struct SpeakersPage: View {
         let p = store.project, kept = store.saved.contains { $0.role == .cassa && $0.name == p.speaker.full }
         Page(title: L("Casse")) {
             Section {
-                NavigationLink { CatalogView(title: L("Modelli"), list: Catalog.speakers, current: p.speaker, pick: { m in store.edit { $0.speaker = m; $0.speakerFinish = Dress.natural(m); $0.tidy() }; store.mark("casse") }, role: .cassa) } label: { LabeledContent(L("Modello")) { Text(p.speaker.label).lineLimit(1) } }
                 Picker(L("Finitura"), selection: store.bind(\.speakerFinish)) { ForEach(Finish.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented)
             }
-            Section { AimRow().padding(.vertical, 4) } header: { Text(L("Come sono girate")) }
             Section { if let f = p.support(.speaker(0)) { LabeledContent(L("Appoggiate su"), value: f.kind.name.lowercased()) } else { NumberRow(label: L("Altezza da terra"), unit: "m", value: store.number(\.speakerZ, 0...2.5), range: 0...2.5) }; NumberRow(label: L("Altezza delle tue orecchie"), unit: "m", value: store.number(\.earZ, 0.4...2.2), range: 0.4...2.2) }
             if p.speakers.count == 2 { Section { Toggle(L("Incassate nel muro"), isOn: Binding(get: { store.project.flush == true }, set: { v in store.edit { $0.embed(v) } })) } footer: { Text(L("Come negli studi: a filo della parete, rivolte verso di te. Quella parete non fa più rimbalzi.")) } }
             Section { Button(L("Siediti alla distanza giusta"), systemImage: "triangle") { triangle() } }
             Details {
-                LabeledContent(L("Tra le casse"), value: "\(num(d(p.speakers[0], p.speakers[1]), 2)) m"); LabeledContent(L("Tu e la sinistra"), value: "\(num(d(p.speakers[0], p.ear), 2)) m"); LabeledContent(L("Tu e la destra"), value: "\(num(d(p.speakers[1], p.ear), 2)) m"); LabeledContent(L("Scendono fino a"), value: "\(num(p.speaker.f3 * p.low, 0)) Hz")
+                LabeledContent(L("Tra le casse"), value: Units.turn("\(num(d(p.speakers[0], p.speakers[1]), 2)) m")); LabeledContent(L("Tu e la sinistra"), value: Units.turn("\(num(d(p.speakers[0], p.ear), 2)) m")); LabeledContent(L("Tu e la destra"), value: Units.turn("\(num(d(p.speakers[1], p.ear), 2)) m")); LabeledContent(L("Scendono fino a"), value: "\(num(p.speaker.f3 * p.low, 0)) Hz")
                 NavigationLink(L("Non c'è il tuo modello? Scrivi le misure")) { FreeSize(sub: false).onDisappear { store.mark("casse") } }
                 Button(kept ? L("Nei preferiti") : L("Salva nei preferiti"), systemImage: kept ? "star.fill" : "star") { withAnimation { store.keep(Favorite(name: p.speaker.full, role: .cassa, speaker: p.speaker, finish: p.speakerFinish)) } }
             }
@@ -604,8 +607,8 @@ struct CatalogView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 HStack(spacing: 10) {
-                    Image(systemName: "magnifyingglass").foregroundStyle(Theme.soft); TextField(L("Marca o modello"), text: $query).font(.system(size: 17)).autocorrectionDisabled()
-                    if !query.isEmpty { Button { query = "" } label: { Image(systemName: "xmark").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.soft).frame(width: 36, height: 36).contentShape(.rect) }.buttonStyle(.plain).accessibilityLabel(Text(L("Cancella"))) }
+                    Image(systemName: "magnifyingglass").foregroundStyle(Theme.soft); TextField(L("Marca o modello"), text: $query).font(.body).autocorrectionDisabled()
+                    if !query.isEmpty { Button { query = "" } label: { Image(systemName: "xmark").font(.footnote.weight(.semibold)).foregroundStyle(Theme.soft).frame(width: 36, height: 36).contentShape(.rect) }.buttonStyle(.plain).accessibilityLabel(Text(L("Cancella"))) }
                 }.padding(.horizontal, 14).frame(height: 50).overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.soft.opacity(0.6), lineWidth: 1) }
                 ScrollViewReader { q in
                     ScrollView(.horizontal) { HStack(spacing: 8) { chip(L("Tutte"), nil); ForEach(brands, id: \.self) { chip($0, $0) } }.padding(.horizontal, 24) }.scrollIndicators(.hidden).padding(.horizontal, -24)
@@ -614,7 +617,7 @@ struct CatalogView: View {
                 if query.isEmpty, brand == nil, let r = role { mine(r) }
                 if shown.isEmpty { Text(L("Non c'è. Scegline una simile, poi correggi le misure nella sua pagina.")).foregroundStyle(Theme.soft) }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 16)], spacing: 26) { ForEach(shown) { m in cell(m, m.id == on) } }
-                Text(L("Il segno indica le misure ricontrollate sulla scheda. Le immagini sono disegni, non foto del prodotto.")).font(.system(size: 14)).foregroundStyle(Theme.soft)
+                Text(L("Il segno indica le misure ricontrollate sulla scheda. Le immagini sono disegni, non foto del prodotto.")).font(.footnote).foregroundStyle(Theme.soft)
                 Shelf()
             }.padding(.horizontal, 24).padding(.top, 8).padding(.bottom, 20)
         }
@@ -625,15 +628,15 @@ struct CatalogView: View {
         Button { chosen = m.id; Rete.shared.want(Cotta.slug(m)) } label: {
             VStack(spacing: 4) {
                 Portrait(m: m).frame(height: 150)
-                HStack(spacing: 7) { if on { Circle().fill(Theme.ember).frame(width: 9, height: 9) }; Text(Ld(m.name)).font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.7) }
-                Text(Ld(m.brand)).font(.system(size: 14)).foregroundStyle(Theme.soft)
-                HStack(spacing: 4) { Text("\(num(m.h / 10, 0)) × \(num(m.w / 10, 0)) × \(num(m.d / 10, 0)) cm"); if m.seen == true { Image(systemName: "checkmark.seal").accessibilityLabel(Text(L("Misure controllate"))) } }.font(.system(size: 14)).foregroundStyle(Theme.soft)
+                HStack(spacing: 7) { if on { Circle().fill(Theme.ember).frame(width: 9, height: 9) }; Text(Ld(m.name)).font(.callout.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.7) }
+                Text(Ld(m.brand)).font(.footnote).foregroundStyle(Theme.soft)
+                HStack(spacing: 4) { Text(Units.turn("\(num(m.h / 10, 0)) × \(num(m.w / 10, 0)) × \(num(m.d / 10, 0)) cm")); if m.seen == true { Image(systemName: "checkmark.seal").accessibilityLabel(Text(L("Misure controllate"))) } }.font(.footnote).foregroundStyle(Theme.soft)
             }.frame(maxWidth: .infinity).contentShape(.rect)
         }.buttonStyle(.plain)
     }
     private func chip(_ t: String, _ b: String?) -> some View {
         let on = brand == b
-        return Button { withAnimation(.snappy) { brand = b } } label: { Text(t).font(.system(size: 15, weight: .semibold)).foregroundStyle(on ? Theme.onInk : Theme.ink).padding(.horizontal, 15).frame(height: 38).background(Capsule().fill(on ? Theme.ink : Theme.quiet)).contentShape(.capsule) }.buttonStyle(.plain).id(t).accessibilityAddTraits(on ? .isSelected : [])
+        return Button { withAnimation(.snappy) { brand = b } } label: { Text(t).font(.subheadline.weight(.semibold)).foregroundStyle(on ? Theme.onInk : Theme.ink).padding(.horizontal, 15).frame(height: 38).background(Capsule().fill(on ? Theme.ink : Theme.quiet)).contentShape(.capsule) }.buttonStyle(.plain).id(t).accessibilityAddTraits(on ? .isSelected : [])
     }
     /// Prima le marche di cui abbiamo più modelli.
     private var brands: [String] { let n = Dictionary(grouping: list, by: \.brand).mapValues(\.count); return n.keys.filter { $0 != "Generica" }.sorted { n[$0]! != n[$1]! ? n[$0]! > n[$1]! : $0.lowercased() < $1.lowercased() } + (n["Generica"] == nil ? [] : ["Generica"]) }
@@ -646,7 +649,7 @@ struct CatalogView: View {
     }
     @ViewBuilder private func mine(_ r: Favorite.Role) -> some View {
         let list = store.saved.filter { $0.role == r }
-        if !list.isEmpty { VStack(alignment: .leading, spacing: 0) { Text(L("I tuoi preferiti")).font(.system(size: 15, weight: .semibold)); ForEach(list) { f in Button { store.place(f); dismiss() } label: { HStack { Label(f.name, systemImage: "star"); Spacer() }.frame(minHeight: 44).contentShape(.rect) }.buttonStyle(.plain) } } }
+        if !list.isEmpty { VStack(alignment: .leading, spacing: 0) { Text(L("I tuoi preferiti")).font(.subheadline.weight(.semibold)); ForEach(list) { f in Button { store.place(f); dismiss() } label: { HStack { Label(f.name, systemImage: "star"); Spacer() }.frame(minHeight: 44).contentShape(.rect) }.buttonStyle(.plain) } } }
     }
 }
 /// I modelli 3D che non stanno nell'app: arrivano da soli quando li scegli, oppure tutti insieme.
@@ -655,8 +658,8 @@ struct Shelf: View {
     var body: some View {
         if r.missing > 0 {
             VStack(alignment: .leading, spacing: 8) {
-                Text(r.stuck ? L("Non riesco a scaricare i modelli 3D. Controlla la connessione.") : L("I modelli 3D meno comuni si scaricano quando li scegli e poi restano sul telefono.")).font(.system(size: 14)).foregroundStyle(Theme.soft)
-                Button { r.all() } label: { Text(r.left.map { L("Ne mancano \($0). Ferma") } ?? L("Scarica tutti (\(num(r.weight, 0)) MB)")).font(.system(size: 15, weight: .semibold)).monospacedDigit().foregroundStyle(Theme.ink).frame(minHeight: 40).contentShape(.rect) }.buttonStyle(.plain)
+                Text(r.stuck ? L("Non riesco a scaricare i modelli 3D. Controlla la connessione.") : L("I modelli 3D meno comuni si scaricano quando li scegli e poi restano sul telefono.")).font(.footnote).foregroundStyle(Theme.soft)
+                Button { r.all() } label: { Text(r.left.map { L("Ne mancano \($0). Ferma") } ?? L("Scarica tutti (\(num(r.weight, 0)) MB)")).font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(Theme.ink).frame(minHeight: 40).contentShape(.rect) }.buttonStyle(.plain)
             }
         }
     }
@@ -700,7 +703,7 @@ struct FreeSize: View {
     var body: some View {
         PanelForm {
             Section { row(L("Altezza"), \.h, 100...1800); row(L("Larghezza"), \.w, 80...800); row(L("Profondità"), \.d, 80...900) } header: { Text(L("Misure")) }
-            Section { NumberRow(label: L("Scende fino a"), unit: "Hz", value: Binding(get: { store.project.speaker.f3 }, set: { v in store.edit("f3") { $0.speaker = custom($0.speaker); $0.speaker.f3 = min(150, max(15, v)) } }), digits: 0, range: 15...150) } footer: { Text(L("È il numero più basso della risposta in frequenza scritta sulla scheda della cassa.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
+            Section { NumberRow(label: L("Scende fino a"), unit: "Hz", value: Binding(get: { store.project.speaker.f3 }, set: { v in store.edit("f3") { $0.speaker = custom($0.speaker); $0.speaker.f3 = min(150, max(15, v)) } }), digits: 0, range: 15...150) } footer: { Text(L("È il numero più basso della risposta in frequenza scritta sulla scheda della cassa.")).font(.footnote).foregroundStyle(Theme.soft) }
         }
         .navigationTitle(L("Dimensioni libere")).navigationBarTitleDisplayMode(.inline)
     }
@@ -713,13 +716,13 @@ struct SubPage: View {
     var body: some View {
         let p = store.project
         Page(title: L("Sub")) {
-            Section { MainButton(title: p.subs.isEmpty ? L("Aggiungi un sub al posto giusto") : L("Trova il posto migliore"), icon: "wand.and.sparkles") { withAnimation { store.optimize() } }.disabled(store.solution == nil) } footer: { Text(store.note ?? L("Sceglie posto, livello e ritardo per dove ascolti.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
+            Section { MainButton(title: p.subs.isEmpty ? L("Aggiungi un sub al posto giusto") : L("Trova il posto migliore"), icon: "wand.and.sparkles") { withAnimation { store.optimize() } }.disabled(store.solution == nil) } footer: { Text(store.note ?? L("Sceglie posto, livello e ritardo per dove ascolti.")).font(.footnote).foregroundStyle(Theme.soft) }
+            if !p.subs.isEmpty { Section { Toggle(L("Mostra dove suona meglio"), isOn: Binding(get: { store.heat != nil }, set: { _ in store.toggleHeat() })).disabled(store.solution == nil) } footer: { Text(L("Colora il pavimento: verde dove il sub suona meglio per te.")).font(.footnote).foregroundStyle(Theme.soft) } }
             Section {
                 Stepper(L("Quanti: \(p.subs.count)"), value: Binding(get: { store.project.subs.count }, set: setCount), in: 0...4)
                 if !p.subs.isEmpty { kind(p) }
             }
             if !p.subs.isEmpty {
-                Section { Toggle(L("Mostra dove suona meglio"), isOn: Binding(get: { store.heat != nil }, set: { _ in store.toggleHeat() })).disabled(store.solution == nil) } footer: { Text(L("Verde dove il sub suona meglio per te.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
                 Details { tuning; keep(p) }
             }
         }
@@ -752,7 +755,7 @@ struct WooferPanel: View {
             Section {
                 NumberRow(label: "Fs", unit: "Hz", value: store.number(key.appending(path: \.fs), 5...200), digits: 1, range: 5...200); NumberRow(label: "Qts", unit: "", value: store.number(key.appending(path: \.qts), 0.1...2), range: 0.1...2); NumberRow(label: "Qes", unit: "", value: store.number(key.appending(path: \.qes), 0.1...3), range: 0.1...3); NumberRow(label: "Vas", unit: "l", value: store.number(key.appending(path: \.vas), 1...1000), digits: 1, range: 1...1000)
                 NumberRow(label: "Re", unit: "Ω", value: store.number(key.appending(path: \.re), 0.5...20), range: 0.5...20); NumberRow(label: "Sd", unit: "cm²", value: store.number(key.appending(path: \.sd), 20...2500), digits: 1, range: 20...2500); NumberRow(label: "Xmax", unit: "mm", value: store.number(key.appending(path: \.xmax), 1...60), digits: 1, range: 1...60)
-            } header: { Text(L("Parametri")) } footer: { Text(L("Sono i parametri di Thiele e Small, li trovi sulla scheda dell'altoparlante.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
+            } header: { Text(L("Parametri")) } footer: { Text(L("Sono i parametri di Thiele e Small, li trovi sulla scheda dell'altoparlante.")).font(.footnote).foregroundStyle(Theme.soft) }
         }
         .navigationTitle(L("Altoparlante")).navigationBarTitleDisplayMode(.inline)
     }
@@ -765,12 +768,12 @@ struct LearnSection: View {
     var body: some View {
         Section {
             if let v = store.learning { VStack(alignment: .leading, spacing: 10) { Text(L("Confronto calcolo e realtà")); ProgressView(value: v) }.padding(.vertical, 4) } else { MainButton(title: tuned ? L("Impara di nuovo") : L("Impara dalla mia stanza"), icon: "brain") { store.learn() } }
-        } header: { Text(L("Rendi veri i consigli")) } footer: { Text(L("Il calcolo usa muri e casse da manuale, i tuoi sono diversi. Qui Sala li corregge finché la curva calcolata somiglia a quella misurata. Il suono in casa non cambia, cambiano i consigli.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
+        } header: { Text(L("Rendi veri i consigli")) } footer: { Text(L("Il calcolo usa muri e casse da manuale, i tuoi sono diversi. Qui Sala li corregge finché la curva calcolata somiglia a quella misurata. Il suono in casa non cambia, cambiano i consigli.")).font(.footnote).foregroundStyle(Theme.soft) }
         if store.learned != nil || tuned {
             Section {
                 if let t = store.learned { Text(t).foregroundStyle(tuned ? Theme.ink : Theme.ember) }
                 if tuned { Button(L("Cosa mi conviene fare"), systemImage: "arrow.right.circle.fill") { store.go(.better); store.compare() }.fontWeight(.semibold); values }
-            } footer: { Text(note).font(.system(size: 14)).foregroundStyle(Theme.soft) }
+            } footer: { Text(note).font(.footnote).foregroundStyle(Theme.soft) }
         }
     }
     @ViewBuilder private var values: some View {
@@ -789,7 +792,7 @@ struct MeasurePanel: View {
             Section {
                 if case .running(let v) = meter.phase { VStack(alignment: .leading, spacing: 10) { Label(L("Ascolto la stanza, resta in silenzio"), systemImage: "waveform").symbolEffect(.variableColor.iterative); ProgressView(value: v) }.padding(.vertical, 4) }
                 else { MainButton(title: store.measured == nil ? L("Avvia la misura") : L("Misura di nuovo"), icon: "mic.fill") { meter.start(play: true) } }
-            } footer: { Text(L("Collega questo dispositivo all'impianto e tienilo dove tieni la testa. Volume medio, tutti zitti per 10 secondi.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
+            } footer: { Text(L("Collega questo dispositivo all'impianto e tienilo dove tieni la testa. Volume medio, tutti zitti per 10 secondi.")).font(.footnote).foregroundStyle(Theme.soft) }
             if case .failed(let t) = meter.phase { Section { Label(t, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange) } }
             if !store.takes.isEmpty { LearnSection() }
             Section {
@@ -811,14 +814,14 @@ struct CrossoverForm: View {
     private func form(_ p: Passive) -> some View {
         ScrollViewReader { proxy in
             PanelForm {
-                Section { FilterCurve(passive: p).frame(height: 150) } footer: { Text(L("Blu il woofer, arancio il tweeter.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
+                Section { FilterCurve(passive: p).frame(height: 150) } footer: { Text(L("Blu il woofer, arancio il tweeter.")).font(.footnote).foregroundStyle(Theme.soft) }
                 Section {
                     NumberRow(label: L("Taglio"), unit: "Hz", value: store.number(\.passive.fc, 300...8000), digits: 0, range: 300...8000, quick: [2000, 2500, 3000, 3500])
                     Picker(L("Pendenza"), selection: store.bind(\.passive.slope)) { ForEach(Slope.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented)
                     Picker(L("Altoparlanti"), selection: store.bind(\.passive.ohm)) { Text("4 Ω").tag(4.0); Text("6 Ω").tag(6.0); Text("8 Ω").tag(8.0) }.pickerStyle(.segmented)
-                } footer: { Text(p.slope == .lr2 ? L("Con 12 dB collega il tweeter con + e − scambiati.") : "").font(.system(size: 14)).foregroundStyle(Theme.soft) }
+                } footer: { Text(p.slope == .lr2 ? L("Con 12 dB collega il tweeter con + e − scambiati.") : "").font(.footnote).foregroundStyle(Theme.soft) }
                 list("Woofer", Audio.parts(p, high: false)); list("Tweeter", Audio.parts(p, high: true))
-                Section {} footer: { Text(L("Valori per altoparlanti ideali: prima di comprare i pezzi, controlla l'impedenza vera sulle loro schede.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
+                Section {} footer: { Text(L("Valori per altoparlanti ideali: prima di comprare i pezzi, controlla l'impedenza vera sulle loro schede.")).font(.footnote).foregroundStyle(Theme.soft) }
             }
             .onChange(of: part) { _, n in if let n { withAnimation { proxy.scrollTo(n, anchor: .center) } } }
         }

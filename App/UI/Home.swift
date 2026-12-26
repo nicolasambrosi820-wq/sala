@@ -11,8 +11,8 @@ struct BigButton: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 8) { if busy { ProgressView().tint(main ? Theme.onInk : Theme.ink) } else if let icon { Image(systemName: icon) }; Text(title).lineLimit(1).minimumScaleFactor(0.75) }
-                .font(.system(size: 17, weight: .semibold)).foregroundStyle(main ? Theme.onInk : Theme.ink).padding(.horizontal, 12).frame(maxWidth: .infinity, minHeight: size == .compact ? 48 : 54)
-                .background(RoundedRectangle(cornerRadius: 14).fill(main ? Theme.ink : Theme.quiet)).contentShape(.rect)
+                .font(.body.weight(.semibold)).foregroundStyle(main ? Theme.onInk : Theme.ink).padding(.horizontal, 12).frame(maxWidth: .infinity, minHeight: size == .compact ? 48 : 54)
+                .key(main).contentShape(.rect)
         }.buttonStyle(.plain).disabled(busy)
     }
 }
@@ -25,10 +25,10 @@ struct Line: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 14) {
-                Image(systemName: icon).font(.system(size: 19, weight: .regular)).foregroundStyle(Theme.ink).frame(width: 28)
-                Text(title).font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.ink)
-                Spacer(minLength: 8); Text(value).font(.system(size: 16)).foregroundStyle(Theme.soft).lineLimit(1).minimumScaleFactor(0.75)
-                Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.soft)
+                Image(systemName: icon).font(.body.weight(.regular)).foregroundStyle(Theme.ink).frame(width: 28)
+                Text(title).font(.body.weight(.semibold)).foregroundStyle(Theme.ink)
+                Spacer(minLength: 8); Text(value).font(.callout).foregroundStyle(Theme.soft).lineLimit(1).minimumScaleFactor(0.75)
+                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Theme.soft)
             }.frame(minHeight: size == .compact ? 44 : 54).contentShape(.rect).overlay(alignment: .bottom) { if !last { Theme.line.frame(height: 1).padding(.leading, 42) } }
         }.buttonStyle(.plain)
     }
@@ -37,7 +37,7 @@ struct Line: View {
 struct Small: View {
     var title: String, icon: String
     let action: () -> Void
-    var body: some View { Button(action: action) { HStack(spacing: 6) { Image(systemName: icon).font(.system(size: 14, weight: .medium)); Text(title).font(.system(size: 15, weight: .medium)).lineLimit(1) }.foregroundStyle(Theme.ink).frame(minHeight: 40).contentShape(.rect) }.buttonStyle(.plain) }
+    var body: some View { Button(action: action) { HStack(spacing: 6) { Image(systemName: icon).font(.footnote.weight(.medium)); Text(title).font(.subheadline.weight(.medium)).lineLimit(1) }.foregroundStyle(Theme.ink).frame(minHeight: 40).contentShape(.rect) }.buttonStyle(.plain) }
 }
 /// Impaginazione uguale ovunque: titolo grande, una frase, il resto. Sta sullo sfondo, senza riquadro.
 struct Sheetlet<C: View>: View {
@@ -49,11 +49,11 @@ struct Sheetlet<C: View>: View {
         VStack(alignment: .leading, spacing: slim ? 11 : 16) {
             HStack(alignment: .top, spacing: 10) {
                 VStack(alignment: .leading, spacing: slim ? 3 : 6) {
-                    Text(title).font(.system(size: slim ? 26 : 32, weight: .bold)).tracking(-0.6).foregroundStyle(Theme.ink).lineLimit(2).minimumScaleFactor(0.75).fixedSize(horizontal: false, vertical: true)
-                    if !say.isEmpty { Text(say).font(.system(size: slim ? 15 : 17)).foregroundStyle(Theme.soft).lineLimit(4).fixedSize(horizontal: false, vertical: true) }
+                    Text(title).font((slim ? Font.title2 : .title).weight(.bold)).tracking(-0.6).foregroundStyle(Theme.ink).lineLimit(2).minimumScaleFactor(0.75).fixedSize(horizontal: false, vertical: true)
+                    if !say.isEmpty { Text(say).font(slim ? .subheadline : .body).foregroundStyle(Theme.soft).lineLimit(4).fixedSize(horizontal: false, vertical: true) }
                 }
                 Spacer(minLength: 0)
-                if let back { Button(action: back) { Image(systemName: "xmark").font(.system(size: 17, weight: .medium)).foregroundStyle(Theme.soft).frame(width: 44, height: 44).contentShape(.rect) }.buttonStyle(.plain).accessibilityLabel(Text(L("Torna indietro"))).padding(.top, -5).padding(.trailing, -12) }
+                if let back { Button(action: back) { Image(systemName: "xmark").font(.body.weight(.medium)).foregroundStyle(Theme.soft).frame(width: 44, height: 44).contentShape(.rect) }.buttonStyle(.plain).accessibilityLabel(Text(L("Torna indietro"))).padding(.top, -5).padding(.trailing, -12) }
             }
             content()
         }
@@ -86,11 +86,11 @@ struct SetupCard: View {
         }.id(at).transition(.opacity)
     }
     private func nav<C: View>(@ViewBuilder _ c: () -> C) -> some View {
-        VStack(alignment: .leading, spacing: 14) { Dots(at: at, of: 5) { k in if k < at { store.ask(k) } }; HStack(spacing: 10) { Button { store.ask(at == 4 && store.project.speaker.active ? 2 : at - 1) } label: { Image(systemName: "chevron.left").font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.ink).frame(width: 54, height: 54).background(RoundedRectangle(cornerRadius: 14).fill(Theme.quiet)).contentShape(.rect) }.buttonStyle(.plain).accessibilityLabel(Text(L("Indietro"))); c() } }
+        VStack(alignment: .leading, spacing: 14) { Dots(at: at, of: 5) { k in if k < at { store.ask(k) } }; HStack(spacing: 10) { Button { store.ask(at == 4 && store.project.speaker.active ? 2 : at - 1) } label: { Image(systemName: "chevron.left").font(.body.weight(.semibold)).foregroundStyle(Theme.ink).frame(width: 54, height: 54).key(false).contentShape(.rect) }.buttonStyle(.plain).accessibilityLabel(Text(L("Indietro"))); c() } }
     }
     private func size(w: Double? = nil, d: Double? = nil, h: Double? = nil) { let b = store.project.room.bounds; store.edit("misure") { $0.resize(w ?? b.x1 - b.x0, d ?? b.y1 - b.y0, h ?? $0.room.ceiling.high) } }
     private func row(_ t: String, _ v: Double, _ r: ClosedRange<Double>, _ set: @escaping (Double) -> Void) -> some View {
-        HStack { Text(t).font(.system(size: 17)); Spacer(); ValuePill(label: t, text: "\(num(v, 2)) m", step: 0.1, tick: 0.05, range: r, value: Binding(get: { v }, set: set)) }
+        HStack { Text(t).font(.body); Spacer(); ValuePill(label: t, text: Units.long(v), step: 0.1, tick: 0.05, range: r, value: Binding(get: { v }, set: set)) }
     }
 }
 
@@ -100,12 +100,12 @@ struct RoomCard: View {
     var body: some View {
         let p = store.project, b = p.room.bounds
         VStack(spacing: 0) {
-            Line(title: L("Casse"), value: p.speaker.label, icon: "hifispeaker") { store.panel = .speakers }
-            Line(title: L("Sub"), value: p.subs.isEmpty ? L("Nessuno") : p.subModel?.label ?? L("Costruito da te"), icon: "hifispeaker.fill") { store.panel = .sub }
+            Line(title: L("Casse"), value: p.speaker.label, icon: "hifispeaker") { withAnimation(.smooth) { store.selected = .speaker(0) } }
+            Line(title: L("Sub"), value: p.subs.isEmpty ? L("Nessuno") : p.subModel?.label ?? L("Costruito da te"), icon: "dot.square") { if p.subs.isEmpty { store.panel = .sub } else { withAnimation(.smooth) { store.selected = .sub(0) } } }
             Line(title: L("Ampli"), value: p.amp.model?.label ?? (p.speaker.active ? L("Dentro le casse") : L("Da scegliere")), icon: "amplifier") { store.panel = .amp }
             Line(title: L("Surround"), value: p.format.parts[0] > 2 ? p.formatName : p.subs.isEmpty ? L("No, solo stereo") : L("\(p.formatName), musica"), icon: "film") { store.panel = .format }
-            Line(title: L("Stanza"), value: "\(num(b.x1 - b.x0, 2)) × \(num(b.y1 - b.y0, 2)) m", icon: "ruler") { store.panel = .room }
-            let l = store.todo, n = l.filter(\.done).count; if n < l.count { Line(title: L("Cose da fare"), value: L("\(n) di \(l.count)"), icon: "checklist") { store.panel = .todo } }
+            Line(title: L("Stanza"), value: Units.area(b.x1 - b.x0, b.y1 - b.y0), icon: "ruler") { store.panel = .room }
+            let l = store.todo, n = l.filter(\.done).count; Line(title: L("Cose da fare"), value: n < l.count ? L("\(n) di \(l.count)") : L("Tutte fatte"), icon: "checklist", last: true) { store.panel = .todo }
             BigButton(title: L("Sposta casse e mobili"), icon: "hand.draw") { withAnimation(.smooth) { store.arranging = true; store.top = true } }.padding(.top, 10)
         }.padding(.horizontal, 20).padding(.bottom, 6)
     }
@@ -113,7 +113,7 @@ struct RoomCard: View {
 struct CarCard: View {
     @Environment(Store.self) private var store
     var body: some View {
-        Sheetlet(title: L("La tua auto"), say: L("Scegli il modello, poi casse e sub.")) {
+        Sheetlet(title: L("La tua auto"), say: L("Scegli il modello, poi casse e sub. Il disegno è una prima versione: forma di base, non quella esatta.")) {
             HStack(spacing: 10) { BigButton(title: L("Modello"), main: false) { store.panel = .room }; BigButton(title: L("Casse e ampli")) { store.panel = .system } }
         }
     }
@@ -154,7 +154,7 @@ struct BetterCard: View {
     var body: some View {
         let p = store.project, todo = p.plan.firstIndex { !$0.done }
         Group {
-            if p.car != nil { Sheetlet(title: L("La tua auto"), say: L("Curva, consigli e filtri.")) { BigButton(title: L("Apri i consigli")) { store.panel = .improve } } }
+            if p.car != nil { CarBest() }
             else if let k = todo { step(p.plan[k], k, p.plan.count) }
             else if !p.plan.isEmpty { done }
             else { problem }
@@ -168,15 +168,15 @@ struct BetterCard: View {
             let bad = q?.id == "assetto" || store.project.wrong == .covered ? store.project.wrong : nil
             Sheetlet(title: bad?.title ?? (store.expert ? s.title : s.plain), say: slim && !open && bad == nil ? "" : bad?.say ?? (store.expert ? s.meaning : cause(q, s))) {
                 ScoreLine().padding(.vertical, -6)
-                if bad == nil, !slim || open, store.expert || store.ghost != nil { MiniCurve() }
+                NoteStrip()
                 VStack(alignment: .leading, spacing: slim ? 9 : 12) {
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        Text(!ready ? L("Cerco la mossa migliore") : q.map { trim(moves.count > 1 ? moves[0].0 : $0.act.isEmpty ? $0.name : $0.act) } ?? (store.refused ? L("Hai scartato le mosse che contano di più") : L("Non c'è niente da spostare"))).font(.system(size: moves.count < 2 && (q?.act.count ?? 0) > 75 ? 16.5 : 18, weight: .semibold)).foregroundStyle(Theme.ink).lineLimit(4).fixedSize(horizontal: false, vertical: true)
-                        Spacer(minLength: 0); if let q { if why(q.id) != nil { Button { withAnimation(.smooth(duration: 0.25)) { open.toggle() } } label: { Image(systemName: open ? "xmark.circle" : "questionmark.circle").font(.system(size: 20)).foregroundStyle(Theme.soft).frame(width: 44, height: 30).contentShape(.rect) }.buttonStyle(.plain).accessibilityLabel(Text(L("Perché?"))) } }
+                        Text(!ready ? L("Cerco la mossa migliore") : q.map { trim(moves.count > 1 ? moves[0].0 : $0.act.isEmpty ? $0.name : $0.act) } ?? (store.refused ? L("Hai scartato le mosse che contano di più") : L("Non c'è niente da spostare"))).font((moves.count < 2 && (q?.act.count ?? 0) > 75 ? Font.callout : .body).weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(4).fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 0); if let q { if why(q.id) != nil { Button { withAnimation(.smooth(duration: 0.25)) { open.toggle() } } label: { Image(systemName: open ? "xmark.circle" : "questionmark.circle").font(.title3).foregroundStyle(Theme.soft).frame(width: 44, height: 30).contentShape(.rect) }.buttonStyle(.plain).accessibilityLabel(Text(L("Perché?"))) } }
                     }
-                    if open, let w = q.flatMap({ why($0.id) }) { Text(w + (q.map(uneven) ?? "")).font(.system(size: 15)).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) }
-                    else if !ready { TimelineView(.periodic(from: .now, by: 0.3)) { _ in HStack(spacing: 9) { ProgressView().controlSize(.small); Text(store.tried > 0 ? L("Posizioni provate: \(store.tried)") : L("Comincio a provare")).monospacedDigit().contentTransition(.numericText()) }.font(.system(size: 15)).foregroundStyle(Theme.soft) } }
-                    else if let t = q.map({ sum($0) + (store.expert ? " " + $0.say : "") }) ?? store.spot { Text(t).font(.system(size: 15)).foregroundStyle(Theme.soft).lineLimit(slim ? 1 : 3).fixedSize(horizontal: false, vertical: true) }
+                    if open, let w = q.flatMap({ why($0.id) }) { Text(w + (q.map(uneven) ?? "")).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) }
+                    else if !ready { TimelineView(.periodic(from: .now, by: 0.3)) { _ in HStack(spacing: 9) { ProgressView().controlSize(.small); Text(store.tried > 0 ? L("Posizioni provate: \(store.tried)") : L("Comincio a provare")).monospacedDigit().contentTransition(.numericText()) }.font(.subheadline).foregroundStyle(Theme.soft) } }
+                    else if let t = q.map({ sum($0) + (store.expert ? " " + $0.say : "") }) ?? store.spot { Text(t).font(.subheadline).foregroundStyle(Theme.soft).lineLimit(slim ? 1 : 3).fixedSize(horizontal: false, vertical: true) }
                     if let q { HStack(spacing: 10) { BigButton(title: L("Non posso"), main: false) { withAnimation { open = false; store.cannot(q) } }; BigButton(title: L("Mostrami")) { withAnimation { open = false; store.use(q) } } } }
                     else if !ready { EmptyView() }
                     else if store.refused { BigButton(title: L("Rivedi le mosse")) { withAnimation { store.reconsider() } } }
@@ -215,22 +215,7 @@ struct Trio: View {
         }.padding(.top, 10).overlay(alignment: .top) { Theme.line.frame(height: 1) }
     }
     private func one(_ t: String, _ icon: String, _ p: Panel) -> some View {
-        Button { store.panel = p } label: { VStack(spacing: 5) { Image(systemName: icon).font(.system(size: 20)).frame(height: 24); Text(t).font(.system(size: 13, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8) }.foregroundStyle(Theme.ink).frame(maxWidth: .infinity, minHeight: 46).contentShape(.rect) }.buttonStyle(.plain)
-    }
-}
-/// La curva senza numeri: serve solo a riconoscere a colpo d'occhio gobbe e buchi.
-struct MiniCurve: View {
-    @Environment(Store.self) private var store
-    var body: some View {
-        Canvas { x, s in
-            guard let c = store.curve else { return }; let d = Learn.soft(c.level, 3), W = Double(s.width), H = Double(s.height), f = Sim.freqs
-            func Y(_ v: Double) -> Double { H * 0.5 - 12 * tanh(v / 12) * H / 27 }
-            x.fill(Path(roundedRect: CGRect(x: 0, y: Y(3), width: W, height: Y(-3) - Y(3)), cornerRadius: 5), with: .color(Theme.good.opacity(0.13)))
-            if let g = store.ghost { let o = Learn.soft(g.level, 3); var p = Path(); for i in f.indices where f[i] >= 20 && f[i] <= 200 { let q = CGPoint(x: W * log(f[i] / 20) / log(10), y: Y(o[i] - g.mean)); if p.isEmpty { p.move(to: q) } else { p.addLine(to: q) } }; x.stroke(p, with: .color(Color.primary.opacity(0.24)), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)) }
-            var p = Path(); for i in f.indices where f[i] >= 20 && f[i] <= 200 { let q = CGPoint(x: W * log(f[i] / 20) / log(10), y: Y(d[i] - c.mean)); if p.isEmpty { p.move(to: q) } else { p.addLine(to: q) } }
-            x.stroke(p, with: .linearGradient(Gradient(stops: [.init(color: Color(uiColor: Theme.pair(0xCB4A17, 0xF07A45)), location: 0), .init(color: Color(uiColor: Theme.pair(0x8D897F, 0x9A958B)), location: 0.4), .init(color: Color(uiColor: Theme.pair(0x8D897F, 0x9A958B)), location: 0.6), .init(color: Color(uiColor: Theme.pair(0x3D6FA8, 0x7FA9D8)), location: 1)]), startPoint: CGPoint(x: 0, y: 0), endPoint: CGPoint(x: 0, y: H)), style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
-        }.frame(height: store.expert ? 40 : 54).accessibilityHidden(true)
-        if store.expert, store.curve != nil { HStack { ForEach([20, 40, 80, 200], id: \.self) { f in Text(f == 200 ? "200 Hz" : "\(f)"); if f != 200 { Spacer() } } }.font(.system(size: 12)).foregroundStyle(Theme.soft).padding(.top, -10).accessibilityHidden(true) }
+        Button { store.panel = p } label: { VStack(spacing: 5) { Image(systemName: icon).font(.title3).frame(height: 24); Text(t).font(.footnote.weight(.medium)).lineLimit(1).minimumScaleFactor(0.8) }.foregroundStyle(Theme.ink).frame(maxWidth: .infinity, minHeight: 46).contentShape(.rect) }.buttonStyle(.plain)
     }
 }
 struct Dots: View {
@@ -238,7 +223,7 @@ struct Dots: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 5) { ForEach(0..<max(1, of), id: \.self) { i in Capsule().fill(i <= at ? Theme.ink : Color.primary.opacity(0.13)).frame(height: 5).padding(.vertical, 8).contentShape(.rect).onTapGesture { tap?(i) } } }.padding(.vertical, -8)
-            Text(L("Passo \(at + 1) di \(of)")).font(.system(size: 14)).foregroundStyle(Theme.soft)
+            Text(L("Passo \(at + 1) di \(of)")).font(.footnote).foregroundStyle(Theme.soft)
         }.accessibilityElement(children: .ignore).accessibilityLabel(Text(L("Passo \(at + 1) di \(of)")))
     }
 }
@@ -272,8 +257,8 @@ struct BuildCard: View {
                     Picker(L("Grandezza"), selection: Binding(get: { store.lit ?? -1 }, set: { store.design(kind, $0) })) { Text(L("Piccola")).tag(0); Text(L("Media")).tag(1); Text(L("Grande")).tag(2) }.pickerStyle(.segmented).controlSize(.large)
                     HStack(alignment: .top, spacing: 10) {
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(store.designing ? L("Provo il catalogo sulla tua stanza") : b.count == 1 ? w.name : "\(b.count) × \(w.name)").font(.system(size: 18, weight: .semibold)).foregroundStyle(Theme.ink).lineLimit(2)
-                            Text(store.designing ? L("\(Drivers.all.count) altoparlanti, un attimo.") : L("Scende a \(num(Audio.f3(w, b), 0)) Hz, \(num(b.w, 0)) × \(num(b.h, 0)) × \(num(b.d, 0)) cm") + (sub ? "" : store.project.tweeterTail)).font(.system(size: 15)).foregroundStyle(Theme.soft).lineLimit(3).fixedSize(horizontal: false, vertical: true)
+                            Text(store.designing ? L("Provo il catalogo sulla tua stanza") : b.count == 1 ? w.name : "\(b.count) × \(w.name)").font(.body.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(2)
+                            Text(store.designing ? L("\(Drivers.all.count) altoparlanti, un attimo.") : L("Scende a \(num(Audio.f3(w, b), 0)) Hz, \(num(b.w, 0)) × \(num(b.h, 0)) × \(num(b.d, 0)) cm") + (sub ? "" : store.project.tweeterTail)).font(.subheadline).foregroundStyle(Theme.soft).lineLimit(3).fixedSize(horizontal: false, vertical: true)
                         }
                         Spacer(minLength: 0); if store.designing { ProgressView() }
                     }
@@ -283,7 +268,7 @@ struct BuildCard: View {
                 Sheetlet(title: L("Progettala"), say: "") {
                     VStack(spacing: 0) {
                         HStack(spacing: 14) {
-                            Image(systemName: "circle.grid.2x1").font(.system(size: 19)).foregroundStyle(Theme.ink).frame(width: 28); Text(L("Quanti woofer")).font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.ink); Spacer(minLength: 8)
+                            Image(systemName: "circle.grid.2x1").font(.body).foregroundStyle(Theme.ink).frame(width: 28); Text(L("Quanti woofer")).font(.body.weight(.semibold)).foregroundStyle(Theme.ink); Spacer(minLength: 8)
                             Picker(L("Quanti woofer"), selection: Binding(get: { b.count }, set: { n in withAnimation { store.edit { $0.count(n, sub: sub) } } })) { ForEach(sub ? [1, 2] : [1, 2, 3, 4], id: \.self) { Text("\($0)").tag($0) } }.pickerStyle(.segmented).frame(width: sub ? 90 : 160).disabled(b.single)
                         }.frame(minHeight: 54).overlay(alignment: .bottom) { Theme.line.frame(height: 1).padding(.leading, 42) }
                         Line(title: sub ? L("Altoparlante") : "Woofer", value: w.name, icon: "circle.circle") { store.panel = .step(.cono) }
@@ -293,7 +278,7 @@ struct BuildCard: View {
                         Line(title: store.air ? L("Chiudi la cassa") : L("Guarda l'aria"), value: "", icon: "wind", last: sub) { withAnimation { store.open = false; store.step = nil; store.air.toggle() } }
                         if !sub { Line(title: L("Crossover"), value: "\(num(store.project.passive.fc, 0)) Hz", icon: "point.3.connected.trianglepath.dotted", last: true) { store.panel = .step(.incrocio) } }
                     }
-                    if let q = bad.first { Label(q, systemImage: "exclamationmark.triangle.fill").font(.system(size: 15)).foregroundStyle(Theme.ember).lineLimit(3).fixedSize(horizontal: false, vertical: true) }
+                    if let q = bad.first { Label(q, systemImage: "exclamationmark.triangle.fill").font(.subheadline).foregroundStyle(Theme.ember).lineLimit(3).fixedSize(horizontal: false, vertical: true) }
                     pair(L("Come suona"), { store.panel = .step(.suono) })
                 }
             case .tagli: Sheetlet(title: L("Taglia il legno"), say: L("\(b.wood.name) da \(num(b.t * 10, 0)) mm. Nella pagina trovi misure, fori e come metterli sul foglio.")) { dots; pair(L("Vedi i tagli"), { store.panel = .step(.tagli) }) }

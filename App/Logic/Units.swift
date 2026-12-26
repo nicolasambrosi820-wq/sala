@@ -5,6 +5,7 @@ enum Units {
     static var feet: Bool = {
         if let v = ProcessInfo.processInfo.environment["SALA_PIEDI"] { return v == "1" }
         if CommandLine.arguments.contains("-piedi") { return true }
+        if UserDefaults.standard.object(forKey: "piedi") != nil { return UserDefaults.standard.bool(forKey: "piedi") }
         return !Lingua.italian && Locale.current.measurementSystem == .us
     }()
     private static func plain(_ v: Double, _ digits: Int) -> String { Lingua.point(String(format: "%.\(digits)f", v)) }

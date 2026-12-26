@@ -155,8 +155,8 @@ struct FilmTestPage: View {
     var body: some View {
         @Bindable var film = store.film; let rig = Rig(store.project), now = film.show?.scene
         Page(title: L("Test film")) {
-            Section { ForEach(FilmScene.allCases) { s in row(s, now == s) } } footer: { Text(L("Scene fatte apposta per Sala. Le casse che suonano si accendono.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
-            Section { Picker(L("Ascolto"), selection: $film.out) { ForEach(FilmPlayer.Out.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented).listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)).listRowBackground(Color.clear) } footer: { Text(way).font(.system(size: 14)).foregroundStyle(Theme.soft) }
+            Section { ForEach(FilmScene.allCases) { s in row(s, now == s) } } footer: { Text(L("Scene fatte apposta per Sala. Le casse che suonano si accendono.")).font(.footnote).foregroundStyle(Theme.soft) }
+            Section { Picker(L("Ascolto"), selection: $film.out) { ForEach(FilmPlayer.Out.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented).listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)).listRowBackground(Color.clear) } footer: { Text(way).font(.footnote).foregroundStyle(Theme.soft) }
             Section { Toggle(L("Vista dal divano"), isOn: Binding(get: { store.seat }, set: { store.sit($0) })) }
             if let m = rig.missing(.elicottero) { Section { Label(m, systemImage: "arrow.trianglehead.2.clockwise.rotate.90").foregroundStyle(Theme.soft) } }
             if let m = rig.missing(.esplosione) { Section { Label(m, systemImage: "hifispeaker").foregroundStyle(Theme.soft) } }

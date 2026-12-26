@@ -7,6 +7,8 @@ import UniformTypeIdentifiers
     var title = L("Giro di prova")
     private(set) var ready = 0
     private(set) var busy = false
+    /// Sta leggendo il brano scelto.
+    private(set) var reading = false
     private(set) var playing = false
     var failed: String?
     var pick = 0 { didSet { mix() } }
@@ -27,13 +29,22 @@ import UniformTypeIdentifiers
     deinit { watch.forEach { NotificationCenter.default.removeObserver($0) } }
 
     func load(_ u: URL, _ curves: [[Double]]) {
-        let ok = u.startAccessingSecurityScopedResource(); defer { if ok { u.stopAccessingSecurityScopedResource() } }
-        do {
-            let f = try AVAudioFile(forReading: u), fs = f.processingFormat.sampleRate, want = AVAudioFrameCount(min(Double(f.length), fs * 40)); if Double(f.length) > fs * 90 { f.framePosition = AVAudioFramePosition(fs * 30) }
-            guard want > 0, let b = AVAudioPCMBuffer(pcmFormat: f.processingFormat, frameCapacity: want) else { throw CocoaError(.fileReadCorruptFile) }; try f.read(into: b, frameCount: want)
-            guard let d = b.floatChannelData, b.frameLength > 0 else { throw CocoaError(.fileReadCorruptFile) }; let n = Int(b.frameLength), l = Array(UnsafeBufferPointer(start: d[0], count: n)), r = f.processingFormat.channelCount > 1 ? Array(UnsafeBufferPointer(start: d[1], count: n)) : l
-            source = (l, r, fs); title = u.deletingPathExtension().lastPathComponent; failed = nil; prepare(curves)
-        } catch { failed = L("Non riesco a leggere questo brano. I file protetti di Apple Music non si possono usare: prova un mp3, m4a o wav tuo.") }
+        stop(); reading = true; failed = nil
+        DispatchQueue.global(qos: .userInitiated).async {
+            let ok = u.startAccessingSecurityScopedResource(); let r = try? Self.read(u); if ok { u.stopAccessingSecurityScopedResource() }
+            DispatchQueue.main.async {
+                self.reading = false
+                if let r { self.source = r; self.title = u.deletingPathExtension().lastPathComponent; self.prepare(curves) }
+                else { self.failed = L("Non riesco a leggere questo brano. I file protetti di Apple Music non si possono usare: prova un mp3, m4a o wav tuo.") }
+            }
+        }
+    }
+    /// Al massimo 40 secondi, presi dopo l'inizio se il brano è lungo.
+    private static func read(_ u: URL) throws -> (l: [Float], r: [Float], fs: Double) {
+        let f = try AVAudioFile(forReading: u), fs = f.processingFormat.sampleRate, want = AVAudioFrameCount(min(Double(f.length), fs * 40)); if Double(f.length) > fs * 90 { f.framePosition = AVAudioFramePosition(fs * 30) }
+        guard want > 0, let b = AVAudioPCMBuffer(pcmFormat: f.processingFormat, frameCapacity: want) else { throw CocoaError(.fileReadCorruptFile) }; try f.read(into: b, frameCount: want)
+        guard let d = b.floatChannelData, b.frameLength > 0 else { throw CocoaError(.fileReadCorruptFile) }; let n = Int(b.frameLength), l = Array(UnsafeBufferPointer(start: d[0], count: n)), r = f.processingFormat.channelCount > 1 ? Array(UnsafeBufferPointer(start: d[1], count: n)) : l
+        return (l, r, fs)
     }
     /// La prima versione è il brano com'è, le altre passano dalla curva della stanza.
     func prepare(_ curves: [[Double]]) {
@@ -72,12 +83,12 @@ struct ListenPage: View {
             Section {
                 VStack(spacing: 16) {
                     Text(player.title).font(.headline).lineLimit(1)
-                    Button { player.toggle() } label: { Group { if player.busy { ProgressView().tint(.white) } else { Image(systemName: player.playing ? "pause.fill" : "play.fill").font(.system(size: 30)) } }.foregroundStyle(Theme.onInk).frame(width: 76, height: 76).background(Circle().fill(Theme.ink)).contentShape(.circle) }.buttonStyle(.plain).disabled(player.busy || player.ready == 0).accessibilityLabel(Text(player.playing ? L("Pausa") : L("Ascolta")))
+                    Button { player.toggle() } label: { Group { if player.busy { ProgressView().tint(.white) } else { Image(systemName: player.playing ? "pause.fill" : "play.fill").font(.title) } }.foregroundStyle(Theme.onInk).frame(width: 76, height: 76).background(Circle().fill(Theme.ink)).contentShape(.circle) }.buttonStyle(.plain).disabled(player.busy || player.ready == 0).accessibilityLabel(Text(player.playing ? L("Pausa") : L("Ascolta")))
                     Picker(L("Versione"), selection: $player.pick) { ForEach(0..<max(1, player.ready), id: \.self) { Text(names[min($0, names.count - 1)]).tag($0) } }.pickerStyle(.segmented)
                 }
                 .frame(maxWidth: .infinity).padding(.vertical, 10)
-            } footer: { Text(what).font(.system(size: 14)).foregroundStyle(Theme.soft) }
-            Section { Button(L("Scegli un tuo brano"), systemImage: "music.note") { choosing = true }; if let f = player.failed { Text(f).foregroundStyle(.orange) } } footer: { Text(L("Usa le cuffie: il telefono non fa i bassi.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
+            } footer: { Text(what).font(.footnote).foregroundStyle(Theme.soft) }
+            Section { Button { choosing = true } label: { HStack { Label(L("Scegli un tuo brano"), systemImage: "music.note"); Spacer(); if choosing || player.reading { ProgressView() } } }.disabled(choosing || player.reading); if let f = player.failed { Text(f).foregroundStyle(.orange) } } footer: { Text(L("Usa le cuffie: il telefono non fa i bassi.")).font(.footnote).foregroundStyle(Theme.soft) }
         }
         .fileImporter(isPresented: $choosing, allowedContentTypes: [.audio]) { r in if case .success(let u) = r { player.load(u, curves) } }
         .onAppear { player.prepare(curves); if store.fixes == nil { store.compare() } }

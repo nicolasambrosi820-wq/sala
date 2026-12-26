@@ -147,6 +147,27 @@ enum Objects3D {
         // Sotto una cassa larga un palo solo pare in bilico: ne servono due.
         if broad { let twin = pole.clone(); pole.position.x = Float(-w * 0.36); twin.position.x = Float(w * 0.36); g.addChildNode(twin) }; return g
     }
+    /// Banco da regia: piano inclinato pieno di canali, manopole e cursori, strumenti in alto e poggiamani davanti.
+    static func console(_ w: Double, _ d: Double, _ h: Double, _ hex: UInt32) -> SCNNode {
+        let g = SCNNode(), body = Surf.pbr(hex, 0.55), oak = Surf.finish(.legno), dark = Surf.pbr(0x17181B, 0.6), cap = Surf.pbr(0xD9DADC, 0.4), lit = SCNMaterial(); lit.lightingModel = .constant; lit.diffuse.contents = UIColor(hex: 0xF3E3B0)
+        let front = h - 0.14, top = SCNNode(), tilt = 0.2, deep = d - 0.16
+        g.add(.box(w - 0.12, 0.2, d - 0.14, 0.02, body, 0, front - 0.1, -0.02), .box(w, 0.05, 0.15, 0.024, oak, 0, front + 0.01, d / 2 - 0.075)); for x in [-1.0, 1] { g.add(.box(0.06, h - 0.04, d - 0.06, 0.012, oak, x * (w / 2 - 0.03), (h - 0.04) / 2, -0.01)) }
+        g.addChildNode(.box(w - 0.4, front - 0.24, 0.05, 0.01, body, 0, (front - 0.24) / 2, -d / 2 + 0.2))
+        // Piano inclinato verso chi lavora: a ogni canale il suo cursore e quattro manopole.
+        top.position = SCNVector3(0, front + 0.05, -0.08); top.eulerAngles.x = Float(tilt); top.addChildNode(.box(w - 0.13, 0.035, deep, 0.006, dark, 0, 0, 0))
+        let n = max(12, Int((w - 0.3) / 0.075)), step = (w - 0.3) / Double(n), knob = SCNCylinder(radius: 0.009, height: 0.016), slot = SCNBox(width: 0.005, height: 0.002, length: 0.13, chamferRadius: 0), fader = SCNBox(width: 0.016, height: 0.014, length: 0.03, chamferRadius: 0.003), tones: [UInt32] = [0xC8442F, 0x3E77B6, 0x4C9A6A, 0xD9DADC]
+        knob.radialSegmentCount = 12; fader.materials = [cap]; slot.materials = [Surf.pbr(0x050506, 0.9)]; let heads = tones.map { c -> SCNCylinder in let k = knob.copy() as! SCNCylinder; k.materials = [Surf.pbr(c, 0.5)]; return k }
+        let all = SCNNode()
+        for i in 0..<n {
+            let x = -(w - 0.3) / 2 + (Double(i) + 0.5) * step; all.add(SCNNode(slot, x, 0.0185, deep / 2 - 0.11), SCNNode(fader, x, 0.025, deep / 2 - 0.08 - 0.07 * abs(sin(Double(i) * 1.7))))
+            for j in 0..<4 { all.addChildNode(SCNNode(heads[j], x, 0.025, deep / 2 - 0.24 - Double(j) * (deep - 0.3) / 4.5)) }
+        }
+        let flat = all.flattenedClone(); flat.castsShadow = false; top.addChildNode(flat); g.addChildNode(top)
+        // Strumenti a lancetta in fila, sul bordo lontano.
+        let y = front + 0.05 + sin(tilt) * deep / 2 + 0.07, z = -d / 2 + 0.07; g.addChildNode(.box(w - 0.13, 0.15, 0.09, 0.012, body, 0, y, z)); let m = max(6, n / 2)
+        for i in 0..<m { let v = SCNNode.box(0.055, 0.045, 0.004, 0.002, lit, -(w - 0.36) / 2 + (Double(i) + 0.5) * (w - 0.36) / Double(m), y + 0.02, z + 0.047); v.castsShadow = false; g.addChildNode(v) }
+        return g
+    }
     static func furniture(_ f: Furniture, busy: Set<Int> = []) -> SCNNode {
         if f.round != true, let n = Stock.node(f) { return n }
         let g = SCNNode(), k = f.kind, w = f.w, d = f.d, h = f.h, own = f.color.map { Surf.coat(Surf.pbr($0, 0.5), 0.25, 0.3) }, wood = own ?? Surf.finish(.legno), white = k == .armadio ? own ?? Surf.pbr(0xFAFAF8, 0.4) : Surf.pbr(0xFAFAF8, 0.4)
@@ -183,6 +204,7 @@ enum Objects3D {
             let face = SCNNode(Mesh.floor((0..<72).map { let a = 2 * Double.pi * Double($0) / 72; return Pt(x: cos(a) * w * 0.4915, y: sin(a) * d * 0.4915) }, y: h + 0.0002, wood, scale: 1)), base = min(w, d) * 0.29, tall = h - 0.033
             let stem: [(Double, Double)] = (0...26).map { i -> (Double, Double) in let t = Double(i) / 26, low = pow(1 - t, 5.0), high = pow(t, 7.0); return (0.030 + (base - 0.030) * low + 0.075 * high, 0.012 + (tall - 0.012) * t) }
             g.add(top, face, SCNNode(Mesh.lathe([(0.0001, 0), (base * 0.985, 0), (base, 0.006)] + stem, foot)))
+        case .tavolo where f.raked == true: g.addChildNode(console(w, d, h, f.color ?? 0x2C2F35))
         case .tavolo: g.addChildNode(.box(w, 0.04, d, 0.014, wood, 0, h - 0.02, 0)); legs(0.09, 0.09, h - 0.04, 0.028)
         case .poltrona:
             let c = Surf.cloth(f.color ?? 0xB9A58E), pad = Surf.cloth(f.color.map { shade($0, 1.1) } ?? 0xC9B8A4); g.add(.box(w - 0.02, 0.2, d - 0.02, 0.06, c, 0, 0.23, 0), .box(w - 0.3, 0.17, d - 0.2, 0.075, pad, 0, 0.4, 0.07), .box(0.16, 0.44, d, 0.076, c, w / 2 - 0.08, 0.35, 0), .box(0.16, 0.44, d, 0.076, c, -w / 2 + 0.08, 0.35, 0)); let b = SCNNode.box(w - 0.05, h - 0.18, 0.21, 0.1, c, 0, h / 2 + 0.09, -d / 2 + 0.12); b.eulerAngles.x = -0.1; g.addChildNode(b); legs(0.12, 0.12, 0.13, 0.016)

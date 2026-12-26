@@ -126,7 +126,7 @@ struct CarPanel: View {
             if let s = car.spec { stock(s) }
             Section { kinds } header: { Text(L("Non c'è? Scegli il tipo")) }
             inside
-            Section { Toggle(L("Porte insonorizzate"), isOn: silent) } footer: { Text(L("Chiudere i buchi della lamiera e mettere l'antivibrante: è la spesa che rende di più, gli altoparlanti davanti ritrovano i bassi.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
+            Section { Toggle(L("Porte insonorizzate"), isOn: silent) } footer: { Text(L("Chiudere i buchi della lamiera e mettere l'antivibrante: è la spesa che rende di più, gli altoparlanti davanti ritrovano i bassi.")).font(.footnote).foregroundStyle(Theme.soft) }
         }
     }
     private var silent: Binding<Bool> { Binding(get: { store.project.car?.silent ?? false }, set: { v in withAnimation { store.edit { $0.car?.silent = v } } }) }
@@ -137,7 +137,7 @@ struct CarPanel: View {
     private func stock(_ s: CarSpec) -> some View {
         let front: String = num(Double(s.front) / 10) + L(" cm, nelle porte"), place: String = s.side ? L("nei fianchi") : L("nelle porte"), rear: String = s.rear == 0 ? L("Non indicati") : num(Double(s.rear) / 10) + " cm, " + place
         let note: String = CarSpec.credit + L(" Come suonano non lo pubblica nessuno: il 16,5 cm parte da un altoparlante di serie misurato davvero, gli altri sono valori tipici per la taglia.")
-        return Section { LabeledContent(L("Davanti"), value: front); LabeledContent(L("Dietro"), value: rear); LabeledContent("Tweeter", value: s.high.name) } header: { Text(L("Di serie")) } footer: { Text(note).font(.system(size: 14)).foregroundStyle(Theme.soft) }
+        return Section { LabeledContent(L("Davanti"), value: front); LabeledContent(L("Dietro"), value: rear); LabeledContent("Tweeter", value: s.high.name) } header: { Text(L("Di serie")) } footer: { Text(note).font(.footnote).foregroundStyle(Theme.soft) }
     }
     private var kinds: some View {
         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 10) { ForEach(CarKind.allCases) { k in Button { withAnimation { store.edit { $0.car?.kind = k; $0.car?.model = nil } } } label: { tile(k) }.buttonStyle(.plain) } }
@@ -145,12 +145,12 @@ struct CarPanel: View {
     }
     private func tile(_ k: CarKind) -> some View {
         let on: Bool = k == car.kind && car.spec == nil, icon: String = k == .suv ? "suv.side.fill" : k == .furgone ? "truck.box.fill" : "car.side.fill"
-        return VStack(spacing: 6) { Image(systemName: icon).font(.system(size: 22)); Text(k.name).font(.footnote.weight(.medium)).lineLimit(1).minimumScaleFactor(0.8) }
+        return VStack(spacing: 6) { Image(systemName: icon).font(.title2); Text(k.name).font(.footnote.weight(.medium)).lineLimit(1).minimumScaleFactor(0.8) }
             .foregroundStyle(on ? Theme.onInk : Theme.ink).frame(maxWidth: .infinity, minHeight: 64).background(RoundedRectangle(cornerRadius: 16).fill(on ? Theme.ink : Theme.quiet))
     }
     private var inside: some View {
         let q = Cabin.inside(car), size: String = num(q.l) + " × " + num(q.w) + " × " + num(q.h) + " m", trunk: String = L("circa ") + num(car.kind.trunk, 0) + L(" litri"), push: String = "+" + num(max(0, car.boost(30)), 0) + " dB"
-        return Section { LabeledContent(L("Abitacolo"), value: size); LabeledContent(L("Bagagliaio"), value: trunk); LabeledContent(L("Spinta a 30 Hz"), value: push) } footer: { Text(L("Interno stimato dalle misure esterne. Il calcolo tratta l'abitacolo come una piccola stanza, con ogni altoparlante al suo posto e te al volante.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
+        return Section { LabeledContent(L("Abitacolo"), value: size); LabeledContent(L("Bagagliaio"), value: trunk); LabeledContent(L("Spinta a 30 Hz"), value: push) } footer: { Text(L("Interno stimato dalle misure esterne. Il calcolo tratta l'abitacolo come una piccola stanza, con ogni altoparlante al suo posto e te al volante.")).font(.footnote).foregroundStyle(Theme.soft) }
     }
 }
 struct CarCatalog: View {
@@ -162,7 +162,7 @@ struct CarCatalog: View {
         let list = shown, brands: [String] = list.reduce(into: [String]()) { if !$0.contains($1.brand) { $0.append($1.brand) } }
         PanelForm {
             ForEach(brands, id: \.self) { b in Section(b) { ForEach(list.filter { $0.brand == b }) { c in Button { pick(c) } label: { row(c) }.buttonStyle(.plain) } } }
-            Section {} footer: { Text(CarSpec.credit + L(" Misure esterne: vehicle-makes-models, licenza ODbL.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
+            Section {} footer: { Text(CarSpec.credit + L(" Misure esterne: vehicle-makes-models, licenza ODbL.")).font(.footnote).foregroundStyle(Theme.soft) }
         }
         .searchable(text: $query, prompt: L("Marca o modello")).navigationTitle(L("Auto")).navigationBarTitleDisplayMode(.inline)
         .overlay { if list.isEmpty { ContentUnavailableView(L("Non c'è ancora: scegli il tipo di auto"), systemImage: "car") } }
@@ -186,7 +186,7 @@ struct CarSystemPanel: View {
                 if c.sub { SliderRow(label: L("Taglio"), text: "\(num(c.cut, 0)) Hz", value: car(\.cut, 80), range: 50...120, step: 5); SliderRow(label: L("Livello del sub"), text: "\(num(c.subGain)) dB", value: car(\.subGain, 0), range: -12...12, step: 0.5) }
                 Toggle(L("Casse dietro"), isOn: car(\.rear, true)); Toggle(L("Tweeter davanti"), isOn: car(\.tweeter, true)); NumberRow(label: L("Watt per cassa"), unit: "W", value: car(\.frontWatt, 50), digits: 0, range: 10...300, quick: [20, 50, 75, 100])
             }
-            Section { LabeledContent(L("Corrente al massimo"), value: "\(num(w.amps, 0)) A"); LabeledContent(L("Cavo di alimentazione"), value: "\(num(w.mm2, 0)) mm²"); LabeledContent(L("Fusibile vicino alla batteria"), value: "\(num(w.fuse, 0)) A"); if w.amps > 120 { Label(L("Oltre 120 A un'auto normale non regge: servono alternatore e batteria più grandi. Chiedi a un installatore."), systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) } } header: { Text(L("Impianto elettrico")) } footer: { Text(L("Per 5 metri di cavo in rame e ampli in classe D. Il fusibile va entro 20 cm dalla batteria: protegge dall'incendio, non saltarlo.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
+            Section { LabeledContent(L("Corrente al massimo"), value: "\(num(w.amps, 0)) A"); LabeledContent(L("Cavo di alimentazione"), value: "\(num(w.mm2, 0)) mm²"); LabeledContent(L("Fusibile vicino alla batteria"), value: "\(num(w.fuse, 0)) A"); if w.amps > 120 { Label(L("Oltre 120 A un'auto normale non regge: servono alternatore e batteria più grandi. Chiedi a un installatore."), systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) } } header: { Text(L("Impianto elettrico")) } footer: { Text(L("Per 5 metri di cavo in rame e ampli in classe D. Il fusibile va entro 20 cm dalla batteria: protegge dall'incendio, non saltarlo.")).font(.footnote).foregroundStyle(Theme.soft) }
         }
     }
     private func car<V: Equatable>(_ k: WritableKeyPath<Car, V>, _ none: V) -> Binding<V> { Binding(get: { store.project.car?[keyPath: k] ?? none }, set: { v in store.edit(k) { $0.car?[keyPath: k] = v } }) }
@@ -199,8 +199,8 @@ struct CarDoors: View {
         let p = store.project, c = p.car ?? Car()
         Page(title: L("Porte")) {
             Section { LabeledContent(L("Montate")) { Text(Ld(c.front)).lineLimit(1) }; if c.front != "Di serie" { Button(L("Torna a quelle di serie")) { store.edit { let w = CarSpec.stock($0.car?.spec?.front ?? 165); $0.car?.front = "Di serie"; $0.car?.frontW = w } } }; Button(L("Usa il woofer di Costruisci"), systemImage: "hammer") { store.edit { $0.car?.front = $0.mainWoofer.name; $0.car?.frontW = $0.mainWoofer } } }
-            Section { MainButton(title: L("Consigliami le migliori"), icon: "wand.and.sparkles", busy: busy) { busy = true; DispatchQueue.global(qos: .userInitiated).async { let r = Chooser.carDoor(Drivers.all, c, prices: p.prices); DispatchQueue.main.async { busy = false; withAnimation { picks = r } } } } } footer: { Text(L("Cerca tra quelli da 4 ohm che entrano: fino a \(num(c.doorInch)) pollici e \(num(c.kind.door.depth, 0)) mm di profondità.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
-            if let r = picks { Section { if r.isEmpty { Text(L("Nessuno entra con queste misure.")).foregroundStyle(.secondary) }; ForEach(r, id: \.driver.id) { q in Button { withAnimation { store.edit { $0.car?.front = q.driver.name; if let w = q.driver.woofer { $0.car?.frontW = w } } } } label: { HStack { VStack(alignment: .leading, spacing: 2) { Text(q.driver.name).foregroundStyle(Color.primary); Text(L("\(num(q.driver.inches)) pollici, \(num(q.driver.depth ?? 0, 0)) mm, \(num(q.db, 0)) dB")).font(.subheadline).foregroundStyle(Theme.soft) }; Spacer(); if c.front == q.driver.name { Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(Theme.ink) } }.contentShape(.rect) }.buttonStyle(.plain) } } footer: { Text(L("Sono altoparlanti da casa e professionali adatti anche in auto: controlla che reggano l'umidità della porta. ") + Drivers.credit).font(.system(size: 14)).foregroundStyle(Theme.soft) } }
+            Section { MainButton(title: L("Consigliami le migliori"), icon: "wand.and.sparkles", busy: busy) { busy = true; DispatchQueue.global(qos: .userInitiated).async { let r = Chooser.carDoor(Drivers.all, c, prices: p.prices); DispatchQueue.main.async { busy = false; withAnimation { picks = r } } } } } footer: { Text(L("Cerca tra quelli da 4 ohm che entrano: fino a \(num(c.doorInch)) pollici e \(num(c.kind.door.depth, 0)) mm di profondità.")).font(.footnote).foregroundStyle(Theme.soft) }
+            if let r = picks { Section { if r.isEmpty { Text(L("Nessuno entra con queste misure.")).foregroundStyle(.secondary) }; ForEach(r, id: \.driver.id) { q in Button { withAnimation { store.edit { $0.car?.front = q.driver.name; if let w = q.driver.woofer { $0.car?.frontW = w } } } } label: { HStack { VStack(alignment: .leading, spacing: 2) { Text(q.driver.name).foregroundStyle(Color.primary); Text(L("\(num(q.driver.inches)) pollici, \(num(q.driver.depth ?? 0, 0)) mm, \(num(q.db, 0)) dB")).font(.subheadline).foregroundStyle(Theme.soft) }; Spacer(); if c.front == q.driver.name { Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(Theme.ink) } }.contentShape(.rect) }.buttonStyle(.plain) } } footer: { Text(L("Sono altoparlanti da casa e professionali adatti anche in auto: controlla che reggano l'umidità della porta. ") + Drivers.credit).font(.footnote).foregroundStyle(Theme.soft) } }
         }
     }
 }
@@ -213,12 +213,29 @@ struct CarSub: View {
         let p = store.project, c = p.car ?? Car()
         Page(title: L("Sub in auto")) {
             Section { Toggle(L("Monta un sub"), isOn: Binding(get: { c.sub }, set: { v in withAnimation { store.edit { $0.car?.sub = v } } })); if c.sub { LabeledContent(L("Occupa"), value: L("\(num(p.box.w * p.box.h * p.box.d / 1000, 0)) litri, il \(num(p.box.w * p.box.h * p.box.d / 1000 / c.kind.trunk * 100, 0))% del bagagliaio")); Button(L("Apri in Costruisci"), systemImage: "hammer") { store.openShop(.sub) } } }
-            Section { NumberRow(label: L("Litri che gli dai"), unit: "l", value: $litres, digits: 0, range: 10...min(200, max(20, c.kind.trunk * 0.4)), quick: [15, 25, 35, 50]); MainButton(title: L("Consigliami il migliore"), icon: "wand.and.sparkles", busy: busy) { busy = true; let l = litres, a = p.box.watt; DispatchQueue.global(qos: .userInitiated).async { let r = Chooser.carSub(Drivers.all, c, litres: l, amp: max(200, a), prices: p.prices); DispatchQueue.main.async { busy = false; withAnimation { picks = r } } } } } footer: { Text(L("In auto basta una cassa piccola: sotto i \(num(c.knee, 0)) Hz ci pensa l'abitacolo.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
-            if let r = picks { Section { ForEach(r) { q in NavigationLink { DriverDetail(driver: q.driver, sub: true, pick: q) } label: { PickRow(pick: q, price: p.prices[q.driver.id]) } } } footer: { Text(Drivers.credit).font(.system(size: 14)).foregroundStyle(Theme.soft) } }
+            Section { NumberRow(label: L("Litri che gli dai"), unit: "l", value: $litres, digits: 0, range: 10...min(200, max(20, c.kind.trunk * 0.4)), quick: [15, 25, 35, 50]); MainButton(title: L("Consigliami il migliore"), icon: "wand.and.sparkles", busy: busy) { busy = true; let l = litres, a = p.box.watt; DispatchQueue.global(qos: .userInitiated).async { let r = Chooser.carSub(Drivers.all, c, litres: l, amp: max(200, a), prices: p.prices); DispatchQueue.main.async { busy = false; withAnimation { picks = r } } } } } footer: { Text(L("In auto basta una cassa piccola: sotto i \(num(c.knee, 0)) Hz ci pensa l'abitacolo.")).font(.footnote).foregroundStyle(Theme.soft) }
+            if let r = picks { Section { ForEach(r) { q in NavigationLink { DriverDetail(driver: q.driver, sub: true, pick: q) } label: { PickRow(pick: q, price: p.prices[q.driver.id]) } } } footer: { Text(Drivers.credit).font(.footnote).foregroundStyle(Theme.soft) } }
         }
     }
 }
 /// Cosa rende di più in auto, in ordine.
+/// La cosa che rende di più nella tua auto, già sulla prima schermata.
+struct CarBest: View {
+    @Environment(Store.self) private var store
+    var body: some View {
+        let p = store.project, c = p.car ?? Car(), q = c.curve(p.woofer, p.box)
+        if !c.silent { card(L("Insonorizza le porte"), L("Costa poche decine di euro. ") + gain(q.front, 80, true) { $0.silent = true }) { $0.silent = true } }
+        else if !c.sub { card(L("Aggiungi un sub"), L("Anche piccolo, l'abitacolo lo aiuta. ") + gain(q.sum, 40, false) { $0.sub = true }) { $0.sub = true } }
+        else if c.rear { card(L("Spegni le casse dietro"), L("La scena torna davanti a te. Non costa niente.")) { $0.rear = false } }
+        else { Sheetlet(title: L("La tua auto è a buon punto"), say: L("Restano le casse davanti e i filtri.")) { BigButton(title: L("Apri i consigli")) { store.panel = .improve } } }
+    }
+    private func card(_ t: String, _ say: String, _ f: @escaping (inout Car) -> Void) -> some View {
+        Sheetlet(title: t, say: say) { HStack(spacing: 10) { BigButton(title: L("Tutti i consigli"), main: false) { store.panel = .improve }; BigButton(title: L("Provalo")) { withAnimation { store.edit { if var c = $0.car { f(&c); $0.car = c } } } } } }
+    }
+    private func gain(_ now: [Double], _ hz: Double, _ front: Bool, _ f: (inout Car) -> Void) -> String {
+        let p = store.project; var c = p.car ?? Car(); f(&c); let q = c.curve(p.woofer, p.box), v = front ? q.front : q.sum, i = Car.freqs.firstIndex { $0 >= hz } ?? 0, d = v[i] - now[i]; return d >= 0.5 ? L("Circa \(num(d, 0)) dB in più a \(num(hz, 0)) Hz, stimati.") : ""
+    }
+}
 struct CarAdvice: View {
     @Environment(Store.self) private var store
     var body: some View {
@@ -232,7 +249,7 @@ struct CarAdvice: View {
                 if c.rear { row(L("Spegni le casse dietro"), L("La scena torna davanti a te"), "speaker.slash.fill", .gray, nil, 0) { $0.rear = false } }
                 NavigationLink { CarDoors() } label: { IconRow(title: L("Cambia le casse davanti"), detail: c.front == "Di serie" ? L("Quelle di serie sono il limite") : L("Ora: \(c.front)"), icon: "wand.and.sparkles") }
                 if c.sub { NavigationLink { ReachStep() } label: { IconRow(title: L("Quanto fa col DSP"), detail: L("Dentro l'abitacolo"), icon: "slider.vertical.3", color: .purple) } }
-            } header: { Text(L("Cosa rende di più")) } footer: { Text(L("Calcolo mai confrontato con un'auto vera: prendilo come guida, qualche dB può cambiare.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
+            } header: { Text(L("Cosa rende di più")) } footer: { Text(L("Calcolo mai confrontato con un'auto vera: prendilo come guida, qualche dB può cambiare.")).font(.footnote).foregroundStyle(Theme.soft) }
         }
     }
     private func gain(_ now: [Double], _ f: (inout Car) -> Void, _ p: Project, front: Bool) -> (Double) -> Double { var c = p.car ?? Car(); f(&c); let q = c.curve(p.woofer, p.box), v = front ? q.front : q.sum; return { hz in let i = Car.freqs.firstIndex { $0 >= hz } ?? 0; return v[i] - now[i] } }

@@ -153,7 +153,7 @@ struct Favorite: Codable, Identifiable {
         if !Room.valid(project.room.poly) { project.room = Room() }
     }
     private func show(_ id: String) {
-        flush(); arranging = false; see(false); film.stop(); seat = false; seeCabin(false); panel = nil; tab = .better; noting = false; board = false; current = id; UserDefaults.standard.set(id, forKey: "progetto"); undoStack = []; undoShop = []; shopWas = nil; wanted = nil; designs = []; designJob += 1; designing = false; lastEdit = (0, .distantPast); selected = nil; heat = nil; fixes = nil; halt(); before = nil; note = nil; part = nil; step = nil; open = false; referenceCurve = nil; solution = nil; curve = nil; ghost = nil; solvedKey = nil; field = nil; fieldKey = ""; touched = false
+        flush(); arranging = false; see(false); film.stop(); seat = false; seeCabin(false); panel = nil; tab = .better; board = false; current = id; UserDefaults.standard.set(id, forKey: "progetto"); undoStack = []; undoShop = []; shopWas = nil; wanted = nil; designs = []; designJob += 1; designing = false; lastEdit = (0, .distantPast); selected = nil; heat = nil; fixes = nil; halt(); before = nil; note = nil; part = nil; step = nil; open = false; referenceCurve = nil; solution = nil; curve = nil; ghost = nil; solvedKey = nil; field = nil; fieldKey = ""; touched = false
         load(); project.tidy(); solve()
     }
     func openProject(_ id: String) { if id != current { show(id) } }
@@ -170,14 +170,16 @@ struct Favorite: Codable, Identifiable {
         if project.redo == true { edit("domande") { $0.ask = nil; $0.redo = nil }; panel = nil; selected = nil; arranging = false; consult(); return }
         let back = came; came = nil; deleteCurrent(to: back)
     }
+    /// Una stanza già arredata, con un problema vero da sistemare: si prova l'app prima di misurare la propria.
+    func example() { add(Saved(name: free(L("Stanza di esempio")), project: .start)) }
     func open(_ s: Famous) { add(Saved(name: free(s.name), project: s.project)) }
     func newCar() { var p = Project(); p.car = Car(); p.box = Build.sized(p.box, litres: 30); p.box.back = .vaschetta; p.box.watt = 300; panel = nil; add(Saved(name: free(L("La mia auto")), project: p)) }
     func duplicate() { flush(); add(Saved(name: free(name + L(" copia")), project: project, reference: reference, takes: takes)) }
     func rename(_ n: String) { let t = n.trimmingCharacters(in: .whitespacesAndNewlines); guard !t.isEmpty, let k = entries.firstIndex(where: { $0.id == current }) else { return }; entries[k].name = t; save() }
     /// Riparte da zero: via progetti, preferiti e scelte. I modelli 3D già scaricati restano, non sono dati tuoi.
     func wipe() {
-        saveTask?.cancel(); saveTask = nil; for e in entries { try? FileManager.default.removeItem(at: Self.file(e.id)) }; saved = []; for k in ["preferiti", "progetto", "esperto", "benvenuto"] { UserDefaults.standard.removeObject(forKey: k) }; expert = false
-        let id = UUID().uuidString; entries = [Entry(id: id, name: L("La mia stanza"))]; show(id); project = .fresh; save()
+        saveTask?.cancel(); saveTask = nil; for e in entries { try? FileManager.default.removeItem(at: Self.file(e.id)) }; saved = []; for k in ["preferiti", "progetto", "esperto", "benvenuto", "piedi"] { UserDefaults.standard.removeObject(forKey: k) }; expert = false
+        let id = UUID().uuidString; entries = [Entry(id: id, name: L("La mia stanza"))]; show(id); project = .fresh; save(); fresh += 1
     }
     func deleteCurrent(to back: String? = nil) { guard entries.count > 1 else { return }; saveTask?.cancel(); saveTask = nil; let id = current; entries.removeAll { $0.id == id }; current = ""; show(entries.first { $0.id == back }?.id ?? entries[0].id); try? FileManager.default.removeItem(at: Self.file(id)) }
     /// File da mandare a un amico.
@@ -186,10 +188,22 @@ struct Favorite: Codable, Identifiable {
         guard let d = try? JSONEncoder().encode(Saved(name: name, project: project, reference: reference, takes: takes, pieces: Cotta.pieces(project.room))) else { return nil }; do { try d.write(to: u, options: .atomic); return u } catch { return nil }
     }
     var problem: String?
+    private(set) var opening = false
+    /// Un file grande si legge senza fermare lo schermo.
     func receive(_ u: URL) {
-        let ok = u.startAccessingSecurityScopedResource(); defer { if ok { u.stopAccessingSecurityScopedResource() } }
-        guard let d = try? Data(contentsOf: u), d.count < 60_000_000, let s = Self.read(d), Room.valid(s.project.room.poly) else { problem = L("Questo file non è un progetto di Sala."); return }
-        var q = s; if let m = s.pieces { Cotta.keep(m); q.pieces = nil }; q.name = free(s.name ?? L("Progetto ricevuto")); panel = nil; add(q)
+        guard !opening else { return }; opening = true
+        DispatchQueue.global(qos: .userInitiated).async {
+            let ok = u.startAccessingSecurityScopedResource(); let d = try? Data(contentsOf: u); if ok { u.stopAccessingSecurityScopedResource() }
+            let s = d.flatMap { $0.count < 60_000_000 ? Self.read($0) : nil }
+            DispatchQueue.main.async {
+                self.opening = false
+                guard let s, Room.valid(s.project.room.poly) else {
+                    // Prima si chiude il pannello: un avviso sopra un pannello aperto non compare.
+                    let wait = self.panel == nil ? 0.0 : 0.6; self.panel = nil; DispatchQueue.main.asyncAfter(deadline: .now() + wait) { self.problem = L("Questo file non è un progetto di Sala.") }; return
+                }
+                var q = s; if let m = s.pieces { Cotta.keep(m); q.pieces = nil }; q.name = self.free(s.name ?? L("Progetto ricevuto")); self.panel = nil; self.add(q)
+            }
+        }
     }
     /// I progetti salvati da versioni vecchie non hanno i campi nuovi: si riempiono con quelli di partenza.
     private static func read(_ d: Data) -> Saved? {
@@ -220,10 +234,13 @@ struct Favorite: Codable, Identifiable {
     var shopWoofer: Woofer { shop == .sub ? project.woofer : project.mainWoofer }
     /// In che parte dell'app sei.
     private(set) var tab = Tab.better
-    /// La nota sotto il dito, dentro Suono.
-    var noting = false
+    /// Quanto è alto il contenuto del pannello aperto. Zero: non si sa, vale mezzo schermo.
+    var panelNeed = 0.0
+    /// Cambia quando l'app è stata azzerata: riparte il benvenuto.
+    private(set) var fresh = 0
+    var feet = Units.feet { didSet { Units.feet = feet; UserDefaults.standard.set(feet, forKey: "piedi") } }
     func go(_ t: Tab) {
-        panel = nil; selected = nil; clearHeat(); noting = false; arranging = false; board = false; step = nil; open = false; if t != .better { film.stop(); see(false); trail = nil }; if t == .build { sit(false) }; tab = t; consult()
+        panel = nil; selected = nil; clearHeat(); arranging = false; board = false; step = nil; open = false; if t != .better { film.stop(); see(false); trail = nil }; if t == .build { sit(false) }; tab = t; consult()
         if t == .build { let k = shop == .sub ? project.phaseSub : project.phaseMain, n = 3; if k == n { step = shop == .sub ? project.stepSub : project.stepMain }; board = false; prime() }
     }
     /// La prima volta la proposta si calcola davvero, per il tipo e la grandezza accesi. Una cassa già tua non si tocca.
@@ -261,7 +278,7 @@ struct Favorite: Codable, Identifiable {
     func showSeat() { let a = project.ear; trail = Trail(from: a, to: Pt(x: a.x, y: a.y - 0.45), half: 0.3, you: project.earZ) }
     func openShop(_ s: Shop) { shop = s; go(.build) }
     /// Semplice: parole e centimetri. Esperto: anche numeri, curve ed esportazioni.
-    var expert = UserDefaults.standard.bool(forKey: "esperto") || CommandLine.arguments.contains("-esperto") { didSet { UserDefaults.standard.set(expert, forKey: "esperto"); if !expert { noting = false } } }
+    var expert = UserDefaults.standard.bool(forKey: "esperto") || CommandLine.arguments.contains("-esperto") { didSet { UserDefaults.standard.set(expert, forKey: "esperto") } }
     var trust: Trust { Trust(project, measured: measured != nil) }
     /// Avanti o indietro nelle domande iniziali. L'ultima ti fa mettere le cose al loro posto.
     func ask(_ k: Int?) {
@@ -360,7 +377,7 @@ struct Favorite: Codable, Identifiable {
     func dragging(_ i: Item, to p: Pt) -> Pt { let q = project.drop(i, at: p); project.move(i, to: q); if i != .ear, let s = solution { curve = project.curve(s) }; return q }
     func beginDrag(_ i: Item) { remember(); lastEdit = (0, .distantPast); selected = i; if heat != nil { heat = nil } }
     func endDrag() { if undoStack.last == project { undoStack.removeLast(); undoShop.removeLast() }; changed() }
-    private func changed() { if let i = selected, project.position(i) == nil { selected = nil }; note = nil; fixes = nil; halt(); spot = nil; if seat, project.car != nil { seat = false }; if cabinKey != nil { seeCabin(project.car != nil) }; if film.show != nil { film.stop() }; if heat != nil { heat = nil }; if sight != nil { see(true) }; save(); if key != solvedKey { solve() } else { refresh(); listen(); consult() } }
+    private func changed() { touched = false;  if let i = selected, project.position(i) == nil { selected = nil }; note = nil; fixes = nil; halt(); spot = nil; if seat, project.car != nil { seat = false }; if cabinKey != nil { seeCabin(project.car != nil) }; if film.show != nil { film.stop() }; if heat != nil { heat = nil }; if sight != nil { see(true) }; save(); if key != solvedKey { solve() } else { refresh(); listen(); consult() } }
     private func refresh() { guard let s = solution else { return }; curve = project.curve(s) }
     private func solve() {
         // In auto la stanza non c'entra: niente calcolo inutile.
