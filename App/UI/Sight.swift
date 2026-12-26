@@ -79,21 +79,37 @@ enum Sight3D {
         }))
         n.renderingOrder = 30; n.castsShadow = false; return n
     }
-    /// Gusci che escono dalle casse e si allargano: il colore dice quanto suono va da quella parte.
-    static func beams(_ p: Project, _ hz: Double) -> SCNNode {
-        let all = SCNNode(), cone = Beam.cone(p), U = 40, V = 18
-        for n in p.speakers.indices {
-            let s = p.speakers[n], dx: Double = p.ear.x - s.x, dy: Double = p.ear.y - s.y, tall: Double = p.speaker.h / 1000, y: Double = p.base(.speaker(n)) + tall * (hz < 2500 ? 0.5 : 0.82), far: Double = min(2.6, max(1.2, hypot(dx, dy)))
-            let toward: Double = Beam.toward(p, n)
-            var pts: [SCNVector3] = [], uv: [CGPoint] = [], idx: [Int32] = []
-            for j in 0...V { let e = (Double(j) / Double(V) - 0.5) * .pi; for i in 0...U { let a = Double(i) / Double(U) * 2 * .pi - .pi, x = cos(e) * sin(a), z = cos(e) * cos(a), off = acos(max(-1, min(1, z))), d = Beam.spread(hz, off, cone); pts.append(SCNVector3(x, sin(e), z)); uv.append(CGPoint(x: 0.5 + 0.49 * max(0, min(1, 1 + 20 * log10(max(1e-4, d)) / 18)), y: 0.5)) } }
-            for j in 0..<Int32(V) { for i in 0..<Int32(U) { let a = j * Int32(U + 1) + i, b = a + 1, c = a + Int32(U + 1), d = c + 1; idx += [a, c, b, b, c, d] } }
-            let g = SCNGeometry(sources: [SCNGeometrySource(vertices: pts), SCNGeometrySource(textureCoordinates: uv)], elements: [SCNGeometryElement(indices: idx, primitiveType: .triangles)]); g.materials = [film()]
-            for k in 0..<4 {
-                let m = SCNNode(g, s.x, y, s.y); m.eulerAngles.y = Float(toward); m.castsShadow = false; m.renderingOrder = 30; let shift = Double(k) / 4, long = 3.2
-                m.runAction(.repeatForever(.customAction(duration: long) { node, t in let q = (Double(t) / long + shift).truncatingRemainder(dividingBy: 1), r = Float(0.08 + (far - 0.08) * q); node.scale = SCNVector3(r, r, r); node.opacity = CGFloat(min(1, q * 8) * pow(1 - q, 1.3) * 0.7) })); all.addChildNode(m)
-            }
+    /// Fasce chiare e scure che corrono via dalla cassa: il disegno si ripete, così il movimento non ha mai uno stacco.
+    private static let bands: UIImage = {
+        let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = false
+        return UIGraphicsImageRenderer(size: CGSize(width: 4, height: 256), format: f).image { x in
+            for i in 0..<256 { let q: Double = 0.5 + 0.5 * cos(Double(i) / 64 * 2 * Double.pi), a: Double = 0.16 + 0.62 * q * q; UIColor(hex: 0x2E74F2).withAlphaComponent(CGFloat(a)).setFill(); x.fill(CGRect(x: 0, y: i, width: 4, height: 1)) }
         }
+    }()
+    /// Vicino alla cassa pieno, lontano sfuma. Da sinistra a destra cresce con quanto suono va da quella parte.
+    private static let fade: UIImage = {
+        let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = false
+        return UIGraphicsImageRenderer(size: CGSize(width: 32, height: 64), format: f).image { x in
+            for i in 0..<64 { for j in 0..<32 { let v: Double = Double(i) / 63, u: Double = Double(j) / 31, a: Double = min(1, v * 10) * pow(1 - v, 0.8) * (0.25 + 0.75 * u); UIColor.white.withAlphaComponent(CGFloat(a)).setFill(); x.fill(CGRect(x: j, y: i, width: 1, height: 1)) } }
+        }
+    }()
+    /// Un ventaglio per cassa, all'altezza da cui esce il suono: è lungo dove ne va tanto e si ferma ai muri.
+    static func beams(_ p: Project, _ hz: Double) -> SCNNode {
+        let all = SCNNode(), cone = Beam.cone(p), U = 96, V = 14, m = SCNMaterial()
+        m.lightingModel = .constant; m.isDoubleSided = true; m.writesToDepthBuffer = false; m.diffuse.contents = bands; m.diffuse.wrapT = .repeat; m.diffuse.wrapS = .clamp; m.transparent.contents = fade; m.transparent.wrapT = .clamp; m.transparent.wrapS = .clamp; m.transparencyMode = .aOne
+        for n in p.speakers.indices {
+            let s = p.speakers[n], dx: Double = p.ear.x - s.x, dy: Double = p.ear.y - s.y, tall: Double = p.speaker.h / 1000, y: Double = p.base(.speaker(n)) + tall * (hz < 2500 ? 0.5 : 0.82), far: Double = min(3.4, max(1.8, hypot(dx, dy) * 1.15)), toward: Double = Beam.toward(p, n)
+            var pts: [SCNVector3] = [], uv: [CGPoint] = [], idx: [Int32] = []
+            for i in 0...U {
+                let a: Double = Double(i) / Double(U) * 2 * Double.pi - Double.pi, d: Double = Beam.spread(hz, abs(a), cone), loud: Double = max(0, min(1, 1 + 20 * log10(max(1e-4, d)) / 18)), ux: Double = sin(toward + a), uy: Double = cos(toward + a)
+                let long: Double = min(far * (0.12 + 0.88 * loud), max(0.02, p.ray(s, (ux, uy)) - 0.02))
+                for j in 0...V { let r: Double = long * Double(j) / Double(V); pts.append(SCNVector3(s.x + ux * r, y, s.y + uy * r)); uv.append(CGPoint(x: loud, y: r / far)) }
+            }
+            for i in 0..<Int32(U) { for j in 0..<Int32(V) { let a = i * Int32(V + 1) + j, b = a + 1, c = a + Int32(V + 1), d = c + 1; idx += [a, c, b, b, c, d] } }
+            let g = SCNGeometry(sources: [SCNGeometrySource(vertices: pts), SCNGeometrySource(textureCoordinates: uv)], elements: [SCNGeometryElement(indices: idx, primitiveType: .triangles)]); g.materials = [m]
+            let q = SCNNode(geometry: g); q.castsShadow = false; q.renderingOrder = 30; all.addChildNode(q)
+        }
+        all.runAction(.repeatForever(.customAction(duration: 1.1) { _, t in m.diffuse.contentsTransform = SCNMatrix4MakeTranslation(0, Float(-0.25 * Double(t) / 1.1), 0) }))
         return all
     }
     static func rays(_ e: [Echo], _ p: Project) -> SCNNode {

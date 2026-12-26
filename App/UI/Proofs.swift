@@ -53,11 +53,12 @@ struct DiaryPage: View {
     }
     private var trend: some View {
         Canvas { x, s in
-            let v = store.diary.suffix(20).map { Double($0.score) }; guard v.count > 1 else { return }; let lo = max(0, v.min()! - 8), hi = min(100, v.max()! + 8), W = Double(s.width) - 12, H = Double(s.height) - 12
-            func at(_ i: Int) -> CGPoint { CGPoint(x: 6 + W * Double(i) / Double(v.count - 1), y: 6 + H * (1 - (v[i] - lo) / max(1, hi - lo))) }
-            var p = Path(); p.move(to: at(0)); for i in 1..<v.count { p.addLine(to: at(i)) }; var a = p; a.addLine(to: CGPoint(x: 6 + W, y: Double(s.height))); a.addLine(to: CGPoint(x: 6, y: Double(s.height))); a.closeSubpath()
+            let v = store.diary.suffix(20).map { Double($0.score) }; guard v.count > 1 else { return }; let lo = max(0, v.min()! - 8), hi = min(100, v.max()! + 8), W = Double(s.width) - 28, H = Double(s.height) - 32
+            func at(_ i: Int) -> CGPoint { CGPoint(x: 14 + W * Double(i) / Double(v.count - 1), y: 26 + H * (1 - (v[i] - lo) / max(1, hi - lo))) }
+            var p = Path(); p.move(to: at(0)); for i in 1..<v.count { p.addLine(to: at(i)) }; var a = p; a.addLine(to: CGPoint(x: 14 + W, y: Double(s.height))); a.addLine(to: CGPoint(x: 14, y: Double(s.height))); a.closeSubpath()
             x.fill(a, with: .linearGradient(Gradient(colors: [Theme.blue.opacity(0.2), Theme.blue.opacity(0)]), startPoint: .zero, endPoint: CGPoint(x: 0, y: s.height))); x.stroke(p, with: .color(Theme.blue), style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
-            for i in v.indices { let c = at(i); x.fill(Path(ellipseIn: CGRect(x: c.x - 4, y: c.y - 4, width: 8, height: 8)), with: .color(i == v.count - 1 ? Theme.blue : Theme.cell)); x.stroke(Path(ellipseIn: CGRect(x: c.x - 4, y: c.y - 4, width: 8, height: 8)), with: .color(Theme.blue), lineWidth: 2) }
+            for i in v.indices { let c = at(i); x.fill(Path(ellipseIn: CGRect(x: c.x - 4, y: c.y - 4, width: 8, height: 8)), with: .color(i == v.count - 1 ? Theme.blue : Theme.cell)); x.stroke(Path(ellipseIn: CGRect(x: c.x - 4, y: c.y - 4, width: 8, height: 8)), with: .color(Theme.blue), lineWidth: 2)
+                if i == 0 || i == v.count - 1 || v.count < 7 { x.draw(Text("\(Int(v[i]))").font(.footnote.weight(.semibold)).monospacedDigit().foregroundStyle(i == v.count - 1 ? Theme.blue : Theme.soft), at: CGPoint(x: c.x, y: c.y - 15)) } }
         }.accessibilityLabel(Text(L("Il voto nel tempo")))
     }
 }
@@ -168,10 +169,10 @@ enum Report {
             }
             func title(_ t: String) { y += 10; space(60); text(t, 14, .bold, nil, gap: 8) }
             x.beginPage(); text(store.name, 24, .bold, nil, gap: 2); text(Date.now.formatted(.dateTime.day().month(.wide).year().locale(Lingua.locale)), 10, .regular, soft, gap: 10)
-            if let i = store.portrait?() { let w = W - 2 * m, h = min(280, w * i.size.height / i.size.width), k = min(w / i.size.width, h / i.size.height), g = CGSize(width: i.size.width * k, height: i.size.height * k); i.draw(in: CGRect(x: m + (w - g.width) / 2, y: y, width: g.width, height: g.height)); y += h + 12 }
+            if let i = store.portrait?() { let w = W - 2 * m, h = min(280, w * i.size.height / i.size.width), k = min(w / i.size.width, h / i.size.height), g = CGSize(width: i.size.width * k, height: i.size.height * k), box = CGRect(x: m + (w - g.width) / 2, y: y, width: g.width, height: g.height); x.cgContext.saveGState(); x.cgContext.setFillColor(Theme.stage(Surf.night).cgColor); UIBezierPath(roundedRect: CGRect(x: m, y: y, width: w, height: g.height), cornerRadius: 14).addClip(); x.fill(CGRect(x: m, y: y, width: w, height: g.height)); i.draw(in: box); x.cgContext.restoreGState(); y += g.height + 14 }
             text(L("Voto \(s.total) su 100, più o meno \(Trust.margin(p))"), 16, .bold); text(s.name, 11, .regular, soft)
             title(L("Da cosa è fatto")); for q in s.parts { row("\(q.name)  \(q.points)", q.say) }
-            title(L("Impianto")); row(L("Casse"), p.speaker.full); if !p.subs.isEmpty { row("Sub", (p.subModel?.full ?? L("sub fatto in casa")) + (p.subs.count > 1 ? " × \(p.subs.count)" : "")) }; if let a = p.amp.model { row(L("Ampli"), a.full) }
+            title(L("Impianto")); row(L("Casse"), p.speaker.full); if !p.subs.isEmpty { row("Sub", (p.subModel?.full ?? L("Fatto in casa")) + (p.subs.count > 1 ? " × \(p.subs.count)" : "")) }; if let a = p.amp.model { row(L("Ampli"), a.full) }
             title(L("Stanza")); row(L("Misure"), "\(Units.long(b.x1 - b.x0)) × \(Units.long(b.y1 - b.y0)), \(L("altezza")) \(Units.long(p.room.ceiling.high))"); row(L("Superfici"), "\(p.room.floor.name), \(Set(p.room.walls.map(\.name)).sorted().joined(separator: ", "))"); row(L("Riverbero"), "\(num(p.room.reverb, 2)) s"); if !p.room.openings.isEmpty { row(L("Porte e finestre"), p.room.openings.map(\.name).joined(separator: ", ")) }
             title(L("Posizioni, dal muro a sinistra e dal muro davanti")); for (i, q) in p.speakers.enumerated() { row(i == 0 ? L("Cassa sinistra") : L("Cassa destra"), "\(Units.long(q.x - b.x0)), \(Units.long(q.y - b.y0))") }; for q in p.subs { row("Sub", "\(Units.long(q.x - b.x0)), \(Units.long(q.y - b.y0))") }; row(L("Dove ascolti"), "\(Units.long(p.ear.x - b.x0)), \(Units.long(p.ear.y - b.y0))")
             title(L("I bassi dove ascolti")); space(170); let g = CGRect(x: m, y: y, width: W - 2 * m, height: 140), q = x.cgContext; UIColor(hex: 0xF2F4F7).setFill(); UIBezierPath(roundedRect: g, cornerRadius: 8).fill()

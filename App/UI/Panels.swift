@@ -645,7 +645,7 @@ struct CatalogView: View {
     }
     private func chip(_ t: String, _ b: String?) -> some View {
         let on = brand == b
-        return Button { withAnimation(.snappy) { brand = b } } label: { Text(t).font(.subheadline.weight(.semibold)).foregroundStyle(on ? Theme.onInk : Theme.ink).padding(.horizontal, 15).frame(height: 38).background(Capsule().fill(on ? Theme.ink : Theme.quiet)).contentShape(.capsule) }.buttonStyle(.plain).id(t).accessibilityAddTraits(on ? .isSelected : [])
+        return Button { withAnimation(.snappy) { brand = b } } label: { Text(t).font(.subheadline.weight(.semibold)).foregroundStyle(on ? Theme.onInk : Theme.ink).padding(.horizontal, 15).frame(height: 38).background(Capsule().fill(on ? Theme.touch : Theme.quiet)).contentShape(.capsule) }.buttonStyle(.plain).id(t).accessibilityAddTraits(on ? .isSelected : [])
     }
     /// Prima le marche di cui abbiamo più modelli.
     private var brands: [String] { let n = Dictionary(grouping: list, by: \.brand).mapValues(\.count); return n.keys.filter { $0 != "Generica" }.sorted { n[$0]! != n[$1]! ? n[$0]! > n[$1]! : $0.lowercased() < $1.lowercased() } + (n["Generica"] == nil ? [] : ["Generica"]) }
