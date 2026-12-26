@@ -34,8 +34,9 @@ final class CrateView: SCNView {
     }
     /// Il telefono in piedi vede poco di lato: si sta alla distanza che fa entrare il disco scelto intero.
     private func aim() {
-        let d = dims, asp = Double(bounds.width) / max(1, Double(bounds.height)), tall = d.h * 1.75, wide = max(d.w, d.h) * 1.62, fov = 30.0 * .pi / 180, need = max(tall, wide / max(0.2, asp)), far = need / 2 / tan(fov / 2) + 0.12
-        cam.camera?.fieldOfView = 30; cam.position = SCNVector3(0, d.h * 0.62 + far * 0.10, far); cam.look(at: SCNVector3(0, d.h * 0.52, 0))
+        let d = dims, high = max(1, Double(bounds.height)), asp: Double = max(0.2, Double(bounds.width) / high)
+        let tall: Double = d.h * 1.75, wide: Double = max(d.w, d.h) * 1.62, need: Double = max(tall, wide / asp), half: Double = tan(15 * Double.pi / 180), far: Double = need / 2 / half + 0.12, eye: Double = d.h * 0.62 + far * 0.1
+        cam.camera?.fieldOfView = 30; cam.position = SCNVector3(0, eye, far); cam.look(at: SCNVector3(0, d.h * 0.52, 0))
     }
     private func make(_ r: Record) -> SCNNode {
         let d = dims, s = Gloss.studio, b = SCNBox(width: d.t * 0.93, height: d.h, length: d.w, chamferRadius: 0.0006); func skin(_ i: UIImage) -> SCNMaterial { let m = s.skin(0xFFFFFF, 0.45); m.diffuse.contents = i; m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 8; return m }
@@ -45,7 +46,7 @@ final class CrateView: SCNView {
     private static func spine(_ r: Record, _ long: Double) -> UIImage {
         let H = 1024.0, W = max(36, H / long), f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = true
         return UIGraphicsImageRenderer(size: CGSize(width: W, height: H), format: f).image { x in
-            let g = x.cgContext, red = Double(r.hue >> 16 & 255), green = Double(r.hue >> 8 & 255), blue = Double(r.hue & 255), light: Bool = red * 0.3 + green * 0.59 + blue * 0.11 > 150; UIColor(hex: r.hue).setFill(); g.fill(CGRect(x: 0, y: 0, width: W, height: H)); g.translateBy(x: W, y: 0); g.rotate(by: .pi / 2)
+            let g = x.cgContext, red = Double(r.hue >> 16 & 255), green = Double(r.hue >> 8 & 255), blue = Double(r.hue & 255), lum: Double = red * 0.3 + green * 0.59 + blue * 0.11, light = lum > 150; UIColor(hex: r.hue).setFill(); g.fill(CGRect(x: 0, y: 0, width: W, height: H)); g.translateBy(x: W, y: 0); g.rotate(by: .pi / 2)
             let ink: UIColor = light ? .black : .white, size = W * 0.62, y = (W - size * 1.2) / 2, bold: [NSAttributedString.Key: Any] = [.font: UIFont.systemFont(ofSize: size, weight: .bold), .foregroundColor: ink], thin: [NSAttributedString.Key: Any] = [.font: UIFont.systemFont(ofSize: size, weight: .regular), .foregroundColor: ink.withAlphaComponent(0.75)]
             let t = r.name as NSString, room = H - 80; t.draw(in: CGRect(x: 40, y: y, width: room, height: size * 1.25), withAttributes: bold); let used = Double(t.size(withAttributes: bold).width); if used < room - 120, !r.artist.isEmpty { (r.artist as NSString).draw(in: CGRect(x: 40 + used + 30, y: y, width: room - used - 30, height: size * 1.25), withAttributes: thin) }
         }
@@ -54,10 +55,12 @@ final class CrateView: SCNView {
     private func lay() {
         let d = dims, near = 34, mid = Int(at.rounded()); var keep = Set<UUID>(); SCNTransaction.begin(); SCNTransaction.disableActions = true; defer { SCNTransaction.commit(); setNeedsDisplay() }
         for k in max(0, mid - near)..<max(0, min(list.count, mid + near + 1)) where k >= 0 {
-            let r = list[k]; keep.insert(r.id); let n = nodes[r.id] ?? { let n = make(r); nodes[r.id] = n; row.addChildNode(n); return n }(), off = Double(k) - at, here = max(0, 1 - abs(off)), mine = k == Int(goal.rounded()) ? pull : 0
+            let r = list[k]; keep.insert(r.id); let n: SCNNode; if let old = nodes[r.id] { n = old } else { n = make(r); nodes[r.id] = n; row.addChildNode(n) }
+            let off: Double = Double(k) - at, here: Double = max(0, 1 - abs(off)), mine: Double = k == Int(goal.rounded()) ? pull : 0
             // I vicini si scostano un po': il disco scelto si vede e si prende bene.
-            let x = off * d.t + max(-1, min(1, off)) * d.t * 0.55, lift = here * 0.018, e = mine * mine * (3 - 2 * mine), turn = max(0, (e - 0.72) / 0.28)
-            n.position = SCNVector3(x * (1 - e), d.h / 2 + 0.0005 + e * 0.012, -d.w / 2 + lift + e * d.w * 1.35); n.eulerAngles = SCNVector3(0, -turn * .pi / 2, 0)
+            let near1: Double = max(-1, min(1, off)), x: Double = (off + near1 * 0.55) * d.t, e: Double = mine * mine * (3 - 2 * mine), turn: Double = max(0, (e - 0.72) / 0.28)
+            let px: Double = x * (1 - e), py: Double = d.h / 2 + 0.0005 + e * 0.012, pz: Double = -d.w / 2 + here * 0.018 + e * d.w * 1.35
+            n.position = SCNVector3(px, py, pz); n.eulerAngles = SCNVector3(0, -turn * .pi / 2, 0)
         }
         for (i, n) in nodes where !keep.contains(i) { n.removeFromParentNode(); nodes[i] = nil }
     }
