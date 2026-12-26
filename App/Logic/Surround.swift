@@ -59,6 +59,8 @@ extension Project {
         rests = rests.filter { !$0.key.hasPrefix("altra-") }; extras = []; arrange()
     }
     /// Formato vero, contando i sub che ci sono adesso.
+    /// Due casse e un sub sono un 2.1, anche se il sub l'hai aggiunto dopo.
+    var shownFormat: Format { format == .stereo && !subs.isEmpty ? .s21 : format }
     /// I canali in uso: la centrale fantasma non conta.
     var channels: [Channel] { format.channels.filter { $0 != .c || !phantom } }
     var formatName: String { "\(format.parts[0] - (phantom && format.parts[0] > 2 ? 1 : 0)).\(subs.count)" + (format.tops > 0 ? ".\(format.tops)" : "") }

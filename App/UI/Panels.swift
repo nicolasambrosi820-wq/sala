@@ -426,18 +426,19 @@ struct FormatPage: View {
             Section {
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                     ForEach(Format.allCases) { f in
-                        let on = f == p.format && f.subs == p.subs.count
+                        let on = f == p.shownFormat
                         Button { withAnimation { store.use(f) } } label: { VStack(spacing: 3) { Text(f.rawValue).font(.title3.weight(.semibold)).monospacedDigit(); Text(f.atmos ? "Atmos" : f.parts[0] == 2 ? L("Musica") : L("Film")).font(.footnote).opacity(0.75) }.foregroundStyle(on ? Theme.onInk : Theme.ink).frame(maxWidth: .infinity, minHeight: 66).background(RoundedRectangle(cornerRadius: 16).fill(on ? Theme.ink : Theme.quiet)) }.buttonStyle(.plain)
                     }
                 }
                 .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)).listRowBackground(Color.clear)
-            } footer: { Text(p.format.info + L(". Le casse vanno da sole al loro posto.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
+            } footer: { Text(p.shownFormat.info + L(". Le casse vanno da sole al loro posto.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
             if p.format.parts[0] > 2 {
                 Section {
                     Toggle(L("Centrale fantasma"), isOn: Binding(get: { p.phantom }, set: { v in withAnimation { store.edit { $0.phantom = v; $0.arrange() } } }))
+                    if !p.phantom { Text(L("Attivala se non hai la centrale.")).font(.system(size: 14)).foregroundStyle(Theme.soft).listRowSeparator(.hidden, edges: .top) }
                     if !p.phantom { NavigationLink { CatalogView(title: L("Centrale"), list: Catalog.centres, current: p.surround.centre) { m in store.edit { $0.surround.centre = m; $0.tidy() } } } label: { LabeledContent(L("Centrale")) { Text(p.surround.centre?.label ?? L("Generica")).lineLimit(1) } } }
                     if p.format.parts[0] > 3 { NavigationLink { SurroundPage() } label: { LabeledContent(L("Surround")) { Text((p.surround.model?.label ?? L("Generiche")) + (p.surround.bipole ? L(", bipolari") : "")).lineLimit(1) } } }
-                } footer: { Text(p.phantom ? L("Hai un \(p.formatName): le voci le fanno sinistra e destra. ") + (p.offCenter < 0.15 ? L("Sei al centro, funziona bene.") : L("Sei spostato di \(num(p.offCenter * 100, 0)) cm verso una cassa: le voci tireranno da quella parte.")) : L("Attivala se non hai la centrale.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
+                } footer: { Text(p.phantom ? L("Hai un \(p.formatName): le voci le fanno sinistra e destra. ") + (p.offCenter < 0.15 ? L("Sei al centro, funziona bene.") : L("Sei spostato di \(num(p.offCenter * 100, 0)) cm verso una cassa: le voci tireranno da quella parte.")) : "").font(.system(size: 14)).foregroundStyle(Theme.soft) }
             }
             if p.format.parts[0] > 2 {
                 Section {

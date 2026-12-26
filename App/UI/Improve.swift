@@ -21,7 +21,7 @@ struct CompareSection: View {
         Section {
             if store.referenceCurve != nil { Button(L("Scambia con quella salvata"), systemImage: "arrow.left.arrow.right") { withAnimation { store.swapReference() } }; Button(L("Togli il confronto"), role: .destructive) { store.dropReference() } }
             else { Button(L("Salva la disposizione di adesso"), systemImage: "square.and.arrow.down") { store.saveReference() }.disabled(store.curve == nil) }
-        } header: { Text(L("Confronta due disposizioni")) } footer: { Text(store.referenceCurve == nil ? L("Salvala, sposta qualcosa e guarda le due curve insieme.") : L("Grigia quella salvata, blu quella di adesso.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
+        } header: { Text(L("Confronta due disposizioni")) } footer: { Text(store.referenceCurve == nil ? L("Salvala, sposta qualcosa e guarda le due curve insieme.") : L("Grigia quella salvata, arancione quella di adesso.")).font(.system(size: 14)).foregroundStyle(Theme.soft) }
     }
 }
 /// Prima chi rende di più per la fatica che chiede: "tutto insieme" resta in fondo.

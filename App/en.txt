@@ -1566,3 +1566,9 @@ Dove sei, i {} Hz rimbombano	At your seat, {} Hz booms
 Dove sei, i {} Hz spariscono	At your seat, {} Hz disappears
 Vai alla mossa	Go to the move
 Ho provato ogni altoparlante del catalogo nella grandezza che hai scelto, per una stanza da {} m³. Tante arrivano allo stesso volume perché a fermarle è l'aria nel tubo, non il cono. I prezzi non li conosco.	I tried every driver in the catalogue at the size you chose, for a {} m³ room. Many reach the same volume because the air in the port stops them, not the cone. I don't know the prices.
+Con un ampli da {} W arriveresti a {} dB.	With a {} W amp you would reach {} dB.
+{}, musica	{}, music
+Grigia quella salvata, arancione quella di adesso.	Grey is the saved one, orange is the current one.
+Con la mossa consigliata: 	With the suggested move: 
+Con tutto	With everything
+Con tutti i rimedi insieme, anche quelli da comprare.	With all the fixes together, including the ones to buy.

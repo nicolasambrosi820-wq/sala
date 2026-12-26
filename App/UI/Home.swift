@@ -103,7 +103,7 @@ struct RoomCard: View {
             Line(title: L("Casse"), value: p.speaker.label, icon: "hifispeaker") { store.panel = .speakers }
             Line(title: L("Sub"), value: p.subs.isEmpty ? L("Nessuno") : p.subModel?.label ?? L("Costruito da te"), icon: "hifispeaker.fill") { store.panel = .sub }
             Line(title: L("Ampli"), value: p.amp.model?.label ?? (p.speaker.active ? L("Dentro le casse") : L("Da scegliere")), icon: "amplifier") { store.panel = .amp }
-            Line(title: L("Surround"), value: p.format.parts[0] > 2 ? p.formatName : L("No, solo stereo"), icon: "film") { store.panel = .format }
+            Line(title: L("Surround"), value: p.format.parts[0] > 2 ? p.formatName : p.subs.isEmpty ? L("No, solo stereo") : L("\(p.formatName), musica"), icon: "film") { store.panel = .format }
             Line(title: L("Stanza"), value: "\(num(b.x1 - b.x0, 2)) × \(num(b.y1 - b.y0, 2)) m", icon: "ruler") { store.panel = .room }
             let l = store.todo, n = l.filter(\.done).count; if n < l.count { Line(title: L("Cose da fare"), value: L("\(n) di \(l.count)"), icon: "checklist") { store.panel = .todo } }
             BigButton(title: L("Sposta casse e mobili"), icon: "hand.draw") { withAnimation(.smooth) { store.arranging = true; store.top = true } }.padding(.top, 10)

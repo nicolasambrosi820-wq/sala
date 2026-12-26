@@ -67,13 +67,13 @@ struct ListenPage: View {
     @State private var player = Listener()
     @State private var choosing = false
     var body: some View {
-        let names = [L("Originale"), L("Adesso"), L("Dopo")]
+        let names = [L("Originale")] + versions.map(\.name)
         Page(title: L("Prima e dopo")) {
             Section {
                 VStack(spacing: 16) {
                     Text(player.title).font(.headline).lineLimit(1)
                     Button { player.toggle() } label: { Group { if player.busy { ProgressView().tint(.white) } else { Image(systemName: player.playing ? "pause.fill" : "play.fill").font(.system(size: 30)) } }.foregroundStyle(Theme.onInk).frame(width: 76, height: 76).background(Circle().fill(Theme.ink)).contentShape(.circle) }.buttonStyle(.plain).disabled(player.busy || player.ready == 0).accessibilityLabel(Text(player.playing ? L("Pausa") : L("Ascolta")))
-                    Picker(L("Versione"), selection: $player.pick) { ForEach(0..<max(1, player.ready), id: \.self) { Text(names[min($0, 2)]).tag($0) } }.pickerStyle(.segmented)
+                    Picker(L("Versione"), selection: $player.pick) { ForEach(0..<max(1, player.ready), id: \.self) { Text(names[min($0, names.count - 1)]).tag($0) } }.pickerStyle(.segmented)
                 }
                 .frame(maxWidth: .infinity).padding(.vertical, 10)
             } footer: { Text(what).font(.system(size: 14)).foregroundStyle(Theme.soft) }
@@ -84,7 +84,13 @@ struct ListenPage: View {
         .onChange(of: store.fixes?.count) { _, n in if n != nil { player.prepare(curves) } }
         .onDisappear { player.stop() }.sensoryFeedback(.selection, trigger: player.pick)
     }
-    private var best: Project.Fix? { store.fixes?.min { $0.flat < $1.flat } }
-    private var curves: [[Double]] { ([store.curve.map { c in c.sum.map { $0 - c.mean } }, best?.curve] as [[Double]?]).compactMap { $0 } }
-    private var what: String { switch player.pick { case 0: L("Il brano com'è, senza stanza."); case 1: L("Come lo sentono le tue orecchie nella stanza di adesso."); default: L("Con il rimedio migliore: \(best.map { $0.name.prefix(1).lowercased() + $0.name.dropFirst() } ?? "").") } }
+    /// "Dopo" è la stessa mossa che vedi in Suono; "Con tutto" somma anche quello che c'è da comprare.
+    private var versions: [(name: String, curve: [Double], say: String)] {
+        guard let c = store.curve else { return [] }; var o = [(name: L("Adesso"), curve: c.sum.map { $0 - c.mean }, say: L("Come lo sentono le tue orecchie nella stanza di adesso."))]; let b = store.best
+        if let b { o.append((L("Dopo"), b.curve, L("Con la mossa consigliata: ") + (b.act.isEmpty ? b.name : b.act))) }
+        if let t = store.fixes?.first(where: { $0.id == "tutto" }), t.id != b?.id { o.append((L("Con tutto"), t.curve, L("Con tutti i rimedi insieme, anche quelli da comprare."))) }
+        return o
+    }
+    private var curves: [[Double]] { versions.map(\.curve) }
+    private var what: String { let v = versions; return player.pick == 0 || !v.indices.contains(player.pick - 1) ? L("Il brano com'è, senza stanza.") : v[player.pick - 1].say }
 }

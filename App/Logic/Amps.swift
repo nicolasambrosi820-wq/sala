@@ -36,6 +36,8 @@ extension Project {
     var ampSay: String {
         if speaker.active, amp.model == nil { return L("Le tue casse ce l'hanno già dentro: basta la corrente.") }
         let need = channelsNeeded, top = level(farthest)
+        // Senza un ampli scelto non si promette niente: si dice cosa farebbe uno così.
+        if amp.model == nil { return L("Con un ampli da \(Int(amp.watt.rounded())) W arriveresti a \(Int(top.rounded())) dB.") }
         if amp.channels < need { return L("Servono \(need) canali, ne ha \(amp.channels).") }
         if top < goal - 3 { let w = amp.watt * pow(10, (goal - top) / 10); return L("Da te arriva a \(Int(top.rounded())) dB. Per \(Int(goal)) servono circa \(Int((w / 5).rounded(.up) * 5)) W.") }
         return top < goal ? L("Da te arriva a \(Int(top.rounded())) dB: va bene, ai volumi da festa è al limite.") : L("Da te arriva a \(Int(top.rounded())) dB: abbastanza anche per i picchi.")
