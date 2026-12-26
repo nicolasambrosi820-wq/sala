@@ -1,4 +1,4 @@
-https://raw.githubusercontent.com/nicolasambrosi820-wq/sala/e87f1bd23e80fb1fb7f86b3aa1d29cb9dc44da6a/
+https://raw.githubusercontent.com/nicolasambrosi820-wq/sala/38a8c736e187d5b6877c9b61fb6ec1395b354bf2/
 Accuphase_E_280 272491 193334
 Acoustic_Research_AR_LST 25804 71362
 Adam_Audio_A7V 259727 210270
@@ -32,6 +32,7 @@ B_W_HTM62_S2 920964 286062
 B_W_HTM6_S2 872960 137622
 B_W_HTM72_S2 863423 165276
 B_W_M_1 128292 168550
+B_W_Matrix_801_S2 395823 69116
 Cambridge_Audio_AXA35 174214 151176
 Cambridge_Audio_CXA61 159974 63714
 Cambridge_Audio_EVO_150 173040 235014
@@ -184,7 +185,9 @@ Polk_R600 451938 375412
 Polk_R700 561468 373278
 PreSonus_Eris_E5 239133 83160
 ProAc_Response_D15 248841 274290
+Pylon_Sapphire_31 439762 62874
 Q_Acoustics_3010i 255405 235242
+Q_Acoustics_3020c 260074 28386
 Q_Acoustics_3050i 417529 145626
 Q_Acoustics_3060S 33417 188344
 Q_Acoustics_5010 245583 137028

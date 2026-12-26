@@ -48,6 +48,7 @@ B_W_HTM62_S2 bianco
 B_W_HTM6_S2 nero
 B_W_HTM72_S2 nero
 B_W_M_1 nero
+B_W_Matrix_801_S2 legno
 Cambridge_Audio_AXA35 nero
 Cambridge_Audio_CXA61 nero
 Cambridge_Audio_CXA81 nero
@@ -246,7 +247,9 @@ Polk_RTi_A3 legno
 PreSonus_Eris_E5 nero
 PrimaLuna_EVO_300 nero
 ProAc_Response_D15 legno
+Pylon_Sapphire_31 legno
 Q_Acoustics_3010i bianco
+Q_Acoustics_3020c nero
 Q_Acoustics_3020i bianco
 Q_Acoustics_3030i legno
 Q_Acoustics_3050i bianco
