@@ -485,7 +485,7 @@ for n in [988, 1986, 2084, 4301, 4415, 5102, 5418, 5932, 5980, 6010, 7348, 7819,
 }
 // Le manopole scritte nei passi: gli stessi numeri del progetto, tutte in un posto.
 do {
-    var a = Project(); a.tidy(); var b = a; for i in b.speakers.indices { b.speakers[i].y += 0.2 }; b.filter.gain = -4; b.filter.delay = 6; b.eqOn = true; b.eq = [Band(f: 50, g: -5, q: 3), Band(f: 82, g: -3, q: 4)]
+    var a = Project(); a.tidy(); var b = a; let wide = b.room.bounds; for i in b.speakers.indices { b.speakers[i].y += 0.2 }; b.speakers[1].x = wide.x0 + wide.x1 - b.speakers[0].x; b.speakers[1].y = b.speakers[0].y; b.filter.gain = -4; b.filter.delay = 6; b.eqOn = true; b.eq = [Band(f: 50, g: -5, q: 3), Band(f: 82, g: -3, q: 4)]
     let s = b.steps(from: a); check("casse: un passo solo per due", s.filter { $0.id.hasPrefix("cass") }.count == 1, s.map(\.id))
     let r = s.first { $0.id == "regola" }?.knobs ?? [], e = s.first { $0.id == "eq" }?.knobs ?? []
     check("sub: volume e ritardo tra le manopole", r.contains { $0.value.contains("4") } && r.contains { $0.value.contains("6") }, r); check("equalizzatore: una manopola per filtro", e.count == 2, e)
