@@ -218,9 +218,12 @@ final class RoomView: StageView {
     /// Il sole di adesso anche sulle cose, dalla finestra che ne fa entrare di più. Con pioggia, neve e di sera si spegne.
     private var aimed: (dir: [Float], win: [Float])?
     private func aim() {
-        guard let s = aimed, outside != .pioggia, outside != .neve, let i = stride(from: 0, to: s.win.count - 8, by: 9).max(by: { s.win[$0 + 5] * s.win[$0 + 6] * s.win[$0 + 7] < s.win[$1 + 5] * s.win[$1 + 6] * s.win[$1 + 7] }) else { gloss.sunny([]); return }
-        let w = s.win, ex = w[i + 2], ey = w[i + 3], out: Float = s.dir[0] * ey - s.dir[1] * ex > 0 ? 1 : -1
-        gloss.sunny([SCNVector4(s.dir[0], s.dir[2], s.dir[1], 1.5 * w[i + 7]), SCNVector4(w[i], w[i + 1], ex, ey), SCNVector4(w[i + 4], w[i + 5], w[i + 6], out)])
+        guard let s = aimed, outside != .pioggia, outside != .neve else { gloss.sunny([]); return }
+        var i = 0, most: Float = 0
+        for k in stride(from: 0, to: s.win.count - 8, by: 9) { let size: Float = s.win[k + 5] * s.win[k + 6], light: Float = size * s.win[k + 7]; if light > most { most = light; i = k } }
+        guard most > 0 else { gloss.sunny([]); return }
+        let w: [Float] = s.win, ex: Float = w[i + 2], ey: Float = w[i + 3], cross: Float = s.dir[0] * ey - s.dir[1] * ex, out: Float = cross > 0 ? 1 : -1, power: Float = 1.5 * w[i + 7]
+        gloss.sunny([SCNVector4(s.dir[0], s.dir[2], s.dir[1], power), SCNVector4(w[i], w[i + 1], ex, ey), SCNVector4(w[i + 4], w[i + 5], w[i + 6], out)])
     }
 
     // Riflessi
