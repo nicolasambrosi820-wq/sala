@@ -103,7 +103,19 @@ enum Sim {
         guard sala_run4(Int32(g.cells.count), g.nb, g.K, g.loss, g.dx, src, Int32(rec.count), rec, Int32(nf), freqs, seconds, a, b, stop) == 1 else { return nil }
         return (0..<4).map { (Array(UnsafeBufferPointer(start: re[$0], count: n)), Array(UnsafeBufferPointer(start: im[$0], count: n))) }
     }
+    /// Gli ultimi calcoli fatti: i consigli tornano spesso sugli stessi posti, e anche annullare una mossa.
+    private static var kept: [(key: String, value: Solution)] = []; private static let gate = NSLock()
+    static func forget() { gate.lock(); kept = []; gate.unlock() }
     static func solve(_ p: Project, stop: UnsafePointer<Int32>? = nil) -> Solution? {
+        // Al millimetro: spostando avanti e indietro i decimali non tornano mai identici.
+        func mm(_ v: Double) -> Double { (v * 1000).rounded() / 1000 }; var r = p.room; for i in r.furniture.indices { r.furniture[i].x = mm(r.furniture[i].x); r.furniture[i].y = mm(r.furniture[i].y) }
+        let key = "\(r)\(mm(p.ear.x)) \(mm(p.ear.y)) \(p.earZ)\(p.heights.map(mm))"; gate.lock()
+        if let k = kept.firstIndex(where: { $0.key == key }) { let old = kept.remove(at: k); kept.append(old); gate.unlock(); return old.value }; gate.unlock()
+        guard let v = work(p, stop: stop) else { return nil }
+        // Al massimo circa 60 MB, poi via i più vecchi.
+        gate.lock(); kept.append((key, v)); var size = 0; for q in kept { size += q.value.re.count * 32 }; while size > 60_000_000, kept.count > 1 { size -= kept.removeFirst().value.re.count * 32 }; gate.unlock(); return v
+    }
+    private static func work(_ p: Project, stop: UnsafePointer<Int32>? = nil) -> Solution? {
         let g = grid(p.room); guard g.cells.count > 20 else { return nil }
         var rec: [Int32] = [], layers: [[Int32]] = []
         // Un piano per ogni quota: 0 il pavimento per i sub, poi le casse, poi i sub appoggiati.
@@ -155,8 +167,8 @@ enum Audio {
 static func panels(_ b: Box) -> [(String, Double, Double)] { Build.pieces(b).map { ($0.name, $0.w, $0.h) } }
 
     /// Come cala una cassa in basso: 12 dB per ottava se è chiusa, 24 se ha il tubo reflex. Al limite dichiarato è a -3 dB.
-    static func rolloff(_ m: SpeakerModel, _ f: Double, _ k: Double = 1) -> Cx {
-        let w = 2 * Double.pi * f, c = 2 * Double.pi * m.knee * k; func two(_ q: Double) -> Cx { Cx(-w * w) / poly([c * c, c / q, 1], w) }
+    static func rolloff(_ m: SpeakerModel, _ f: Double, _ k: Double = 1, knee: Double? = nil) -> Cx {
+        let w = 2 * Double.pi * f, c = 2 * Double.pi * (knee ?? m.knee) * k; func two(_ q: Double) -> Cx { Cx(-w * w) / poly([c * c, c / q, 1], w) }
         return m.order == 4 ? two(0.5412) * two(1.3066) : two(0.7071)
     }
     static func filter(_ s: Slope, high: Bool, _ fc: Double, _ f: Double) -> Cx {
@@ -261,9 +273,9 @@ extension Project {
     /// Quello che fanno cassa, taglio, sub ed equalizzatore a ogni nota: non dipende da dove si ascolta.
     func gains(split: Bool? = nil) -> (main: [Cx], sub: [Cx], eq: [Double]) {
         // Senza sub le casse suonano intere: tagliarle toglierebbe i bassi e basta.
-        let cut = filter.on && (split ?? !subs.isEmpty), sr = subResponse(), x = filter; var main: [Cx] = [], gain: [Cx] = [], eqv: [Double] = []
+        let cut = filter.on && (split ?? !subs.isEmpty), sr = subResponse(), x = filter, knee = speaker.knee; var main: [Cx] = [], gain: [Cx] = [], eqv: [Double] = []
         for (i, f) in Sim.freqs.enumerated() {
-            let w = 2 * Double.pi * f; var m = Audio.rolloff(speaker, f, low) * 0.5.squareRoot(); if cut { m = m * Audio.filter(x.slope, high: true, x.fc, f) }
+            let w = 2 * Double.pi * f; var m = Audio.rolloff(speaker, f, low, knee: knee) * 0.5.squareRoot(); if cut { m = m * Audio.filter(x.slope, high: true, x.fc, f) }
             var g = sr[i]; if cut { g = g * Audio.filter(x.slope, high: false, x.fc, f) }
             if subModel == nil { g = g * Reach.gain(woofer, box, f) }
             let k = pow(10, x.gain / 20) * (x.invert ? -1 : 1), ph = -w * x.delay / 1000; g = g * Cx(k * cos(ph), k * sin(ph))
@@ -317,6 +329,8 @@ extension Project {
     /// Livello, ritardo e fase del sub più regolari.
     func aligned(_ s: Solution) -> SubFilter {
         var p = self; p.eqOn = false; var best = p.filter, bf = Double.infinity
+        // Qui si guarda solo dove sei seduto: i punti intorno servono al voto, non all'allineamento.
+        var s = s; s.around = []
         func attempt(_ f: SubFilter) { p.filter = f; let v = p.curve(s).flat + abs(f.gain) * 0.05 + f.delay * 0.02; if v < bf { bf = v; best = f } }
         for inv in [false, true] { for d in stride(from: 0.0, through: 20, by: 1) { for g in stride(from: -9.0, through: 9, by: 3) { var f = filter; f.invert = inv; f.delay = d; f.gain = g; attempt(f) } } }
         let c = best; for d in stride(from: max(0, c.delay - 1), through: c.delay + 1, by: 0.25) { for g in stride(from: c.gain - 2, through: c.gain + 2, by: 1) { var f = c; f.delay = d; f.gain = g; attempt(f) } }
