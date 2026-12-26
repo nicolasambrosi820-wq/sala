@@ -49,7 +49,7 @@ struct Sheetlet<C: View, F: View>: View {
     @ViewBuilder var foot: () -> F
     var body: some View {
         VStack(alignment: .leading, spacing: slim ? 11 : 16) { Fitted(limit: room - (F.self == EmptyView.self ? 24 : 108)) { text }; foot() }
-        .padding(.horizontal, Theme.rim).padding(.top, slim ? 2 : 14).padding(.bottom, slim ? 8 : 14).frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, Theme.rim).padding(.top, slim ? 2 : 14).padding(.bottom, slim ? 12 : 14).frame(maxWidth: .infinity, alignment: .leading)
     }
     private var text: some View {
         VStack(alignment: .leading, spacing: slim ? 11 : 16) {
@@ -153,7 +153,7 @@ struct BuildCard: View {
     private let list = Phase.allCases
     private var key: WritableKeyPath<Project, Int> { sub ? \.phaseSub : \.phaseMain }
     private var at: Int { min(list.count - 1, max(0, store.project[keyPath: key])) }
-    private func move(_ k: Int) { let n = min(list.count - 1, max(0, k)); withAnimation(.smooth) { store.edit("fase") { $0[keyPath: key] = n }; stage(list[n]) } }
+    private func move(_ k: Int) { let n = min(list.count - 1, max(0, k)); withAnimation(.sala) { store.edit("fase") { $0[keyPath: key] = n }; stage(list[n]) } }
     /// Cosa si vede sopra: la cassa intera, i pezzi o il crossover.
     private func stage(_ f: Phase) { store.board = false; if f != .cassa { store.air = false }; store.open = f == .cosa || f == .tagli; store.step = f == .montaggio ? now : nil }
     private var stepKey: WritableKeyPath<Project, Int> { sub ? \.stepSub : \.stepMain }

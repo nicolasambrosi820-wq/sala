@@ -27,7 +27,7 @@ struct AIRoomView: View {
                 }.padding(24).frame(maxWidth: 560).frame(maxWidth: .infinity)
             }
         }
-        .background(Theme.back).animation(.smooth(duration: 0.3), value: plan == nil)
+        .background(Theme.back).animation(.sala, value: plan == nil)
         .onChange(of: picks) { _, n in load(n) }
         .sheet(isPresented: $sharing, onDismiss: { sent = true }) { ShareSheet(items: photos) }
     }
@@ -116,7 +116,7 @@ struct TodoPage: View {
         case "casse": store.panel = .pickSpeaker
         case "sub": store.panel = .sub
         case "ampli": store.panel = .pickAmp
-        case "posto": close(); withAnimation(.smooth) { store.go(.room); store.arranging = true; store.top = true }
+        case "posto": close(); withAnimation(.sala) { store.go(.room); store.arranging = true; store.top = true }
         case "misura": store.panel = .measure
         default: close(); store.mark("consigli"); store.go(.better)
         }

@@ -14,7 +14,7 @@ struct ScoreLine: View {
                     ScoreBar(value: s.total).frame(height: 6)
                     Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Theme.soft)
                 }.frame(minHeight: 40).contentShape(.rect)
-            }.buttonStyle(.plain).animation(.smooth, value: s.total).accessibilityLabel(Text(L("Punteggio \(s.total) su 100, \(s.name)")))
+            }.buttonStyle(.plain).animation(.sala, value: s.total).accessibilityLabel(Text(L("Punteggio \(s.total) su 100, \(s.name)")))
         }
     }
 }
@@ -30,7 +30,7 @@ struct Fold<C: View>: View {
     @State private var open = false
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Button { withAnimation(.smooth(duration: 0.3)) { open.toggle() } } label: { HStack { Text(title).font(.title3.weight(.bold)); Spacer(); Image(systemName: "chevron.down").font(.body.weight(.semibold)).foregroundStyle(Theme.soft).rotationEffect(.degrees(open ? 180 : 0)) }.foregroundStyle(Theme.ink).frame(minHeight: 44).contentShape(.rect) }.buttonStyle(.plain).accessibilityValue(Text(open ? L("Aperto") : L("Chiuso")))
+            Button { withAnimation(.sala) { open.toggle() } } label: { HStack { Text(title).font(.title3.weight(.bold)); Spacer(); Image(systemName: "chevron.down").font(.body.weight(.semibold)).foregroundStyle(Theme.soft).rotationEffect(.degrees(open ? 180 : 0)) }.foregroundStyle(Theme.ink).frame(minHeight: 44).contentShape(.rect) }.buttonStyle(.plain).accessibilityValue(Text(open ? L("Aperto") : L("Chiuso")))
             if open { content().transition(.opacity) }
         }
     }
@@ -46,7 +46,7 @@ struct ScorePage: View {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack(alignment: .firstTextBaseline, spacing: 6) { Text("\(s.total)").font(.system(size: 76, weight: .bold)).tracking(-2).monospacedDigit().contentTransition(.numericText()); VStack(alignment: .leading, spacing: 0) { Text(L("su 100")).font(.title3); Text("± \(Trust.margin(store.project))").font(.title3.weight(.semibold)).monospacedDigit() }.foregroundStyle(Theme.soft) }.accessibilityElement(children: .combine)
                         ScoreBar(value: s.total).frame(height: 8); Text(s.name).font(.title3.weight(.semibold)).padding(.top, 4); Text(trust).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true); Text(L("Conta la stanza, dove stanno le casse, i bassi e quanto le casse reggono il volume. Marca e prezzo no.")).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
-                    }.foregroundStyle(Theme.ink).animation(.smooth, value: s.total)
+                    }.foregroundStyle(Theme.ink).animation(.sala, value: s.total)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(L("Come salire")).font(.title2.weight(.bold)).foregroundStyle(Theme.ink).padding(.bottom, 4)
                         if let up {

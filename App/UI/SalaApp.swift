@@ -79,14 +79,14 @@ struct HomeView: View {
                 if wide { rail.frame(width: column).frame(maxWidth: .infinity, alignment: .trailing).transition(.opacity) }
             }
             .task(id: store.current) { await raise(store.current) }
-            .animation(.smooth(duration: 0.35), value: panel).animation(.smooth(duration: 0.25), value: Rete.shared.going.isEmpty).animation(.smooth(duration: 0.3), value: store.board)
+            .animation(.sala, value: panel).animation(.sala, value: Rete.shared.going.isEmpty).animation(.sala, value: store.board)
             .onAppear { flip(g.size) }.onChange(of: g.size) { _, n in flip(n) }
         }
         .ignoresSafeArea(.keyboard)
             // Su iPad il pannello galleggia sopra la stanza, che resta a tutto schermo.
             if floats, let p = panel { PanelView(panel: p, close: close).frame(height: dock).frame(maxWidth: .infinity).background(Theme.form).clipShape(.rect(cornerRadius: 26)).overlay { RoundedRectangle(cornerRadius: 26).strokeBorder(Theme.line, lineWidth: 1) }.padding(.horizontal, 10).padding(.bottom, 6).frame(maxHeight: .infinity, alignment: .bottom).transition(.move(edge: .bottom).combined(with: .opacity)) }
         }
-        .animation(.smooth(duration: 0.35), value: panel)
+        .animation(.sala, value: panel)
         .inspector(isPresented: Binding(get: { compact && panel != nil }, set: { if !$0 { close() } })) {
             PanelView(panel: panel ?? shown, close: close)
                 .inspectorColumnWidth(min: 340, ideal: 380, max: 440)
@@ -148,13 +148,13 @@ struct HomeView: View {
 
     private var bar: some View {
         HStack(spacing: 10) {
-            if focus != nil, panel == nil { round(L("Torna alla stanza"), "chevron.left") { withAnimation(.smooth) { store.selected = nil } } } else if building { VStack(alignment: .leading, spacing: 1) { Text(store.shop == .sub ? L("Il tuo sub") : (store.project.style ?? .scaffale).yours).font(.title.weight(.bold)).tracking(-0.5).foregroundStyle(Theme.ink); Text(L("\(num(store.shopBox.litres, 0)) litri, \(store.shopBox.wood == .betulla ? L("betulla") : store.shopBox.wood.name.lowercased()) \(num(store.shopBox.t * 10, 0)) mm")).font(.footnote).lineLimit(1).foregroundStyle(Theme.soft) }.transition(.identity) } else { projects.transition(.identity).opacity(store.seat && compact ? 0 : 1).allowsHitTesting(!(store.seat && compact)) }
+            if focus != nil, panel == nil { round(L("Torna alla stanza"), "chevron.left") { withAnimation(.sala) { store.selected = nil } } } else if building { VStack(alignment: .leading, spacing: 1) { Text(store.shop == .sub ? L("Il tuo sub") : (store.project.style ?? .scaffale).yours).font(.title.weight(.bold)).tracking(-0.5).foregroundStyle(Theme.ink); Text(L("\(num(store.shopBox.litres, 0)) litri, \(store.shopBox.wood == .betulla ? L("betulla") : store.shopBox.wood.name.lowercased()) \(num(store.shopBox.t * 10, 0)) mm")).font(.footnote).lineLimit(1).foregroundStyle(Theme.soft) }.transition(.identity) } else { projects.transition(.identity).opacity(store.seat && compact ? 0 : 1).allowsHitTesting(!(store.seat && compact)) }
             Spacer(minLength: 0)
             if !store.undoStack.isEmpty, store.arranging, focus == nil { round(L("Annulla l'ultima modifica"), "arrow.uturn.backward") { withAnimation { store.undo() } }.transition(.opacity).sensoryFeedback(.impact(weight: .light), trigger: store.undoStack.count) }
             if building { if !store.board { Button { store.open.toggle() } label: { named(store.open ? "cube.fill" : "square.3.layers.3d", store.open ? L("Rimonta") : L("Smonta")) }.buttonStyle(.plain).sensoryFeedback(.impact(weight: .medium), trigger: store.open) } }
             if store.seat { round(L("Esci dal divano"), "xmark") { store.sit(false) } } else if asking { if panel == nil { if store.canLeave { round(L("Chiudi"), "xmark") { withAnimation { store.leave() } } } else if store.project.ask == 0 { round(L("Costruisci"), "wrench.and.screwdriver") { withAnimation { store.go(.build) } } } } } else if focus == nil, !store.arranging { menu }
         }
-        .padding(.leading, focus != nil ? 12 : 24).padding(.trailing, 14).padding(.top, 6).animation(.snappy, value: store.undoStack.isEmpty).animation(.smooth, value: store.selected)
+        .padding(.leading, focus != nil ? 12 : 24).padding(.trailing, 14).padding(.top, 6).animation(.sala, value: store.undoStack.isEmpty).animation(.sala, value: store.selected)
     }
     private func round(_ t: String, _ icon: String, _ f: @escaping () -> Void) -> some View { Button(action: f) { disc(icon) }.buttonStyle(.plain).accessibilityLabel(Text(t)) }
     /// Un'icona che da sola non si capisce porta scritto sotto cosa fa.
@@ -170,7 +170,7 @@ struct HomeView: View {
                         Button(L("In 3D"), systemImage: store.top ? "cube" : "checkmark") { withAnimation { store.top = false } }
                         Button(L("Dall'alto"), systemImage: store.top ? "checkmark" : "square.dashed") { store.panel = nil; withAnimation { store.top = true } }
                         Button(L("Dal divano"), systemImage: "sofa") { store.panel = nil; store.sit(true) }
-                        if compact { Button(fold ? L("Mostra la scheda") : L("Solo la stanza"), systemImage: fold ? "rectangle.bottomthird.inset.filled" : "arrow.up.left.and.arrow.down.right") { withAnimation(.smooth(duration: 0.35)) { fold.toggle() } } }
+                        if compact { Button(fold ? L("Mostra la scheda") : L("Solo la stanza"), systemImage: fold ? "rectangle.bottomthird.inset.filled" : "arrow.up.left.and.arrow.down.right") { withAnimation(.sala) { fold.toggle() } } }
                     }
                 }
                 Section {
@@ -210,7 +210,7 @@ struct HomeView: View {
             }
         }
         .background(Theme.back.ignoresSafeArea()).overlay(alignment: .leading) { Theme.line.frame(width: 1).ignoresSafeArea() }
-        .animation(.smooth(duration: 0.3), value: store.selected).animation(.smooth(duration: 0.3), value: panel)
+        .animation(.sala, value: store.selected).animation(.sala, value: panel)
     }
     private var tabs: some View {
         HStack(spacing: 0) { tab(auto ? L("Consigli") : L("Suono"), "speaker.wave.2", .better); tab(auto ? L("Auto") : L("Stanza"), auto ? "car.side" : "square.split.bottomrightquarter", .room); tab(L("Costruisci"), "wrench.and.screwdriver", .build) }
@@ -233,7 +233,7 @@ struct HomeView: View {
         }
         .background(alignment: .top) { LinearGradient(colors: [Theme.back.opacity(0), Theme.back], startPoint: .top, endPoint: .bottom).frame(height: 34).offset(y: -34).allowsHitTesting(false) }
         .background { GeometryReader { g in Theme.back.ignoresSafeArea().onAppear { cardHeight = Double(g.size.height) }.onChange(of: Double(g.size.height)) { _, n in cardHeight = n } } }
-        .animation(.smooth(duration: 0.3), value: store.selected).animation(.smooth(duration: 0.3), value: panel)
+        .animation(.sala, value: store.selected).animation(.sala, value: panel)
     }
     /// Il vestito nuovo: scheda e voci sono due lastre di vetro posate sulla stanza, che si vede fino in fondo.
     private var glass: some View {
@@ -251,13 +251,13 @@ struct HomeView: View {
         }
         .frame(maxWidth: 560).padding(.horizontal, 12)
         .onGeometryChange(for: Double.self) { Double($0.size.height) } action: { cardHeight = $0 }
-        .animation(.smooth(duration: 0.3), value: store.selected).animation(.smooth(duration: 0.3), value: panel)
+        .animation(.sala, value: store.selected).animation(.sala, value: panel)
     }
     private var grip: some View {
-        Button { withAnimation(.smooth(duration: 0.35)) { fold.toggle() } } label: { Capsule().fill(Theme.soft.opacity(0.4)).frame(width: 40, height: 5).frame(maxWidth: .infinity, minHeight: 24).contentShape(.rect) }
-            .buttonStyle(.plain).simultaneousGesture(DragGesture(minimumDistance: 10).onEnded { v in withAnimation(.smooth(duration: 0.35)) { fold = v.translation.height > 0 } })
+        Button { withAnimation(.sala) { fold.toggle() } } label: { Capsule().fill(Theme.soft.opacity(0.4)).frame(width: 40, height: 5).frame(maxWidth: .infinity, minHeight: 24).contentShape(.rect) }
+            .buttonStyle(.plain).simultaneousGesture(DragGesture(minimumDistance: 10).onEnded { v in withAnimation(.sala) { fold = v.translation.height > 0 } })
             .accessibilityLabel(Text(fold ? L("Mostra la scheda") : L("Abbassa la scheda")))
-            .onChange(of: store.tab) { _, _ in fold = false }.onChange(of: store.seat, initial: true) { _, on in withAnimation(.smooth(duration: 0.35)) { fold = on } }.onChange(of: focus) { _, n in if n != nil { fold = false } }
+            .onChange(of: store.tab) { _, _ in fold = false }.onChange(of: store.seat, initial: true) { _, on in withAnimation(.sala) { fold = on } }.onChange(of: focus) { _, n in if n != nil { fold = false } }
     }
     /// Mentre sposti: in alto cosa hai scelto, in mezzo cosa puoi farci, in basso sempre gli stessi due tasti.
     private var arrange: some View {
@@ -269,23 +269,23 @@ struct HomeView: View {
             if let i = store.selected, i != .ear { Tools(seat: i, list: tools(i)) }
         } foot: {
             HStack(spacing: 10) {
-                BigButton(title: asking ? L("Fatto") : L("Fine")) { withAnimation(.smooth) { if asking { store.selected = nil } else { store.selected = nil; store.arranging = false; store.top = false; store.panel = nil; store.mark("posto") } } }
+                BigButton(title: asking ? L("Fatto") : L("Fine")) { withAnimation(.sala) { if asking { store.selected = nil } else { store.selected = nil; store.arranging = false; store.top = false; store.panel = nil; store.mark("posto") } } }
                 RoundKey(icon: "plus", name: L("Aggiungi un mobile")) { store.back = nil; store.panel = .things }
             }
         }
     }
     private func tools(_ i: Item) -> [Tools.Tool] {
-        let look = Tools.Tool(id: L("Dettagli"), icon: "slider.horizontal.3") { if case .extra = i { store.panel = .format } else { withAnimation(.smooth) { store.arranging = false; store.top = false; store.selected = i } } }
+        let look = Tools.Tool(id: L("Dettagli"), icon: "slider.horizontal.3") { if case .extra = i { store.panel = .format } else { withAnimation(.sala) { store.arranging = false; store.top = false; store.selected = i } } }
         switch i {
-        case .furniture(let id): return [.init(id: L("Ruota"), icon: "rotate.right") { store.edit { $0.spin(id); $0.tidy() } }, .init(id: L("Misure"), icon: "ruler") { store.furnitureOpen = id; store.panel = .furniture(id) }, .init(id: L("Togli"), icon: "trash") { withAnimation(.smooth) { store.selected = nil; store.edit { $0.drop(furniture: id) } } }]
-        case .sub(let n): return [.init(id: L("Ruota"), icon: "rotate.right") { store.edit { p in guard p.subs.indices.contains(n) else { return }; p.subs[n].turns = (p.subs[n].turns + 1) % 4; p.tidy() } }, look, .init(id: L("Togli"), icon: "trash") { withAnimation(.smooth) { store.remove(sub: n) } }]
+        case .furniture(let id): return [.init(id: L("Ruota"), icon: "rotate.right") { store.edit { $0.spin(id); $0.tidy() } }, .init(id: L("Misure"), icon: "ruler") { store.furnitureOpen = id; store.panel = .furniture(id) }, .init(id: L("Togli"), icon: "trash") { withAnimation(.sala) { store.selected = nil; store.edit { $0.drop(furniture: id) } } }]
+        case .sub(let n): return [.init(id: L("Ruota"), icon: "rotate.right") { store.edit { p in guard p.subs.indices.contains(n) else { return }; p.subs[n].turns = (p.subs[n].turns + 1) % 4; p.tidy() } }, look, .init(id: L("Togli"), icon: "trash") { withAnimation(.sala) { store.remove(sub: n) } }]
         case .ear: return []
         default: return [look]
         }
     }
     private func tab(_ t: String, _ icon: String, _ p: Tab) -> some View {
         let on = store.tab == p
-        return Button { withAnimation(.smooth(duration: 0.3)) { store.go(p) } } label: { VStack(spacing: 4) { Image(systemName: icon).font(.title3.weight(on ? .semibold : .regular)).frame(height: 24); Text(t).font(.caption.weight(on ? .semibold : .medium)) }.foregroundStyle(on ? (Theme.fresh ? Theme.blue : Theme.ink) : Theme.soft).frame(maxWidth: .infinity, minHeight: 48).contentShape(.rect) }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
+        return Button { withAnimation(.sala) { store.go(p) } } label: { VStack(spacing: 4) { Image(systemName: icon).font(.title3.weight(on ? .semibold : .regular)).frame(height: 24); Text(t).font(.caption.weight(on ? .semibold : .medium)) }.foregroundStyle(on ? (Theme.fresh ? Theme.blue : Theme.ink) : Theme.soft).frame(maxWidth: .infinity, minHeight: 48).contentShape(.rect) }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
     }
     private func name(_ i: Item) -> String { switch i { case .amp: store.project.amp.model?.label ?? L("Ampli"); case .speaker: store.project.speaker.label; case .sub(let n): store.project.subs.count > 1 ? L("Sub \(n + 1)") : store.project.subModel?.label ?? L("Il tuo sub"); case .furniture(let id): store.project.room.furniture.first { $0.id == id }?.kind.name ?? ""; case .extra(let c): Channel(rawValue: c)?.name ?? ""; case .ear: L("Dove ti siedi") } }
     /// Distanza dai due muri più vicini: è quello che serve per metterla giù davvero.

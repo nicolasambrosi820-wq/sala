@@ -41,7 +41,7 @@ struct PhotoRoomView: View {
         .background(Theme.back)
         .fullScreenCover(isPresented: $smart) { AIRoomView { smart = false; dismiss() }.environment(store) }
         .onChange(of: item) { _, n in if let n { load(n) } }
-        .animation(.smooth(duration: 0.3), value: stage).sensoryFeedback(.selection, trigger: drag).sensoryFeedback(.impact(weight: .light), trigger: things.count)
+        .animation(.sala, value: stage).sensoryFeedback(.selection, trigger: drag).sensoryFeedback(.impact(weight: .light), trigger: things.count)
     }
     private var start: some View {
         VStack(spacing: 18) {
