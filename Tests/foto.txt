@@ -1,30 +1,45 @@
-iPhone|scatti|chiaro|-shot scatti -lingua it
-iPad|vetrina|chiaro|-shot vetrina vetrina -lingua it
-iPad|vetrina_scuro|scuro|-shot vetrina vetrina -lingua it
-iPad|home_en|chiaro|-shot home svelta -lingua en
-iPad|largo_home|chiaro|-shot home svelta -lingua it orizzontale
+iPhone|componi|chiaro|-shot componi -lingua it
+iPad|valvole|chiaro|-shot visita_valvole -lingua it
+iPhone|dietro|chiaro|-shot cavi -lingua it
+iPad|settanta|chiaro|-shot visita_settanta -lingua it
+iPhone|ripiano|chiaro|-shot ripiano -lingua it
+iPad|cinema|chiaro|-shot visita_cinema -lingua it
+iPhone|giradischi|chiaro|-shot giradischi -lingua it
+iPad|essenziale|chiaro|-shot visita_essenziale -lingua it
+iPhone|dischi|chiaro|-shot dischi -lingua it
+iPad|serata|chiaro|-shot serata -lingua it
+iPhone|serata|chiaro|-shot serata -lingua it
 iPad|largo_stanza|chiaro|-shot posti -lingua it orizzontale
+iPhone|mobili|chiaro|-shot ripiani -lingua it
+iPad|largo_componi|chiaro|-shot componi -lingua it orizzontale
+iPhone|impianto|chiaro|-shot impianto -lingua it
+iPad|dietro|chiaro|-shot cavi -lingua it
+iPhone|tramonto|chiaro|-shot tramonto -lingua it
+iPad|dischi|chiaro|-shot dischi -lingua it
+iPhone|notte|chiaro|-shot notte -lingua it
+iPad|largo_home|chiaro|-shot home svelta -lingua it orizzontale
+iPhone|scheda|chiaro|-shot scheda -lingua it
 iPad|largo_build|chiaro|-shot build -lingua it orizzontale
-iPad|largo_ask0|chiaro|-shot ask0 -lingua it orizzontale
-iPhone|home_grande|chiaro grande|-shot home svelta -lingua it
-iPhone|stanza_grande|chiaro grande|-shot posti -lingua it
-iPhone|build_grande|chiaro grande|-shot build -lingua it
-iPhone|ask0_grande|chiaro grande|-shot ask0 -lingua it
-iPhone|fatto|chiaro|-shot fatto svelta -lingua it
-iPhone|nota|chiaro|-shot nota -lingua it
+iPhone|cura|chiaro|-shot cura -lingua it
+iPhone|luci|chiaro|-shot luci -lingua it
+iPhone|sogno|chiaro|-shot sogno -lingua it
+iPhone|desideri|chiaro|-shot desideri svelta -lingua it
+iPhone|esplora|chiaro|-shot esplora -lingua it
+iPhone|settanta|chiaro|-shot visita_settanta -lingua it
+iPhone|scatti|chiaro|-shot scatti -lingua it
+iPhone|impianto_en|chiaro|-shot impianto -lingua en
+iPhone|componi_scuro|scuro|-shot componi -lingua it
+iPhone|dischi_grande|chiaro grande|-shot dischi -lingua it
 iPhone|onda|chiaro|-shot onda -lingua it
-iPhone|misurata|chiaro|-shot misurata -lingua it
-iPhone|aria|chiaro|-shot aria -lingua it
-iPhone|cassa|chiaro|-shot card -lingua it
-iPhone|rimbalzi|chiaro|-shot rimbalzi -lingua it
 iPhone|subito|chiaro|-shot subito -lingua it
 iPhone|trappole|chiaro|-shot trappole -lingua it
+iPhone|misurata|chiaro|-shot misurata -lingua it
+iPhone|aria|chiaro|-shot aria -lingua it
 iPhone|room|chiaro|-shot room -lingua it
 iPhone|pick|chiaro|-shot pick -lingua it
 iPhone|altro_cassa|chiaro|-shot altro_cassa -lingua it
 iPhone|altro_build|chiaro|-shot altro_build -lingua it
 iPhone|impostazioni|chiaro|-shot impostazioni -lingua it
 iPhone|stanza_scuro|scuro|-shot posti -lingua it
-iPhone|onda_scuro|scuro|-shot onda -lingua it
 iPhone|altro_scuro|scuro|-shot altro svelta -lingua it
 iPhone|altro_en|chiaro|-shot altro svelta -lingua en
