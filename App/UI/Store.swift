@@ -24,6 +24,12 @@ struct Favorite: Codable, Identifiable {
     /// Il tipo da cui si partiva mentre l'app cerca la proposta.
     @ObservationIgnored private var shopWas: Shop?
     var selected: Item?
+    /// Il rack aperto da vicino, il ripiano scelto, e il cavo che stai guardando da dietro.
+    var rack: UUID?, slot: Int?, behind = false, wire: String?
+    /// La serata: luci basse e niente comandi.
+    var evening = false
+    /// In visita in una stanza pronta: i pezzi che vuoi copiare.
+    var copies = Set<GearPiece.Kind>()
     var top = false { didSet { if top { seat = false } } }
     /// Stai sistemando la stanza. Fuori da qui niente si muove: il dito gira solo la vista.
     /// Scheda in colonna, con più spazio: iPad in orizzontale.
@@ -145,7 +151,7 @@ struct Favorite: Codable, Identifiable {
         let old = URL.documentsDirectory.appending(path: "progetto.json"); if !demo, fm.fileExists(atPath: old.path(percentEncoded: false)) { try? fm.moveItem(at: old, to: Self.file("primo")) }
         if demo { entries = [Entry(id: "demo", name: L("La mia stanza"))]; current = "demo" } else {
             let files = (try? fm.contentsOfDirectory(at: Self.folder, includingPropertiesForKeys: nil)) ?? []
-            entries = files.filter { $0.pathExtension == "json" }.compactMap { u in (try? Data(contentsOf: u)).flatMap(Self.read).map { Entry(id: u.deletingPathExtension().lastPathComponent, name: $0.name ?? L("La mia stanza"), car: $0.project.car != nil) } }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+            entries = files.filter { $0.pathExtension == "json" }.compactMap { u in (try? Data(contentsOf: u)).flatMap(Self.read).flatMap { q -> Saved? in if q.project.visit == true { try? fm.removeItem(at: u); return nil }; return q }.map { Entry(id: u.deletingPathExtension().lastPathComponent, name: $0.name ?? L("La mia stanza"), car: $0.project.car != nil) } }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
             let last = UserDefaults.standard.string(forKey: "progetto") ?? ""; current = entries.contains { $0.id == last } ? last : entries.first?.id ?? ""
             if current.isEmpty { current = UUID().uuidString; entries = [Entry(id: current, name: L("La mia stanza"))]; project = .fresh } else { load() }
         }
@@ -157,6 +163,7 @@ struct Favorite: Codable, Identifiable {
     }
     private func show(_ id: String) {
         flush(); arranging = false; see(false); film.stop(); seat = false; seeCabin(false); panel = nil; tab = .better; board = false; current = id; UserDefaults.standard.set(id, forKey: "progetto"); undoStack = []; undoShop = []; shopWas = nil; wanted = nil; designs = []; designJob += 1; designing = false; lastEdit = (0, .distantPast); selected = nil; heat = nil; fixes = nil; halt(); before = nil; note = nil; part = nil; step = nil; open = false; referenceCurve = nil; solution = nil; curve = nil; ghost = nil; solvedKey = nil; field = nil; fieldKey = ""; touched = false
+        rack = nil; slot = nil; behind = false; wire = nil; evening = false; copies = []
         load(); project.tidy(); solve()
     }
     /// Solo per le foto di prova (-shot): due misure finte e una mossa in mezzo.
@@ -166,7 +173,7 @@ struct Favorite: Codable, Identifiable {
         diary = [Leaf(date: .now - 6 * 86400, p, score: max(1, now - 12), flat: 0, data: bad), Leaf(date: .now - 6 * 86400 + 900, project, score: now, flat: c.flat, say: L("Mossa fatta")), Leaf(date: .now, project, score: now, flat: 0, data: m)]; takes = [Take(ear: project.ear, z: project.earZ, data: m, spots: project.speakers + project.subs.map { Pt(x: $0.x, y: $0.y) })]
     }
     /// Le stanze salvate, come stanno sul telefono: servono alla cartella condivisa.
-    func files() -> [String: Data] { demo ? [:] : Dictionary(uniqueKeysWithValues: entries.compactMap { e in (try? Data(contentsOf: Self.file(e.id))).map { (e.id, $0) } }) }
+    func files() -> [String: Data] { demo ? [:] : Dictionary(uniqueKeysWithValues: entries.compactMap { e in visiting && e.id == current ? nil : (try? Data(contentsOf: Self.file(e.id))).map { (e.id, $0) } }) }
     /// Una stanza arrivata da un altro dispositivo. Se intanto qui è cambiata, aspetta il giro dopo.
     func take(_ id: String, _ d: Data, was: Data?, copy: Bool) -> Bool {
         guard !demo, let s = Self.read(d), Room.valid(s.project.room.poly) else { return false }; let n = s.name ?? L("La mia stanza"), car = s.project.car != nil
@@ -191,13 +198,19 @@ struct Favorite: Codable, Identifiable {
     }
     /// Una stanza già arredata, con un problema vero da sistemare: si prova l'app prima di misurare la propria.
     func example() { add(Saved(name: free(L("Stanza di esempio")), project: .start)) }
+    /// Entra in una stanza pronta. È solo una visita: uscendo si butta.
+    func visit(_ r: Ready) { flush(); let was = current; add(Saved(name: r.name, project: r.project)); came = was; tab = .room }
+    var visiting: Bool { project.visit == true }
+    func home() { guard visiting else { return }; let k = copies, r = Impianto(project), was = came; came = nil; deleteCurrent(to: was); tab = .room; if !k.isEmpty { edit { $0.copy(k, from: r) } } }
+    /// Cambia l'aspetto senza rifare i conti.
+    func style(_ f: (inout Project) -> Void) { var p = project; f(&p); guard p != project else { return }; project = p; save() }
     func open(_ s: Famous) { add(Saved(name: free(s.name), project: s.project)) }
     func newCar() { var p = Project(); p.car = Car(); p.box = Build.sized(p.box, litres: 30); p.box.back = .vaschetta; p.box.watt = 300; panel = nil; add(Saved(name: free(L("La mia auto")), project: p)) }
     func duplicate() { flush(); add(Saved(name: free(name + L(" copia")), project: project, reference: reference, takes: takes, diary: diary)) }
     func rename(_ n: String) { let t = n.trimmingCharacters(in: .whitespacesAndNewlines); guard !t.isEmpty, let k = entries.firstIndex(where: { $0.id == current }) else { return }; entries[k].name = t; save() }
     /// Riparte da zero: via progetti, preferiti e scelte. I modelli 3D già scaricati restano, non sono dati tuoi.
     func wipe() {
-        saveTask?.cancel(); saveTask = nil; for e in entries { try? FileManager.default.removeItem(at: Self.file(e.id)) }; saved = []; for k in ["preferiti", "progetto", "esperto", "benvenuto", "piedi", "taratura", "microfono", "cartella", "cartellaNome", "cartellaData", "cartellaBasi"] { UserDefaults.standard.removeObject(forKey: k) }; expert = false
+        saveTask?.cancel(); saveTask = nil; for e in entries { try? FileManager.default.removeItem(at: Self.file(e.id)) }; saved = []; for k in ["preferiti", "progetto", "esperto", "benvenuto", "piedi", "taratura", "microfono", "cartella", "cartellaNome", "cartellaData", "cartellaBasi"] { UserDefaults.standard.removeObject(forKey: k) }; expert = false; Notebook.shared.wipe()
         let id = UUID().uuidString; entries = [Entry(id: id, name: L("La mia stanza"))]; show(id); project = .fresh; save(); fresh += 1
     }
     func deleteCurrent(to back: String? = nil) { guard entries.count > 1 else { return }; saveTask?.cancel(); saveTask = nil; let id = current; entries.removeAll { $0.id == id }; current = ""; show(entries.first { $0.id == back }?.id ?? entries[0].id); try? FileManager.default.removeItem(at: Self.file(id)) }
@@ -372,7 +385,7 @@ struct Favorite: Codable, Identifiable {
     }
     /// La stanza è cambiata: la ricerca vecchia non serve più e non deve far aspettare quella nuova.
     private func halt() { hunt?.stop = true; hunt = nil; fixing = false }
-    private var key: Key { let p = project; return Key(poly: p.room.poly, ceiling: p.room.ceiling, mats: p.room.walls + [p.room.floor, p.room.top], solid: p.room.furniture.filter { !$0.things.isEmpty || $0.kind == .tappeto }.map { f in var f = f; f.color = nil; f.gear = nil; return f }, pads: p.room.panels, ear: p.ear, z: [p.earZ, p.speaker.h, p.subLook.h] + p.heights, holes: p.room.openings.map { o in var q = o; q.cloth = nil; return q }, damp: p.room.damp) }
+    private var key: Key { let p = project; return Key(poly: p.room.poly, ceiling: p.room.ceiling, mats: p.room.walls + [p.room.floor, p.room.top], solid: p.room.furniture.filter { !$0.things.isEmpty || $0.kind == .tappeto }.map { f in var f = f; f.color = nil; f.gear = nil; f.cabinet = nil; return f }, pads: p.room.panels, ear: p.ear, z: [p.earZ, p.speaker.h, p.subLook.h] + p.heights, holes: p.room.openings.map { o in var q = o; q.cloth = nil; return q }, damp: p.room.damp) }
 
     /// Unico punto da cui cambia il progetto: annulla, salvataggio e calcolo partono da qui.
     func edit(_ k: AnyHashable = UUID(), _ f: (inout Project) -> Void) {

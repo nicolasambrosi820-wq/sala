@@ -169,7 +169,7 @@ enum Objects3D {
         return g
     }
     static func furniture(_ f: Furniture, busy: Set<Int> = []) -> SCNNode {
-        if f.round != true, let n = Stock.node(f) { return n }
+        if f.kind == .rack, f.frame != .classico { return cabinet(f) }; if f.round != true, let n = Stock.node(f) { return n }
         let g = SCNNode(), k = f.kind, w = f.w, d = f.d, h = f.h, own = f.color.map { Surf.coat(Surf.pbr($0, 0.5), 0.25, 0.3) }, wood = own ?? Surf.finish(.legno), white = k == .armadio ? own ?? Surf.pbr(0xFAFAF8, 0.4) : Surf.pbr(0xFAFAF8, 0.4)
         func legs(_ a: Double, _ b: Double, _ H: Double, _ r: Double) { for x in [-1.0, 1] { for z in [-1.0, 1] { g.addChildNode(.rod(r, H, wood, x * (w / 2 - a), H / 2, z * (d / 2 - b), bottom: r * 0.7)) } } }
         /// Legno vero con la luce della stanza, come libreria e mobile TV.

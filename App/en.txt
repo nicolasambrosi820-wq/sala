@@ -1778,3 +1778,178 @@ da sinistra	from the left
 da destra	from the right
 dal muro dietro	from the wall behind
 dal muro alle tue spalle	from the wall behind you
+Salotto anni 70	Seventies living room
+Essenziale	Minimal
+Sala delle valvole	The tube room
+Cinema in casa	Home cinema
+Legno, dischi e casse grandi	Wood, records and big speakers
+Bianco, pochi pezzi scelti	White, a few chosen pieces
+Luce calda e casse ad alta resa	Warm light and high-efficiency speakers
+Cinque casse, sub e schermo grande	Five speakers, a sub and a big screen
+Giradischi semplice	Basic turntable
+Quattro piani	Four shelves
+Basso	Low
+Largo	Wide
+Alto	Tall
+Acciaio e vetro	Steel and glass
+{}: largo {} cm, il piano ne ha {}.	{}: {} cm wide, the shelf has {}.
+{}: alto {} cm, lo spazio è {}.	{}: {} cm tall, the space is {}.
+{}: profondo {} cm, sporge troppo.	{}: {} cm deep, it sticks out too far.
+L'ampli scalda: ha {} cm d'aria sopra, meglio almeno 10.	The amp runs hot: it has {} cm of air above, at least 10 is better.
+Prima in un pre phono, poi nell'ingresso delle casse. Se il giradischi ha il pre dentro, vai diretto.	Into a phono preamp first, then into the speakers' input. If the turntable has one built in, go straight in.
+Nell'ingresso Phono. Se l'ampli non ce l'ha, serve un pre phono in mezzo. Rosso a destra, bianco a sinistra.	Into the Phono input. If the amp doesn't have one, you need a phono preamp in between. Red is right, white is left.
+Filo di massa	Ground wire
+Il filo sottile con la forcella, sulla vite GND. Se non lo colleghi, ronza.	The thin wire with the fork, onto the GND screw. Without it you'll hear a hum.
+Nell'ingresso di linea delle casse.	Into the speakers' line input.
+Nell'ingresso CD o in uno di linea. Mai in Phono: suona fortissimo e distorto.	Into the CD input or any line input. Never into Phono: it would be very loud and distorted.
+Rosso col rosso, nero col nero, ad ampli spento.	Red to red, black to black, with the amp off.
+Ne servono circa {} m.	You need about {} m.
+Dall'uscita Sub delle casse, se c'è. Altrimenti il segnale entra nel sub e da lì va alle casse.	From the speakers' Sub output, if there is one. Otherwise the signal goes into the sub and from there to the speakers.
+Dall'uscita Sub Out o Pre Out all'ingresso del sub. Basta un cavo.	From Sub Out or Pre Out to the sub's input. One cable is enough.
+Giorno	Day
+Tramonto	Sunset
+Sera	Evening
+Senza titolo	Untitled
+Conica	Conical
+Ellittica	Elliptical
+Shibata	Shibata
+Microlineare	Microlinear
+Cambia la puntina	Replace the stylus
+La puntina è quasi finita	The stylus is almost worn out
+{} ore su circa {}. Una punta consumata rovina i dischi.	{} hours out of about {}. A worn stylus damages records.
+Fai controllare le valvole	Have the tubes checked
+Valvole quasi a fine vita	Tubes near the end of their life
+{} ore su circa {}.	{} hours out of about {}.
+Garanzia in scadenza	Warranty running out
+{}: mancano {} giorni.	{}: {} days left.
+Un disco da pulire	One record to clean
+{} dischi da pulire	{} records to clean
+E altre {}.	And {} more.
+Rack	Rack
+Componi i ripiani	Arrange the shelves
+Cavi	Cables
+Guarda dietro	Look behind
+Dischi	Records
+La tua libreria	Your collection
+{} in libreria	{} in your collection
+Serata	Evening
+Luci e atmosfera	Light and mood
+Sogni	Dream
+Senza limiti	No limits
+Uguale al tuo	Same as yours
+1 desiderio	1 wish
+{} desideri	{} wishes
+Esplora	Explore
+Impianti pronti	Ready-made systems
+Quale impianto	Which system
+Il tuo	Yours
+Dei sogni	Dream
+Guarda da vicino	Take a closer look
+Aggiungi foto	Add photos
+Le tue foto	Your photos
+Quando l'hai preso	When you got it
+Quanto l'hai pagato	What you paid
+Dove	Where
+Negozio	Shop
+Garanzia fino al	Warranty until
+Acquisto	Purchase
+Aggiungi scontrino	Add receipt
+Scontrino	Receipt
+Scrivi quello che vuoi ricordare	Write anything you want to remember
+Note	Notes
+Foto e dati restano su questo telefono.	Photos and details stay on this phone.
+Non è più nel tuo impianto	No longer in your system
+Puntina	Stylus
+Valvole	Tubes
+{} ore su {}	{} of {} hours
+Taglio della punta	Stylus shape
+Ore già fatte	Hours so far
+Durata	Lifespan
+Puntina cambiata	Stylus replaced
+Valvole cambiate	Tubes replaced
+Cura	Care
+Le ore salgono quando metti un disco. La durata è quella dichiarata da Audio-Technica per quel taglio: guarda anche il manuale della tua.	Hours go up when you play a record. The lifespan is what Audio-Technica states for that shape: check your own manual too.
+Le ore salgono quando metti un disco. Quanto durano cambia molto: da mille a oltre tremila ore. Cambia il numero se il tuo manuale dice altro.	Hours go up when you play a record. Lifespan varies a lot, from one thousand to over three thousand hours. Change the number if your manual says otherwise.
+Togli la data	Remove the date
+Foto	Photo
+Scatta	Take a photo
+È tutto a posto.	Everything is fine.
+Puliti	Cleaned
+Pulisci un disco ogni {} ascolti	Clean a record every {} plays
+Avvisami	Remind me
+Un avviso solo quando c'è da fare qualcosa.	A reminder only when something needs doing.
+{} × {} cm, alto {}	{} × {} cm, {} tall
+Colore {}	Colour {}
+Misure dichiarate da chi li fa. Le forme sono rifatte da più foto, senza loghi.	Sizes as stated by the makers. Shapes rebuilt from several photos, without logos.
+Vedilo sul rack	See it on the rack
+Togli il giradischi	Remove the turntable
+Cosa ci metti qui?	What goes here?
+Sopra è libero	Open above
+Spazio sopra: {} cm	Space above: {} cm
+Scegli l'ampli	Choose the amp
+Così non ci sta	It doesn't fit
+Gli serve più aria	It needs more air
+Ci sta tutto e respira	Everything fits and can breathe
+Trascina un apparecchio su un altro ripiano, o toccalo per cambiarlo.	Drag a component to another shelf, or tap it to change it.
+Cambia mobile	Change cabinet
+Attacchi tipici: sul tuo possono stare in un altro punto.	Typical connections: on yours they may be somewhere else.
+Metti un apparecchio sul rack per vedere i suoi cavi.	Put a component on the rack to see its cables.
+Cavo prima	Previous cable
+Prossimo cavo	Next cable
+Torna davanti	Back to the front
+{} cm, {} posti	{} cm, {} spaces
+Qui non ci sta: {}.	Doesn't fit here: {}.
+L'impianto dei tuoi sogni, nella tua stanza	Your dream system, in your room
+Scegli le casse, l'ampli e il giradischi che vorresti, senza pensare al prezzo. Il tuo impianto vero resta al sicuro: torni indietro con un tocco.	Choose the speakers, amp and turntable you'd love, whatever the price. Your real system stays safe: one tap takes you back.
+Comincia a sognare	Start dreaming
+Per ora è uguale al tuo. Passa a Dei sogni e cambia casse, ampli o giradischi.	It's the same as yours for now. Switch to Dream and change speakers, amp or turntable.
+La coppia	The pair
+In tutto, sono {}	All {} together
+Ti mancano	Still to go
+Scrivi i prezzi che trovi: l'app non li inventa. Ne mancano {}.	Type the prices you find: the app doesn't make them up. {} missing.
+Prezzi scritti da te.	Prices typed by you.
+Da solo porta il voto della tua stanza su di {} punti: è quello che senti di più.	On its own it raises your room's score by {} points: it's the one you'll hear most.
+Giradischi e lettore non cambiano il voto: scegli quello che ti piace.	Turntables and players don't change the score: choose the one you like.
+Nessuno di questi pezzi alza il voto da solo: nella tua stanza oggi conta di più come sono messe le cose. Compra quello che ti piace di più.	None of these raises the score on its own: in your room, where things stand matters more right now. Buy the one you like most.
+Provo un pezzo per volta nella tua stanza	Trying one piece at a time in your room
+Quale comprare per primo	Which to buy first
+Comincia la serata	Start the evening
+Luci basse, il disco che gira, i coni che si muovono. Metti la tua musica e lascia lo schermo acceso.	Low lights, the record spinning, the cones moving. Put on your music and leave the screen on.
+Ora	Time of day
+Dalla finestra	Through the window
+Spenta	Off
+Luce {}	Light {}
+Striscia di luce	Light strip
+Sta dietro la TV o il mobile dell'impianto. Di sera si vede di più.	It sits behind the TV or the hi-fi cabinet. It shows more in the evening.
+Colore dei muri	Wall colour
+Aggiungi una lampada	Add a lamp
+Piantana, applique o lampadario	Floor lamp, wall light or ceiling light
+Serata d'ascolto	Listening evening
+Stanze inventate da noi, con pezzi veri. Entra, gira intorno e copia quello che ti piace.	Rooms we made up, with real components. Step in, look around and copy what you like.
+Tocca quello che vuoi copiare nel tuo impianto dei sogni.	Tap what you want to copy into your dream system.
+Torna a casa	Back home
+Copia e torna a casa	Copy and go home
+{}: manca un mese.	{}: one month left.
+Impianto dei sogni	Dream system
+Componi il rack	Arrange the rack
+Guardalo girare	Watch it spin
+Metti sul piatto	Put it on
+Aggiungi un disco	Add a record
+È ora di pulirlo	Time to clean it
+Mai ascoltato	Never played
+1 ascolto	1 play
+{} ascolti	{} plays
+La tua libreria di dischi	Your record collection
+Fotografa le copertine: le raddrizzo io. Poi le sfogli come in negozio e scegli cosa mettere sul piatto.	Photograph the covers and I'll straighten them. Then flip through them like in a shop and choose what to play.
+Aggiungi il primo disco	Add your first record
+Le foto restano su questo telefono.	Photos stay on this phone.
+Fotografa una copertina	Photograph a cover
+Scegli dalle tue foto	Choose from your photos
+Senza foto	Without a photo
+Titolo	Title
+Artista	Artist
+Dura {} minuti	{} minutes long
+L'ho pulito	I cleaned it
+I minuti servono a contare le ore della puntina.	Minutes are used to count the stylus hours.
+Togli dalla libreria	Remove from the collection
+Disco	Record
