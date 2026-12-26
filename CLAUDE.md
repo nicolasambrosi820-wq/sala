@@ -35,6 +35,7 @@ Una riga di `casse.txt`: `marca;modello;tipo;altezza;larghezza;profondità;Hz a 
 
 ## Com'è fatta e come deve restare
 - Semplice, bianca, traslucida, stile Apple. Tema scuro che segue il telefono. Una cosa da fare per volta, con parole da persona normale.
+- Disposizione uguale ovunque (`App/UI/Simple.swift`): in alto il nome e un tasto solo; in basso una cosa da fare con un pulsante pieno (`Actions`); tutto il resto in `MorePage`, dietro il tondo "…". Una funzione nuova va lì, non in vista sulla schermata.
 - Niente funzioni buttate a caso: ognuna in una sezione ordinata.
 - Nella stanza finita i mobili si muovono solo in Modifica, mai per sbaglio girando la visuale.
 - Deve restare fluida anche su un iPhone di fascia vecchia.
