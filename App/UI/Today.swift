@@ -137,7 +137,7 @@ extension Furniture {
     }
 }
 extension Objects3D {
-    private static func fill(_ i: UIImage, _ z: CGSize) -> UIImage {
+    static func fill(_ i: UIImage, _ z: CGSize) -> UIImage {
         let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = true; let k = max(z.width / max(1, i.size.width), z.height / max(1, i.size.height)), w = i.size.width * k, h = i.size.height * k
         return UIGraphicsImageRenderer(size: z, format: f).image { _ in i.draw(in: CGRect(x: (z.width - w) / 2, y: (z.height - h) / 2, width: w, height: h)) }
     }

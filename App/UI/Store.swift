@@ -10,6 +10,10 @@ struct Favorite: Codable, Identifiable {
 @Observable final class Store {
     /// La stanza com'è adesso sullo schermo, per farne un'immagine.
     @ObservationIgnored var portrait: (() -> UIImage?)?
+    /// La vista della sala, per il video.
+    @ObservationIgnored var stage: (() -> StageView?)?
+    /// Il rack con la fotocamera.
+    var rackAR = false
     static let shared = Store()
     private(set) var project = Project.start
     private(set) var solution: Solution?

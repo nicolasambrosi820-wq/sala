@@ -75,6 +75,7 @@ struct GearPage: View {
                     Tile(title: L("Esplora"), value: L("Impianti pronti"), icon: "safari") { store.open(.explore) }
                 }.listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
             }
+            if RackAR.can, p.rack != nil { Section { MoreRow(title: L("Il rack a casa tua"), detail: L("Con la fotocamera, a grandezza vera"), icon: "arkit") { store.panel = nil; store.rackAR = true } } }
         }
     }
     /// Chi c'è apre la sua scheda, chi manca apre la scelta.
