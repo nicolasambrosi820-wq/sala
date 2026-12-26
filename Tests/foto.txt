@@ -1,16 +1,29 @@
-iPad|cavi_veri|chiaro|-shot cavi_veri -lingua it
-iPad|cavi_vari|chiaro|-shot cavi_vari -lingua it
-iPad|lato_b|chiaro|-shot lato_b -lingua it
-iPad|spazzola|chiaro|-shot spazzola -lingua it
-iPad|scaffale|chiaro|-shot scaffale -lingua it
-iPad|scaffale_fuori|chiaro|-shot scaffale_fuori -lingua it
-iPad|sub_angolo|chiaro|-shot sub_angolo -lingua it
-iPad|accendi|chiaro|-shot accendi -lingua it
-iPad|accendi_tutto|chiaro|-shot accendi_tutto -lingua it
-iPad|neve|chiaro|-shot neve -lingua it
-iPad|mese|chiaro|-shot mese -lingua it
-iPad|video_fatto|chiaro|-shot video_fatto -lingua it
-iPad|belle|chiaro|-shot belle -lingua it
+iPad|compra|chiaro|-shot compra -lingua it
+iPad|abbinamenti|chiaro|-shot abbinamenti -lingua it
+iPad|budget|chiaro|-shot budget -lingua it
+iPad|confronto|chiaro|-shot confronto -lingua it
+iPad|puntina|chiaro|-shot puntina -lingua it
+iPad|guida|chiaro|-shot guida -lingua it
+iPad|affidabile|chiaro|-shot affidabile -lingua it
+iPad|muro|chiaro|-shot muro -lingua it
+iPad|pannelli|chiaro|-shot pannelli -lingua it
+iPad|trattata|chiaro|-shot trattata -lingua it
+iPad|materiali|chiaro|-shot materiali -lingua it
+iPad|tappeto|chiaro|-shot tappeto -lingua it
+iPad|ampli|chiaro|-shot ampli -lingua it
+iPhone|compra|chiaro|-shot compra -lingua it
+iPhone|abbinamenti|chiaro|-shot abbinamenti -lingua it
+iPhone|budget|chiaro|-shot budget -lingua it
+iPhone|confronto|chiaro|-shot confronto -lingua it
+iPhone|puntina|chiaro|-shot puntina -lingua it
+iPhone|guida|chiaro|-shot guida -lingua it
+iPhone|affidabile|chiaro|-shot affidabile -lingua it
+iPhone|muro|chiaro|-shot muro -lingua it
+iPhone|pannelli|chiaro|-shot pannelli -lingua it
+iPhone|trattata|chiaro|-shot trattata -lingua it
+iPhone|materiali|chiaro|-shot materiali -lingua it
+iPhone|tappeto|chiaro|-shot tappeto -lingua it
+iPhone|ampli|chiaro|-shot ampli -lingua it
 iPhone|cavi_veri|chiaro|-shot cavi_veri -lingua it
 iPhone|cavi_vari|chiaro|-shot cavi_vari -lingua it
 iPhone|lato_b|chiaro|-shot lato_b -lingua it
@@ -24,17 +37,6 @@ iPhone|neve|chiaro|-shot neve -lingua it
 iPhone|mese|chiaro|-shot mese -lingua it
 iPhone|video_fatto|chiaro|-shot video_fatto -lingua it
 iPhone|belle|chiaro|-shot belle -lingua it
-iPad|oggi|chiaro|-shot oggi -lingua it
-iPad|indovina|chiaro|-shot indovina -lingua it
-iPad|pioggia|chiaro|-shot pioggia -lingua it
-iPad|foglie|chiaro|-shot foglie -lingua it
-iPad|tramonto|chiaro|-shot tramonto -lingua it
-iPad|poster|chiaro|-shot poster -lingua it
-iPad|mostra|chiaro|-shot mostra -lingua it
-iPad|fai_da_te|chiaro|-shot fai_da_te -lingua it
-iPad|cavo|chiaro|-shot cavo -lingua it
-iPad|video|chiaro|-shot video -lingua it
-iPad|attacca|chiaro|-shot attacca -lingua it
 iPhone|oggi|chiaro|-shot oggi -lingua it
 iPhone|indovina|chiaro|-shot indovina -lingua it
 iPhone|pioggia|chiaro|-shot pioggia -lingua it
@@ -52,31 +54,21 @@ iPhone|gesto_cd|chiaro|-shot gesto_cd -lingua it
 iPhone|gesto_cd_fatto|chiaro|-shot gesto_cd auto -lingua it
 iPhone|gesto_cassetta|chiaro|-shot gesto_cassetta -lingua it
 iPhone|gesto_cassetta_fatto|chiaro|-shot gesto_cassetta auto -lingua it
-iPad|home|chiaro|-shot home -lingua it
 iPhone|home|chiaro|-shot home -lingua it
-iPad|apparecchi|chiaro|-shot apparecchi -lingua it
 iPhone|apparecchi|chiaro|-shot apparecchi -lingua it
-iPad|ripiano_scegli|chiaro|-shot ripiano_scegli -lingua it
 iPhone|ripiano_scegli|chiaro|-shot ripiano_scegli -lingua it
-iPad|parete|chiaro|-shot parete -lingua it
 iPhone|parete|chiaro|-shot parete -lingua it
-iPad|letta|chiaro|-shot parete letta -lingua it
 iPhone|letta|chiaro|-shot parete letta -lingua it
-iPad|serata|chiaro|-shot serata -lingua it
 iPhone|serata|chiaro|-shot serata -lingua it
 iPhone|componi|chiaro|-shot componi -lingua it
 iPhone|dietro|chiaro|-shot cavi -lingua it
 iPhone|ripiano|chiaro|-shot ripiano -lingua it
 iPhone|giradischi|chiaro|-shot giradischi -lingua it
 iPhone|dischi|chiaro|-shot dischi -lingua it
-iPad|largo_stanza|chiaro|-shot posti -lingua it orizzontale
 iPhone|mobili|chiaro|-shot ripiani -lingua it
-iPad|largo_componi|chiaro|-shot componi -lingua it orizzontale
 iPhone|impianto|chiaro|-shot impianto -lingua it
 iPhone|notte|chiaro|-shot notte -lingua it
-iPad|largo_home|chiaro|-shot home svelta -lingua it orizzontale
 iPhone|scheda|chiaro|-shot scheda -lingua it
-iPad|largo_build|chiaro|-shot build -lingua it orizzontale
 iPhone|cura|chiaro|-shot cura -lingua it
 iPhone|luci|chiaro|-shot luci -lingua it
 iPhone|sogno|chiaro|-shot sogno -lingua it
@@ -99,8 +91,7 @@ iPhone|impostazioni|chiaro|-shot impostazioni -lingua it
 iPhone|stanza_scuro|scuro|-shot posti -lingua it
 iPhone|altro_scuro|scuro|-shot altro svelta -lingua it
 iPhone|altro_en|chiaro|-shot altro svelta -lingua en
-iPad|home|chiaro|-shot home svelta -lingua it
-iPad|desideri|chiaro|-shot desideri svelta -lingua it
-iPad|luci|chiaro|-shot luci -lingua it
-iPad|impianto|chiaro|-shot impianto -lingua it
-iPad|cinema|chiaro|-shot visita_cinema -lingua it
+iPad|neve|chiaro|-shot neve -lingua it
+iPad|mese|chiaro|-shot mese -lingua it
+iPad|video_fatto|chiaro|-shot video_fatto -lingua it
+iPad|belle|chiaro|-shot belle -lingua it
