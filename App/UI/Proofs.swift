@@ -62,18 +62,6 @@ struct DiaryPage: View {
         }.accessibilityLabel(Text(L("Il voto nel tempo")))
     }
 }
-/// Un avviso solo, chiesto da te. Niente parte da solo.
-enum Remind {
-    static func later(_ done: @escaping (Bool) -> Void) {
-        let c = UNUserNotificationCenter.current()
-        c.requestAuthorization(options: [.alert, .sound]) { ok, _ in
-            guard ok else { DispatchQueue.main.async { done(false) }; return }
-            let m = UNMutableNotificationContent(); m.title = L("Riascolta la tua stanza"); m.body = L("Sono passati tre giorni dalla mossa. Metti lo stesso brano di allora: ti piace di più?"); m.sound = .default
-            c.add(UNNotificationRequest(identifier: "riascolta", content: m, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 3 * 86400, repeats: false))) { e in DispatchQueue.main.async { done(e == nil) } }
-        }
-    }
-}
-
 // MARK: Microfono
 /// Quale microfono e con quale taratura. Vale per tutte le stanze.
 @Observable final class Mics {

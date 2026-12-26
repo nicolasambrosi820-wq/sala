@@ -12,7 +12,7 @@ struct AmpModel: Codable, Equatable, Identifiable, Hashable {
     func watt(_ ohm: Double) -> Double { let low = w4 > 0 ? w4 : w8; return ohm <= 4 ? low : ohm >= 8 ? w8 : (w8 + low) / 2 }
 }
 enum Amps {
-    static let all: [AmpModel] = Bundle.main.url(forResource: "ampli", withExtension: "txt").flatMap { try? String(contentsOf: $0, encoding: .utf8) }.map(parse) ?? []
+    static let all: [AmpModel] = (Bundle.main.url(forResource: "ampli", withExtension: "txt") ?? (FileManager.default.fileExists(atPath: "App/ampli.txt") ? URL(fileURLWithPath: "App/ampli.txt") : nil)).flatMap { try? String(contentsOf: $0, encoding: .utf8) }.map(parse) ?? []
     static func parse(_ t: String) -> [AmpModel] {
         t.split(separator: "\n").compactMap { l in
             let p = l.split(separator: ";", omittingEmptySubsequences: false).map(String.init)
@@ -46,7 +46,7 @@ extension Project {
     var racked: Furniture? { amp.place == nil ? room.furniture.first { ampLevel($0) != nil } : nil }
     /// Il ripiano del rack dove il tuo ampli ci sta davvero.
     func ampLevel(_ f: Furniture) -> Int? {
-        let k = f.h / FurnitureKind.rack.size.h; return f.racks.indices.first { n in f.racks[n] == .ampli && (amp.model.map { $0.h / 1000 <= Gear.floors[n].free * k && $0.w / 1000 <= f.w - 0.06 } ?? true) }
+        let s = f.slots, g = f.racks; return g.indices.first { n in g[n] == .ampli && (amp.model.map { $0.h / 1000 <= s[n].free && $0.w / 1000 <= s[n].w } ?? true) }
     }
     /// Per terra, quando non c'è un mobile adatto: vicino a una cassa, contro il muro, dove non c'è niente.
     var ampFloor: (p: Pt, turns: Int)? {
@@ -58,14 +58,14 @@ extension Project {
     /// Dov'è davvero l'ampli nella stanza: serve per guardarlo da vicino come una cassa.
     var ampBox: (p: Pt, z: Double, turns: Int, on: Furniture?)? {
         guard amp.model != nil else { return nil }
-        if let f = racked { return (Pt(x: f.x, y: f.y), f.z + Gear.floors[ampLevel(f) ?? 1].y * f.h / FurnitureKind.rack.size.h, f.turns, f) }
+        if let f = racked, let n = ampLevel(f) { let q = f.slots[n], a = -Double(f.turns) * .pi / 2; return (Pt(x: f.x + cos(a) * q.x, y: f.y - sin(a) * q.x), f.z + q.y, f.turns, f) }
         if let s = ampSpot, let f = room.furniture.first(where: { $0.id == s.on }) { let a = -Double(f.turns) * .pi / 2; return (Pt(x: f.x + cos(a) * s.u, y: f.y - sin(a) * s.u), s.y, f.turns, f) }
         return ampFloor.map { ($0.p, 0, $0.turns, nil) }
     }
     /// Metri di cavo da comprare per la cassa: lungo i muri, su e giù, con un po' di margine.
     func cable(_ k: Int) -> Double? {
         guard speakers.indices.contains(k) else { return nil }; let q = speakers[k]; let a: Pt, z: Double
-        if let f = racked { a = Pt(x: f.x, y: f.y); z = Gear.floors[ampLevel(f) ?? 1].y } else if let spot = ampSpot, let f = room.furniture.first(where: { $0.id == spot.on }) { a = Pt(x: f.x, y: f.y); z = spot.y } else if let f = ampFloor { a = f.p; z = 0.1 } else { return nil }
+        if let f = racked { a = Pt(x: f.x, y: f.y); z = f.slots[ampLevel(f) ?? 0].y } else if let spot = ampSpot, let f = room.furniture.first(where: { $0.id == spot.on }) { a = Pt(x: f.x, y: f.y); z = spot.y } else if let f = ampFloor { a = f.p; z = 0.1 } else { return nil }
         return ((abs(a.x - q.x) + abs(a.y - q.y) + z + base(.speaker(k)) + 0.5) * 1.1 * 2).rounded(.up) / 2
     }
     /// Dove si può appoggiare su un mobile: sopra o in un ripiano, prima al centro, poi di lato, senza finire dentro le casse.
