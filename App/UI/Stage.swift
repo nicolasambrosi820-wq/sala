@@ -157,7 +157,7 @@ class StageView: SCNView {
     func wake() { if link == nil { guardian()
          let l = CADisplayLink(target: self, selector: #selector(tick)); l.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120); l.add(to: .main, forMode: .common); link = l } }
     @objc private func tick(_ l: CADisplayLink) {
-        beat = CACurrentMediaTime(); let now = l.targetTimestamp, dt = min(0.2, max(0.001, last > 0 ? now - last : 1 / 60)) * StageView.slow; last = now; var busy = false
+        Calm.hold(0.15); beat = CACurrentMediaTime(); let now = l.targetTimestamp, dt = min(0.2, max(0.001, last > 0 ? now - last : 1 / 60)) * StageView.slow; last = now; var busy = false
         if flying {
             let w = 8.0, e = exp(-w * dt), t = (rush + drift * w) * dt; rush = (rush - t * w) * e; drift = (drift + t) * e; var left = 0.0; for i in 0..<6 { left = max(left, (abs(drift[i]) + abs(rush[i]) * 0.1) * (i < 3 ? 1 : 20)) }
             if left < 0.0008 { drift = StageView.still; rush = StageView.still } else { busy = true }
@@ -178,7 +178,7 @@ class StageView: SCNView {
     func orbited() {}
     private var holding = false
     @objc private func onPan(_ g: UIPanGestureRecognizer) {
-        let p = g.location(in: self)
+        let p = g.location(in: self); Calm.hold(0.2)
         switch g.state {
         case .began: spin = .zero; let t = g.translation(in: self); holding = !seated && grab(CGPoint(x: p.x - t.x, y: p.y - t.y)); g.setTranslation(.zero, in: self); if holding { drag(p) }
         case .changed: if holding { drag(p) } else if seated { let t = g.translation(in: self), k = view() * .pi / 180 / max(1, Double(bounds.height)); yaw += Double(t.x) * k; pitch = max(-1.1, min(1.1, pitch + Double(t.y) * k)); g.setTranslation(.zero, in: self); place() } else { let t = g.translation(in: self); let across = abs(t.x) > abs(t.y) * 1.3; az -= t.x * 0.0044; el += t.y * 0.0036 * (across ? 0.25 : 1); g.setTranslation(.zero, in: self); place(); orbited() }
@@ -189,7 +189,7 @@ class StageView: SCNView {
     @objc private func onSlide(_ g: UIPanGestureRecognizer) { guard !seated else { return }; let t = g.translation(in: self); g.setTranslation(.zero, in: self)
         let h: Double = max(1, Double(bounds.height)), k: Double = dist * tan(fovY / 2) * 2 / h, dx: Double = Double(t.x) * k, dy: Double = Double(t.y) * k / max(0.4, sin(el))
         let c: Double = cos(az), s: Double = sin(az); target.x -= c * dx + s * dy; target.z += s * dx - c * dy; place() }
-    @objc private func onPinch(_ g: UIPinchGestureRecognizer) { if seated { lens = max(35, min(85, lens / Double(g.scale))); g.scale = 1; place(); return }; if hull.isEmpty { dist /= g.scale } else { toward(g.location(in: self), Double(g.scale)); zoom /= g.scale }; g.scale = 1; place()
+    @objc private func onPinch(_ g: UIPinchGestureRecognizer) { Calm.hold(0.2); if seated { lens = max(35, min(85, lens / Double(g.scale))); g.scale = 1; place(); return }; if hull.isEmpty { dist /= g.scale } else { toward(g.location(in: self), Double(g.scale)); zoom /= g.scale }; g.scale = 1; place()
         // Quasi intera? Torna intera: niente stanze tagliate per un soffio.
         if g.state == .ended, !hull.isEmpty, zoom > 0.8, zoom < 1.3 { go(dist: 1, target: target, animated: true) } }
     /// Lo zoom va dove sono le dita, non sempre in mezzo.
@@ -206,6 +206,18 @@ class StageView: SCNView {
 }
 extension StageView: UIGestureRecognizerDelegate { func gestureRecognizer(_ a: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith b: UIGestureRecognizer) -> Bool { a is UIPinchGestureRecognizer && b is UIPanGestureRecognizer || b is UIPinchGestureRecognizer && a is UIPanGestureRecognizer } }
 
+/// Solo nelle prove: quante volte e per quanto lo schermo resta fermo dopo l'apertura.
+struct Hitches: View {
+    private final class Clock: NSObject { var last = 0.0, zero = CACurrentMediaTime(), all: [(Double, Double)] = [], link: CADisplayLink?
+        @objc func tick(_ l: CADisplayLink) { let t = CACurrentMediaTime(); if last > 0, t - last > 0.05, t - zero < 12 { all.append((last - zero, t - last)) }; last = t }
+        func start() { guard link == nil else { return }; let l = CADisplayLink(target: self, selector: #selector(tick)); l.add(to: .main, forMode: .common); link = l } }
+    @State private var clock = Clock()
+    @State private var text = "..."
+    var body: some View {
+        Text(text).font(.system(size: 13, weight: .medium, design: .monospaced)).padding(10).background(.white).foregroundStyle(.black).padding(.top, 60).onAppear { clock.start() }
+            .task { while !Task.isCancelled { try? await Task.sleep(for: .milliseconds(700)); let a = clock.all; text = "fermate \(a.count), totale \(Int(a.map(\.1).reduce(0, +) * 1000)) ms, peggiore \(Int((a.map(\.1).max() ?? 0) * 1000)) ms\n" + a.prefix(24).map { "\(Int($0.0 * 1000)): \(Int($0.1 * 1000))" }.joined(separator: "  ") } }
+    }
+}
 enum Hit: Equatable { case item(Item), wall(Int), floor, nothing }
 
 final class BoardView: StageView {

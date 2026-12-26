@@ -337,7 +337,7 @@ struct Favorite: Codable, Identifiable {
     /// Il voto prima dell'ultima mossa accettata.
     private(set) var before: Int?
     /// Il rimedio che rende di più per la fatica che chiede, se la differenza si sente.
-    var best: Project.Fix? { guard let f = fixes, let c = curve else { return nil }; return project.choose(f, now: Score(project, c)) }
+    var best: Project.Fix? { guard let f = fixes, let c = curve else { return nil }; if let k = chosen, let q = f.first(where: { $0.id == k }) { return q }; return project.choose(f, now: Score(project, c)) }
     /// "Non posso": la mossa va via e si cerca la successiva. Per il sub si prova prima un altro punto.
     func cannot(_ f: Project.Fix) {
         edit("nonposso") { p in
@@ -348,9 +348,11 @@ struct Favorite: Codable, Identifiable {
     func reconsider() { edit { $0.cant = nil; $0.cantSpots = nil } }
     /// Cosa si sposta fra un progetto e l'altro.
     static func trail(_ a: Project, _ b: Project) -> Trail? {
-        let half = b.subLook.w / 2000
-        for (k, s) in b.subs.enumerated() { let to = Pt(x: s.x, y: s.y); if k >= a.subs.count { return Trail(from: nil, to: to, half: half + 0.12) }; let d = hypot(a.subs[k].x - s.x, a.subs[k].y - s.y); if d > 0.05 { return Trail(from: Pt(x: a.subs[k].x, y: a.subs[k].y), to: to, half: half) } }
-        let gone = zip(a.speakers, b.speakers).filter { hypot($0.x - $1.x, $0.y - $1.y) > 0.05 }; if let f = gone.first { return Trail(from: f.0, to: f.1, half: b.speaker.w / 2000, more: gone.dropFirst().map { [$0.0, $0.1] }) }
+        // Tutto quello che si sposta, insieme: prima si vedeva solo il sub anche quando andavano mosse le casse.
+        var all: [(from: Pt?, to: Pt, half: Double)] = []; let half = b.subLook.w / 2000
+        for (k, s) in b.subs.enumerated() { let to = Pt(x: s.x, y: s.y); if k >= a.subs.count { all.append((nil, to, half + 0.12)) } else if hypot(a.subs[k].x - s.x, a.subs[k].y - s.y) > 0.05 { all.append((Pt(x: a.subs[k].x, y: a.subs[k].y), to, half)) } }
+        for (o, n) in zip(a.speakers, b.speakers) where hypot(o.x - n.x, o.y - n.y) > 0.05 { all.append((o, n, b.speaker.w / 2000)) }
+        if let f = all.first { return Trail(from: f.from, to: f.to, half: f.half, more: all.dropFirst().compactMap { q in q.from.map { [$0, q.to] } }) }
         // Prima mancava proprio questo: se a spostarti sei tu, si deve vedere dove.
         if hypot(a.ear.x - b.ear.x, a.ear.y - b.ear.y) > 0.05 { return Trail(from: a.ear, to: b.ear, half: 0.25, you: b.earZ, couch: b.room.furniture.first { f in
                 guard [.divano, .poltrona].contains(f.kind), let o = a.room.furniture.first(where: { $0.id == f.id }) else { return false }; return hypot(o.x - f.x, o.y - f.y) > 0.05
@@ -400,7 +402,10 @@ struct Favorite: Codable, Identifiable {
     func dragging(_ i: Item, to p: Pt) -> Pt { let q = project.drop(i, at: p); project.move(i, to: q); if i != .ear, let s = solution { curve = project.curve(s) }; return q }
     func beginDrag(_ i: Item) { remember(); lastEdit = (0, .distantPast); selected = i; if heat != nil { heat = nil } }
     func endDrag() { if undoStack.last == project { undoStack.removeLast(); undoShop.removeLast() }; changed() }
-    private func changed() { touched = false;  if let i = selected, project.position(i) == nil { selected = nil }; note = nil; fixes = nil; halt(); spot = nil; if seat, project.car != nil { seat = false }; if cabinKey != nil { seeCabin(project.car != nil) }; if film.show != nil { film.stop() }; if heat != nil { heat = nil }; if sight != nil { see(true) }; save(); if key != solvedKey { solve() } else { refresh(); listen(); consult() } }
+    private func changed() { touched = false; gained = nil; chosen = nil;  if let i = selected, project.position(i) == nil { selected = nil }; note = nil; fixes = nil; halt(); spot = nil; if seat, project.car != nil { seat = false }; if cabinKey != nil { seeCabin(project.car != nil) }; if film.show != nil { film.stop() }; if heat != nil { heat = nil }; if sight != nil { see(true) }; save(); if key != solvedKey { solve() } else { refresh(); listen(); consult() } }
+    /// Toglie proprio quel sub: gli altri restano dove sono, anche se stanno su un mobile.
+    func remove(sub n: Int) { selected = nil; panel = nil; edit { p in guard p.subs.indices.contains(n) else { return }; p.subs.remove(at: n); let old = p.rests; p.rests = old.filter { !$0.key.hasPrefix("sub") }; for (k, r) in old { if k.hasPrefix("sub"), let i = Int(k.dropFirst(3)), i != n { p.rests["sub\(i > n ? i - 1 : i)"] = r } }; p.tidy() } }
+    private func settle() { if let d = owed, curve != nil { owed = nil; write(d); save() } }
     private func refresh() { guard let s = solution else { return }; curve = project.curve(s) }
     private func solve() {
         // In auto la stanza non c'entra: niente calcolo inutile.
@@ -409,7 +414,7 @@ struct Favorite: Codable, Identifiable {
         queue.async { [weak self] in
             guard let self, DispatchQueue.main.sync(execute: { () -> Bool in guard t == self.ticket else { return false }; stop.pointee = 0; return true }) else { return }
             let s = Sim.solve(p, stop: UnsafePointer(stop)); let rc = self.referenceCurve == nil ? ref.flatMap { r in Sim.solve(r).map { r.curve($0) } } : nil
-            DispatchQueue.main.async { guard t == self.ticket else { return }; self.busy = false; if s == nil { self.curve = nil }; if let rc { self.referenceCurve = rc }; if let s { self.solution = s; self.solvedKey = k; self.refresh(); self.listen(); self.consult() } }
+            DispatchQueue.main.async { guard t == self.ticket else { return }; self.busy = false; if s == nil { self.curve = nil }; if let rc { self.referenceCurve = rc }; if let s { self.solution = s; self.solvedKey = k; self.refresh(); self.settle(); self.listen(); self.consult() } }
         }
     }
     func save() { saveTask?.cancel(); guard !demo, !current.isEmpty else { return }; let w = DispatchWorkItem { [weak self] in self?.write() }; saveTask = w; DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: w) }
@@ -422,6 +427,21 @@ struct Favorite: Codable, Identifiable {
     /// La mossa che si sta facendo, in parole: finisce nella storia.
     @ObservationIgnored private var did = ""
     func dropPlan() { project.plan = []; save(); trail = nil; consult() }
+    /// "Fatto": la stanza prende le posizioni nuove, la mossa va nella storia e si passa alla prossima. Un tocco solo.
+    func finish(_ f: Project.Fix? = nil) {
+        let a = f == nil ? before ?? 0 : score?.total ?? 0; if let f { use(f) }; let b = f.map { Score($0).total } ?? score?.total ?? 0
+        project.plan = []; if f == nil { write(did) } else { owed = did; if key == solvedKey { settle() } }; save(); trail = nil; gained = b > a ? L("Fatto. Il voto è passato da \(a) a \(b).") : L("Fatto."); consult()
+    }
+    /// Cosa ha dato l'ultima mossa: resta scritto finché non cambi altro.
+    private(set) var gained: String?
+    /// La mossa appena fatta si scrive nella storia quando il conto della stanza nuova è pronto.
+    @ObservationIgnored private var owed: String?
+    /// Una mossa scelta a mano dalla pagina del voto: si mostra al posto della migliore.
+    private(set) var chosen: String?
+    /// Dalla pagina del voto: porta quella mossa nella scheda Suono, con i suoi passi e le frecce.
+    func pick(_ f: Project.Fix) { chosen = f.id; go(.better); trail = Store.trail(project, f.project) }
+    /// La porta o la finestra che stai modificando: toccando un muro ci va sopra.
+    @ObservationIgnored var hang: UUID?
     // Azioni
     var movingSub: Int { if case .sub(let n) = selected { n } else { 0 } }
     func toggleHeat() { if heat != nil { heat = nil } else if let s = solution { heat = project.heat(s, moving: movingSub) } }

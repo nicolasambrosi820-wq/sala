@@ -125,7 +125,7 @@ struct SofaSection: View {
                     HStack(spacing: 8) { ForEach(s.seats) { q in seat(q, better?.after.seats.first { $0.id == q.id }, s.seats.count) } }
                     if let b = better {
                         Text(L("Con questa mossa stanno meglio tutti: ") + (b.fix.act.isEmpty ? b.fix.name : b.fix.act)).font(.subheadline).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
-                        BigButton(title: L("Mostrami")) { withAnimation { store.use(b.fix) }; close() }
+                        BigButton(title: L("Usa questa")) { store.go(.better); withAnimation { store.use(b.fix) }; close() }
                     } else if done { Text(L("Fra le mosse gratis nessuna migliora tutti i posti.")).font(.subheadline).foregroundStyle(Theme.soft) }
                 } else { Text(L("Il voto vale per il posto dove siedi. Qui vedi come arrivano i bassi a chi ti sta accanto.")).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) }
                 if !done { BigButton(title: busy ? L("Provo ogni posto") : L("Controlla tutti i posti"), icon: busy ? nil : "person.3", main: false, busy: busy) { run() } }

@@ -20,12 +20,13 @@ struct RoundKey: View {
 /// La riga di comandi di ogni scheda.
 struct Actions: View {
     @Environment(Store.self) private var store
-    var title: String, icon: String? = nil, busy = false, more = true, back: (() -> Void)? = nil
+    var title: String, icon: String? = nil, busy = false, more = true, back: (() -> Void)? = nil, trash: (() -> Void)? = nil
     let action: () -> Void
     var body: some View {
         HStack(spacing: 10) {
             if let back { RoundKey(icon: "chevron.left", name: L("Indietro"), action: back) }
             BigButton(title: title, icon: icon, busy: busy) { withAnimation { action() } }
+            if let trash { RoundKey(icon: "trash", name: L("Togli"), action: trash) }
             if more { RoundKey(icon: "ellipsis", name: L("Altro")) { store.back = nil; store.panel = .more } }
         }
     }
@@ -57,57 +58,78 @@ struct SoundCard: View {
         let p = store.project
         Group {
             if p.car != nil { CarBest() }
-            else if let k = p.plan.firstIndex(where: { !$0.done }) { step(p.plan[k], k, p.plan.count) }
-            else if !p.plan.isEmpty { done }
+            else if p.plan.contains(where: { !$0.done }) { doing(p.plan) }
             else { now }
         }.transition(.opacity)
     }
-    /// Quanto suona bene, la mossa, un pulsante.
+    /// Quanto suona bene, cosa fare, un pulsante.
     @ViewBuilder private var now: some View {
         if let c = store.curve {
-            let q = store.best, ready = store.fixes != nil, s = store.sound(c), bad = q?.id == "assetto" || store.project.wrong == .covered ? store.project.wrong : nil
+            let q = store.best, ready = store.fixes != nil, s = store.sound(c), bad = q?.id == "assetto" || store.project.wrong == .covered ? store.project.wrong : nil, steps = q.map { $0.project.steps(from: store.project) } ?? []
             Card {
                 HStack(spacing: 14) {
                     if let v = store.score { Button { store.back = nil; store.panel = .score } label: { Ring(value: v.total).contentShape(.circle) }.buttonStyle(.plain).accessibilityHint(Text(L("Il voto"))) }
                     VStack(alignment: .leading, spacing: 2) {
                         Text(bad?.title ?? (store.expert ? s.title : s.plain)).font(.title3.weight(.bold)).foregroundStyle(Theme.ink).lineLimit(2).minimumScaleFactor(0.8)
-                        if store.sample { Button { store.panel = .pickSpeaker } label: { Text(L("Casse d'esempio. Scegli le tue")).font(.subheadline.weight(.medium)).foregroundStyle(Theme.blue).lineLimit(1).minimumScaleFactor(0.8).frame(minHeight: 28).contentShape(.rect) }.buttonStyle(.plain) }
+                        if let g = store.gained { Text(g).font(.subheadline.weight(.medium)).foregroundStyle(Theme.good).lineLimit(2) }
+                        else if store.sample { Button { store.panel = .pickSpeaker } label: { Text(L("Casse d'esempio. Scegli le tue")).font(.subheadline.weight(.medium)).foregroundStyle(Theme.blue).lineLimit(1).minimumScaleFactor(0.8).frame(minHeight: 28).contentShape(.rect) }.buttonStyle(.plain) }
                         else { Text(bad?.say ?? (store.expert ? s.meaning : store.cause(q, s))).font(.subheadline).foregroundStyle(Theme.soft).lineLimit(2) }
                     }
                     Spacer(minLength: 0)
                 }
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(!ready ? L("Cerco la mossa migliore") : q.map(store.move) ?? (store.refused ? L("Hai scartato le mosse che contano di più") : L("Non c'è niente da spostare"))).font(.body.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(4)
-                    if !ready { TimelineView(.periodic(from: .now, by: 0.3)) { _ in Text(store.tried > 0 ? L("Posizioni provate: \(store.tried)") : L("Comincio a provare")).monospacedDigit().contentTransition(.numericText()) }.font(.subheadline).foregroundStyle(Theme.soft) }
-                    else if let g = q.flatMap(store.climb) { Text(g).font(.subheadline).foregroundStyle(Theme.soft) }
-                    else if let t = store.spot { Text(t).font(.subheadline).foregroundStyle(Theme.soft).lineLimit(3) }
-                }.fixedSize(horizontal: false, vertical: true)
-                if let q { Actions(title: L("Mostrami")) { store.use(q) } }
+                if let q, !steps.isEmpty { Todos(steps: steps, note: store.climb(q), skip: q.id == "dsp" ? { withAnimation { store.cannot(q) } } : nil) }
+                else {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(!ready ? L("Cerco la mossa migliore") : q.map(store.move) ?? (store.refused ? L("Hai scartato le mosse che contano di più") : L("Non c'è niente da spostare"))).font(.body.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(4)
+                        if !ready { TimelineView(.periodic(from: .now, by: 0.3)) { _ in Text(store.tried > 0 ? L("Posizioni provate: \(store.tried)") : L("Comincio a provare")).monospacedDigit().contentTransition(.numericText()) }.font(.subheadline).foregroundStyle(Theme.soft) }
+                        else if let g = q.flatMap(store.climb) { Text(g).font(.subheadline).foregroundStyle(Theme.soft) }
+                        else if let t = store.spot { Text(t).font(.subheadline).foregroundStyle(Theme.soft).lineLimit(3) }
+                    }.fixedSize(horizontal: false, vertical: true)
+                }
+                if let q { Actions(title: q.buy ? L("Provalo nella stanza") : L("Fatto"), icon: q.buy ? nil : "checkmark") { store.finish(q) } }
                 else if !ready { Actions(title: L("Un attimo"), busy: true) {} }
                 else if store.refused { Actions(title: L("Rivedi le mosse")) { store.reconsider() } }
                 else if store.measured == nil { Actions(title: L("Misura la stanza"), icon: "mic.fill") { store.back = nil; store.panel = .measure } }
                 else { Actions(title: L("Prova altri posti per le casse"), busy: store.placing) { store.bestPlace() } }
-            }
+            }.sensoryFeedback(.success, trigger: store.gained) { _, n in n != nil }
         } else { VStack(spacing: Theme.gap) { ProgressView(); Text(L("Calcolo come suonano i bassi dove ti siedi.")).font(.subheadline).foregroundStyle(Theme.soft).multilineTextAlignment(.center) }.frame(maxWidth: .infinity, minHeight: 150).padding(Theme.rim) }
     }
-    private func step(_ q: Step, _ k: Int, _ n: Int) -> some View {
-        Card {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(q.what).font(.title3.weight(.bold)).foregroundStyle(Theme.ink).lineLimit(3)
-                Text(q.how).font(.subheadline).foregroundStyle(Theme.soft).lineLimit(4)
-            }.fixedSize(horizontal: false, vertical: true)
-            if n > 1 { Dots(at: k, of: n) }
-            Actions(title: L("Fatto"), icon: "checkmark") { store.tick(q.id) }
-        }.id(q.id).sensoryFeedback(.impact(weight: .medium), trigger: k)
+    /// Una mossa già disegnata nella stanza, da copiare in quella vera.
+    private func doing(_ l: [Step]) -> some View {
+        Card { Text(L("Fai così")).font(.title3.weight(.bold)).foregroundStyle(Theme.ink); Todos(steps: l, note: nil); Actions(title: L("Fatto"), icon: "checkmark") { store.finish() } }
     }
-    private var done: some View {
-        Card {
-            VStack(alignment: .leading, spacing: 4) {
-                Label(L("Mossa fatta"), systemImage: "checkmark.circle.fill").font(.title3.weight(.bold)).foregroundStyle(Theme.ink)
-                Text((store.before.flatMap { a in store.score.map { $0.total > a ? L("Il voto è passato da \(a) a \($0.total). ") : "" } } ?? "") + L("Misura per vedere se nella stanza vera è andata così, oppure vai avanti.")).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
-            }
-            Actions(title: L("Prossima mossa")) { store.dropPlan() }
+}
+/// Tutto quello che c'è da fare, in una lista sola: cosa, quanti centimetri, e i numeri da mettere sulle manopole.
+struct Todos: View {
+    let steps: [Step]
+    var note: String?, skip: (() -> Void)? = nil
+    @Environment(Store.self) private var store
+    @State private var tall = 0.0
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) { ForEach(steps) { row($0) } }.frame(maxWidth: .infinity, alignment: .leading).onGeometryChange(for: Double.self) { Double($0.size.height) } action: { tall = $0 }
+            }.scrollIndicators(.visible).scrollBounceBehavior(.basedOnSize).frame(height: max(44, min(tall > 0 ? tall : 120, 216)))
+            if let note { Text(note).font(.subheadline).foregroundStyle(Theme.soft) }
+            if let skip { Button(action: skip) { Text(L("Non ho un equalizzatore")).font(.subheadline.weight(.medium)).foregroundStyle(Theme.blue).frame(minHeight: 36).contentShape(.rect) }.buttonStyle(.plain) }
         }
+    }
+    private func icon(_ s: Step) -> String { s.id.hasPrefix("cass") || s.id == "altezza" ? "hifispeaker" : s.id.hasPrefix("sub") ? "dot.square" : s.id == "posto" ? "sofa" : s.id == "regola" ? "dial.medium" : s.id == "eq" ? "slider.vertical.3" : "square.grid.2x2" }
+    private func row(_ s: Step) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: icon(s)).font(.body.weight(.medium)).foregroundStyle(Theme.blue).frame(width: 26, height: 22)
+            VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: 1) { Text(s.what).font(.body.weight(.semibold)).foregroundStyle(Theme.ink); Text(s.knobs == nil ? s.how : s.id == "eq" ? s.how : L("Sono le manopole dietro al sub. Se una manca, saltala.")).font(.subheadline).foregroundStyle(Theme.soft) }.fixedSize(horizontal: false, vertical: true)
+                if let k = s.knobs {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 92), spacing: 8)], spacing: 8) { ForEach(k.indices, id: \.self) { n in knob(k[n]) } }
+                    if s.id == "eq" { ShareLink(item: k.map { "\($0.name)  \($0.value)  \($0.mark)" }.joined(separator: "\n")) { Label(L("Copia o manda i filtri"), systemImage: "square.and.arrow.up").font(.subheadline.weight(.medium)).foregroundStyle(Theme.blue).frame(minHeight: 32) }.buttonStyle(.plain) }
+                }
+            }
+        }.accessibilityElement(children: s.id == "eq" ? .contain : .combine)
+    }
+    private func knob(_ k: Knob) -> some View {
+        VStack(alignment: .leading, spacing: 1) { Text(k.name).font(.footnote).foregroundStyle(Theme.soft); Text(k.value).font(.body.weight(.bold)).monospacedDigit().foregroundStyle(Theme.ink); Text(k.mark).font(.caption2).foregroundStyle(Theme.soft) }
+            .lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 10).padding(.vertical, 7).background(Theme.ink.opacity(0.05), in: .rect(cornerRadius: 12))
     }
 }
 extension Store {
@@ -151,18 +173,65 @@ extension Store {
 }
 
 // MARK: Stanza
+/// Le quattro cose di cui è fatta una stanza, ognuna con la sua pagina, e un pulsante per metterle a posto.
 struct RoomCard: View {
     @Environment(Store.self) private var store
     var body: some View {
-        let p = store.project, b = p.room.bounds
+        let p = store.project, r = p.room, b = r.bounds, w = r.openings.filter { $0.kind == .finestra }.count, d = r.openings.count - w
         Card {
-            HStack(spacing: 10) {
-                Tile(title: L("Impianto"), value: p.speaker.label, icon: "hifispeaker") { store.back = nil; store.panel = .gear }
-                Tile(title: L("Stanza"), value: Units.area(b.x1 - b.x0, b.y1 - b.y0), icon: "square.split.bottomrightquarter") { store.back = nil; store.panel = .room }
+            VStack(spacing: 10) {
+                HStack(spacing: 10) {
+                    Tile(title: L("Misure"), value: Units.area(b.x1 - b.x0, b.y1 - b.y0), icon: "ruler") { go(.room) }
+                    Tile(title: L("Porte e finestre"), value: r.openings.isEmpty ? L("Nessuna") : [d == 0 ? nil : d == 1 ? L("1 porta") : L("\(d) porte"), w == 0 ? nil : w == 1 ? L("1 finestra") : L("\(w) finestre")].compactMap { $0 }.joined(separator: ", "), icon: "door.left.hand.closed") { go(.doors) }
+                }
+                HStack(spacing: 10) {
+                    Tile(title: L("Mobili"), value: r.furniture.isEmpty ? L("Nessuno") : L("\(r.furniture.count) nella stanza"), icon: "sofa") { go(.things) }
+                    Tile(title: L("Impianto"), value: p.speaker.label, icon: "hifispeaker") { go(.gear) }
+                }
             }
-            Actions(title: L("Sposta casse e mobili"), icon: "hand.draw", more: false) { store.arranging = true; store.top = true }
+            Actions(title: L("Sposta le cose"), icon: "hand.draw", more: false) { store.selected = nil; store.arranging = true; store.top = true }
         }
     }
+    private func go(_ p: Panel) { store.back = nil; store.panel = p }
+}
+/// Mobili: si tocca e compare nella stanza, pronto da trascinare.
+struct ThingsPage: View {
+    @Environment(Store.self) private var store
+    let close: () -> Void
+    private static let first: [FurnitureKind] = [.divano, .mobileTV, .tv, .tappeto, .libreria, .tavolo, .armadio, .lettoDoppio, .poltrona]
+    @State private var all = false
+    var body: some View {
+        let r = store.project.room, list = all ? Self.first + FurnitureKind.allCases.filter { !Self.first.contains($0) } : Self.first
+        PanelForm {
+            Section {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 92), spacing: 10)], spacing: 10) {
+                    ForEach(list) { k in Button { add(k) } label: { VStack(spacing: 6) { Image(systemName: k.icon).font(.title2).foregroundStyle(Theme.blue).frame(height: 30); Text(k.name).font(.footnote.weight(.medium)).foregroundStyle(Theme.ink).lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.8) }.frame(maxWidth: .infinity, minHeight: 82).padding(.horizontal, 4).background(Theme.ink.opacity(0.05), in: .rect(cornerRadius: 16)).contentShape(.rect) }.buttonStyle(.plain) }
+                }.padding(.vertical, 6)
+                if !all { Button(L("Tutti i mobili")) { withAnimation { all = true } } }
+            } header: { Text(L("Tocca per aggiungere")) }
+            if !r.furniture.isEmpty {
+                Section {
+                    ForEach(r.furniture) { f in NavigationLink { FurniturePage(id: f.id) } label: { LabeledContent { Text(Units.area(f.w, f.d)) } label: { Label(f.kind.name, systemImage: f.kind.icon) } } }.onDelete { s in store.selected = nil; store.edit { $0.room.furniture.remove(atOffsets: s) } }
+                } header: { Text(L("Nella stanza")) } footer: { Text(L("Solo armadio, libreria e mobile TV cambiano i bassi.")).font(.footnote).foregroundStyle(Theme.soft) }
+            }
+            let mine = store.saved.filter { $0.role == .mobile }
+            if !mine.isEmpty { Section(L("I tuoi preferiti")) { ForEach(mine) { f in Button { withAnimation { store.place(f) }; close() } label: { Label(f.name, systemImage: f.furniture?.kind.icon ?? "star").contentShape(.rect) }.buttonStyle(.plain) }.onDelete { s in s.map { mine[$0] }.forEach(store.unkeep) } } }
+        }
+    }
+    private func add(_ k: FurnitureKind) { let id = UUID(); close(); store.arranging = true; store.top = true; store.edit { $0.add(k, id: id) }; withAnimation { store.selected = .furniture(id) } }
+}
+/// La riga di un oggetto scelto mentre sposti: nome, distanza e tre comandi con scritto cosa fanno.
+struct Tools: View {
+    struct Tool: Identifiable { var id: String, icon: String; var act: () -> Void }
+    var seat: Item? = nil
+    let list: [Tool]
+    var body: some View {
+        HStack(spacing: 8) {
+            if let seat { SeatMenu(item: seat) { Tools.face(L("Appoggia"), "square.stack.3d.down.right") } }
+            ForEach(list) { t in Button(action: t.act) { Tools.face(t.id, t.icon) }.buttonStyle(.plain) }
+        }
+    }
+    private static func face(_ t: String, _ icon: String) -> some View { VStack(spacing: 4) { Image(systemName: icon).font(.body.weight(.medium)).frame(height: 22); Text(t).font(.footnote.weight(.medium)).lineLimit(1).minimumScaleFactor(0.8) }.foregroundStyle(Theme.ink).frame(maxWidth: .infinity, minHeight: 56).background(Theme.ink.opacity(0.05), in: .rect(cornerRadius: 14)).contentShape(.rect) }
 }
 /// Quello che suona: casse, sub, ampli, surround.
 struct GearPage: View {
@@ -174,7 +243,7 @@ struct GearPage: View {
             Section {
                 MoreRow(title: L("Casse"), detail: p.speaker.label, icon: "hifispeaker") { close(); withAnimation(.smooth) { store.selected = .speaker(0) } }
                 MoreRow(title: L("Sub"), detail: p.subs.isEmpty ? L("Nessuno") : p.subModel?.label ?? L("Costruito da te"), icon: "dot.square") { if p.subs.isEmpty { store.open(.sub) } else { close(); withAnimation(.smooth) { store.selected = .sub(0) } } }
-                MoreRow(title: L("Ampli"), detail: p.amp.model?.label ?? (p.speaker.active ? L("Dentro le casse") : L("Da scegliere")), icon: "amplifier") { store.open(.amp) }
+                MoreRow(title: L("Ampli"), detail: p.amp.model?.label ?? (p.speaker.active ? L("Dentro le casse") : L("Da scegliere")), icon: "amplifier") { if p.amp.model != nil, p.ampBox != nil { close(); withAnimation(.smooth) { store.selected = .amp } } else { store.open(p.speaker.active ? .amp : .pickAmp) } }
                 MoreRow(title: L("Surround"), detail: p.format.parts[0] > 2 ? p.formatName : p.subs.isEmpty ? L("No, solo stereo") : L("\(p.formatName), musica"), icon: "film") { store.open(.format) }
             }
         }
@@ -196,17 +265,25 @@ struct ItemCard: View {
         Card {
             VStack(alignment: .leading, spacing: 4) {
                 Text(name(p)).font(.title3.weight(.bold)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.7)
-                HStack(spacing: 6) {
+                if item == .amp { Text(p.ampSay).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) } else { HStack(spacing: 6) {
                     Text(store.wall(item)).font(.subheadline).foregroundStyle(Theme.soft).lineLimit(2).fixedSize(horizontal: false, vertical: true); Spacer(minLength: 4); key("minus", -0.05)
                     Text(Units.long(store.gap(item))).font(.body.weight(.semibold)).monospacedDigit().contentTransition(.numericText()).foregroundStyle(Theme.ink).frame(width: 74); key("plus", 0.05)
-                }
+                } }
             }
             if case .speaker = item, let t = p.steep > 9 ? L("Tweeter \(num(abs(p.lift) * 100, 0)) cm \(p.lift > 0 ? L("sopra") : L("sotto")) le orecchie") : p.airNeed.back - p.airAround.back > 0.06 ? L("Meglio almeno \(Int((p.airNeed.back * 20).rounded()) * 5) cm: più profondità e voci più pulite.") : nil { Text(t).font(.subheadline).foregroundStyle(Theme.near).fixedSize(horizontal: false, vertical: true) }
-            Actions(title: L("Cambia modello")) { store.back = nil; store.panel = model }
+            Actions(title: L("Cambia modello"), trash: gone) { store.back = nil; store.panel = model }
         }
     }
-    private var model: Panel { switch item { case .sub: .pickSub; case .extra(let c): c == "c" ? .format : .pickSurround; default: .pickSpeaker } }
-    private func name(_ p: Project) -> String { if sub { return p.subModel?.label ?? L("Il tuo sub") }; if case .extra(let c) = item { return Channel(rawValue: c)?.name ?? L("Cassa") }; return p.speaker.label }
+    /// Il sub, l'ampli e il surround si possono togliere da qui; le due casse no, senza non c'è niente da ascoltare.
+    private var gone: (() -> Void)? {
+        switch item {
+        case .sub(let n): { withAnimation(.smooth) { store.remove(sub: n) } }
+        case .amp: { withAnimation(.smooth) { store.selected = nil; store.edit { $0.amp = Amp() } } }
+        default: nil
+        }
+    }
+    private var model: Panel { switch item { case .amp: .pickAmp; case .sub: .pickSub; case .extra(let c): c == "c" ? .format : .pickSurround; default: .pickSpeaker } }
+    private func name(_ p: Project) -> String { if item == .amp { return p.amp.model?.label ?? L("Ampli") }; if sub { return p.subModel?.label ?? L("Il tuo sub") }; if case .extra(let c) = item { return Channel(rawValue: c)?.name ?? L("Cassa") }; return p.speaker.label }
     private func key(_ i: String, _ d: Double) -> some View { Button { withAnimation(.snappy) { store.nudge(item, d) } } label: { Image(systemName: i).font(.body.weight(.semibold)).foregroundStyle(Theme.ink).frame(width: 44, height: 44).background(Theme.ink.opacity(0.07), in: .circle).contentShape(.circle) }.buttonStyle(.plain).buttonRepeatBehavior(.enabled).accessibilityLabel(Text(d < 0 ? L("Più vicina") : L("Più lontana"))) }
 }
 
@@ -230,6 +307,7 @@ struct MorePage: View {
 
     @ViewBuilder private var sound: some View {
         let p = store.project, l = store.todo, n = l.filter(\.done).count
+        if store.gained != nil { Section { MoreRow(title: L("Annulla l'ultima mossa"), detail: L("Rimette tutto com'era"), icon: "arrow.uturn.backward") { close(); withAnimation { store.undo() } } } }
         if store.moving {
             Section {
                 if FloorView.can { MoreRow(title: L("Vedilo sul tuo pavimento"), detail: L("Con la fotocamera, nel punto giusto"), icon: "arkit") { close(); store.floor = true } }
@@ -243,6 +321,7 @@ struct MorePage: View {
                     if let w = store.why(q.id) { Text(w + store.uneven(q)).font(.subheadline).foregroundStyle(Theme.soft) }
                     NoteStrip()
                 }.fixedSize(horizontal: false, vertical: true).padding(.vertical, 4)
+                if FloorView.can { MoreRow(title: L("Vedilo sul tuo pavimento"), detail: L("Con la fotocamera, nel punto giusto"), icon: "arkit") { close(); store.floor = true } }
                 MoreRow(title: L("Non posso farla"), detail: L("Ne cerco un'altra"), icon: "hand.thumbsdown") { close(); withAnimation { store.cannot(q) } }
             } header: { Text(L("Perché questa mossa")) }
         }
@@ -262,12 +341,12 @@ struct MorePage: View {
     @ViewBuilder private func thing(_ i: Item) -> some View {
         let p = store.project
         Section {
-            SeatMenu(item: i) { HStack { Text(L("Dove sta")); Spacer(); Text(SeatMenu<EmptyView>.now(i, p)).foregroundStyle(Theme.soft); Image(systemName: "chevron.up.chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(Theme.soft) }.foregroundStyle(Theme.ink).contentShape(.rect) }
+            if i == .amp { Text(L("Conta solo per il volume. Se basta, uno più costoso non cambia il voto; se non basta, il voto scende.")).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) } else { SeatMenu(item: i) { HStack { Text(L("Dove sta")); Spacer(); Text(SeatMenu<EmptyView>.now(i, p)).foregroundStyle(Theme.soft); Image(systemName: "chevron.up.chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(Theme.soft) }.foregroundStyle(Theme.ink).contentShape(.rect) } }
             if case .speaker = i { AimRow(); if p.steep > 9, let q = p.level { Button(L("Porta i tweeter all'altezza delle orecchie")) { withAnimation { store.edit { $0 = q } } } } }
         } footer: { if case .sub = i, let f = p.support(i) { Text(L("Mettici sotto dei piedini di gomma, così \(f.kind == .libreria || f.kind == .scrivania ? "la" : "il") \(f.kind.name.lowercased()) non vibra.")).font(.footnote).foregroundStyle(Theme.soft) } }
         Section {
             if case .speaker = i { MoreRow(title: L("Trova il posto migliore"), detail: L("Provo tutta la stanza"), icon: "scope") { close(); store.go(.better); store.bestPlace() } }
-            MoreRow(title: L("Tutte le opzioni"), detail: L("Finitura, altezza, livello"), icon: "slider.horizontal.3") { store.open({ switch i { case .sub: .sub; case .extra: .format; default: .speakers } }()) }
+            MoreRow(title: L("Tutte le opzioni"), detail: i == .amp ? L("Dove sta, cavi, potenza") : L("Finitura, altezza, livello"), icon: "slider.horizontal.3") { store.open({ switch i { case .amp: .amp; case .sub: .sub; case .extra: .format; default: .speakers } }()) }
         }
     }
     @ViewBuilder private var craft: some View {
