@@ -471,6 +471,8 @@ struct Project: Codable, Equatable {
     var plan: [Step] = []
     /// Il giradischi scelto e il suo colore.
     var deck: String?, deckHue: Int?
+    /// I modelli veri scelti per gli altri apparecchi: tipo e quale.
+    var units: [String: String]?
     /// L'altro impianto: quello dei sogni quando guardi il tuo, il tuo quando guardi il sogno.
     var other: Impianto?, dreaming: Bool?
     var mood: Mood?

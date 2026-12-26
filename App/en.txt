@@ -2372,3 +2372,5 @@ In ordine di come suonano nella tua stanza: il timbro è gusto e non si calcola,
 Altre casse	Other speakers
 Un altro ampli	Another amp
 Proponi altro	Suggest something else
+Tipo semplice	Simple type
+Scegli un modello vero	Choose a real model

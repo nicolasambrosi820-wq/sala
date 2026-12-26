@@ -24,7 +24,7 @@ struct Turned<C: View>: View {
     var body: some View { if CommandLine.arguments.contains("orizzontale") { GeometryReader { g in content().frame(width: g.size.height, height: g.size.width).rotationEffect(.degrees(-90)).position(x: g.size.width / 2, y: g.size.height / 2) }.ignoresSafeArea() } else { content() } }
 }
 
-enum Panel: Hashable { case pad(UUID), room, system, improve, wall(Int), furniture(UUID), listen, measure, score, templates, step(Craft), trust, sound, pickSpeaker, pickSub, pickAmp, pickSurround, speakers, sub, amp, format, todo, manage, settings, story, more, gear, doors, things, piece(GearPiece.Kind), decks, cabinet(UUID), shelf(UUID, Int), records, mood, dream, explore, today, quiz, recap, recipes, clip, spot(Spot) }
+enum Panel: Hashable { case pad(UUID), room, system, improve, wall(Int), furniture(UUID), listen, measure, score, templates, step(Craft), trust, sound, pickSpeaker, pickSub, pickAmp, pickSurround, speakers, sub, amp, format, todo, manage, settings, story, more, gear, doors, things, piece(GearPiece.Kind), decks, units(Gear), cabinet(UUID), shelf(UUID, Int), records, mood, dream, explore, today, quiz, recap, recipes, clip, spot(Spot) }
 /// Le pagine per scegliere e regolare, che si aprono anche da sole.
 enum Spot: Hashable { case buy, budget, results, duel, arm, guide, reliable, wall, pads, materials }
 
@@ -330,6 +330,9 @@ struct HomeView: View {
             case "cavi": store.edit { p in p.pick(Amps.all.first { $0.name == "MODEL 30" } ?? Amps.all[0]); p.bringDeck(); p.deck = "planar3" }; store.go(.room); store.openRack(back: true)
             case "ripiani": store.edit { $0.bringDeck() }; store.go(.room); if let f = store.project.rack { store.panel = .cabinet(f.id) }
             case "giradischi": store.edit { $0.bringDeck() }; store.go(.room); store.panel = .decks
+            case "dac_veri", "dac_veri_notte", "dac_argento", "cd_vero": let what = CommandLine.arguments[k + 1]; store.edit { p in p.pick(Amps.all.first { $0.name == "MODEL 30" } ?? Amps.all[0]); p.bringDeck(); p.deck = "sl1200"; if let k = p.room.furniture.firstIndex(where: { $0.kind == .rack }) { p.room.furniture[k].change(.doppio); p.room.furniture[k].gear = [.finale, .cd, .dac, .giradischi, .pre, .streamer, .phono, .cuffie]; p.room.furniture[k].tones = what == "dac_argento" ? ["dac": 1, "streamer": 1, "cd": 1, "pre": 1, "finale": 1] : ["dac": 0, "streamer": 0, "cd": 0, "pre": 0, "finale": 0] }; p.units = what == "dac_argento" ? ["dac": "d90iii", "streamer": "cxn100", "cd": "cd6007", "phono": "fonomm"] : ["dac": "adi2", "streamer": "dmpa6", "cd": "cd6007", "phono": "fonomm"]; p.tidy() }; store.go(.room); if what == "cd_vero" { store.startRite(.cd) } else { store.openRack() }
+            case "scegli_dac": store.go(.room); store.panel = .units(.dac)
+            case "scegli_rete": store.go(.room); store.panel = .units(.streamer)
             case "dischi": store.go(.room); store.panel = .records
             case "parete": store.go(.room); store.panel = .records
             case "apparecchi", "apparecchi_notte": store.edit { p in p.pick(Amps.all.first { $0.name == "MODEL 30" } ?? Amps.all[0]); p.bringDeck(); p.deck = "sl1200"; if let k = p.room.furniture.firstIndex(where: { $0.kind == .rack }) { p.room.furniture[k].change(.doppio); p.room.furniture[k].gear = [.vinili, .pre, .cassette, .giradischi, .nastri, .spettro, .finale, .bobine] }; p.tidy() }; store.go(.room); store.openRack()

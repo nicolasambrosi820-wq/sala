@@ -194,10 +194,13 @@ enum Surf {
         guard let g = bitmap(px, W, H) else { return nil }; let i = UIImage(cgImage: g); cache[name] = i; return i
     }
     /// Pavimento e pareti: colore pieno per la luce calcolata, così le ombre sono quelle vere.
-    static func lit(_ a: Mat, _ own: UInt32?, floor: Bool) -> SCNMaterial {
+    static func lit(_ a: Mat, _ own: UInt32?, floor: Bool, from ground: UInt32? = nil) -> SCNMaterial {
         let hex = own ?? a.hex, m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = UIColor(hex: hex); func tile(_ i: UIImage?, _ x: Double, _ y: Double) { guard let i else { return }; m.diffuse.contents = i; m.diffuse.wrapS = .repeat; m.diffuse.wrapT = .repeat; m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 16; m.diffuse.contentsTransform = SCNMatrix4MakeScale(Float(x), Float(y), 1) }
         switch a.look { case .wood: tile(planks(hex), 1 / (2.4 * 0.62), 1 / (2.4 * 0.62)); case .tile, .brick, .cloth: tile(image(a.look, hex), 1, 1); case .glass: m.diffuse.contents = UIColor(hex: 0xDCEBF6); case .open: m.diffuse.contents = UIColor(hex: 0x9CC4EE); m.transparency = 0.1; default: break }
-        for q in [m.multiply] { q.mappingChannel = 1; q.wrapS = .clamp; q.wrapT = .clamp }; m.multiply.contents = UIColor.white; m.diffuse.intensity = night ? 0.3 : 1; return Gloss.current.warm(m)
+        for q in [m.multiply] { q.mappingChannel = 1; q.wrapS = .clamp; q.wrapT = .clamp }; m.multiply.contents = UIColor.white; m.diffuse.intensity = night ? 0.3 : 1
+        // I pavimenti duri riflettono la stanza come quelli veri, di più se guardi radente. Moquette e tappeti no.
+        if floor { switch a.look { case .wood: return Gloss.current.polish(m, 0.3, 0.05); case .tile: return Gloss.current.polish(m, 0.1, 0.065); case .cloth, .open, .glass, .brick: break; default: return Gloss.current.polish(m, 0.45, 0.04) } }
+        return Gloss.current.warm(m, from: ground)
     }
     /// Da quanta luce arriva al colore dell'ombra: quasi neutra e mai nera. Troppo calda faceva sembrare sporchi i muri bianchi.
     static func shade(_ s: Shade, _ low: Double = 0.4, gain: Double = 1) -> CGImage? {
