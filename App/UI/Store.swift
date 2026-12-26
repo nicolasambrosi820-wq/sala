@@ -159,6 +159,12 @@ struct Favorite: Codable, Identifiable {
         flush(); arranging = false; see(false); film.stop(); seat = false; seeCabin(false); panel = nil; tab = .better; board = false; current = id; UserDefaults.standard.set(id, forKey: "progetto"); undoStack = []; undoShop = []; shopWas = nil; wanted = nil; designs = []; designJob += 1; designing = false; lastEdit = (0, .distantPast); selected = nil; heat = nil; fixes = nil; halt(); before = nil; note = nil; part = nil; step = nil; open = false; referenceCurve = nil; solution = nil; curve = nil; ghost = nil; solvedKey = nil; field = nil; fieldKey = ""; touched = false
         load(); project.tidy(); solve()
     }
+    /// Solo per le foto di prova (-shot): due misure finte e una mossa in mezzo.
+    func rehearse() {
+        guard CommandLine.arguments.contains("-shot"), let c = curve else { return }; let m = Audio.mf.map { f in c.sum[Sim.freqs.firstIndex { $0 >= f } ?? c.sum.count - 1] }, now = Score(project, c).total
+        var p = project; if !p.speakers.isEmpty { p.speakers[0].y += 0.3 }; let bad = zip(Audio.mf, m).map { $1 + 7 * exp(-pow(log($0 / 45) * 6, 2)) }
+        diary = [Leaf(date: .now - 6 * 86400, p, score: max(1, now - 12), flat: 0, data: bad), Leaf(date: .now - 6 * 86400 + 900, project, score: now, flat: c.flat, say: L("Mossa fatta")), Leaf(date: .now, project, score: now, flat: 0, data: m)]; takes = [Take(ear: project.ear, z: project.earZ, data: m, spots: project.speakers + project.subs.map { Pt(x: $0.x, y: $0.y) })]
+    }
     /// Le stanze salvate, come stanno sul telefono: servono alla cartella condivisa.
     func files() -> [String: Data] { demo ? [:] : Dictionary(uniqueKeysWithValues: entries.compactMap { e in (try? Data(contentsOf: Self.file(e.id))).map { (e.id, $0) } }) }
     /// Una stanza arrivata da un altro dispositivo. Se intanto qui è cambiata, aspetta il giro dopo.
