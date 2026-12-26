@@ -1,23 +1,30 @@
-name: ProvaHome
+name: Officina
+# Un Mac che resta acceso: guarda il ramo provahome, ricompila solo quello che è cambiato e rimanda subito le foto.
 on:
-  push: { branches: [provahome] }
-permissions: { contents: write }
+  push: { branches: [officina] }
+permissions: { contents: write, actions: write }
 concurrency: { group: provahome, cancel-in-progress: true }
 jobs:
-  foto:
+  coda:
+    runs-on: ubuntu-latest
+    steps:
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          for i in $(gh api "repos/${{ github.repository }}/actions/workflows/tocco.yml/runs?per_page=5" --jq '.workflow_runs[]|select(.status!="completed")|.id'); do gh api -X POST "repos/${{ github.repository }}/actions/runs/$i/cancel" || true; done
+  mac:
     strategy:
       fail-fast: false
-      matrix: { include: [{ d: A, m: macos-26 }, { d: B, m: macos-15 }, { d: C, m: macos-15 }, { d: iPad, m: macos-26 }] }
+      matrix: { include: [{ d: iPhone, m: macos-15 }, { d: iPhone, m: macos-26 }, { d: iPad, m: macos-15 }, { d: iPad, m: macos-26 }] }
+    name: ${{ matrix.d }} ${{ matrix.m }}
     runs-on: ${{ matrix.m }}
-    timeout-minutes: 50
+    timeout-minutes: 340
+    env: { GH_TOKEN: "${{ github.token }}", CHI: "${{ matrix.d }}", IO: "${{ matrix.d }} ${{ matrix.m }}" }
     steps:
       - uses: actions/checkout@v4
+        with: { ref: provahome }
       - run: |
+          n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" --jq "[.jobs[]|select((.name|startswith(\"$CHI \")) and .name!=\"$IO\" and .status==\"in_progress\")]|length")
+          if [ "$n" != 0 ]; then echo "c'è già un Mac per $CHI"; exit 0; fi
           x=$(ls -d /Applications/Xcode_2[67]*.app 2>/dev/null | sort -V | tail -1); if [ -n "$x" ]; then sudo xcode-select -s "$x"; fi
-          curl -fsSL --retry 8 --retry-all-errors --retry-delay 10 -o /tmp/xg.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.44.1/xcodegen.zip; unzip -q /tmp/xg.zip -d /tmp/xg; /tmp/xg/xcodegen/bin/xcodegen generate
-          bash Tests/shots.sh ${{ matrix.d }} || true
-      - if: always()
-        run: |
-          mkdir -p shots; cp /tmp/sim.log shots/ 2>/dev/null; cd shots; grep "error:" sim.log > errori.txt || true; tail -30 sim.log > s.txt; mv s.txt sim.log; git init -q -b provahome-${{ matrix.d }}; git add -A
-          git -c user.name=Sala -c user.email=sala@users.noreply.github.com commit -qm "Foto ${{ github.run_number }}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" provahome-${{ matrix.d }}
+          curl -fsSL --retry 8 --retry-all-errors --retry-delay 10 -o /tmp/xg.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.44.1/xcodegen.zip; unzip -q /tmp/xg.zip -d /tmp/xg
+          bash Tests/officina.sh

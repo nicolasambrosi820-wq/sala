@@ -1,0 +1,50 @@
+iPhone|home|chiaro|-shot home
+iPhone|stanza|chiaro|-shot stanza
+iPhone|select|chiaro|-shot select
+iPhone|build|chiaro|-shot build
+iPhone|aria|chiaro|-shot aria
+iPhone|onda|chiaro|-shot onda
+iPhone|nota|chiaro|-shot nota
+iPhone|room|chiaro|-shot room
+iPhone|improve|chiaro|-shot improve
+iPhone|voto|chiaro|-shot voto
+iPhone|alti|chiaro|-shot alti
+iPhone|rimbalzi|chiaro|-shot rimbalzi
+iPhone|siediti|chiaro|-shot siediti
+iPhone|trappole|chiaro|-shot trappole
+iPhone|ask0|chiaro|-shot ask0
+iPhone|plan|chiaro|-shot plan
+iPhone|listen|chiaro|-shot listen
+iPhone|measure|chiaro|-shot measure
+iPhone|tools|chiaro|-shot tools
+iPhone|pick|chiaro|-shot pick
+iPhone|impostazioni|chiaro|-shot impostazioni
+iPhone|gestisci|chiaro|-shot gestisci
+iPhone|mossa|chiaro|-shot mossa
+iPhone|welcome|chiaro|-shot welcome
+iPhone|labirinto|chiaro|-shot labirinto
+iPhone|home_scuro|scuro|-shot home
+iPhone|stanza_scuro|scuro|-shot stanza
+iPhone|aria_scuro|scuro|-shot aria
+iPhone|onda_scuro|scuro|-shot onda
+iPhone|room_scuro|scuro|-shot room
+iPhone|voto_scuro|scuro|-shot voto
+iPhone|listen_scuro|scuro|-shot listen
+iPhone|ask0_scuro|scuro|-shot ask0
+iPhone|welcome_scuro|scuro|-shot welcome
+iPhone|home_grande|chiaro grande|-shot home -lingua it
+iPhone|room_grande|chiaro grande|-shot room -lingua it
+iPhone|voto_grande|chiaro grande|-shot voto -lingua it
+iPhone|home_it|chiaro|-shot home -lingua it
+iPhone|room_it|chiaro|-shot room -lingua it
+iPhone|improve_it|chiaro|-shot improve -lingua it
+iPhone|voto_it|chiaro|-shot voto -lingua it
+iPhone|build_it|chiaro|-shot build -lingua it
+iPad|home|chiaro|-shot home
+iPad|room|chiaro|-shot room
+iPad|select|chiaro|-shot select
+iPad|aria|chiaro|-shot aria
+iPad|nota|chiaro|-shot nota
+iPad|voto|chiaro|-shot voto
+iPad|build|chiaro|-shot build
+iPad|home_scuro|scuro|-shot home
