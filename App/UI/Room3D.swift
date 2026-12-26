@@ -46,13 +46,13 @@ final class RoomView: StageView {
         Gloss.current = gloss; defer { Gloss.current = .studio }
         walls.forEach { $0.node.removeFromParentNode() }; walls = []; corners.forEach { $0.node.removeFromParentNode() }; corners = []; clouds = []; roof = nil; world.childNodes.filter { $0.name == "floor" || $0.name == "lastra" }.forEach { $0.removeFromParentNode() }; lightKey = nil
         let b = r.bounds; func high(_ q: Pt) -> Double { r.height(min(b.x1 - 0.001, max(b.x0 + 0.001, q.x)), min(b.y1 - 0.001, max(b.y0 + 0.001, q.y))) }
-        wide = r.poly.flatMap { q in [SIMD3(q.x, -0.2, q.y), SIMD3(q.x, high(q), q.y)] }; aimSun(SIMD3((b.x0 + b.x1) / 2, 0, (b.y0 + b.y1) / 2), 6); scene?.rootNode.childNode(withName: "terra", recursively: false)?.isHidden = true
+        wide = r.poly.flatMap { q in [SIMD3(q.x, -0.2, q.y), SIMD3(q.x, high(q), q.y)] }; aimSun(SIMD3((b.x0 + b.x1) / 2, 0, (b.y0 + b.y1) / 2), 6, Surf.night ? nil : Glow.pane(r)?.out); scene?.rootNode.childNode(withName: "terra", recursively: false)?.isHidden = true
         let skin = Surf.lit(r.floor, r.floorColor, floor: true), glow = r.floorColor ?? r.floor.hex, f = SCNNode(Mesh.floor(r.poly, y: 0, skin, scale: r.floor.look == .wood ? 0.4167 : 0.62)); soil = skin; f.name = "floor"; world.addChildNode(f)
         // L'ombra cade dalla parte opposta alla luce: così il bordo chiaro della soletta si stacca dallo sfondo.
         let sh = Objects3D.shade(r.poly, 0.6, Surf.night ? 0.5 : 0.17); sh.position = SCNVector3((b.x0 + b.x1) / 2 - ahead.y * hand * 0.32, -0.24, (b.y0 + b.y1) / 2 + ahead.x * hand * 0.32); sh.name = "lastra"; world.addChildNode(sh)
         let area = r.poly.indices.reduce(0.0) { let a = r.poly[$1], c = r.poly[r.next($1)]; return $0 + a.x * c.y - c.x * a.y }, sg = area > 0 ? 1.0 : -1.0, th = 0.13, up = SCNVector3(0, 1, 0), z = [CGPoint.zero, .zero, .zero, .zero]
         func flat(_ hex: UInt32, _ dark: UInt32) -> SCNMaterial { let m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = UIColor(hex: Surf.night ? dark : hex); m.isDoubleSided = true; return m }
-        let trim = flat(0xECEDEF, 0x4C4943), slab = flat(0xE6E8EB, 0x37342F), lip = flat(0xA98A66, 0x4B4032)
+        let trim = flat(0xECEDEF, 0x4C4943), slab = flat(0xECEBE8, 0x37342F), lip = flat(0xA98A66, 0x4B4032)
         for i in r.poly.indices {
             let p = r.poly[i], q = r.poly[r.next(i)], L = r.length(i); if L < 0.02 { continue }
             let ex = (q.x - p.x) / L, ey = (q.y - p.y) / L, nx = ey * sg, ny = -ex * sg, mat = r.walls.indices.contains(i) ? r.walls[i] : .muro, N = r.ceiling.kind == .flat ? 1 : 24, tall = r.ceiling.high
@@ -80,7 +80,7 @@ final class RoomView: StageView {
             }
             for (s, d) in [(0.0, -1.0), (L, 1)] { ends.quad(P(s, -0.2, 0), P(s, H(s), 0), P(s, H(s), th), P(s, -0.2, th), SCNVector3(ex * d, 0, ey * d), z) }
             let n = SCNNode(), w = SCNNode(face.geometry(skin)); w.name = "wall\(i)"; n.addChildNode(w)
-            if mat.look != .open { n.add(SCNNode(rear.geometry(back)), SCNNode(rim.geometry(edge)), SCNNode(ends.geometry(abs(ex) > abs(ey) ? flat(0xCDD0D5, 0x403C36) : flat(0xEBEDF0, 0x4F4B44)))); // Lo zoccolino si ferma dove c'è una porta.
+            if mat.look != .open { n.add(SCNNode(rear.geometry(back)), SCNNode(rim.geometry(edge)), SCNNode(ends.geometry(abs(ex) > abs(ey) ? flat(0xD8D6D3, 0x403C36) : flat(0xEFEEEB, 0x4F4B44)))); // Lo zoccolino si ferma dove c'è una porta.
                 var from = 0.0; let doors = gaps.filter { $0.2 < 0.07 }.sorted { $0.0 < $1.0 }.map { ($0.0 - 0.07, $0.1 + 0.07) } + [(L, L)]
                 for d in doors { if d.0 - from > 0.03 { let m = (from + d.0) / 2, s = SCNNode.box(d.0 - from, 0.07, 0.016, 0.003, skirt, p.x + ex * m - nx * 0.008, 0.035, p.y + ey * m - ny * 0.008); s.eulerAngles.y = Float(-atan2(ey, ex)); n.addChildNode(s) }; from = max(from, d.1) } }
             if !r.openings.isEmpty { stripKey = "" }
@@ -100,7 +100,7 @@ final class RoomView: StageView {
             }
             n.enumerateChildNodes { c, _ in c.castsShadow = false }; world.addChildNode(n); let twin = n.clone(); twin.enumerateHierarchy { c, _ in c.categoryBitMask = 2; c.name = nil }; twin.name = "lastra"; world.addChildNode(twin); walls.append(Side(node: n, n: SIMD3(nx, 0, ny), p: SIMD3(p.x, 0, p.y), a: p, b: q, skin: skin))
             // Bordo del pavimento: legno sopra, soletta bianca sotto.
-            var side = Mesh(), foot = Mesh(); side.quad(P(0, -0.03, 0), P(L, -0.03, 0), P(L, 0, 0), P(0, 0, 0), outN, z); foot.quad(P(0, -0.2, 0), P(L, -0.2, 0), P(L, -0.03, 0), P(0, -0.03, 0), outN, z); let turned = abs(nx) > abs(ny); for (m, g) in [(side, turned ? flat(0x7F6343, 0x3A3127) : lip), (foot, turned ? flat(0xBFC3C9, 0x2A2723) : slab)] { let s = SCNNode(m.geometry(g)); s.name = "lastra"; s.castsShadow = false; world.addChildNode(s) }
+            var side = Mesh(), foot = Mesh(); side.quad(P(0, -0.03, 0), P(L, -0.03, 0), P(L, 0, 0), P(0, 0, 0), outN, z); foot.quad(P(0, -0.2, 0), P(L, -0.2, 0), P(L, -0.03, 0), P(0, -0.03, 0), outN, z); let turned = abs(nx) > abs(ny); for (m, g) in [(side, turned ? flat(0x7F6343, 0x3A3127) : lip), (foot, turned ? flat(0xCFCDCA, 0x2A2723) : slab)] { let s = SCNNode(m.geometry(g)); s.name = "lastra"; s.castsShadow = false; world.addChildNode(s) }
         }
         for c in r.clouds { let n = Objects3D.cloud(c, r.height(c.x, c.y)); n.name = "lastra"; n.childNodes.forEach { $0.castsShadow = false }; world.addChildNode(n); clouds.append(n) }
         // Il soffitto si vede solo da seduti: da fuori coprirebbe la stanza.
@@ -151,7 +151,7 @@ final class RoomView: StageView {
         lamps(p)
         let box = Glow.blocks(p) { !self.unseen($0) }, r = p.room, key = Lit(box: box, poly: r.poly, ceiling: r.ceiling, holes: r.openings, mode: fast ? 1 : 0); guard key != lightKey else { return }; if lightBusy { waiting = (p, fast); return }
         let go = fast ? carried(p) : [], rest = fast ? Glow.blocks(p) { !go.contains($0) && !self.unseen($0) } : box, move = fast ? Glow.blocks(p) { go.contains($0) } : [], stay = Lit(box: rest, poly: r.poly, ceiling: r.ceiling, holes: r.openings, mode: Surf.night ? 3 : 2), ready = still?.key == stay ? still : nil
-        lightKey = key; lightBusy = true; let b = r.bounds, w = b.x1 - b.x0, l = b.y1 - b.y0, tall = r.ceiling.high, f = ahead, turn = hand, toward = (x: -f.x * 0.55 + f.y * hand, y: -f.y * 0.55 - f.x * hand), lamp = Glow.lamp(r, toward), shell = Glow.walls(r, toward), stamp = walls.count, sides = walls.map { ($0.a, $0.b, $0.n) }, sun = Surf.night ? nil : Glow.sun(r), fill = Surf.night ? nil : Glow.fill(r, (f.x, f.y)), holes = walls.indices.map { i in r.openings.filter { $0.wall == i } }
+        lightKey = key; lightBusy = true; let b = r.bounds, w = b.x1 - b.x0, l = b.y1 - b.y0, tall = r.ceiling.high, f = ahead, turn = hand, toward = (x: -f.x * 0.55 + f.y * hand, y: -f.y * 0.55 - f.x * hand), pane = Surf.night ? nil : Glow.pane(r), lamp = pane?.lamp ?? Glow.lamp(r, toward), shell = Glow.walls(r, toward, but: pane?.wall), stamp = walls.count, sides = walls.map { ($0.a, $0.b, $0.n) }, sun = Surf.night ? nil : Glow.sun(r, (f.x, f.y)), holes = walls.indices.map { i in r.openings.filter { $0.wall == i } }
         // Le pareti tolgono aria agli angoli, ma non fermano la lampada: davanti sono aperte.
         DispatchQueue.global(qos: .userInitiated).async {
             func ground(_ box: [Float], _ cell: Double, _ most: Int, _ rays: Int) -> Shade { func n(_ m: Double) -> Int { max(16, min(most, Int(m / cell))) }; return Glow.plane(SIMD3(b.x0, b.y0, 0), SIMD3(w, 0, 0), SIMD3(0, l, 0), SIMD3(0, 0, 1), n(w), n(l), box, lamp, rays) }
@@ -161,7 +161,8 @@ final class RoomView: StageView {
                 floor = Glow.corner(ground(rest + shell, 0.024, 260, 30), { u, v in let x = b.x0 + u * w, y = b.y0 + v * l; return sides.map { Sim.segment(x, y, $0.0, $0.1) }.min() ?? 1 })
                 skins = sides.enumerated().map { i, s in
                     let L = hypot(s.1.x - s.0.x, s.1.y - s.0.y); var k = side(s, rest + shell, 0.024, 260, 30, lamp)
-                    if let fill, let q = Optional(-s.2.x * (Double(fill.lamp[0]) - s.0.x) - s.2.z * (Double(fill.lamp[1]) - s.0.y)), q > 0.3 { k = Glow.mix(k, side(s, rest, 0.024, 260, 24, fill.lamp), 0.18) }
+                    // Il muro della finestra è controluce: la sua luce gli passa di fianco.
+                    if let q = pane, q.wall == i { let dark: Float = 0.8; for n in k.v.indices { k.v[n] *= dark } }
                     return Glow.wall(k, L, tall, i < holes.count ? holes[i] : [], dim: (s.2.x * f.y - s.2.z * f.x) * turn > 0.3)
                 }
             }
@@ -169,9 +170,9 @@ final class RoomView: StageView {
             let nu = max(16, min(260, Int(w / 0.02))), nv = max(16, min(260, Int(l / 0.02))), sky = sun == nil ? nil : ready?.sky ?? Glow.sky(r, b, nu, nv)
             let kept = (key: stay, floor: floor, walls: skins, sky: sky)
             if fast, !move.isEmpty { floor = Glow.over(floor, ground(move, 0.045, 120, 14)); skins = zip(sides, skins).map { Glow.over($1, side($0, move, 0.06, 90, 12, lamp)) } }
-            let ground = Surf.shade(floor, 0.62), faces = skins.map { Surf.shade($0, 0.74) }, beam = sun.flatMap { s -> CGImage? in sky.flatMap { Surf.sun(Glow.rays(b, nu, nv, box, s), Glow.over($0, floor)) } }
+            let ground = Surf.shade(floor, 0.5), faces = skins.map { Surf.shade($0, 0.68) }, beam = sun.flatMap { s -> CGImage? in sky.flatMap { Surf.sun(Glow.rays(b, nu, nv, box, s), Glow.over($0, floor)) } }
             DispatchQueue.main.async {
-                self.lightBusy = false; if self.walls.count == stamp { self.still = kept; SCNTransaction.begin(); SCNTransaction.disableActions = true; if let ground { self.soil?.multiply.contents = ground }; for (i, k) in faces.enumerated() where i < self.walls.count { if let k { self.walls[i].skin.multiply.contents = k } }; self.shine(beam, r); SCNTransaction.commit(); self.setNeedsDisplay(); if self.onReady != nil, let p = self.current?() { self.gloss.mirror(RoomView.tiles(p)) { self.warm() } } else if !fast { self.mirrorSoon() } }
+                self.lightBusy = false; if self.walls.count == stamp { self.still = kept; SCNTransaction.begin(); SCNTransaction.disableActions = true; if let ground { self.soil?.multiply.contents = ground }; for (i, k) in faces.enumerated() where i < self.walls.count { if let k { self.walls[i].skin.multiply.contents = k } }; self.shine(beam, r); self.aimed = beam == nil ? nil : sun.map { ($0.dir, $0.win) }; self.aim(); SCNTransaction.commit(); self.setNeedsDisplay(); if self.onReady != nil, let p = self.current?() { self.gloss.mirror(RoomView.tiles(p)) { self.warm() } } else if !fast { self.mirrorSoon() } }
                 if let w = self.waiting { self.waiting = nil; self.relight(w.0, fast: w.1) }
             }
         }
@@ -213,6 +214,17 @@ final class RoomView: StageView {
         guard let i else { sunNode?.removeFromParentNode(); sunNode = nil; return }
         if sunNode?.name != "\(r.poly)" { sunNode?.removeFromParentNode(); let k = SCNMaterial(); k.lightingModel = .constant; k.blendMode = .add; k.writesToDepthBuffer = false; k.diffuse.mappingChannel = 1; k.diffuse.wrapS = .clamp; k.diffuse.wrapT = .clamp; let n = SCNNode(Mesh.floor(r.poly, y: 0.032, k, scale: 1)); n.name = "\(r.poly)"; n.castsShadow = false; n.renderingOrder = 4; world.addChildNode(n); sunNode = n }
         sunNode?.geometry?.materials.first?.diffuse.contents = i; sunNode?.geometry?.materials.first?.multiply.contents = UIColor(hex: dusk ? 0xFF9A55 : 0xFFFFFF); sunNode?.isHidden = outside == .pioggia || outside == .neve
+    }
+
+    /// Il sole di adesso anche sulle cose, dalla finestra che ne fa entrare di più. Con pioggia, neve e di sera si spegne.
+    private var aimed: (dir: [Float], win: [Float])?
+    private func aim() {
+        guard let s = aimed, outside != .pioggia, outside != .neve else { gloss.sunny([]); return }
+        var i = 0, most: Float = 0
+        for k in stride(from: 0, to: s.win.count - 8, by: 9) { let size: Float = s.win[k + 5] * s.win[k + 6], light: Float = size * s.win[k + 7]; if light > most { most = light; i = k } }
+        guard most > 0 else { gloss.sunny([]); return }
+        let w: [Float] = s.win, ex: Float = w[i + 2], ey: Float = w[i + 3], cross: Float = s.dir[0] * ey - s.dir[1] * ex, out: Float = cross > 0 ? 1 : -1, power: Float = 1.5 * w[i + 7]
+        gloss.sunny([SCNVector4(s.dir[0], s.dir[2], s.dir[1], power), SCNVector4(w[i], w[i + 1], ex, ey), SCNVector4(w[i + 4], w[i + 5], w[i + 6], out)])
     }
 
     // Riflessi
@@ -445,7 +457,7 @@ final class RoomView: StageView {
     /// Tramonto e striscia di luce. Di giorno la striscia si vede poco, come nella realtà.
     private func glowing(_ p: Project) {
         let m = p.air, late = m.sky == .tramonto && !Surf.night, l = p.stripLine, cosy = !partyKey.isEmpty, key = "\(m)\(Surf.night)\(l.p)\(l.w)\(l.z)\(cosy)"; guard key != stripKey else { return }; stripKey = key
-        weather(m.outside, late); let bad = m.outside == .pioggia || m.outside == .neve; sunNode?.isHidden = bad
+        weather(m.outside, late); let bad = m.outside == .pioggia || m.outside == .neve; sunNode?.isHidden = bad; aim()
         if late != dusk { dusk = late; sunNode?.geometry?.materials.first?.multiply.contents = UIColor(hex: late ? 0xFF9A55 : 0xFFFFFF) }
         sun.light?.color = UIColor(hex: Surf.night ? 0xC3D0F0 : bad ? 0xE2E9F2 : late ? 0xFFB070 : 0xFFF8F0); gloss.tint(cosy ? SCNVector3(1.0, 0.86, 0.70) : bad && !Surf.night ? SCNVector3(0.90, 0.94, 1.0) : late ? SCNVector3(1.0, 0.85, 0.70) : SCNVector3(1, 1, 1)); stripNode?.removeFromParentNode(); stripNode = nil
         // Di sera, senza una striscia tua, dietro l'impianto resta un chiarore caldo: è la luce della serata, non un oggetto.

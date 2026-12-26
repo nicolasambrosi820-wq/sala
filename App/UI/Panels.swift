@@ -804,10 +804,16 @@ struct LearnSection: View {
             } footer: { Text(note).font(.footnote).foregroundStyle(Theme.soft) }
         }
     }
+    /// I materiali che la misura ha corretto: da quanto a quanto assorbono.
+    private func soaks(_ r: Room) -> [(name: String, text: String)] {
+        let all: [Mat] = Array(Set(r.walls + [r.floor, r.top])).sorted { (a: Mat, b: Mat) -> Bool in a.rawValue < b.rawValue }; var out: [(name: String, text: String)] = []
+        for m in all { let was: Double = m.alpha, now: Double = m.soaked(r.damp); if abs(now - was) > 0.004 { out.append((m.name, L("dal \(num(was * 100, 0))% al \(num(now * 100, 0))%"))) } }
+        return out
+    }
     @ViewBuilder private var values: some View {
         let p = store.project, walls: String = p.room.damp > 1.2 ? L("più del previsto") : L("come previsto"), low: String = num(p.speaker.f3 * p.low, 0) + L(" Hz, dichiarati ") + num(p.speaker.f3, 0)
         LabeledContent(L("I tuoi muri assorbono"), value: walls)
-        ForEach(Array(Set(p.room.walls + [p.room.floor, p.room.top])).filter { abs($0.soaked(p.room.damp) - $0.alpha) > 0.004 }.sorted { $0.rawValue < $1.rawValue }) { m in LabeledContent(m.name, value: L("dal \(num(m.alpha * 100, 0))% al \(num(m.soaked(p.room.damp) * 100, 0))%")) }
+        ForEach(soaks(p.room), id: \.name) { q in LabeledContent(q.name, value: q.text) }
          LabeledContent(L("Le casse scendono a"), value: low); Button(L("Torna ai valori da manuale")) { store.unlearn() }
     }
     private var note: String { store.takes.count == 1 ? L("Hai misurato un punto. Il prossimo fallo dove ti siedi davvero: sposta te nella stanza, metti lì il microfono e rifai.") : L("Hai misurato \(store.takes.count) punti della stanza.") }

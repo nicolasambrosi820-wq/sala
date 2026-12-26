@@ -114,6 +114,7 @@ static inline float hitbox(const float *b, float ox, float oy, float oz, float d
     float a = (b[0] - ox) * ix, c = (b[3] - ox) * ix, t0 = fminf(a, c), t1 = fmaxf(a, c); a = (b[1] - oy) * iy; c = (b[4] - oy) * iy; t0 = fmaxf(t0, fminf(a, c)); t1 = fminf(t1, fmaxf(a, c));
     a = (b[2] - oz) * iz; c = (b[5] - oz) * iz; t0 = fmaxf(t0, fminf(a, c)); t1 = fminf(t1, fmaxf(a, c)); return t1 > fmaxf(t0, 0.0f) && t0 < far ? fmaxf(t0, 0.0f) : -1.0f;
 }
+// La lampada: centro (0-2), quanto conta (4), e i suoi due lati, uno in piano (3, 5) e uno libero (6-8).
 void sala_light(const float *o, const float *du, const float *dv, const float *n, int nu, int nv, const float *box, int boxes, const float *lamp, int rays, int air, float *out) {
     // Base per i raggi verso l'aria.
     float tx = fabsf(n[2]) > 0.5f ? 1 : 0, tz = fabsf(n[2]) > 0.5f ? 0 : 1, ux = -n[1] * tz, uy = n[0] * tz - n[2] * tx, uz = n[1] * tx, l = sqrtf(ux * ux + uy * uy + uz * uz); ux /= l; uy /= l; uz /= l; float vx = n[1] * uz - n[2] * uy, vy = n[2] * ux - n[0] * uz, vz = n[0] * uy - n[1] * ux;
@@ -122,7 +123,7 @@ void sala_light(const float *o, const float *du, const float *dv, const float *n
         // Rumore ordinato: cambia da punto a punto e sparisce con una sfocatura leggera.
         float s0 = fmodf(52.9829189f * fmodf(0.06711056f * i + 0.00583715f * j, 1.0f), 1.0f), s1 = fmodf(s0 * 7.13f + 0.37f, 1.0f), key = 0, sky = 0;
         for (int k = 0; k < rays; k++) {
-            float p = fmodf(s0 + k * 0.754877666f, 1.0f) - 0.5f, q = fmodf(s1 + k * 0.569840291f, 1.0f) - 0.5f, dx = lamp[0] + p * lamp[3] - x, dy = lamp[1] + q * lamp[3] - y, dz = lamp[2] - z, d = sqrtf(dx * dx + dy * dy + dz * dz), g = 1; dx /= d; dy /= d; dz /= d;
+            float p = fmodf(s0 + k * 0.754877666f, 1.0f) - 0.5f, q = fmodf(s1 + k * 0.569840291f, 1.0f) - 0.5f, dx = lamp[0] + p * lamp[3] + q * lamp[6] - x, dy = lamp[1] + p * lamp[5] + q * lamp[7] - y, dz = lamp[2] + q * lamp[8] - z, d = sqrtf(dx * dx + dy * dy + dz * dz), g = 1; dx /= d; dy /= d; dz /= d;
             for (int m = 0; m < boxes && g > 0.01f; m++) if (hitbox(box + m * 7, x, y, z, dx, dy, dz, d) >= 0) g *= 1 - box[m * 7 + 6]; key += g;
         }
         for (int k = 0; k < air; k++) {

@@ -23,11 +23,19 @@ final class Gloss {
     private var hour = SCNVector3(1, 1, 1), led: (SCNVector3, SCNVector3, SCNVector4)?
     func tint(_ c: SCNVector3) { guard c.x != hour.x || c.y != hour.y || c.z != hour.z else { return }; hour = c; for m in all.allObjects + near.allObjects { mood(m) } }
     func strip(_ l: (SCNVector3, SCNVector3, SCNVector4)?) { if l == nil, led == nil { return }; led = l; for m in all.allObjects + near.allObjects { mood(m) } }
+    /// Il sole che entra dalla finestra e cade sulle cose: verso e forza, poi centro e lato della finestra, poi davanzale, misure e da che parte è fuori.
+    private var beam: [SCNVector4] = []
+    func sunny(_ s: [SCNVector4]) {
+        func same(_ a: SCNVector4, _ b: SCNVector4) -> Bool { a.x == b.x && a.y == b.y && a.z == b.z && a.w == b.w }
+        if s.count == beam.count, zip(s, beam).allSatisfy({ same($0, $1) }) { return }
+        beam = s; for m in all.allObjects + near.allObjects { mood(m) }
+    }
     /// Nella serata col camino acceso la luce trema appena.
     private var blaze = false
     func fire(_ on: Bool) { guard on != blaze else { return }; blaze = on; for m in all.allObjects + near.allObjects { mood(m) } }
     private func mood(_ m: SCNMaterial) {
         m.setValue(NSNumber(value: Float(blaze ? 1 : 0)), forKey: "vampa")
+        for (i, k) in ["sole", "vetroA", "vetroB"].enumerated() { m.setValue(NSValue(scnVector4: i < beam.count ? beam[i] : SCNVector4(0, 0, 0, 0)), forKey: k) }
         m.setValue(NSValue(scnVector3: hour), forKey: "ora"); let z = SCNVector3(0, 0, 0); m.setValue(NSValue(scnVector3: led?.0 ?? z), forKey: "ledA"); m.setValue(NSValue(scnVector3: led?.1 ?? z), forKey: "ledB"); m.setValue(NSValue(scnVector4: led?.2 ?? SCNVector4(0, 0, 0, 0)), forKey: "ledTinta")
     }
     /// Anche muri, pavimento e oggetti con un altro materiale prendono la luce delle lampade.
@@ -40,7 +48,7 @@ final class Gloss {
         float3 gN = normalize((scn_frame.inverseViewTransform * float4(_surface.normal, 0.0)).xyz);
         if (dot(gN, (scn_frame.inverseViewTransform * float4(0.0, 0.0, 0.0, 1.0)).xyz - gP) < 0.0) { gN = -gN; }
 
-        """ + Gloss.lampBody + "_output.color.rgb *= (1.0 + gWarm) * ora * mix(float3(1.0), terra.rgb, terra.w * exp(-max(0.0, gP.y) / 0.55));\n"]
+        """ + Gloss.lampBody + "_output.color.rgb *= gEspo * (1.0 + gWarm + gSole * 0.9) * ora * mix(float3(1.0), terra.rgb, terra.w * exp(-max(0.0, gP.y) / 0.55));\n" + Gloss.grade]
         m.setValue(NSValue(scnVector4: up), forKey: "terra"); near.add(m); shine(m); mood(m); return m
     }
     /// Pavimento lucidato: la sua luce resta quella calcolata, sopra ci si specchia la stanza.
@@ -81,9 +89,9 @@ final class Gloss {
     // Dove sotto c'è un mobile il riflesso della finestra non arriva: lo dice l'ombra già calcolata.
     float gBuio = dot(_surface.multiply.rgb, float3(0.333));
     float gOmbra = 0.2 + 0.8 * gBuio * gBuio;
-    _output.color.rgb = _output.color.rgb * (1.0 + gWarm) * ora * (1.0 - gFr) + gEnv * gFr * gOmbra * ora;
-    """
-    private static let lampArgs = "float4 lume0;\nfloat4 lume1;\nfloat4 lume2;\nfloat4 lume3;\nfloat3 ora;\nfloat3 ledA;\nfloat3 ledB;\nfloat4 ledTinta;\nfloat vampa;\n"
+    _output.color.rgb = _output.color.rgb * gEspo * (1.0 + gWarm) * ora * (1.0 - gFr) + gEnv * gFr * gOmbra * ora;
+    """ + "\n" + grade
+    private static let lampArgs = "float4 lume0;\nfloat4 lume1;\nfloat4 lume2;\nfloat4 lume3;\nfloat3 ora;\nfloat3 ledA;\nfloat3 ledB;\nfloat4 ledTinta;\nfloat vampa;\nfloat4 sole;\nfloat4 vetroA;\nfloat4 vetroB;\n"
     /// Quanta luce calda arriva nel punto: cala col quadrato della distanza e con l'inclinazione della superficie.
     private static let lampBody = """
     float3 gWarm = float3(0.0);
@@ -101,6 +109,21 @@ final class Gloss {
         float3 gAB = ledB - ledA; float3 gPt = ledA + gAB * clamp(dot(gP - ledA, gAB) / max(0.0001, dot(gAB, gAB)), 0.0, 1.0) - gP;
         float gLd = dot(gPt, gPt); float gLs = ledTinta.w * (max(0.0, dot(gN, gPt / sqrt(gLd + 0.0001))) * 0.6 + 0.4) * 0.55 / (gLd + 0.09);
         gWarm += ledTinta.rgb * gLs / (1.0 + gLs / 3.2);
+    }
+    // Dal punto si risale verso il sole: se il raggio passa dal vetro, lì batte. Il pavimento ha già il suo, con le ombre dei mobili.
+    float3 gSole = float3(0.0);
+    // Col sole si espone per il chiaro, come in una foto: pavimento e tappeto attorno alla macchia restano più bassi, se no il sole non si vede.
+    float gEspo = sole.w > 0.0 && gP.y <= 0.045 ? 0.8 : 1.0;
+    if (sole.w > 0.0 && gP.y > 0.045) {
+        float2 gFuori = float2(vetroA.w, -vetroA.z) * vetroB.w;
+        float gVerso = max(0.05, dot(sole.xz, gFuori));
+        float gVia = dot(vetroA.xy - gP.xz, gFuori) / gVerso;
+        float3 gPassa = gP + sole.xyz * gVia;
+        float gLato = abs(dot(gPassa.xz - vetroA.xy, vetroA.zw));
+        float gAlto = abs(gPassa.y - vetroB.x - vetroB.z * 0.5);
+        float gSfuma = 0.015 + 0.02 * max(0.0, gVia);
+        float gDentro = (1.0 - smoothstep(vetroB.y * 0.5 - gSfuma, vetroB.y * 0.5 + gSfuma, gLato)) * (1.0 - smoothstep(vetroB.z * 0.5 - gSfuma, vetroB.z * 0.5 + gSfuma, gAlto)) * smoothstep(0.02 - gSfuma, 0.02 + gSfuma, gLato);
+        gSole = float3(1.0, 0.86, 0.64) * sole.w * gDentro * smoothstep(0.0, 0.25, dot(gN, sole.xyz)) * max(0.0, dot(gN, sole.xyz)) * step(0.0, gVia);
     }
 
     """
@@ -207,8 +230,18 @@ final class Gloss {
         float gWd = 0.006 + ruvido * ruvido * 0.45;
         gEnv += giorno * 1.5 * (exp((dot(gR, normalize(gBk * 0.55 - gRt * 0.62 + gUp * 0.56)) - 1.0) / gWd) + 0.5 * exp((dot(gR, normalize(gBk * 0.45 + gRt * 0.85 + gUp * 0.18)) - 1.0) / gWd));
     }
-    float3 gCol = mix(gBase * (1.0 - metallo) * gIrr, gBase * giorno, cotto) + gBase * (1.0 - metallo) * 0.3 * gWarm + gEnv * gF * mix(gAo, 1.0, cotto);
+    float3 gCol = mix(gBase * (1.0 - metallo) * gIrr, gBase * giorno, cotto) * gEspo + gBase * (1.0 - metallo) * 0.3 * gWarm + gEnv * gF * mix(gAo, 1.0, cotto);
+    gCol += gBase * (1.0 - metallo) * gSole * (cotto > 0.5 ? 0.6 : 1.0);
     _output.color = float4(gCol * ora, 1.0);
+
+    """ + "if (cotto < 0.5) {\n" + grade + "}\n"
+    /// Lo sviluppo, come in una foto: i mezzi toni prendono contrasto, i colori un filo di forza, bianco e nero restano dove sono.
+    private static let grade = """
+    { float3 gFo = sqrt(clamp(_output.color.rgb, 0.0, 1.0));
+    gFo = mix(gFo, gFo * gFo * (3.0 - 2.0 * gFo), 0.3); gFo *= gFo;
+    float gGr = dot(gFo, float3(0.3, 0.59, 0.11));
+    _output.color.rgb = clamp(mix(float3(gGr), gFo, 1.1), 0.0, 1.0); }
+
     """
 
     /// Studio neutro per quando la stanza non c'è: pareti chiare che sfumano, pavimento di legno.

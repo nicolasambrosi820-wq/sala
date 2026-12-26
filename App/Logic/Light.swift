@@ -52,12 +52,14 @@ enum Glow {
         return o
     }
     /// Verso il sole, dalla finestra più grande: alto quanto basta per stendersi sul pavimento, un po' di lato verso il centro della stanza.
-    static func sun(_ r: Room) -> (dir: [Float], win: [Float])? {
+    static func sun(_ r: Room, _ front: (x: Double, y: Double)? = nil) -> (dir: [Float], win: [Float])? {
         let c = r.poly.reduce((0.0, 0.0)) { ($0.0 + $1.x / Double(r.poly.count), $0.1 + $1.y / Double(r.poly.count)) }, area = r.poly.indices.reduce(0.0) { let a = r.poly[$1], b = r.poly[r.next($1)]; return $0 + a.x * b.y - b.x * a.y }, sg = area > 0 ? 1.0 : -1.0
         var all: [(o: Opening, p: Pt, e: (Double, Double), n: (Double, Double))] = []
         for o in r.openings where o.kind == .finestra && r.poly.indices.contains(o.wall) { let a = r.poly[o.wall], b = r.poly[r.next(o.wall)], l = max(0.01, r.length(o.wall)), ex = (b.x - a.x) / l, ey = (b.y - a.y) / l; all.append((o, Pt(x: a.x + ex * o.s, y: a.y + ey * o.s), (ex, ey), (ey * sg, -ex * sg))) }
         guard let m = all.max(by: { $0.o.w * $0.o.h < $1.o.w * $1.o.h }) else { return nil }
-        let side = (c.0 - m.p.x) * m.e.0 + (c.1 - m.p.y) * m.e.1 >= 0 ? -1.0 : 1.0, k = 0.42 * side, x = m.n.0 + m.e.0 * k, y = m.n.1 + m.e.1 * k, z = 0.86, l = (x * x + y * y + z * z).squareRoot(), d = (x / l, y / l, z / l); var w: [Float] = []
+        // Il sole si stende verso le casse, dove il pavimento è libero: verso il divano finirebbe nascosto dietro.
+        let ahead: Double = front.map { $0.x * m.e.0 + $0.y * m.e.1 } ?? 0, inner: Double = (c.0 - m.p.x) * m.e.0 + (c.1 - m.p.y) * m.e.1
+        let side: Double = abs(ahead) > 0.3 ? (ahead > 0 ? -1 : 1) : inner >= 0 ? -1 : 1, k: Double = 0.5 * side, x = m.n.0 + m.e.0 * k, y = m.n.1 + m.e.1 * k, z = 0.86, l = (x * x + y * y + z * z).squareRoot(), d = (x / l, y / l, z / l); var w: [Float] = []
         for q in all where q.n.0 * d.0 + q.n.1 * d.1 > 0.15 { let shut = q.o.curtain != nil && q.o.closed, pass = !shut ? 1.0 : q.o.curtain == .pesante ? 0.03 : q.o.curtain == .media ? 0.12 : 0.3; w += [q.p.x, q.p.y, q.e.0, q.e.1, q.o.z, q.o.w, q.o.h, pass, q.o.curtain != nil && !shut ? 0.8 : 1].map(Float.init) }
         return w.isEmpty ? nil : ([d.0, d.1, d.2].map(Float.init), w)
     }
@@ -73,13 +75,24 @@ enum Glow {
     }
     /// La luce entra dall'alto, da sopra il muro di fondo a destra: è lontana e un po' larga, così i bordi delle ombre restano morbidi.
     static func lamp(_ r: Room, _ side: (x: Double, y: Double)) -> [Float] {
-        let b = r.bounds, l = max(0.01, hypot(side.x, side.y)), far = 14.0, flat = far / tan(63 * .pi / 180); return [(b.x0 + b.x1) / 2 + side.x / l * flat, (b.y0 + b.y1) / 2 + side.y / l * flat, far, 2.0, 0.62].map(Float.init)
+        let b = r.bounds, l = max(0.01, hypot(side.x, side.y)), far = 14.0, flat = far / tan(63 * .pi / 180); return [(b.x0 + b.x1) / 2 + side.x / l * flat, (b.y0 + b.y1) / 2 + side.y / l * flat, far, 2.0, 0.62, 0, 0, 2.0, 0].map(Float.init)
+    }
+    /// Di giorno le ombre nascono dalla finestra più luminosa: la lampada è grande come il vetro, così vicino sono nette e lontano si sciolgono.
+    static func pane(_ r: Room) -> (lamp: [Float], out: (x: Double, y: Double), wall: Int)? {
+        let area: Double = r.poly.indices.reduce(0.0) { let a = r.poly[$1], b = r.poly[r.next($1)]; return $0 + a.x * b.y - b.x * a.y }, sg: Double = area > 0 ? 1 : -1
+        let all: [Opening] = r.openings.filter { $0.kind == .finestra && r.poly.indices.contains($0.wall) && !($0.closed && $0.curtain == .pesante) }
+        guard let o = all.max(by: { $0.w * $0.h < $1.w * $1.h }) else { return nil }
+        let a = r.poly[o.wall], b = r.poly[r.next(o.wall)], l: Double = max(0.01, r.length(o.wall)), ex: Double = (b.x - a.x) / l, ey: Double = (b.y - a.y) / l, nx: Double = ey * sg, ny: Double = -ex * sg
+        // Un palmo oltre il vetro: il muro della finestra non deve coprirla.
+        let x: Double = a.x + ex * o.s + nx * 0.2, y: Double = a.y + ey * o.s + ny * 0.2, wide: Double = max(0.8, o.w)
+        let v: [Double] = [x, y, o.z + o.h / 2, ex * wide, 0.5, ey * wide, 0, 0, o.h]
+        return (v.map(Float.init), (nx, ny), o.wall)
     }
     /// I muri dalla parte della luce fanno ombra anche loro. Quelli storti sono fatti di tanti pezzi piccoli.
-    static func walls(_ r: Room, _ side: (x: Double, y: Double)) -> [Float] {
+    static func walls(_ r: Room, _ side: (x: Double, y: Double), but: Int? = nil) -> [Float] {
         let area = r.poly.indices.reduce(0.0) { let a = r.poly[$1], b = r.poly[r.next($1)]; return $0 + a.x * b.y - b.x * a.y }, sg = area > 0 ? 1.0 : -1.0, th = 0.12; var o: [Float] = []
         for i in r.poly.indices {
-            let a = r.poly[i], b = r.poly[r.next(i)], l = r.length(i); guard l > 0.05, !r.walls.indices.contains(i) || r.walls[i].look != .open else { continue }; let ex = (b.x - a.x) / l, ey = (b.y - a.y) / l, nx = ey * sg, ny = -ex * sg; guard nx * side.x + ny * side.y > 0.62 * hypot(side.x, side.y) else { continue }
+            let a = r.poly[i], b = r.poly[r.next(i)], l = r.length(i); guard l > 0.05, !r.walls.indices.contains(i) || r.walls[i].look != .open else { continue }; let ex = (b.x - a.x) / l, ey = (b.y - a.y) / l, nx = ey * sg, ny = -ex * sg; if let but { if i == but { continue } } else if nx * side.x + ny * side.y <= 0.62 * hypot(side.x, side.y) { continue }
             let n = abs(ex) < 0.02 || abs(ey) < 0.02 ? 1 : max(1, Int(l / 0.2))
             for k in 0..<n { let s0 = l * Double(k) / Double(n), s1 = l * Double(k + 1) / Double(n), p = [(a.x + ex * s0, a.y + ey * s0), (a.x + ex * s1, a.y + ey * s1), (a.x + ex * s0 + nx * th, a.y + ey * s0 + ny * th), (a.x + ex * s1 + nx * th, a.y + ey * s1 + ny * th)], h = min(r.height(a.x + ex * (s0 + s1) / 2 - nx * 0.01, a.y + ey * (s0 + s1) / 2 - ny * 0.01), r.ceiling.high); o += [p.map(\.0).min()!, p.map(\.1).min()!, 0, p.map(\.0).max()!, p.map(\.1).max()!, h, 1].map(Float.init) }
         }
@@ -130,15 +143,6 @@ enum Glow {
         } }
         return Shade(w: nu, h: nv, v: out)
     }
-    /// Seconda luce, più bassa e larga: entra dalla finestra e stampa sul muro l'ombra morbida di casse e mobili. `dir` è il verso in cui cammina.
-    static func fill(_ r: Room, _ ahead: (x: Double, y: Double)) -> (lamp: [Float], dir: (x: Double, y: Double))? {
-        let sg = r.poly.indices.reduce(0.0) { let a = r.poly[$1], b = r.poly[r.next($1)]; return $0 + a.x * b.y - b.x * a.y } > 0 ? 1.0 : -1.0
-        guard let o = r.openings.filter({ $0.kind == .finestra && r.poly.indices.contains($0.wall) }).max(by: { $0.w * $0.h < $1.w * $1.h }) else { return nil }
-        let a = r.poly[o.wall], e = r.poly[r.next(o.wall)], l = max(0.01, r.length(o.wall)), ex = (e.x - a.x) / l, ey = (e.y - a.y) / l, nx = -ey * sg, ny = ex * sg
-        // Sta un po' più indietro della finestra, così le ombre delle casse arrivano sul muro che hanno alle spalle.
-        let x = a.x + ex * o.s - nx * 2.2 - ahead.x * 3.4, y = a.y + ey * o.s - ny * 2.2 - ahead.y * 3.4; return ([x, y, 2.5, 1.5, 0.9].map(Float.init), (nx, ny))
-    }
-    static func mix(_ a: Shade, _ b: Shade, _ k: Float) -> Shade { guard a.v.count == b.v.count else { return a }; var o = a; for i in o.v.indices { o.v[i] = a.v[i] * (1 - k + k * b.v[i]) }; return o }
     /// Dove due superfici si incontrano c'è sempre un po' d'ombra. `gap` dice i metri dal bordo più vicino.
     static func corner(_ s: Shade, _ gap: (Double, Double) -> Double) -> Shade { var o = s; for j in 0..<s.h { for i in 0..<s.w { let d = gap((Double(i) + 0.5) / Double(s.w), (Double(j) + 0.5) / Double(s.h)), t = max(0, 1 - d / 0.5); let q = max(0, 1 - d / 0.085); o.v[j * s.w + i] *= Float((1 - 0.14 * t * t) * (1 - 0.3 * q * q)) } }; return o }
 }
