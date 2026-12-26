@@ -26,7 +26,8 @@ final class Gloss {
     /// Il sole che entra dalla finestra e cade sulle cose: verso e forza, poi centro e lato della finestra, poi davanzale, misure e da che parte è fuori.
     private var beam: [SCNVector4] = []
     func sunny(_ s: [SCNVector4]) {
-        if s.count == beam.count, zip(s, beam).allSatisfy({ $0.x == $1.x && $0.y == $1.y && $0.z == $1.z && $0.w == $1.w }) { return }
+        func same(_ a: SCNVector4, _ b: SCNVector4) -> Bool { a.x == b.x && a.y == b.y && a.z == b.z && a.w == b.w }
+        if s.count == beam.count, zip(s, beam).allSatisfy({ same($0, $1) }) { return }
         beam = s; for m in all.allObjects + near.allObjects { mood(m) }
     }
     /// Nella serata col camino acceso la luce trema appena.
