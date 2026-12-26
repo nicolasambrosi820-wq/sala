@@ -55,24 +55,39 @@ extension Curtain { var weight: String { switch self { case .leggera: L("Cotone 
 /// Le tre risposte: quanto spendi, per cosa, quanto spazio.
 struct Spend: Equatable { var budget = 1000.0; var films = false; var form: String?
     static let budgets: [Double] = [500, 1000, 2000, 4000] }
+/// Fascia di marca e serie, a spanne: 1 accessibile, 2 media, 3 il resto. Non è un prezzo: serve solo a non proporre un ampli da migliaia di euro a chi ne spende mille.
+enum Tier {
+    private static let one = ["Dayton", "Edifier", "Micca", "Magnat", "Heco", "Indiana Line", "Triangle", "Mission", "Pioneer", "Sony", "Yamaha", "Audioengine", "PreSonus", "KRK", "Kali", "Mackie CR", "M-Audio", "Behringer", "Jamo", "Infinity", "Emotiva", "Alesis", "Fostex", "Avantone", "Polk", "Wharfedale Diamond", "Q Acoustics 30", "Q Acoustics M20", "Dali Spektor", "Dali Oberon", "Dali Zensor", "Elac Debut", "Klipsch R-", "Klipsch RP-", "JBL Stage", "JBL 305", "JBL 306", "JBL 308", "Monitor Audio Bronze", "Monitor Audio Monitor", "KEF Q", "B&W 60", "B&W 68", "SVS Prime", "Tannoy Mercury", "Focal Chora", "Focal Alpha", "Fyne Audio F30", "Canton GLE", "PSB Alpha", "Paradigm Monitor", "Adam Audio T", "Ascend Acoustics CBM", "Nubert nuBox", "Denon SC",
+        "Yamaha A-S2", "Denon PMA-600", "Denon PMA-900", "Denon DRA", "Denon AVR-X1", "Denon AVR-X2", "Marantz PM6007", "Marantz NR", "Cambridge Audio AXA", "NAD C 3", "Onkyo", "Topping", "WiiM", "Rega io", "Rotel A8", "Rotel A11", "Audiolab 6000"]
+    private static let two = ["Yamaha A-S7", "Yamaha A-S8", "Yamaha A-S1", "Yamaha RX-A", "Polk R7", "Klipsch RP-8", "KEF Q9", "KEF R", "KEF LS", "B&W 70", "B&W CM", "Wharfedale", "Q Acoustics", "Dali Opticon", "Dali Menuet", "Elac", "Klipsch The Fives", "Monitor Audio Silver", "SVS", "Tannoy Revolution", "Tannoy Gold", "Focal Aria", "Focal Shape", "Fyne Audio", "Canton", "PSB", "Paradigm Premier", "Adam Audio A", "Ascend", "Nubert", "Arendal", "Buchardt", "Dynaudio Emit", "Dynaudio Evoke", "Dynaudio LYD", "Sonus faber Lumina", "Definitive", "Teufel", "XTZ", "Mackie", "Martin Logan Motion", "Neumann KH 80", "Neumann KH 120", "Genelec 80", "Eve Audio", "Castle", "Quad", "Pylon", "Sonos", "IK Multimedia", "Philharmonic", "Magnepan LRS",
+        "Denon PMA-1", "Denon AVR-X3", "Marantz", "Cambridge Audio", "NAD", "Audiolab", "Arcam", "Rega Brio", "Rega Elex", "Rotel", "Technics", "Naim Nait", "Hegel H95"]
+    /// Vince il nome più lungo: "KEF Q9" conta più di "KEF Q".
+    static func of(_ full: String) -> Int {
+        if full.hasPrefix("KEF Reference") || full.hasPrefix("KEF R11") { return 3 }
+        let a = one.filter { full.hasPrefix($0) }.map(\.count).max() ?? 0, b = two.filter { full.hasPrefix($0) }.map(\.count).max() ?? 0; return a == 0 && b == 0 ? 3 : a >= b ? 1 : 2
+    }
+    static func top(_ budget: Double) -> Int { budget <= 1200 ? 1 : budget <= 3000 ? 2 : 3 }
+}
 struct Match: Identifiable { var speaker: SpeakerModel; var amp: AmpModel?; var project: Project; var score: Double; var id: String { speaker.id + (amp?.id ?? "") }
     var keys: [(id: String, name: String)] { [(speaker.id, speaker.label)] + (amp.map { [($0.id, $0.label)] } ?? []) } }
 extension Project {
     /// Casse e ampli provati tutti qui dentro, nel posto dove hai le casse adesso. Una coppia per marca, dalla migliore.
     /// I prezzi li conosce solo chi li ha scritti: senza prezzo una coppia resta in lista, con un prezzo troppo alto esce.
     func matches(_ w: Spend, prices: [String: Double], take: Int = 3) -> [Match] { Deep.run {
-        let base = self, loud = w.films ? 100.0 : 95.0; var out: [Match] = []
+        let base = self, loud = w.films ? 100.0 : 95.0, top = Tier.top(w.budget); var out: [Match] = []
+        /// Un prezzo scritto vale più della fascia.
+        func fits(_ id: String, _ full: String) -> Bool { if let v = prices[id], v > 0 { return v <= w.budget }; return Tier.of(full) <= top }
         for form in ["s", "f"] where w.form == nil || w.form == form {
             let all = Catalog.speakers.filter { $0.form == form && $0.db != nil && $0.brand != "Generica" }; guard let one = all.first else { continue }
             func fitted(_ m: SpeakerModel) -> Project { var q = base; q.speaker = m; q.speakerZ = form == "f" ? 0 : max(0.5, q.speakerZ); q.amp.model = nil; return q }
             guard let s = Sim.solve({ var q = fitted(one); q.tidy(); return q }()) else { continue }
             let half = NSLock(); var got: [Match] = []
             Deep.each(all.count) { k in
-                var q = fitted(all[k]); if let v = prices[all[k].id], v > w.budget { return }
+                var q = fitted(all[k]); guard fits(all[k].id, all[k].full) else { return }
                 if !q.speaker.active {
                     // L'ampli più piccolo che basta davvero, tra quelli che non sfondano la spesa.
-                    let left = w.budget - (prices[all[k].id] ?? 0), ok = Amps.all.filter { a in a.channels >= q.channelsNeeded && a.kind != .finale && a.kind != .valvole && (prices[a.id] ?? 0) <= left && { var t = q; t.pick(a); return t.ampVerdict?.level == .good && t.level(t.farthest) >= loud - 3 }() }
-                    guard let a = ok.min(by: { ($0.seen ? 0 : 1, $0.w8, $0.id) < ($1.seen ? 0 : 1, $1.w8, $1.id) }) else { return }; q.pick(a)
+                    let left = w.budget - (prices[all[k].id] ?? 0), ok = Amps.all.filter { a in a.channels >= q.channelsNeeded && a.kind != .finale && a.kind != .valvole && a.brand != "Generico" && (a.kind != .av || q.channelsNeeded > 2) && fits(a.id, a.full) && (prices[a.id] ?? 0) <= left && { var t = q; t.pick(a); return t.ampVerdict?.level == .good && t.level(t.farthest) >= loud - 3 }() }
+                    guard let a = ok.min(by: { (Tier.of($0.full), $0.w8, $0.id) < (Tier.of($1.full), $1.w8, $1.id) }) else { return }; q.pick(a)
                 }
                 let v = Score(q, q.curve(s)).exact; half.lock(); got.append(Match(speaker: all[k], amp: q.amp.model, project: q, score: v)); half.unlock()
             }

@@ -2235,7 +2235,6 @@ Tessuto argento	Silver braid
 Tessuto blu	Blue braid
 Rame a vista	Visible copper
 Tessuto bianco	White braid
-Di serie	Stock cable
 Usa per tutti	Use for all
 Cavo	Cable
 Tipo, misura e posto	Type, size and position
@@ -2284,7 +2283,6 @@ Il peso è sulla scheda della testina, la lunghezza su quella del giradischi. 23
 Il suono deve uscire dalle tue casse, non dal telefono: cavo, AirPlay o Bluetooth. Volume come quando ascolti un po' forte.	The sound must come from your speakers, not the phone: cable, AirPlay or Bluetooth. Volume as when you listen fairly loud.
 Il timbro è gusto: quello non si calcola.	Tone is a matter of taste: that can't be calculated.
 Imbottitura	Padding
-In ordine di come suonano nella tua stanza: il timbro è gusto e non si calcola, ascoltale prima. I prezzi li scrivi tu, l'app non li conosce.	Ranked by how they sound in your room. Tone is taste and can't be calculated, so listen first. You enter the prices, the app doesn't know them.
 In secondi. Assorbimenti da tabelle pubblicate: i tuoi materiali possono essere un po' diversi, la misura li corregge.	In seconds. Absorption from published tables: your materials may differ a little, a measurement corrects them.
 In tutto	Total
 Insieme no	Not together
@@ -2323,9 +2321,7 @@ Provo tappeti, tende e pannelli	Trying rugs, curtains and panels
 Provo tipi e misure diversi nella tua stanza e tengo i più piccoli tra quelli che rendono di più.	I try different types and sizes in your room and keep the smallest of the best.
 Quanto dura il suono, dai bassi agli acuti	How long sound lasts, from bass to treble
 Quanto vuoi spendere in tutto?	How much do you want to spend in total?
-Quest'ampli non mi va	I don't want this amp
 Queste casse hanno già l'ampli dentro: un altro ampli non si collega.	These speakers have their amp built in: you can't connect another one.
-Queste casse non mi vanno	I don't want these speakers
 Qui non serve altro di morbido: la stanza è già a posto.	Nothing soft is needed here: the room is already fine.
 Regola l'antiskating	Set the anti-skate
 Regola la puntina	Set up the stylus
@@ -2372,3 +2368,7 @@ o	or
 {} col tuo ampli	{} with your amp
 È a posto	It's in place
 È collegato	It's connected
+In ordine di come suonano nella tua stanza: il timbro è gusto e non si calcola, ascoltale prima. I prezzi li scrivi tu: l'app non li conosce e guarda solo la fascia di marca e serie.	Ranked by how they sound in your room. Tone is taste and can't be calculated, so listen first. You enter the prices: the app doesn't know them and only goes by brand and series tier.
+Altre casse	Other speakers
+Un altro ampli	Another amp
+Proponi altro	Suggest something else
