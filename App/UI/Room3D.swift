@@ -160,7 +160,9 @@ final class RoomView: StageView {
             if let ready { floor = ready.floor; skins = ready.walls } else {
                 floor = Glow.corner(ground(rest + shell, 0.024, 260, 30), { u, v in let x = b.x0 + u * w, y = b.y0 + v * l; return sides.map { Sim.segment(x, y, $0.0, $0.1) }.min() ?? 1 })
                 skins = sides.enumerated().map { i, s in
-                    let L = hypot(s.1.x - s.0.x, s.1.y - s.0.y); let k = side(s, rest + shell, 0.024, 260, 30, lamp)
+                    let L = hypot(s.1.x - s.0.x, s.1.y - s.0.y); var k = side(s, rest + shell, 0.024, 260, 30, lamp)
+                    // Il muro della finestra è controluce: la sua luce gli passa di fianco.
+                    if let q = pane, q.wall == i { let dark: Float = 0.8; for n in k.v.indices { k.v[n] *= dark } }
                     return Glow.wall(k, L, tall, i < holes.count ? holes[i] : [], dim: (s.2.x * f.y - s.2.z * f.x) * turn > 0.3)
                 }
             }
