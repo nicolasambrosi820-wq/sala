@@ -162,7 +162,9 @@ extension Objects3D {
         }
     }
     /// Amplificatore nelle sue misure, con i comandi tipici del suo genere. Niente loghi.
-    static func amp(_ m: AmpModel) -> SCNNode {
+    /// Col nome, così il tocco sa che è l'ampli anche quando sta dentro un mobile.
+    static func amp(_ m: AmpModel) -> SCNNode { let n = SCNNode(); n.name = "ampli"; n.addChildNode(shaped(m)); return n }
+    private static func shaped(_ m: AmpModel) -> SCNNode {
         if let n = Cotta.amp(m) { return n }
         let g = SCNNode(), s = Gloss.current, w = m.w / 1000, h = m.h / 1000 - 0.012, d = m.d / 1000, dark = s.skin(0x151618, 0.42), knob = s.skin(["Marantz", "Yamaha", "Technics", "Luxman", "Audiolab", "Arcam", "Rotel", "Hegel", "NAD"].contains(m.brand) ? 0xA9A6A0 : 0x2A2C30, 0.24, metal: 0.7), glass = s.skin(0x050607, 0.05), z = d / 2
         let pale = Set(["Marantz", "Yamaha", "Technics", "Luxman", "Audiolab", "Arcam", "Rotel", "Hegel", "WiiM", "NAD"]).contains(m.brand) && (m.kind != .av || m.brand != "Marantz")

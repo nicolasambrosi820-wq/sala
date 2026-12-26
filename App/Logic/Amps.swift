@@ -55,6 +55,13 @@ extension Project {
         for s in stride(from: 0.5, through: 1.3, by: 0.05) { for g in [s, 1 - s] { let x = speakers[0].x + (speakers[1].x - speakers[0].x) * g, y = speakers[0].y + (speakers[1].y - speakers[0].y) * g, p = turns == 0 ? Pt(x: x, y: B.y0 + b + 0.05) : turns == 2 ? Pt(x: x, y: B.y1 - b - 0.05) : turns == 1 ? Pt(x: B.x1 - a - 0.05, y: y) : Pt(x: B.x0 + a + 0.05, y: y); if free(p.x, p.y) { return (p, turns) } } }
         return nil
     }
+    /// Dov'è davvero l'ampli nella stanza: serve per guardarlo da vicino come una cassa.
+    var ampBox: (p: Pt, z: Double, turns: Int, on: Furniture?)? {
+        guard amp.model != nil else { return nil }
+        if let f = racked { return (Pt(x: f.x, y: f.y), f.z + Gear.floors[ampLevel(f) ?? 1].y * f.h / FurnitureKind.rack.size.h, f.turns, f) }
+        if let s = ampSpot, let f = room.furniture.first(where: { $0.id == s.on }) { let a = -Double(f.turns) * .pi / 2; return (Pt(x: f.x + cos(a) * s.u, y: f.y - sin(a) * s.u), s.y, f.turns, f) }
+        return ampFloor.map { ($0.p, 0, $0.turns, nil) }
+    }
     /// Metri di cavo da comprare per la cassa: lungo i muri, su e giù, con un po' di margine.
     func cable(_ k: Int) -> Double? {
         guard speakers.indices.contains(k) else { return nil }; let q = speakers[k]; let a: Pt, z: Double

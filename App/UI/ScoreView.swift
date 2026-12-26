@@ -23,6 +23,18 @@ struct ScoreBar: View {
     var body: some View { GeometryReader { g in ZStack(alignment: .leading) { Capsule().fill(Color.primary.opacity(0.1)); Capsule().fill(value < 45 ? Theme.ember : Theme.touch).frame(width: max(6, g.size.width * CGFloat(value) / 100)) } }.accessibilityHidden(true) }
 }
 /// Da dove viene il numero, e le mosse che lo fanno salire davvero.
+/// Un capitolo chiuso: si apre solo per chi lo cerca.
+struct Fold<C: View>: View {
+    var title: String
+    @ViewBuilder var content: () -> C
+    @State private var open = false
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Button { withAnimation(.smooth(duration: 0.3)) { open.toggle() } } label: { HStack { Text(title).font(.title3.weight(.bold)); Spacer(); Image(systemName: "chevron.down").font(.body.weight(.semibold)).foregroundStyle(Theme.soft).rotationEffect(.degrees(open ? 180 : 0)) }.foregroundStyle(Theme.ink).frame(minHeight: 44).contentShape(.rect) }.buttonStyle(.plain).accessibilityValue(Text(open ? L("Aperto") : L("Chiuso")))
+            if open { content().transition(.opacity) }
+        }
+    }
+}
 struct ScorePage: View {
     @Environment(Store.self) private var store
     let close: () -> Void
@@ -38,14 +50,13 @@ struct ScorePage: View {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(L("Come salire")).font(.title2.weight(.bold)).foregroundStyle(Theme.ink).padding(.bottom, 4)
                         if let up {
-                            ForEach(up, id: \.fix.id) { u in climb(u.gain, u.fix.act.isEmpty ? u.fix.name : u.fix.act, u.fix.buy ? L("Da comprare") : L("Gratis")) { withAnimation { store.use(u.fix) }; close() } }
+                            ForEach(up, id: \.fix.id) { u in climb(u.gain, u.fix.act.isEmpty ? u.fix.name : u.fix.act, u.fix.buy ? L("Da comprare") : L("Gratis")) { close(); withAnimation { store.pick(u.fix) } } }
                             if let amp { climb(amp.gain, L("Un ampli da circa \(amp.watt) W"), L("Il tuo non basta per queste casse a questa distanza")) { store.panel = .pickAmp } }
                             if up.isEmpty, amp == nil { Text(L("Con quello che hai è già messo al meglio.")).font(.callout).foregroundStyle(Theme.soft).padding(.vertical, 10) }
                         } else { HStack(spacing: 10) { ProgressView(); Text(L("Provo ogni mossa nella tua stanza")).font(.callout).foregroundStyle(Theme.soft) }.padding(.vertical, 14) }
                     }
                     ExamList(toMove: { close(); store.go(.better) })
-                    VStack(alignment: .leading, spacing: 16) {
-                        Text(L("Da cosa è fatto")).font(.title2.weight(.bold)).foregroundStyle(Theme.ink)
+                    Fold(title: L("Da cosa è fatto")) {
                         ForEach(s.parts) { p in
                             VStack(alignment: .leading, spacing: 6) {
                                 HStack { Text(p.name).font(.body.weight(.semibold)); Spacer(); Text("\(p.points)").font(.body.weight(.semibold)).monospacedDigit() }.foregroundStyle(Theme.ink)

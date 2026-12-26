@@ -150,7 +150,7 @@ final class RoomView: StageView {
         let go = fast ? carried(p) : [], rest = fast ? Glow.blocks(p) { !go.contains($0) && !self.unseen($0) } : box, move = fast ? Glow.blocks(p) { go.contains($0) } : [], stay = Lit(box: rest, poly: r.poly, ceiling: r.ceiling, holes: r.openings, mode: Surf.night ? 3 : 2), ready = still?.key == stay ? still : nil
         lightKey = key; lightBusy = true; let b = r.bounds, w = b.x1 - b.x0, l = b.y1 - b.y0, tall = r.ceiling.high, f = ahead, turn = hand, toward = (x: -f.x * 0.55 + f.y * hand, y: -f.y * 0.55 - f.x * hand), lamp = Glow.lamp(r, toward), shell = Glow.walls(r, toward), stamp = walls.count, sides = walls.map { ($0.a, $0.b, $0.n) }, sun = Surf.night ? nil : Glow.sun(r), fill = Surf.night ? nil : Glow.fill(r, (f.x, f.y)), holes = walls.indices.map { i in r.openings.filter { $0.wall == i } }
         // Le pareti tolgono aria agli angoli, ma non fermano la lampada: davanti sono aperte.
-        DispatchQueue.global(qos: .userInteractive).async {
+        DispatchQueue.global(qos: .userInitiated).async {
             func ground(_ box: [Float], _ cell: Double, _ most: Int, _ rays: Int) -> Shade { func n(_ m: Double) -> Int { max(16, min(most, Int(m / cell))) }; return Glow.plane(SIMD3(b.x0, b.y0, 0), SIMD3(w, 0, 0), SIMD3(0, l, 0), SIMD3(0, 0, 1), n(w), n(l), box, lamp, rays) }
             func side(_ s: (Pt, Pt, SIMD3<Double>), _ box: [Float], _ cell: Double, _ most: Int, _ rays: Int, _ lamp: [Float]) -> Shade { func n(_ m: Double) -> Int { max(16, min(most, Int(m / cell))) }; let L = hypot(s.1.x - s.0.x, s.1.y - s.0.y); return Glow.plane(SIMD3(s.0.x, s.0.y, 0), SIMD3(s.1.x - s.0.x, s.1.y - s.0.y, 0), SIMD3(0, 0, tall), SIMD3(-s.2.x, -s.2.z, 0), n(L), n(tall) / 2, box, lamp, rays) }
             var floor: Shade, skins: [Shade]
@@ -168,10 +168,16 @@ final class RoomView: StageView {
             if fast, !move.isEmpty { floor = Glow.over(floor, ground(move, 0.045, 120, 14)); skins = zip(sides, skins).map { Glow.over($1, side($0, move, 0.06, 90, 12, lamp)) } }
             let ground = Surf.shade(floor, 0.62), faces = skins.map { Surf.shade($0, 0.74) }, beam = sun.flatMap { s -> CGImage? in sky.flatMap { Surf.sun(Glow.rays(b, nu, nv, box, s), Glow.over($0, floor)) } }
             DispatchQueue.main.async {
-                self.lightBusy = false; if self.walls.count == stamp { self.still = kept; SCNTransaction.begin(); SCNTransaction.disableActions = true; if let ground { self.soil?.multiply.contents = ground }; for (i, k) in faces.enumerated() where i < self.walls.count { if let k { self.walls[i].skin.multiply.contents = k } }; self.shine(beam, r); SCNTransaction.commit(); self.setNeedsDisplay(); if !fast { self.mirrorSoon() } }
+                self.lightBusy = false; if self.walls.count == stamp { self.still = kept; SCNTransaction.begin(); SCNTransaction.disableActions = true; if let ground { self.soil?.multiply.contents = ground }; for (i, k) in faces.enumerated() where i < self.walls.count { if let k { self.walls[i].skin.multiply.contents = k } }; self.shine(beam, r); SCNTransaction.commit(); self.setNeedsDisplay(); if !fast { self.mirrorSoon() }; self.warm() }
                 if let w = self.waiting { self.waiting = nil; self.relight(w.0, fast: w.1) }
             }
         }
+    }
+    /// La prima volta la scheda video prepara materiali e immagini da parte: solo dopo la stanza si mostra.
+    var onReady: (() -> Void)?
+    private func warm() {
+        guard let go = onReady, let scene else { return }; onReady = nil
+        prepare([scene]) { _ in DispatchQueue.main.async { self.setNeedsDisplay(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { go() } } }
     }
     /// Il sole steso sul pavimento, sommato a quello che c'è: passa anche sopra il tappeto.
     private func shine(_ i: CGImage?, _ r: Room) {
@@ -237,7 +243,7 @@ final class RoomView: StageView {
         let (b, z) = shape(i, p), low = p.support(i) == nil && z < 1.3 ? -0.02 : z - max(0.26, b.h * 0.55), high = z + b.h + 0.04, w = max(0.3, max(b.w, b.d) * 0.5 + 0.16), c = wide.reduce(SIMD3<Double>(0, 0, 0), +) / Double(max(1, wide.count))
         let box = wide.map { v in SIMD3(q.x + (v.x > c.x ? w : -w), v.y > c.y ? high : low, q.y + (v.z > c.z ? w : -w)) }
         // Di tre quarti dal lato del frontale, da dove nessun mobile si mette in mezzo.
-        let turn = Double(nodes[i]?.node.eulerAngles.y ?? 0), base = atan2(-ahead.x, -ahead.y); var best = (turn + 0.6, 0.3), score = 1e9, hidden = Set<Item>()
+        let turn = i == .amp ? -Double(p.ampBox?.turns ?? 0) * .pi / 2 : Double(nodes[i]?.node.eulerAngles.y ?? 0), base = atan2(-ahead.x, -ahead.y); var best = (turn + 0.6, 0.3), score = 1e9, hidden = Set<Item>()
         for s in [-1.0, 1] { for a in [0.6, 0.4, 0.8, 1.0, 0.2] { for e in [0.3, 0.45, 0.62] { let h = blocking(i, p, SIMD3(q.x, z + b.h / 2, q.y), b, turn + s * a, e), v = Double(h.count) * 2 + abs(a - 0.6) + (e - 0.3) * 1.5 + abs(near(turn + s * a - base)) * 0.25; if v < score { score = v; best = (turn + s * a, e); hidden = h } } } }
         // Lungo tutto il volo, niente si mette tra te e quello che hai toccato.
         if animated { let a = eyeNow, turnBy = near(best.0 - a.az); for k in 0...5 { let t = Double(k) / 5; hidden.formUnion(blocking(i, p, SIMD3(q.x, z + b.h / 2, q.y), b, a.az + turnBy * t, a.el + (best.1 - a.el) * t, reach: 14)) } }
@@ -246,7 +252,7 @@ final class RoomView: StageView {
     }
     /// Misure e altezza da terra di quello che stai guardando, surround e centrale compresi.
     private func shape(_ i: Item, _ p: Project) -> (b: (w: Double, h: Double, d: Double), z: Double) {
-        if case .extra(let id) = i, let e = p.extras.first(where: { $0.id == id }) {
+        if i != .amp, case .extra(let id) = i, let e = p.extras.first(where: { $0.id == id }) {
             if e.ch.top { return ((0.24, 0.05, 0.24), e.z - 0.05) }; let c = e.ch == .c, m = c ? p.surround.centre : p.surround.model, h = (m?.h ?? (c ? 170 : 280)) / 1000; return (((m?.w ?? (c ? 460 : 170)) / 1000, h, (m?.d ?? (c ? 240 : 160)) / 1000), max(0, e.z - h / 2))
         }
         let b = p.body(i); return ((b.w, b.h, b.d), p.base(i))
@@ -462,7 +468,7 @@ final class RoomView: StageView {
     private func hit(_ p: CGPoint) -> (Hit, SCNVector3) {
         let all = hitTest(p, options: [.searchMode: SCNHitTestSearchMode.all.rawValue, .ignoreHiddenNodes: true, .boundingBoxOnly: false])
         for h in all {
-            var n: SCNNode? = h.node; while let q = n { if let i = nodes.first(where: { $0.value.node === q })?.key { return (.item(i), h.worldCoordinates) }; n = q.parent }
+            var n: SCNNode? = h.node; while let q = n { if q.name == "ampli" { return (.item(.amp), h.worldCoordinates) }; if let i = nodes.first(where: { $0.value.node === q })?.key { return (.item(i), h.worldCoordinates) }; n = q.parent }
             if let name = h.node.name { if name == "floor" { break }; if name == "lastra", inside > 0.5 { continue }; if name.hasPrefix("wall"), let k = Int(name.dropFirst(4)), (h.node.parent?.opacity ?? 0) > 0.5 { return (.wall(k), h.worldCoordinates) } }
         }
         // Casse e sub sono piccoli sullo schermo: vale anche un tocco lì accanto.
