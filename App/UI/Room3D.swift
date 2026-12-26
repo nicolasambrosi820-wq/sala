@@ -47,7 +47,7 @@ final class RoomView: StageView {
         walls.forEach { $0.node.removeFromParentNode() }; walls = []; corners.forEach { $0.node.removeFromParentNode() }; corners = []; clouds = []; roof = nil; world.childNodes.filter { $0.name == "floor" || $0.name == "lastra" }.forEach { $0.removeFromParentNode() }; lightKey = nil
         let b = r.bounds; func high(_ q: Pt) -> Double { r.height(min(b.x1 - 0.001, max(b.x0 + 0.001, q.x)), min(b.y1 - 0.001, max(b.y0 + 0.001, q.y))) }
         wide = r.poly.flatMap { q in [SIMD3(q.x, -0.2, q.y), SIMD3(q.x, high(q), q.y)] }; aimSun(SIMD3((b.x0 + b.x1) / 2, 0, (b.y0 + b.y1) / 2), 6); scene?.rootNode.childNode(withName: "terra", recursively: false)?.isHidden = true
-        let skin = Surf.lit(r.floor, r.floorColor, floor: true), f = SCNNode(Mesh.floor(r.poly, y: 0, skin, scale: r.floor.look == .wood ? 0.4167 : 0.62)); soil = skin; f.name = "floor"; world.addChildNode(f)
+        let skin = Surf.lit(r.floor, r.floorColor, floor: true), glow = r.floorColor ?? r.floor.hex, f = SCNNode(Mesh.floor(r.poly, y: 0, skin, scale: r.floor.look == .wood ? 0.4167 : 0.62)); soil = skin; f.name = "floor"; world.addChildNode(f)
         // L'ombra cade dalla parte opposta alla luce: così il bordo chiaro della soletta si stacca dallo sfondo.
         let sh = Objects3D.shade(r.poly, 0.6, Surf.night ? 0.5 : 0.17); sh.position = SCNVector3((b.x0 + b.x1) / 2 - ahead.y * hand * 0.32, -0.24, (b.y0 + b.y1) / 2 + ahead.x * hand * 0.32); sh.name = "lastra"; world.addChildNode(sh)
         let area = r.poly.indices.reduce(0.0) { let a = r.poly[$1], c = r.poly[r.next($1)]; return $0 + a.x * c.y - c.x * a.y }, sg = area > 0 ? 1.0 : -1.0, th = 0.13, up = SCNVector3(0, 1, 0), z = [CGPoint.zero, .zero, .zero, .zero]
@@ -56,7 +56,7 @@ final class RoomView: StageView {
         for i in r.poly.indices {
             let p = r.poly[i], q = r.poly[r.next(i)], L = r.length(i); if L < 0.02 { continue }
             let ex = (q.x - p.x) / L, ey = (q.y - p.y) / L, nx = ey * sg, ny = -ex * sg, mat = r.walls.indices.contains(i) ? r.walls[i] : .muro, N = r.ceiling.kind == .flat ? 1 : 24, tall = r.ceiling.high
-            let inN = SCNVector3(-nx, 0, -ny), outN = SCNVector3(nx, 0, ny), skin = Surf.lit(mat, r.paint(i), floor: false), back = Surf.lit(mat, r.paint(i), floor: false), edge = flat(0xEEF0F2, 0x5E5A53); skin.isDoubleSided = true; back.isDoubleSided = true
+            let inN = SCNVector3(-nx, 0, -ny), outN = SCNVector3(nx, 0, ny), skin = Surf.lit(mat, r.paint(i), floor: false, from: glow), back = Surf.lit(mat, r.paint(i), floor: false), edge = flat(0xEEF0F2, 0x5E5A53); skin.isDoubleSided = true; back.isDoubleSided = true
             // Agli angoli i muri si tagliano a quarantacinque gradi, anche nelle rientranze: così due pezzi non si sovrappongono mai.
             func miter(_ a: Pt, _ b: Pt) -> Double { let l = max(1e-6, hypot(b.x - a.x, b.y - a.y)), mx = (b.y - a.y) / l * sg, my = -(b.x - a.x) / l * sg, d = 1 + mx * nx + my * ny; return d < 0.3 ? 0 : (mx * ex + my * ey) / d }
             let m0 = miter(r.poly[(i + r.poly.count - 1) % r.poly.count], p), m1 = miter(q, r.poly[r.next(r.next(i))])
@@ -180,12 +180,23 @@ final class RoomView: StageView {
     /// La prima volta la scheda video prepara materiali e immagini da parte: solo dopo la stanza si mostra.
     /// Finché non è tutto pronto la vista resta spenta: disegnarla sotto il velo, un pezzo per volta, teneva fermo il telefono per secondi.
     var onReady: (() -> Void)? { didSet { guard onReady != nil, oldValue == nil else { return }; isHidden = true; DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in self?.reveal() } } }
-    private var whenReady: (() -> Void)?
+    private var whenReady: (() -> Void)?, watch: Watch?
+    /// Conta i fotogrammi regolari di fila.
+    private final class Watch: NSObject, SCNSceneRendererDelegate, @unchecked Sendable {
+        private let lock = NSLock(), done: () -> Void; private var last = 0.0, good = 0, over = false
+        init(_ d: @escaping () -> Void) { done = d }
+        func renderer(_ r: SCNSceneRenderer, didRenderScene s: SCNScene, atTime t: TimeInterval) {
+            let now = CACurrentMediaTime(); lock.lock(); good = last > 0 && now - last < 0.03 ? good + 1 : 0; last = now; let ok = good >= 8; lock.unlock(); if ok { DispatchQueue.main.async { self.finish() } }
+        }
+        func finish() { lock.lock(); let go = !over; over = true; lock.unlock(); if go { done() } }
+    }
     /// Riaccende la vista, lascia passare il primo disegno e poi toglie il velo.
     private func reveal() {
         guard isHidden else { return }; isHidden = false; let go = whenReady ?? onReady; whenReady = nil; onReady = nil; setNeedsDisplay()
         if later, let p = current?() { objects(p) }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { go?() }
+        // Sotto il disegno la stanza comincia già a girare davvero: il velo si toglie quando i fotogrammi escono regolari, non dopo un tempo a caso.
+        Calm.hold(1.2); let w = Watch { [weak self] in guard let self else { return }; self.delegate = nil; self.watch = nil; self.rendersContinuously = false; self.isPlaying = false; Calm.free(); go?() }
+        watch = w; delegate = w; rendersContinuously = true; isPlaying = true; DispatchQueue.main.asyncAfter(deadline: .now() + 2) { w.finish() }
     }
     private func warm() {
         if later { owed = true; return }; guard let go = onReady, let scene else { return }; whenReady = go; onReady = nil
@@ -194,6 +205,7 @@ final class RoomView: StageView {
             let k = SCNMaterial(); k.lightingModel = .constant; k.blendMode = blend; k.writesToDepthBuffer = false; k.readsFromDepthBuffer = depth; k.transparency = clear; k.diffuse.contents = RoomView.blank; k.diffuse.mappingChannel = channel; spare.addChildNode(SCNNode(Mesh.floor([Pt(x: 0, y: 0), Pt(x: 1, y: 0), Pt(x: 0, y: 1)], y: 0, k, scale: 1)))
         }
         add(.multiply, true, 1, 1); add(.add, true, 1, 1); add(.alpha, false, 0, 1); add(.alpha, true, 0, 0.9)
+        let veil = RoomView.film(); veil.diffuse.contents = RoomView.blank; spare.addChildNode(SCNNode(Mesh.floor([Pt(x: 0, y: 0), Pt(x: 1, y: 0), Pt(x: 0, y: 1)], y: 0, veil, scale: 1)))
         prepare([scene, spare]) { _ in DispatchQueue.main.async { self.reveal() } }
     }
     /// Il sole steso sul pavimento, sommato a quello che c'è: passa anche sopra il tappeto.
@@ -234,12 +246,23 @@ final class RoomView: StageView {
 
     // La nota sul pavimento
     private var tintNode: SCNNode?, tintSkin: SCNMaterial?, tintKey = ""
+    /// Il velo che colora il pavimento. Si moltiplica con quello che c'è sotto, quindi non può sparire diventando trasparente: a metà strada annerirebbe tutto. Sfuma verso il bianco, che moltiplicato non cambia niente.
+    private static func film() -> SCNMaterial {
+        let k = SCNMaterial(); k.lightingModel = .constant; k.blendMode = .multiply; k.writesToDepthBuffer = false; k.diffuse.mappingChannel = 1; k.diffuse.wrapS = .clamp; k.diffuse.wrapT = .clamp
+        k.shaderModifiers = [.fragment: "#pragma arguments\nfloat forza;\n#pragma body\n_output.color = float4(mix(float3(1.0), _output.color.rgb, forza), 1.0);\n"]; k.setValue(NSNumber(value: Float(0)), forKey: "forza"); return k
+    }
+    /// Porta il velo da quanto si vede adesso a quanto si deve vedere.
+    private static func wash(_ n: SCNNode, _ k: SCNMaterial, to end: Double, then: SCNAction? = nil) {
+        let from = (k.value(forKey: "forza") as? NSNumber)?.doubleValue ?? 0, time = 0.3
+        let a = SCNAction.customAction(duration: time) { _, t in let q = min(1, Double(t) / time), s = q * q * (3 - 2 * q); k.setValue(NSNumber(value: Float(from + (end - from) * s)), forKey: "forza") }
+        n.removeAllActions(); n.runAction(then.map { .sequence([a, $0]) } ?? a)
+    }
     func tint(_ m: NoteMap?, _ stamp: String) {
         guard stamp != tintKey else { return }; tintKey = stamp
-        guard let m, let r = room, let c = m.image(r) else { if let n = tintNode { tintNode = nil; tintSkin = nil; n.runAction(.sequence([.fadeOut(duration: 0.25), .removeFromParentNode()])) }; setNeedsDisplay(); return }
+        guard let m, let r = room, let c = m.image(r) else { if let n = tintNode, let k = tintSkin { tintNode = nil; tintSkin = nil; RoomView.wash(n, k, to: 0, then: .removeFromParentNode()) }; setNeedsDisplay(); return }
         if tintNode == nil || tintNode?.name != "\(r.poly)" {
-            tintNode?.removeFromParentNode(); let k = SCNMaterial(); k.lightingModel = .constant; k.blendMode = .multiply; k.writesToDepthBuffer = false; k.diffuse.mappingChannel = 1; k.diffuse.wrapS = .clamp; k.diffuse.wrapT = .clamp
-            let n = SCNNode(Mesh.floor(r.poly, y: 0.03, k, scale: 1)); n.name = "\(r.poly)"; n.castsShadow = false; n.renderingOrder = 5; world.addChildNode(n); tintNode = n; tintSkin = k
+            tintNode?.removeFromParentNode(); let k = RoomView.film(); k.diffuse.contents = c
+            let n = SCNNode(Mesh.floor(r.poly, y: 0.03, k, scale: 1)); n.name = "\(r.poly)"; n.castsShadow = false; n.renderingOrder = 5; world.addChildNode(n); tintNode = n; tintSkin = k; RoomView.wash(n, k, to: 1)
         }
         SCNTransaction.begin(); SCNTransaction.disableActions = true; tintSkin?.diffuse.contents = c; SCNTransaction.commit(); setNeedsDisplay()
     }
@@ -541,7 +564,7 @@ final class RoomView: StageView {
         let spot = p.ampSpot, host = spot?.on, slot = spot?.u ?? 0
         for f in p.room.furniture {
             var busy = Set(p.rests.values.filter { $0.on == f.id && $0.level >= 0 }.map(\.level)); if let q = spot, q.on == f.id, q.level >= 0 { busy.insert(q.level) }
-            put(.furniture(f.id), "\(f.kind)\(f.w)\(f.d)\(f.h)\(f.z)\(f.shelves)\(f.low)\(f.color ?? 0)\(f.round == true)\(f.made ?? "")\(f.quiet == true)\([.camino, .piantana, .applique].contains(f.kind) && Surf.night)\(f.racks)\(f.toneKey)\(f.liveKey)\(f.racks.contains(.lume) && Surf.night)\(f.kind == .rack ? "\(f.frame)\(f.racks.contains(.giradischi) ? "\(p.turntable.id)\(p.deckHue ?? 0)\(disc?.id.uuidString ?? "")\(disc?.cover == nil)" : "")" : "")\(f.id == p.racked?.id || f.id == host ? p.amp.model.map { Cotta.ready($0) } ?? true : true)\(f.id == p.racked?.id ? p.amp.model?.id ?? "" : f.kind == .rack && p.amp.model != nil && p.racked == nil ? "altrove" : "")\(busy.sorted())\(f.kind == .lampada && Surf.night)\(f.id == host ? "\(p.amp.model?.id ?? "")\(slot)\(spot?.level ?? -1)" : "")", Pt(x: f.x, y: f.y), -Double(f.turns) * .pi / 2) { let g = SCNNode(), own = f.made.flatMap(Cotta.piece), n = own.map { f.quiet == true ? SCNNode() : $0 } ?? Objects3D.furniture(f, busy: busy); n.position.y = Float(f.z); g.addChildNode(n); if f.kind == .rack { Objects3D.fill(f, p, g, disc) }; if f.id == host, let m = p.amp.model { let a = Objects3D.amp(m); a.position = SCNVector3(slot, spot?.y ?? f.z + f.h, max(0, min(0, (f.d - m.d / 1000) / 2))); g.addChildNode(a) }; return g }
+            put(.furniture(f.id), "\(f.kind)\(f.w)\(f.d)\(f.h)\(f.z)\(f.shelves)\(f.low)\(f.color ?? 0)\(f.round == true)\(f.made ?? "")\(f.quiet == true)\([.camino, .piantana, .applique].contains(f.kind) && Surf.night)\(f.racks)\(f.toneKey)\(f.kind == .rack ? p.unitKey : "")\(f.liveKey)\(f.racks.contains(.lume) && Surf.night)\(f.kind == .rack ? "\(f.frame)\(f.racks.contains(.giradischi) ? "\(p.turntable.id)\(p.deckHue ?? 0)\(disc?.id.uuidString ?? "")\(disc?.cover == nil)" : "")" : "")\(f.id == p.racked?.id || f.id == host ? p.amp.model.map { Cotta.ready($0) } ?? true : true)\(f.id == p.racked?.id ? p.amp.model?.id ?? "" : f.kind == .rack && p.amp.model != nil && p.racked == nil ? "altrove" : "")\(busy.sorted())\(f.kind == .lampada && Surf.night)\(f.id == host ? "\(p.amp.model?.id ?? "")\(slot)\(spot?.level ?? -1)" : "")", Pt(x: f.x, y: f.y), -Double(f.turns) * .pi / 2) { let g = SCNNode(), own = f.made.flatMap(Cotta.piece), n = own.map { f.quiet == true ? SCNNode() : $0 } ?? Objects3D.furniture(f, busy: busy); n.position.y = Float(f.z); g.addChildNode(n); if f.kind == .rack { Objects3D.fill(f, p, g, disc) }; if f.id == host, let m = p.amp.model { let a = Objects3D.amp(m); a.position = SCNVector3(slot, spot?.y ?? f.z + f.h, max(0, min(0, (f.d - m.d / 1000) / 2))); g.addChildNode(a) }; return g }
         }
         let down = p.ampFloor, sig = down.map { "\(p.amp.model.map { Cotta.ready($0) } ?? true)\(p.amp.model?.id ?? "")\($0.p)\($0.turns)" } ?? ""
         if sig != ampSig, !full() { ampSig = sig; ampNode?.removeFromParentNode(); ampNode = nil; fresh = true; if let f = down, let m = p.amp.model { let g = Objects3D.amp(m); g.position = SCNVector3(f.p.x, 0, f.p.y); g.eulerAngles.y = Float(-Double(f.turns) * .pi / 2); world.addChildNode(g); ampNode = g } }

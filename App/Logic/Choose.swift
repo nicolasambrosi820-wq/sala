@@ -32,9 +32,13 @@ extension Project {
         let have = room.furniture.first { $0.kind == .tappeto }
         for mm in Furniture.piles.dropFirst() {
             let say = Pile.say(mm)
-            if let h = have { if mm > h.plush { put("tappeto\(Int(mm))", L("Un tappeto più spesso"), say, "rectangle") { p in if let k = p.room.furniture.firstIndex(where: { $0.id == h.id }) { p.room.furniture[k].thick = mm } } } }
-            else { put("tappeto\(Int(mm))", L("Un tappeto \(room.area < 14 ? "1,4 × 2" : "2 × 3") m tra te e le casse"), say, "rectangle") { p in
-                let f = p.front, d = p.speakers.map { ($0.x - p.ear.x) * f.x + ($0.y - p.ear.y) * f.y }.reduce(0, +) / Double(max(1, p.speakers.count)) / 2, big = room.area >= 14
+            if let h = have {
+                guard mm > h.plush else { continue }
+                put("tappeto\(Int(mm))", L("Un tappeto più spesso"), say, "rectangle") { (p: inout Project) in if let k = p.room.furniture.firstIndex(where: { $0.id == h.id }) { p.room.furniture[k].thick = mm } }
+            } else { put("tappeto\(Int(mm))", L("Un tappeto \(room.area < 14 ? "1,4 × 2" : "2 × 3") m tra te e le casse"), say, "rectangle") { (p: inout Project) in
+                let f = p.front, big: Bool = p.room.area >= 14; var far: Double = 0
+                for q in p.speakers { let a: Double = (q.x - p.ear.x) * f.x, b: Double = (q.y - p.ear.y) * f.y; far += a + b }
+                let d: Double = far / Double(max(1, p.speakers.count)) / 2
                 var r = Furniture(kind: .tappeto, x: p.ear.x + f.x * d, y: p.ear.y + f.y * d, turns: abs(f.x) > abs(f.y) ? 1 : 0); r.w = big ? 3 : 2; r.d = big ? 2 : 1.4; r.thick = mm; p.room.furniture.append(r)
             } }
         }
