@@ -1,0 +1,4 @@
+compilata in 42 s
+trattata 15 s
+tramonto 11 s
+totale 74 s
