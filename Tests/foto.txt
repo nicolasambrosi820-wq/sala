@@ -1,3 +1,23 @@
+iPhone|oggi|chiaro|-shot oggi -lingua it
+iPhone|indovina|chiaro|-shot indovina -lingua it
+iPhone|mese|chiaro|-shot mese -lingua it
+iPhone|pioggia|chiaro|-shot pioggia -lingua it
+iPhone|neve|chiaro|-shot neve -lingua it
+iPhone|foglie|chiaro|-shot foglie -lingua it
+iPhone|tramonto|chiaro|-shot tramonto -lingua it
+iPhone|poster|chiaro|-shot poster -lingua it
+iPhone|mostra|chiaro|-shot mostra -lingua it
+iPhone|fai_da_te|chiaro|-shot fai_da_te -lingua it
+iPhone|cavo|chiaro|-shot cavo -lingua it
+iPhone|scaffale|chiaro|-shot scaffale -lingua it
+iPhone|scaffale_fuori|chiaro|-shot scaffale_fuori -lingua it
+iPhone|video|chiaro|-shot video -lingua it
+iPhone|video_fatto|chiaro|-shot video_fatto -lingua it
+iPhone|accendi|chiaro|-shot accendi -lingua it
+iPhone|accendi_tutto|chiaro|-shot accendi_tutto -lingua it
+iPhone|attacca|chiaro|-shot attacca -lingua it
+iPhone|lato_b|chiaro|-shot lato_b -lingua it
+iPhone|spazzola|chiaro|-shot spazzola -lingua it
 iPhone|gesto_vinile|chiaro|-shot gesto_vinile -lingua it
 iPhone|gesto_vinile_fatto|chiaro|-shot gesto_vinile auto -lingua it
 iPhone|gesto_cd|chiaro|-shot gesto_cd -lingua it
@@ -27,7 +47,6 @@ iPad|largo_stanza|chiaro|-shot posti -lingua it orizzontale
 iPhone|mobili|chiaro|-shot ripiani -lingua it
 iPad|largo_componi|chiaro|-shot componi -lingua it orizzontale
 iPhone|impianto|chiaro|-shot impianto -lingua it
-iPhone|tramonto|chiaro|-shot tramonto -lingua it
 iPhone|notte|chiaro|-shot notte -lingua it
 iPad|largo_home|chiaro|-shot home svelta -lingua it orizzontale
 iPhone|scheda|chiaro|-shot scheda -lingua it
