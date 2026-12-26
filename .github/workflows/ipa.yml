@@ -1,30 +1,8 @@
 name: Officina
-# Un Mac che resta acceso: guarda il ramo provahome, ricompila solo quello che è cambiato e rimanda subito le foto.
 on:
   push: { branches: [officina] }
-permissions: { contents: write, actions: write }
 concurrency: { group: officina-veloce, cancel-in-progress: true }
 jobs:
-  coda:
+  ferma:
     runs-on: ubuntu-latest
-    steps:
-      - env: { GH_TOKEN: "${{ github.token }}" }
-        run: |
-          for i in $(gh api "repos/${{ github.repository }}/actions/workflows/tocco.yml/runs?per_page=5" --jq '.workflow_runs[]|select(.status!="completed")|.id'); do gh api -X POST "repos/${{ github.repository }}/actions/runs/$i/cancel" || true; done
-  mac:
-    strategy:
-      fail-fast: false
-      matrix: { include: [{ d: iPhone, m: macos-15 }, { d: iPad, m: macos-15 }] }
-    name: ${{ matrix.d }} ${{ matrix.m }}
-    runs-on: ${{ matrix.m }}
-    timeout-minutes: 340
-    env: { GH_TOKEN: "${{ github.token }}", CHI: "${{ matrix.d }}", IO: "${{ matrix.d }} ${{ matrix.m }}" }
-    steps:
-      - uses: actions/checkout@v4
-        with: { ref: provahome }
-      - run: |
-          n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" --jq "[.jobs[]|select((.name|startswith(\"$CHI \")) and .name!=\"$IO\" and .status==\"in_progress\")]|length")
-          if [ "$n" != 0 ]; then echo "c'è già un Mac per $CHI"; exit 0; fi
-          x=$(ls -d /Applications/Xcode_2[67]*.app 2>/dev/null | sort -V | tail -1); if [ -n "$x" ]; then sudo xcode-select -s "$x"; fi
-          curl -fsSL --retry 8 --retry-all-errors --retry-delay 10 -o /tmp/xg.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.44.1/xcodegen.zip; unzip -q /tmp/xg.zip -d /tmp/xg
-          sed "s/officina-\$CHI/veloce-$CHI/g" Tests/officina.sh > /tmp/of.sh; bash /tmp/of.sh
+    steps: [{ run: "echo ferma" }]
