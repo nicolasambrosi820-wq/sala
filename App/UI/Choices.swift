@@ -29,7 +29,7 @@ struct SpotPage: View {
 struct EchoBars: View {
     let room: Room
     var body: some View {
-        let v = room.echoes, top = max(1.2, v.max() ?? 1)
+        let v = room.echoes, top = max(0.7, v.max() ?? 1)
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .bottom, spacing: 8) {
                 ForEach(v.indices, id: \.self) { k in bar(k, v[k], top) }
@@ -91,7 +91,7 @@ struct PlushRows: View {
                 Section { Picker(L("Spessore"), selection: Binding(get: { f.plush }, set: { v in set { $0.thick = v } })) { ForEach(Furniture.piles, id: \.self) { Text(Pile.say($0)).tag($0) } }.pickerStyle(.navigationLink) } footer: { note(L("Più è spesso, più calma voci e acuti. Sui bassi nessun tappeto fa quasi niente.")) }
             } else if f.padded {
                 Section {
-                    Picker(L("Imbottitura"), selection: Binding(get: { f.plush }, set: { v in set { $0.thick = v } })) { Text(L("Sottile")).tag(80.0); Text(L("Normale")).tag(150.0); Text(L("Spessa")).tag(250.0) }.pickerStyle(.segmented)
+                    Picker(L("Imbottitura"), selection: Binding(get: { f.plush }, set: { v in set { $0.thick = v } })) { Text(L("Sottile")).tag(80.0); Text(L("Normale")).tag(150.0); Text(L("Spessa")).tag(250.0) }
                     if f.kind != .letto, f.kind != .lettoDoppio { Toggle(L("Rivestito di pelle"), isOn: Binding(get: { f.hide == true }, set: { v in set { $0.hide = v ? true : nil } })) }
                 } footer: { note(L("La pelle lascia passare meno suono della stoffa: a parità di divano la stanza resta un po' più viva.")) }
             }
@@ -175,11 +175,10 @@ struct BudgetPage: View {
                     ForEach(m.keys, id: \.id) { k in NumberRow(label: k.name, unit: "€", value: price(k.id), digits: 0, range: 0...200000, zero: L("Scrivi il prezzo")) }
                     total(m)
                     Button(L("Provali in stanza"), systemImage: "cube") { withAnimation { store.edit { p in p = m.project } } }
-                    if m.amp != nil { Button(L("Quest'ampli non mi va"), systemImage: "hand.thumbsdown") { if let a = m.amp { no.insert(a.id) }; run() } }
-                    Button(L("Queste casse non mi vanno"), systemImage: "hand.thumbsdown") { no.insert(m.speaker.id); run() }
+                    Menu { Button(L("Altre casse")) { no.insert(m.speaker.id); run() }; if let a = m.amp { Button(L("Un altro ampli")) { no.insert(a.id); run() } } } label: { Label(L("Proponi altro"), systemImage: "arrow.triangle.2.circlepath") }
                 }
             }
-            Section { Button(L("Ricomincia"), systemImage: "arrow.counterclockwise") { withAnimation { step = 0; found = nil; no = [] } } } footer: { Text(L("In ordine di come suonano nella tua stanza: il timbro è gusto e non si calcola, ascoltale prima. I prezzi li scrivi tu, l'app non li conosce.")).font(.footnote).foregroundStyle(Theme.soft) }
+            Section { Button(L("Ricomincia"), systemImage: "arrow.counterclockwise") { withAnimation { step = 0; found = nil; no = [] } } } footer: { Text(L("In ordine di come suonano nella tua stanza: il timbro è gusto e non si calcola, ascoltale prima. I prezzi li scrivi tu: l'app non li conosce e guarda solo la fascia di marca e serie.")).font(.footnote).foregroundStyle(Theme.soft) }
         } else { Section { HStack(spacing: 10) { ProgressView(); Text(L("Le provo tutte nella tua stanza")).foregroundStyle(Theme.soft) }.frame(minHeight: 60) } }
     }
     private func price(_ id: String) -> Binding<Double> { Binding(get: { notes.book.prices[id] ?? 0 }, set: { v in notes.edit { $0.prices[id] = v > 0 ? v : nil } }) }
