@@ -37,7 +37,8 @@ enum Sight3D {
         }
     }()
     static func map(_ m: NoteMap, _ to: Pt?) -> SCNNode {
-        let n = SCNNode(), sh = Sheet(m.slice); sh.mat.diffuse.contents = traffic; let g = SCNNode(sh.geometry(0.12) { Float(max(-1, min(1, m.db[$0] / 10))) }); g.renderingOrder = 30; g.castsShadow = false; n.addChildNode(g)
+        let n = SCNNode(), sh = Sheet(m.slice), mid = m.db.isEmpty ? 0 : m.db.sorted()[m.db.count / 2] * 0.65; sh.mat.diffuse.contents = traffic // come sul pavimento: se la nota è forte ovunque si vede dove lo è di più, non un telo tutto rosso
+        let g = SCNNode(sh.geometry(0.12) { Float(max(-1, min(1, (m.db[$0] - mid) / 10))) }); g.renderingOrder = 30; g.castsShadow = false; n.addChildNode(g)
         // Dove spostarsi: un cerchio bianco che pulsa.
         if let to { let k = SCNMaterial(); k.lightingModel = .constant; k.diffuse.contents = UIColor(hex: 0xFFFFFF); k.isDoubleSided = true; k.writesToDepthBuffer = false; let q = SCNNode(Mesh.lathe([(0.17, 0), (0.12, 0)], k), to.x, m.slice.z + 0.1, to.y); q.renderingOrder = 40; q.castsShadow = false; q.runAction(.repeatForever(.customAction(duration: 1.4) { node, t in let s = Float(1 + 0.18 * sin(Double(t) / 1.4 * 2 * .pi)); node.scale = SCNVector3(s, 1, s) })); n.addChildNode(q) }
         return n

@@ -114,7 +114,7 @@ struct HomeView: View {
     private var covered: Double {
         if wide { return 28 }; if floats { return dock + 24 }; if compact, panel != nil { return lowest + 20 }; if !showsCard { return 96 }
         if focus != nil, !compact { return 300 }; if store.arranging, !asking || store.selected != nil { return 250 }
-        if steady { return (fold && folds ? 122 : framed) + 24 }; return cardHeight + 42
+        if steady { return fold && folds ? 146 : max(framed + 24, cardHeight + 34) }; return cardHeight + 42
     }
     private var dock: Double { tall ? high * 0.62 : need > 0 ? min(high * 0.5, max(230, need + 8)) : high * 0.5 }
     /// iPhone: mezzo schermo al massimo, meno quando la pagina è corta. Le onde in 3D partono basse e non coprono mai la stanza.
@@ -213,7 +213,7 @@ struct HomeView: View {
         HStack(spacing: 0) { tab(auto ? L("Consigli") : L("Suono"), "speaker.wave.2", .better); tab(auto ? L("Auto") : L("Stanza"), auto ? "car.side" : "square.split.bottomrightquarter", .room); tab(L("Costruisci"), "wrench.and.screwdriver", .build) }
             .padding(.top, 7).frame(maxWidth: 560).frame(maxWidth: .infinity).overlay(alignment: .top) { Theme.line.frame(height: 1) }
     }
-    private var card: some View {
+    @ViewBuilder private var card: some View {
         if showsCard {
             Group {
                 if asking, !(store.arranging && store.selected != nil) { SetupCard(at: store.project.ask ?? 0) } else if let i = focus { ItemCard(item: i) } else if store.arranging { arrange } else { switch store.tab { case .better: SoundCard(); case .room: if auto { CarCard() } else { RoomCard() }; case .build: BuildCard() } }
@@ -242,7 +242,7 @@ struct HomeView: View {
                 }.clipShape(.rect(cornerRadius: Theme.round)).glassEffect(.regular, in: .rect(cornerRadius: Theme.round))
                 if !store.arranging, !asking {
                     HStack(spacing: 0) { tab(auto ? L("Consigli") : L("Suono"), "speaker.wave.2", .better); tab(auto ? L("Auto") : L("Stanza"), auto ? "car.side" : "square.split.bottomrightquarter", .room); tab(L("Costruisci"), "wrench.and.screwdriver", .build) }
-                        .padding(.vertical, 5).glassEffect(.regular, in: .capsule)
+                        .padding(.vertical, 5).dynamicTypeSize(...DynamicTypeSize.xLarge).glassEffect(.regular, in: .capsule)
                 }
             }
         }
