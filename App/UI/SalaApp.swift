@@ -228,7 +228,7 @@ struct HomeView: View {
     private var controls: some View {
         VStack(spacing: 0) {
             if folds { grip }
-            if !(fold && folds) { if asking || store.arranging { card } else { Fitted(limit: steady ? framed - (folds ? 24 : 0) - 58 : high * 0.62) { card } } }
+            if !(fold && folds) { card.environment(\.cardRoom, asking || store.arranging ? high * 0.68 : steady ? framed - (folds ? 24 : 0) - 58 : high * 0.62) }
             if !store.arranging, !asking { tabs }
         }
         .background(alignment: .top) { LinearGradient(colors: [Theme.back.opacity(0), Theme.back], startPoint: .top, endPoint: .bottom).frame(height: 34).offset(y: -34).allowsHitTesting(false) }
@@ -241,7 +241,7 @@ struct HomeView: View {
             VStack(spacing: 8) {
                 VStack(spacing: 0) {
                     if fold, folds { grip } else { Color.clear.frame(height: 14) }
-                    if !(fold && folds) { if asking || store.arranging { card } else { Fitted(limit: high * 0.52) { card } } }
+                    if !(fold && folds) { card.environment(\.cardRoom, asking || store.arranging ? high * 0.62 : high * 0.52) }
                 }.clipShape(.rect(cornerRadius: Theme.round)).glassEffect(.regular, in: .rect(cornerRadius: Theme.round))
                 if !store.arranging, !asking {
                     HStack(spacing: 0) { tab(auto ? L("Consigli") : L("Suono"), "speaker.wave.2", .better); tab(auto ? L("Auto") : L("Stanza"), auto ? "car.side" : "square.split.bottomrightquarter", .room); tab(L("Costruisci"), "wrench.and.screwdriver", .build) }
@@ -267,6 +267,7 @@ struct HomeView: View {
                 Text(store.selected.map { $0 == .ear ? L("Trascina il pallino dove ti siedi") : place($0) } ?? (store.top ? L("Gira la stanza per tornare in 3D.") : L("Con un dito giri la stanza."))).font(.subheadline).foregroundStyle(Theme.soft).monospacedDigit()
             }.lineLimit(1).minimumScaleFactor(0.75)
             if let i = store.selected, i != .ear { Tools(seat: i, list: tools(i)) }
+        } foot: {
             HStack(spacing: 10) {
                 BigButton(title: asking ? L("Fatto") : L("Fine")) { withAnimation(.smooth) { if asking { store.selected = nil } else { store.selected = nil; store.arranging = false; store.top = false; store.panel = nil; store.mark("posto") } } }
                 RoundKey(icon: "plus", name: L("Aggiungi un mobile")) { store.back = nil; store.panel = .things }
@@ -434,10 +435,11 @@ struct RoomStage: UIViewRepresentable {
     var ready: () -> Void = {}
     @Environment(Store.self) private var store
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.dynamicTypeSize) private var type
     final class Memo { var heat: Double?; var ready = false }
     func makeCoordinator() -> Memo { Memo() }
     func makeUIView(context: Context) -> RoomView {
-        let v = Mark.time("vista") { RoomView() }, s = store; v.topInset = 100; v.onReady = ready
+        let v = Mark.time("vista") { RoomView() }, s = store; v.topInset = type.isAccessibilitySize ? 132 : 100; v.onReady = ready
         v.onGrab = { s.beginDrag($0) }; v.onDrag = { s.dragging($0, to: $1) }; v.onDrop = { s.endDrag() }; v.onLeaveTop = { s.top = false }; v.current = { s.project }
         s.portrait = { [weak v] in v?.portrait() }
         v.onHold = { i in s.panel = nil; s.arranging = true; s.selected = i }

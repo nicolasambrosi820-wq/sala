@@ -40,12 +40,18 @@ struct Small: View {
     var body: some View { Button(action: action) { HStack(spacing: 6) { Image(systemName: icon).font(.footnote.weight(.medium)); Text(title).font(.subheadline.weight(.medium)).lineLimit(1) }.foregroundStyle(Theme.ink).frame(minHeight: 40).contentShape(.rect) }.buttonStyle(.plain) }
 }
 /// Impaginazione uguale ovunque: titolo grande, una frase, il resto. Sta sullo sfondo, senza riquadro.
-struct Sheetlet<C: View>: View {
+struct Sheetlet<C: View, F: View>: View {
+    @Environment(\.cardRoom) private var room
     @Environment(\.horizontalSizeClass) private var size
     private var slim: Bool { size == .compact }
     var title: String, say: String, back: (() -> Void)? = nil
     @ViewBuilder var content: () -> C
+    @ViewBuilder var foot: () -> F
     var body: some View {
+        VStack(alignment: .leading, spacing: slim ? 11 : 16) { Fitted(limit: room - (F.self == EmptyView.self ? 24 : 108)) { text }; foot() }
+        .padding(.horizontal, slim ? 20 : 24).padding(.top, slim ? 2 : 14).padding(.bottom, slim ? 8 : 14).frame(maxWidth: .infinity, alignment: .leading)
+    }
+    private var text: some View {
         VStack(alignment: .leading, spacing: slim ? 11 : 16) {
             HStack(alignment: .top, spacing: 10) {
                 VStack(alignment: .leading, spacing: slim ? 3 : 6) {
@@ -56,9 +62,11 @@ struct Sheetlet<C: View>: View {
                 if let back { Button(action: back) { Image(systemName: "xmark").font(.body.weight(.medium)).foregroundStyle(Theme.soft).frame(width: 44, height: 44).contentShape(.rect) }.buttonStyle(.plain).accessibilityLabel(Text(L("Torna indietro"))).padding(.top, -5).padding(.trailing, -12) }
             }
             content()
-        }
-        .padding(.horizontal, slim ? 20 : 24).padding(.top, slim ? 2 : 14).padding(.bottom, slim ? 8 : 14).frame(maxWidth: .infinity, alignment: .leading)
+        }.frame(maxWidth: .infinity, alignment: .leading)
     }
+}
+extension Sheetlet where F == EmptyView {
+    init(title: String, say: String, back: (() -> Void)? = nil, @ViewBuilder content: @escaping () -> C) { self.init(title: title, say: say, back: back, content: content, foot: { EmptyView() }) }
 }
 
 // MARK: Prima apertura
@@ -75,16 +83,17 @@ struct SetupCard: View {
                 Sheetlet(title: L("Quanto è grande la stanza?"), say: L("Misura da muro a muro.")) {
                     if again { Dots(at: 0, of: 5) }
                     VStack(spacing: 10) { row(L("Larghezza"), b.x1 - b.x0, 1.8...10) { size(w: $0) }; row(L("Profondità"), b.y1 - b.y0, 1.8...12) { size(d: $0) }; row(L("Altezza"), p.room.ceiling.high, 2...4.5) { size(h: $0) } }
+                } foot: {
                     // Tre misure bastano per un primo risultato: il resto si aggiunge dopo, quando si è capito a cosa serve.
                     BigButton(title: again ? L("Avanti") : L("Vedi come suona")) { if again { store.ask(1) } else { store.quick() } }
                     Button { if ScanView.can { store.scan = true } else { store.photoNew = false; store.photo = true } } label: { Text(ScanView.can ? L("Non hai il metro? Scansiona la stanza") : L("Non hai il metro? Usa una foto")).font(.subheadline.weight(.medium)).foregroundStyle(Theme.blue).frame(maxWidth: .infinity, minHeight: 36).contentShape(.rect) }.buttonStyle(.plain)
                 }
-            case 1: Sheetlet(title: L("Che casse hai?"), say: p.done.contains("casse") ? "\(p.speaker.label). \(p.speaker.seen == true ? L("Misure ricontrollate sulla scheda.") : L("Misure indicative, le puoi correggere."))" : L("Se non le trovi, scegline una simile.")) { nav { if p.done.contains("casse") { BigButton(title: L("Cambia"), main: false) { store.panel = .pickSpeaker }; BigButton(title: L("Sono queste")) { store.ask(2) } } else { BigButton(title: L("Cerca le mie"), icon: "magnifyingglass") { store.panel = .pickSpeaker } } } }
+            case 1: Sheetlet(title: L("Che casse hai?"), say: p.done.contains("casse") ? "\(p.speaker.label). \(p.speaker.seen == true ? L("Misure ricontrollate sulla scheda.") : L("Misure indicative, le puoi correggere."))" : L("Se non le trovi, scegline una simile.")) {} foot: { nav { if p.done.contains("casse") { BigButton(title: L("Cambia"), main: false) { store.panel = .pickSpeaker }; BigButton(title: L("Sono queste")) { store.ask(2) } } else { BigButton(title: L("Cerca le mie"), icon: "magnifyingglass") { store.panel = .pickSpeaker } } } }
             // Chi ha cominciato da Costruisci il sub ce l'ha già in stanza: non si cancella rispondendo di fretta.
-            case 2 where !p.subs.isEmpty: Sheetlet(title: L("Il subwoofer è questo?"), say: p.subModel?.label ?? L("Quello che stai costruendo.")) { nav { BigButton(title: "No", main: false) { withAnimation { store.edit { $0.subs = []; $0.tidy() } } }; BigButton(title: L("Sì")) { store.ask(p.speaker.active ? 4 : 3) } } }
-            case 2: Sheetlet(title: L("Hai un subwoofer?"), say: L("La cassa che fa solo i bassi. Se non sai cos'è, rispondi no.")) { nav { BigButton(title: "No", main: false) { store.edit { $0.subs = []; $0.tidy() }; store.ask(p.speaker.active ? 4 : 3) }; BigButton(title: L("Sì, lo cerco")) { store.panel = .pickSub } } }
-            case 3: Sheetlet(title: p.amp.model.map { $0.label } ?? L("Che amplificatore hai?"), say: p.amp.model == nil ? L("Serve a dirti se basta per le tue casse.") : p.ampSay) { nav { BigButton(title: p.amp.model == nil ? L("Salta") : L("Cambia"), main: false) { if p.amp.model == nil { store.ask(4) } else { store.panel = .pickAmp } }; BigButton(title: p.amp.model == nil ? L("Lo cerco") : L("Avanti")) { if p.amp.model == nil { store.panel = .pickAmp } else { store.ask(4) } } } }
-            default: Sheetlet(title: L("Metti tutto al suo posto"), say: L("Trascina casse e mobili dove sono davvero. Tocca un muro per aggiungere porte e finestre.")) { nav { BigButton(title: L("È così"), icon: "checkmark") { store.ask(nil) } } }
+            case 2 where !p.subs.isEmpty: Sheetlet(title: L("Il subwoofer è questo?"), say: p.subModel?.label ?? L("Quello che stai costruendo.")) {} foot: { nav { BigButton(title: "No", main: false) { withAnimation { store.edit { $0.subs = []; $0.tidy() } } }; BigButton(title: L("Sì")) { store.ask(p.speaker.active ? 4 : 3) } } }
+            case 2: Sheetlet(title: L("Hai un subwoofer?"), say: L("La cassa che fa solo i bassi. Se non sai cos'è, rispondi no.")) {} foot: { nav { BigButton(title: "No", main: false) { store.edit { $0.subs = []; $0.tidy() }; store.ask(p.speaker.active ? 4 : 3) }; BigButton(title: L("Sì, lo cerco")) { store.panel = .pickSub } } }
+            case 3: Sheetlet(title: p.amp.model.map { $0.label } ?? L("Che amplificatore hai?"), say: p.amp.model == nil ? L("Serve a dirti se basta per le tue casse.") : p.ampSay) {} foot: { nav { BigButton(title: p.amp.model == nil ? L("Salta") : L("Cambia"), main: false) { if p.amp.model == nil { store.ask(4) } else { store.panel = .pickAmp } }; BigButton(title: p.amp.model == nil ? L("Lo cerco") : L("Avanti")) { if p.amp.model == nil { store.panel = .pickAmp } else { store.ask(4) } } } }
+            default: Sheetlet(title: L("Metti tutto al suo posto"), say: L("Trascina casse e mobili dove sono davvero. Tocca un muro per aggiungere porte e finestre.")) {} foot: { nav { BigButton(title: L("È così"), icon: "checkmark") { store.ask(nil) } } }
             }
         }.id(at).transition(.swap)
     }
@@ -166,6 +175,7 @@ struct BuildCard: View {
                         }
                         Spacer(minLength: 0); if store.designing { ProgressView() }
                     }
+                } foot: {
                     next
                 }
             case .cassa:
@@ -175,17 +185,19 @@ struct BuildCard: View {
                         Tile(title: Lingua.italian ? "Cassa" : "Box", value: L("\(b.kind.name), \(num(b.litres, 0)) litri"), icon: "shippingbox") { store.back = nil; store.panel = .step(.cassa) }
                     }
                     if let q = bad.first { Label(q, systemImage: "exclamationmark.triangle.fill").font(.subheadline).foregroundStyle(Theme.ember).lineLimit(3).fixedSize(horizontal: false, vertical: true) }
+                } foot: {
                     next
                 }
-            case .tagli: Sheetlet(title: L("Taglia il legno"), say: L("\(b.wood.name) da \(num(b.t * 10, 0)) mm. Nella pagina trovi misure, fori e come metterli sul foglio.")) { Tile(title: L("Tagli e fori"), value: L("Misure e foglio di taglio"), icon: "ruler") { store.back = nil; store.panel = .step(.tagli) }; next }
+            case .tagli: Sheetlet(title: L("Taglia il legno"), say: L("\(b.wood.name) da \(num(b.t * 10, 0)) mm. Nella pagina trovi misure, fori e come metterli sul foglio.")) { Tile(title: L("Tagli e fori"), value: L("Misure e foglio di taglio"), icon: "ruler") { store.back = nil; store.panel = .step(.tagli) } } foot: { next }
             case .montaggio:
                 let all = Build.steps(b, main: !sub), k = now
                 Sheetlet(title: all[k].title, say: all[k].text) {
                     Dots(at: k, of: all.count) { assemble($0) }
+                } foot: {
                     Actions(title: L("Fatto"), icon: "checkmark", back: { if k == 0 { move(at - 1) } else { assemble(k - 1) } }) { if k == all.count - 1 { move(at + 1) } else { assemble(k + 1) } }
                 }.onAppear { store.step = k }
             case .fine:
-                Sheetlet(title: used ? L("È nella stanza") : L("Finito"), say: used ? L("È già nei calcoli: guarda in Suono cosa cambia.") : L("Mettilo nella stanza: Sala ti dice come suona da te e dove va.")) {
+                Sheetlet(title: used ? L("È nella stanza") : L("Finito"), say: used ? L("È già nei calcoli: guarda in Suono cosa cambia.") : L("Mettilo nella stanza: Sala ti dice come suona da te e dove va.")) {} foot: {
                     Actions(title: used ? L("Senti in Suono") : L("Mettilo nella stanza"), back: { move(at - 1) }) { if used { store.go(.better) } else { store.place() } }
                 }
             }

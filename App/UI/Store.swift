@@ -288,7 +288,7 @@ struct Favorite: Codable, Identifiable {
     func design(_ s: Style, _ k: Int, apply: Bool = true, quiet: Bool = false) {
         if apply { if !quiet { shopWas = shopWas ?? shop }; wanted = (s, k) }; shop = s == .sub ? .sub : .casse
         designJob += 1; let mine = designJob, p = project, sol = solution; designing = true; step = nil
-        DispatchQueue.global(qos: .userInitiated).async { let r = Designer.make(Drivers.all, s, size: k, p, sol, take: 40); DispatchQueue.main.async {
+        DispatchQueue.global(qos: .utility).async { let r = Designer.make(Drivers.all, s, size: k, p, sol, take: 40); DispatchQueue.main.async {
             guard self.designJob == mine else { return }; self.designing = false; self.wanted = nil; withAnimation { self.designs = r }; guard apply else { return }
             func put(_ q: inout Project) { if s == .sub { q.sizeSub = k } else { q.style = s; q.sizeMain = k }; if let f = r.first { q.use(f) } }
             if quiet { guard self.project.untouched(s) else { return }; put(&self.project); self.save() } else { self.edit("progetto \(mine)", put) }
@@ -364,7 +364,8 @@ struct Favorite: Codable, Identifiable {
         func put(_ f: [Project.Fix]) { withAnimation { self.fixes = f }; self.trail = self.best.flatMap { Store.trail(p, $0.project) } }
         // La mossa migliore si mostra appena c'è: le altre, che servono alla pagina del voto, arrivano dopo.
         let h = Hunt(); hunt = h; h.early = { f in DispatchQueue.main.async { if self.hunt === h, self.bare(self.project) == self.bare(p), self.fixes == nil { put([f]) } } }
-        DispatchQueue.global(qos: .userInitiated).async { let f = p.fixes(s, h); DispatchQueue.main.async {
+        // Meno importante della grafica: la ricerca usa tutti i processori per qualche secondo, e a pari importanza la stanza andava a scatti proprio all'apertura.
+        DispatchQueue.global(qos: .utility).async { let f = p.fixes(s, h); DispatchQueue.main.async {
             guard self.hunt === h else { return }; self.hunt = nil; self.fixing = false
             if self.bare(self.project) == self.bare(p) { self.found.removeAll { $0.0 == self.bare(p) }; self.found.append((self.bare(p), f)); if self.found.count > 8 { self.found.removeFirst() }; put(f) } else { self.consult() }
         } }
