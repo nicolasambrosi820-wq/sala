@@ -27,6 +27,8 @@ struct Favorite: Codable, Identifiable {
     /// Il rack aperto da vicino, il ripiano scelto, e il cavo che stai guardando da dietro.
     var rack: UUID?
     var slot: Int?
+    /// Quale collezione è aperta.
+    var media = Media.vinile
     var behind = false
     var wire: String?
     /// La serata: luci basse e niente comandi.

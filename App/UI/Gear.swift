@@ -26,6 +26,7 @@ struct GearPages: View {
         case .piece(let k): PiecePage(kind: k, close: close)
         case .decks: DecksPage(close: close)
         case .cabinet(let id): CabinetPage(id: id)
+        case .shelf(let id, let n): ShelfPage(id: id, at: n, close: close)
         case .records: RecordsPage(close: close)
         case .mood: MoodPage(close: close)
         case .dream: DreamPage(close: close)
@@ -55,7 +56,7 @@ struct GearPage: View {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 10)], spacing: 10) {
                     Tile(title: L("Rack"), value: L("Componi i ripiani"), icon: "cabinet") { store.openRack() }
                     Tile(title: L("Cavi"), value: L("Guarda dietro"), icon: "cable.connector") { store.openRack(back: true) }
-                    Tile(title: L("Dischi"), value: notes.book.records.isEmpty ? L("La tua libreria") : L("\(notes.book.records.count) in libreria"), icon: "opticaldisc") { store.open(.records) }
+                    Tile(title: L("Collezione"), value: notes.book.records.isEmpty ? L("La tua libreria") : L("\(notes.book.records.count) in libreria"), icon: "opticaldisc") { store.open(.records) }
                     Tile(title: L("Serata"), value: L("Luci e atmosfera"), icon: "moon.stars") { store.open(.mood) }
                     Tile(title: L("Sogni"), value: p.other == nil ? L("Senza limiti") : p.wishes.isEmpty ? L("Uguale al tuo") : p.wishes.count == 1 ? L("1 desiderio") : L("\(p.wishes.count) desideri"), icon: "sparkles") { store.open(.dream) }
                     Tile(title: L("Esplora"), value: L("Impianti pronti"), icon: "safari") { store.open(.explore) }
@@ -196,7 +197,9 @@ struct RackCard: View {
         return Card {
             if let s, f.slots.indices.contains(s) {
                 VStack(alignment: .leading, spacing: 2) { Text(L("Cosa ci metti qui?")).font(.title3.weight(.bold)).foregroundStyle(Theme.ink); Text(f.slots[s].free > 5 ? L("Sopra è libero") : L("Spazio sopra: \(num(f.slots[s].free * 100, 0)) cm")).font(.subheadline).foregroundStyle(Theme.soft).monospacedDigit() }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 8)], spacing: 8) { ForEach(f.choices(s)) { q in chip(q, f.racks[s] == q) { put(q, s) } } }
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 8)], spacing: 8) { ForEach(quick(f, s)) { q in chip(q.name, f.racks[s] == q) { put(q, s) } }; chip(L("Altro"), false) { store.back = nil; store.panel = .shelf(id, s) } }
+                if let m = f.racks[s].media { Button { store.media = m; store.back = nil; store.panel = .records } label: { Text(L("Apri la collezione")).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.blue).frame(minHeight: 36).contentShape(.rect) }.buttonStyle(.plain) }
+                if f.racks[s].tinted { tones(f, f.racks[s]) }
                 if f.racks[s] == .giradischi || f.racks[s] == .ampli { Button { store.back = nil; store.panel = f.racks[s] == .ampli ? .pickAmp : .decks } label: { Text(f.racks[s] == .ampli ? p.amp.model?.label ?? L("Scegli l'ampli") : p.turntable.label).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.blue).lineLimit(1).frame(minHeight: 36).contentShape(.rect) }.buttonStyle(.plain) }
             } else {
                 VStack(alignment: .leading, spacing: 4) {
@@ -227,9 +230,47 @@ struct RackCard: View {
             }
         }
     }
-    private func chip(_ q: Gear, _ on: Bool, _ f: @escaping () -> Void) -> some View { Button(action: f) { Text(q.name).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.75).foregroundStyle(on ? Theme.onInk : Theme.ink).padding(.horizontal, 8).frame(maxWidth: .infinity, minHeight: 46).background(on ? Theme.touch : Theme.ink.opacity(0.06), in: .rect(cornerRadius: 14)).contentShape(.rect) }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : []) }
+    /// I più comuni, e quello che c'è già. Tutti gli altri stanno in "Altro".
+    private func quick(_ f: Furniture, _ s: Int) -> [Gear] { let l = f.choices(s); return l.filter { [.giradischi, .ampli, .cd, .vinili].contains($0) || $0 == f.racks[s] && $0 != .vuoto } + [.vuoto] }
+    private func tones(_ f: Furniture, _ q: Gear) -> some View {
+        HStack(spacing: 8) { Text(L("Colore")).font(.subheadline).foregroundStyle(Theme.soft); Spacer(); ForEach(Array([(UInt32(0x222327), L("Nero")), (0xC3C2BD, L("Argento")), (0xCDB98C, L("Oro"))].enumerated()), id: \.offset) { k, c in let on = f.tone(q) == k
+            Button { withAnimation { store.edit { p in if let n = p.room.furniture.firstIndex(where: { $0.id == id }) { p.room.furniture[n].tones = (p.room.furniture[n].tones ?? [:]).merging([q.rawValue: k]) { $1 } } } } } label: { Circle().fill(Color(uiColor: UIColor(hex: c.0))).stroke(on ? Theme.blue : Color.primary.opacity(0.15), lineWidth: on ? 3 : 1).frame(width: 30, height: 30).frame(minWidth: 44, minHeight: 44).contentShape(.rect) }.buttonStyle(.plain).accessibilityLabel(Text(c.1)).accessibilityAddTraits(on ? .isSelected : []) } }
+    }
+    private func chip(_ name: String, _ on: Bool, _ f: @escaping () -> Void) -> some View { Button(action: f) { Text(name).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.75).foregroundStyle(on ? Theme.onInk : Theme.ink).padding(.horizontal, 8).frame(maxWidth: .infinity, minHeight: 46).background(on ? Theme.touch : Theme.ink.opacity(0.06), in: .rect(cornerRadius: 14)).contentShape(.rect) }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : []) }
     /// Uno solo per tipo: se sta già su un altro ripiano si sposta.
-    private func put(_ q: Gear, _ s: Int) { withAnimation(.sala) { store.edit { p in guard let k = p.room.furniture.firstIndex(where: { $0.id == id }) else { return }; var g = p.room.furniture[k].racks; if q == .giradischi || q == .ampli { for i in g.indices where g[i] == q { g[i] = .vuoto } }; g[s] = q; p.room.furniture[k].gear = g } } }
+    private func put(_ q: Gear, _ s: Int) { withAnimation(.sala) { store.edit { $0.put(q, rack: id, at: s) } } }
+}
+/// Tutto quello che si può mettere su un ripiano, guardandolo. Chi non ci sta c'è lo stesso, spento, col perché.
+struct ShelfPage: View {
+    let id: UUID, at: Int
+    let close: () -> Void
+    @Environment(Store.self) private var store
+    @State private var pics: [Gear: UIImage] = [:]
+    var body: some View {
+        if let f = store.project.room.furniture.first(where: { $0.id == id }), f.racks.indices.contains(at) {
+            let ok = Set(f.choices(at)), on = f.racks[at]
+            PanelForm {
+                ForEach(Gear.Group.allCases) { g in
+                    Section(g.name) {
+                        ForEach(g.all) { q in let can = ok.contains(q)
+                            Button { withAnimation(.sala) { store.edit { $0.put(q, rack: id, at: at) } }; close() } label: {
+                                HStack(spacing: 14) {
+                                    Group { if let i = pics[q] { Image(uiImage: i).resizable().scaledToFit() } else { Color.clear } }.frame(width: 92, height: 60)
+                                    VStack(alignment: .leading, spacing: 2) { Text(q.name).font(.body.weight(.semibold)).foregroundStyle(Theme.ink); Text(can ? q.say : why(f, q)).font(.footnote).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) }
+                                    Spacer(minLength: 0); if q == on { Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(Theme.blue) }
+                                }.opacity(can ? 1 : 0.45).contentShape(.rect)
+                            }.buttonStyle(.plain).disabled(!can).accessibilityAddTraits(q == on ? .isSelected : [])
+                        }
+                    }
+                }
+                Section { Text(L("Forme e misure tipiche, non di un modello preciso.")).font(.footnote).foregroundStyle(Theme.soft) }.listRowBackground(Color.clear)
+            }.task { let p = store.project; for q in Gear.Group.allCases.flatMap(\.all) { pics[q] = Figurine.gear(q, p); await Task.yield() } }
+        }
+    }
+    private func why(_ f: Furniture, _ q: Gear) -> String {
+        let s = f.slots[at], open = s.free > 5; if q == .giradischi { return L("Vuole aria sopra: mettilo sul piano più alto.") }; if q.media != nil, open { return L("Sta dentro un ripiano, non sopra.") }
+        return q.size.h > s.free ? L("Serve più altezza: \(num(q.size.h * 100, 0)) cm.") : L("È troppo largo per questo ripiano.")
+    }
 }
 struct CabinetPage: View {
     let id: UUID
@@ -328,7 +369,7 @@ struct EveningVeil: View {
     @Environment(Store.self) private var store
     @State private var shown = true
     var body: some View {
-        let r = Notebook.shared.book.records.first { $0.id == Notebook.shared.book.playing }
+        let r = Notebook.shared.book.records.first { $0.id == Notebook.shared.book.on ?? Notebook.shared.book.playing }
         ZStack(alignment: .bottom) {
             Color.clear.contentShape(.rect).onTapGesture { withAnimation(.sala) { shown.toggle() } }.accessibilityLabel(Text(L("Serata d'ascolto"))).accessibilityAddTraits(.isButton)
             if shown {
