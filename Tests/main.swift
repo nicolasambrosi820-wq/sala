@@ -569,13 +569,13 @@ do {
     p.mood = Mood(sky: .giorno, strip: nil, live: true, out: .neve); check("atmosfera: si salva", (try? JSONDecoder().decode(Project.self, from: JSONEncoder().encode(p)))?.mood == p.mood)
 }
 // I consigli partono da un processo di sistema, che ha solo mezzo mega di memoria di lavoro: se non hanno il loro spazio qui il programma si chiude.
-if mine() {
+do {
     var p = Project.start; p.move(.speaker(0), to: p.drop(.speaker(0), at: Pt(x: 0.9, y: 2.2))); p.tidy(); let q = p, done = DispatchSemaphore(value: 0); var n = 0
     let t = Thread { if let s = Sim.solve(q) { n = q.fixes(s).count }; done.signal() }; t.stackSize = 256 * 1024; t.start(); done.wait(); check("consigli: bastano 256 KB a chi li chiede", n > 0, n)
     let l = NSLock(); var seen: [Int] = []; Deep.each(37) { k in l.lock(); seen.append(k); l.unlock() }; check("lavori insieme: tutti e una volta sola", seen.sorted() == Array(0..<37)); check("lavori: uno dentro l'altro", Deep.run { Deep.inside && Deep.run { 7 } == 7 } && !Deep.inside)
 }
 // Il sub non sta dentro una trappola e il woofer guarda la stanza, in ogni angolo e con ogni misura.
-if mine() {
+do {
     var inside = 0, wrong = 0, traps = 0, moved = 0
     for c in 0..<4 { for kind in [PanelKind.trappola, .tubo] {
         var p = Project.start; p.room.furniture = []; p.room.openings = []; let b = p.room.bounds, x = c == 0 || c == 3 ? b.x0 + 0.3 : b.x1 - 0.3, y = c < 2 ? b.y0 + 0.3 : b.y1 - 0.3; p.subs = [Sub(x: x, y: y)]
