@@ -374,6 +374,7 @@ Reggono i picchi senza sforzo e hanno un altoparlante apposta per le voci.	They 
 Reggono i picchi senza sforzo.	They handle peaks with ease.
 Potenza	Power
 Stanza	Room
+I bassi restano nell'aria {} secondi: servono trappole negli angoli.	The bass lingers for {} seconds: you need corner traps.
 Rimbomba: servono tende, tappeti o pannelli.	It echoes: it needs curtains, rugs or panels.
 Un po' troppo spenta.	A little too dead.
 Un po' viva: qualcosa di morbido aiuta.	A little lively: something soft helps.

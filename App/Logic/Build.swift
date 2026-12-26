@@ -310,6 +310,15 @@ extension Room {
         // Chi ascolta assorbe anche lui, circa mezzo metro quadro.
         A += 0.5; return 0.161 * volume / max(0.1, A)
     }
+    /// Quanto restano nell'aria i bassi, tra 40 e 125 Hz, con la stessa formula. Mobili e persone lì non assorbono quasi niente.
+    var rumble: Double {
+        var A = area * (floor.alpha + top.alpha); let h = volume / max(1, area)
+        for i in poly.indices { A += length(i) * h * (walls.indices.contains(i) ? walls[i].alpha : 0.02) }
+        for p in pads(\.low) { A += max(0, p.s1 - p.s0) * max(0, min(h, p.z1) - p.z0) * max(0, p.a - (walls.indices.contains(p.wall) ? walls[p.wall].alpha : 0.02)) }
+        for o in openings { A += o.w * o.h * 0.15 }
+        for f in furniture { switch f.kind { case .letto: A += 0.6; case .lettoDoppio: A += 1; case .divano: A += 0.8; case .poltrona: A += 0.35; case .libreria, .armadio: A += 0.3; default: break } }
+        return min(4, 0.161 * volume / max(0.1, A * damp))
+    }
     func onWall(_ i: Int, _ s: Double) -> Pt { let a = poly[i], b = poly[next(i)], l = max(1e-9, length(i)); return Pt(x: a.x + (b.x - a.x) * s / l, y: a.y + (b.y - a.y) * s / l) }
     /// L'angolo d'inizio parete è rientrante verso la stanza e non è vetro o aperto.
     func trapFits(_ i: Int, _ k: Double = PanelKind.trappola.size.w) -> Bool {

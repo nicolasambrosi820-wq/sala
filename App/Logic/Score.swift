@@ -5,7 +5,11 @@ struct Score: Equatable {
     struct Part: Identifiable, Equatable { var id: String, name: String, say: String, points: Int, weight: Double }
     var parts: [Part]
     /// Media geometrica: una voce ottima non può nascondere una pessima.
-    var exact: Double { let w = parts.reduce(0) { $0 + $1.weight }; return w > 0 ? exp(parts.reduce(0) { $0 + log(max(5, Double($1.points))) * $1.weight } / w) : 0 }
+    /// Posizione e potenza sono il minimo per ascoltare bene: se mancano tolgono punti, se ci sono non ne regalano.
+    var exact: Double {
+        func mean(_ q: [Part]) -> Double { let w = q.reduce(0) { $0 + $1.weight }; return w > 0 ? exp(q.reduce(0) { $0 + log(max(5, Double($1.points))) * $1.weight } / w) : 0 }
+        var q = parts.filter { $0.id != "posto" && $0.id != "potenza" }; for g in parts where g.id == "posto" || g.id == "potenza" { if Double(g.points) < mean(q) { q.append(g) } }; return mean(q)
+    }
     var total: Int { Int(exact.rounded()) }
     var name: String { switch total { case ..<45: L("Da sistemare"); case ..<65: L("Può dare molto di più"); case ..<80: L("Buona base"); case ..<90: L("Quasi al meglio"); default: L("Messo al meglio") } }
     /// Tra due valori noti si va dritti, fuori ci si ferma.
@@ -41,7 +45,9 @@ struct Score: Equatable {
     }
     static func bass(_ sum: [Double], _ flat: Double) -> Int {
         let s = Sound(sum), even = min(flat, s.low > 26 ? Self.even(sum, from: s.low) : flat)
-        return min(ramp(even, [(1.8, 100), (3, 86), (4.5, 66), (6.5, 42), (10, 12)]), (s.peak?.db ?? 0) > 6 ? 55 : s.dip != nil ? 60 : 100)
+        // Una nota sola fuori posto pesa per quanto è fuori. I rimbombi si sentono più dei buchi (Bücklein 1981), quindi costano di più.
+        let high = ramp(s.peak?.db ?? 0, [(5, 100), (6, 90), (8, 70), (11, 50), (15, 30)]), hole = ramp(-(s.dip?.db ?? 0), [(6, 100), (10, 82), (15, 62), (22, 45), (30, 35)])
+        return min(ramp(even, [(1.8, 100), (3, 86), (4.5, 66), (6.5, 42), (10, 12)]), high, hole)
     }
     init(_ p: Project, sum: [Double], flat: Double, side: [[Double]] = []) {
         let s = Sound(sum); parts = []
@@ -74,7 +80,9 @@ struct Score: Equatable {
         }
         // Stessa norma: la coda giusta dipende da quanto è grande la stanza, tra 0,2 e 0,4 secondi.
         let r = p.room.reverb, aim = min(0.4, max(0.2, 0.25 * pow(p.room.volume / 100, 1.0 / 3))), off = r - aim
-        parts.append(Part(id: "stanza", name: L("Stanza"), say: r > 0.95 ? L("Rimbomba: servono tende, tappeti o pannelli.") : off < -0.08 ? L("Un po' troppo spenta.") : off > 0.15 ? L("Un po' viva: qualcosa di morbido aiuta.") : L("Né vuota né spenta."), points: off < 0 ? Self.ramp(-off, [(0.05, 100), (0.12, 85), (0.2, 60)]) : Self.ramp(off, [(0.05, 100), (0.15, 86), (0.3, 70), (0.55, 50), (0.9, 28), (2, 8)]), weight: 15))
+        // I bassi possono restare al massimo 0,3 secondi in più (EBU 3276). Se restano troppo ogni nota copre la successiva: l'equalizzatore non basta, servono trappole.
+        let long = p.room.rumble, tail = String(format: "%.1f", long).replacingOccurrences(of: ".", with: Lingua.italian ? "," : "."), over = max(0, long - aim - 0.3), slow = Self.ramp(over, [(0, 100), (0.15, 86), (0.4, 62), (0.8, 40), (1.6, 18)]), live = off < 0 ? Self.ramp(-off, [(0.05, 100), (0.12, 85), (0.2, 60)]) : Self.ramp(off, [(0.05, 100), (0.15, 86), (0.3, 70), (0.55, 50), (0.9, 28), (2, 8)])
+        parts.append(Part(id: "stanza", name: L("Stanza"), say: slow < live && slow < 86 ? L("I bassi restano nell'aria \(tail) secondi: servono trappole negli angoli.") : r > 0.95 ? L("Rimbomba: servono tende, tappeti o pannelli.") : off < -0.08 ? L("Un po' troppo spenta.") : off > 0.15 ? L("Un po' viva: qualcosa di morbido aiuta.") : L("Né vuota né spenta."), points: min(live, slow), weight: 20))
     }
     init(_ p: Project, _ c: Curve) { self.init(p, sum: c.sum, flat: c.flat, side: c.side) }
     init(_ f: Project.Fix) { self.init(f.project, sum: f.curve, flat: f.flat, side: f.side) }
