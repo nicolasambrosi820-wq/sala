@@ -25,7 +25,10 @@ struct Favorite: Codable, Identifiable {
     @ObservationIgnored private var shopWas: Shop?
     var selected: Item?
     /// Il rack aperto da vicino, il ripiano scelto, e il cavo che stai guardando da dietro.
-    var rack: UUID?, slot: Int?, behind = false, wire: String?
+    var rack: UUID?
+    var slot: Int?
+    var behind = false
+    var wire: String?
     /// La serata: luci basse e niente comandi.
     var evening = false
     /// In visita in una stanza pronta: i pezzi che vuoi copiare.
