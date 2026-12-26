@@ -1,0 +1,19 @@
+name: Controllo
+# Solo il compilatore, senza foto: dice in pochi minuti se il codice sta in piedi per il telefono vero.
+on:
+  push: { branches: [controllo] }
+permissions: { contents: write }
+concurrency: { group: controllo, cancel-in-progress: true }
+jobs:
+  codice:
+    strategy: { fail-fast: false, matrix: { m: [macos-15-intel, macos-15, macos-26] } }
+    runs-on: ${{ matrix.m }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          x=$(ls -d /Applications/Xcode_2[67]*.app 2>/dev/null | sort -V | tail -1); if [ -n "$x" ]; then sudo xcode-select -s "$x"; fi
+          mkdir /tmp/o; t=$SECONDS
+          xcrun -sdk iphoneos swiftc -typecheck -swift-version 5 -module-name Sala -target arm64-apple-ios26.0 -import-objc-header App/Native/engine.h $(find App -name '*.swift') > /tmp/log 2>&1 && echo "va bene" > /tmp/o/esito.txt || { grep "error:" /tmp/log | sort -u > /tmp/o/esito.txt; }
+          echo "$(git rev-parse --short HEAD) $((SECONDS - t)) s ${{ matrix.m }}" >> /tmp/o/esito.txt; cd /tmp/o; git init -q -b esito; git add -A; git -c user.name=Sala -c user.email=sala@users.noreply.github.com commit -qm esito; git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" esito
