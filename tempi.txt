@@ -1,0 +1,3 @@
+compilata in 61 s
+home 18 s
+totale 84 s
