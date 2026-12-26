@@ -176,7 +176,7 @@ final class RoomView: StageView {
             }
         }
     }
-    private static let blank: UIImage = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 4)).image { x in UIColor(white: 1, alpha: 0.5).setFill(); x.fill(CGRect(x: 0, y: 0, width: 4, height: 4)) }
+    private static let blank: UIImage = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 4), format: .plain()).image { x in UIColor(white: 1, alpha: 0.5).setFill(); x.fill(CGRect(x: 0, y: 0, width: 4, height: 4)) }
     /// La prima volta la scheda video prepara materiali e immagini da parte: solo dopo la stanza si mostra.
     /// Finché non è tutto pronto la vista resta spenta: disegnarla sotto il velo, un pezzo per volta, teneva fermo il telefono per secondi.
     var onReady: (() -> Void)? { didSet { guard onReady != nil, oldValue == nil else { return }; isHidden = true; DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in self?.reveal() } } }
@@ -456,10 +456,10 @@ final class RoomView: StageView {
         gC += gR * (0.10 + 0.30 * gN);
     } else if (meteo.x > 1.5) {
         bool gW = meteo.x < 2.5; gC = gW ? mix(gC, float3(gN), 0.5) * float3(0.74, 0.79, 0.86) : gC * float3(1.0, 0.93, 0.80);
-        for (int i = 0; i < (gW ? 4 : 2); i++) {
-            float gS = gW ? 7.0 + float(i) * 4.0 : 2.6 + float(i) * 1.7; float2 gQ = gP * gS; gQ.y -= gT * (gW ? 1.7 : 1.1); gQ.x += 0.35 * sin(gT * 0.7 + float(i) * 2.0 + gQ.y * 0.5); float2 gK = floor(gQ); float2 gF = fract(gQ) - 0.5;
+        for (int i = 0; i < (gW ? 3 : 2); i++) {
+            float gS = gW ? 5.0 + float(i) * 3.0 : 2.6 + float(i) * 1.7; float2 gQ = gP * gS; gQ.y -= gT * (gW ? 1.7 : 1.1); gQ.x += 0.35 * sin(gT * 0.7 + float(i) * 2.0 + gQ.y * 0.5); float2 gK = floor(gQ); float2 gF = fract(gQ) - 0.5;
             float gA = fract(sin(dot(gK, float2(12.9898, 78.233)) + float(i) * 5.7) * 43758.5453); float gB = fract(gA * 57.31); gF -= float2(gA - 0.5, gB - 0.5) * 0.5;
-            if (gW) { gC = mix(gC, float3(1.0) * (0.35 + 0.65 * max(gN, 0.25)), step(0.35, gB) * (1.0 - smoothstep(0.06, 0.15, length(gF))) * 0.9); }
+            if (gW) { gC = mix(gC, float3(1.0) * (0.35 + 0.65 * max(gN, 0.25)), step(0.62, gB) * (1.0 - smoothstep(0.05, 0.16, length(gF))) * 0.85); }
             else { float gZ = gT * (0.8 + gA) + gA * 6.28; float2 gD = float2(gF.x * cos(gZ) - gF.y * sin(gZ), gF.x * sin(gZ) + gF.y * cos(gZ)); float gL = 1.0 - smoothstep(0.75, 1.0, length(gD / float2(0.13, 0.06))); gC = mix(gC, mix(float3(0.78, 0.36, 0.12), float3(0.86, 0.62, 0.18), gB) * (0.3 + 0.7 * max(gN, 0.2)), step(0.62, gA) * gL); }
         }
     }
@@ -564,7 +564,7 @@ final class RoomView: StageView {
         var px = [UInt8](repeating: 0, count: h.nx * h.ny * 4)
         for (i, v) in h.v.enumerated() { guard let v else { continue }; let lo = SIMD3<Double>(238, 129, 92), md = SIMD3<Double>(247, 206, 112), hi = SIMD3<Double>(94, 196, 130), c = v < 0.5 ? lo + (md - lo) * (v * 2) : md + (hi - md) * (v * 2 - 1); px[i * 4] = UInt8(c.x); px[i * 4 + 1] = UInt8(c.y); px[i * 4 + 2] = UInt8(c.z); px[i * 4 + 3] = 255 }
         guard let d = CGDataProvider(data: Data(px) as CFData), let c = CGImage(width: h.nx, height: h.ny, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: h.nx * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.last.rawValue), provider: d, decode: nil, shouldInterpolate: true, intent: .defaultIntent) else { return }
-        let f = UIGraphicsImageRendererFormat(); f.scale = 1; let img = UIGraphicsImageRenderer(size: CGSize(width: h.nx * 16, height: h.ny * 16), format: f).image { x in x.cgContext.interpolationQuality = .high; UIImage(cgImage: c).draw(in: CGRect(x: 0, y: 0, width: h.nx * 16, height: h.ny * 16)) }
+        let f = UIGraphicsImageRendererFormat.plain(); f.scale = 1; let img = UIGraphicsImageRenderer(size: CGSize(width: h.nx * 16, height: h.ny * 16), format: f).image { x in x.cgContext.interpolationQuality = .high; UIImage(cgImage: c).draw(in: CGRect(x: 0, y: 0, width: h.nx * 16, height: h.ny * 16)) }
         let w = Double(h.nx) * s.sx, l = Double(h.ny) * s.sy, g = SCNPlane(width: w, height: l), m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = img; m.transparency = 0.9; m.writesToDepthBuffer = false; g.materials = [m]
         let n = SCNNode(g, s.x0 + w / 2, 0.008, s.y0 + l / 2); n.eulerAngles.x = -.pi / 2; n.castsShadow = false; let all = SCNNode(); all.addChildNode(n)
         if let b = h.best { let k = SCNMaterial(); k.lightingModel = .constant; k.diffuse.contents = UIColor(hex: 0xFFFFFF); k.isDoubleSided = true; for (r0, r1) in [(0.0001, 0.05), (0.13, 0.165)] { let q = SCNNode(Mesh.lathe([(r1, 0), (r0, 0)], k), b.x, 0.03, b.y); q.castsShadow = false; all.addChildNode(q) } }

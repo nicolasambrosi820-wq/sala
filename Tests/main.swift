@@ -568,4 +568,22 @@ do {
     var p = Project.start; let was = p.room.reverb; p.addReflections(); check("fai da te: meno eco", p.room.recipes.count == p.room.panels.count + p.room.clouds.count && p.room.reverb < was && abs(p.room.bare.reverb - was) < 1e-9)
     p.mood = Mood(sky: .giorno, strip: nil, live: true, out: .neve); check("atmosfera: si salva", (try? JSONDecoder().decode(Project.self, from: JSONEncoder().encode(p)))?.mood == p.mood)
 }
+// I consigli partono da un processo di sistema, che ha solo mezzo mega di memoria di lavoro: se non hanno il loro spazio qui il programma si chiude.
+if mine() {
+    var p = Project.start; p.move(.speaker(0), to: p.drop(.speaker(0), at: Pt(x: 0.9, y: 2.2))); p.tidy(); let q = p, done = DispatchSemaphore(value: 0); var n = 0
+    let t = Thread { if let s = Sim.solve(q) { n = q.fixes(s).count }; done.signal() }; t.stackSize = 256 * 1024; t.start(); done.wait(); check("consigli: bastano 256 KB a chi li chiede", n > 0, n)
+    let l = NSLock(); var seen: [Int] = []; Deep.each(37) { k in l.lock(); seen.append(k); l.unlock() }; check("lavori insieme: tutti e una volta sola", seen.sorted() == Array(0..<37)); check("lavori: uno dentro l'altro", Deep.run { Deep.inside && Deep.run { 7 } == 7 } && !Deep.inside)
+}
+// Il sub non sta dentro una trappola e il woofer guarda la stanza, in ogni angolo e con ogni misura.
+if mine() {
+    var inside = 0, wrong = 0, traps = 0, moved = 0
+    for c in 0..<4 { for kind in [PanelKind.trappola, .tubo] {
+        var p = Project.start; p.room.furniture = []; p.room.openings = []; let b = p.room.bounds, x = c == 0 || c == 3 ? b.x0 + 0.3 : b.x1 - 0.3, y = c < 2 ? b.y0 + 0.3 : b.y1 - 0.3; p.subs = [Sub(x: x, y: y)]
+        for i in p.room.poly.indices { p.room.panels.append(AcousticPanel(kind: kind, wall: i)) }; p.tidy(); let s = p.subs[0], h = p.half(.sub(0)); if p.room.panels.contains(where: { p.trapped($0, s.x, s.y, h.0, h.1) }) { inside += 1 }
+        let fx = [0.0, 1, 0, -1][s.turns], fy = [1.0, 0, -1, 0][s.turns]; if !p.room.contains(s.x + fx * 1.2, s.y + fy * 1.2) { wrong += 1 }; if hypot(s.x - x, s.y - y) > 0.05 { moved += 1 }
+        var q = Project.start; q.room.furniture = []; q.room.openings = []; q.subs = [Sub(x: x, y: y)]; q.tidy(); let at = q.subs[0]; q.addTraps(); traps += q.room.panels.count; let g = q.half(.sub(0)); if q.room.panels.contains(where: { q.trapped($0, at.x, at.y, g.0, g.1) }) { inside += 1 }; q.tidy(); if hypot(q.subs[0].x - at.x, q.subs[0].y - at.y) > 0.01 { wrong += 1 }
+    } }
+    check("sub: mai dentro una trappola", inside == 0 && moved > 0, (inside, moved)); check("sub: il woofer guarda la stanza", wrong == 0, wrong); check("trappole: negli altri angoli ci sono", traps >= 16, traps)
+    var p = Project.start; p.subs = [Sub(x: 0.4, y: 0.4)]; p.tidy(); p.subs[0].turns = 2; p.subs[0].hand = true; p.tidy(); check("sub: girato da te resta così", p.subs[0].turns == 2)
+}
 print(bad == 0 ? "TUTTO BENE" : "\(bad) ERRORI"); exit(bad == 0 ? 0 : 1)

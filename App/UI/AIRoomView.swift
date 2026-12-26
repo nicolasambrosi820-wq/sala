@@ -73,7 +73,7 @@ struct AIRoomView: View {
         Task { @MainActor in
             var o: [UIImage] = []
             for i in n { if let d = try? await i.loadTransferable(type: Data.self), let raw = UIImage(data: d) {
-                let k = min(1, 1600 / max(raw.size.width, raw.size.height)), s = CGSize(width: (raw.size.width * k).rounded(), height: (raw.size.height * k).rounded()), f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = true
+                let k = min(1, 1600 / max(raw.size.width, raw.size.height)), s = CGSize(width: (raw.size.width * k).rounded(), height: (raw.size.height * k).rounded()), f = UIGraphicsImageRendererFormat.plain(); f.scale = 1; f.opaque = true
                 o.append(UIGraphicsImageRenderer(size: s, format: f).image { _ in raw.draw(in: CGRect(origin: .zero, size: s)) })
             } }
             photos = o; busy = false; if o.isEmpty { problem = L("Non riesco ad aprire queste foto. Provane altre.") }

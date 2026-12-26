@@ -21,11 +21,11 @@ enum Reader {
         })
     }
     /// Raddrizza e rimpicciolisce.
-    private static func shrink(_ i: UIImage, _ side: Double) -> UIImage { let k = min(1, side / max(1, Double(max(i.size.width, i.size.height)) * i.scale)) * i.scale, z = CGSize(width: max(1, i.size.width * k), height: max(1, i.size.height * k)), f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = true; return UIGraphicsImageRenderer(size: z, format: f).image { _ in i.draw(in: CGRect(origin: .zero, size: z)) } }
+    private static func shrink(_ i: UIImage, _ side: Double) -> UIImage { let k = min(1, side / max(1, Double(max(i.size.width, i.size.height)) * i.scale)) * i.scale, z = CGSize(width: max(1, i.size.width * k), height: max(1, i.size.height * k)), f = UIGraphicsImageRendererFormat.plain(); f.scale = 1; f.opaque = true; return UIGraphicsImageRenderer(size: z, format: f).image { _ in i.draw(in: CGRect(origin: .zero, size: z)) } }
     /// Solo nelle prove: due ripiani di dorsi inventati.
     static func sample() -> UIImage {
         let l = [("Quartetto Lago", "Notte in cantina"), ("Marea", "Onde lunghe"), ("Le Finestre", "Domenica"), ("Trio Ambra", "Valvole calde"), ("Statale", "Chilometro zero"), ("Alba Piano", "Prima neve"), ("I Cortili", "Biciclette"), ("Radio Collina", "Frequenze"), ("Nina Ferro", "Senza fretta"), ("Orchestra Molo", "Grandi navi"), ("Sale e Vento", "Dune"), ("Officina", "Rumori belli"), ("Lanterna", "Dopo cena"), ("Quinto Piano", "Ascensore")], hue: [UInt32] = [0x22344C, 0xE8E5DC, 0xB3532A, 0x1C1D20, 0x2F7F86, 0xD9B45B, 0x7A2E3A]
-        let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = true; let W = 1500.0, H = 1300.0
+        let f = UIGraphicsImageRendererFormat.plain(); f.scale = 1; f.opaque = true; let W = 1500.0, H = 1300.0
         return UIGraphicsImageRenderer(size: CGSize(width: W, height: H), format: f).image { x in let g = x.cgContext; UIColor(hex: 0x5A3A28).setFill(); g.fill(CGRect(x: 0, y: 0, width: W, height: H))
             for (n, t) in (l + l.reversed().map { ($0.1, $0.0) }).enumerated().prefix(14) { let w = 98.0, X = 60 + Double(n) * w, h = 1130.0 - Double(n % 3) * 22, c = hue[n % 7], ink = c == 0xE8E5DC || c == 0xD9B45B ? UIColor.black : .white
                 UIColor(hex: c).setFill(); g.fill(CGRect(x: X, y: H - 60 - h, width: w - 5, height: h)); g.saveGState(); g.translateBy(x: X + w / 2, y: H - 60 - h + 60); g.rotate(by: .pi / 2)
