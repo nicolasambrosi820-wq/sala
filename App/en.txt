@@ -1738,3 +1738,4 @@ Solo la stanza	Room only
 Condividi e gestisci	Share and manage
 Vista e impostazioni	View and settings
 Modificata	Edited
+Chiuso	Closed
