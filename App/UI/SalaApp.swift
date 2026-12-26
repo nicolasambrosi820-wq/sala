@@ -24,6 +24,8 @@ struct HomeView: View {
     @Environment(Store.self) private var store
     @Environment(\.horizontalSizeClass) private var width
     @Environment(\.scenePhase) private var phase
+    /// Solo per le foto di prova: la relazione come immagine.
+    @State private var paper: UIImage?
     private var panel: Panel? { store.panel }
     /// Ultimo pannello aperto: mentre si chiude non deve cambiare contenuto.
     @State private var shown = Panel.room
@@ -96,6 +98,7 @@ struct HomeView: View {
         .fullScreenCover(isPresented: Binding(get: { store.floor }, set: { store.floor = $0 })) { FloorView().environment(store) }
         // La scelta si esegue a schermata chiusa: due schermate insieme si danno fastidio.
         .fullScreenCover(isPresented: $welcome, onDismiss: begin) { WelcomeView { s in start = s; UserDefaults.standard.set(true, forKey: "benvenuto"); welcome = false } }
+        .overlay { if let paper { Image(uiImage: paper).resizable().scaledToFit().frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.gray) } }
         .onAppear(perform: shot)
     }
     /// Con il pannello aperto restano solo i nomi: la curva è già lì.
@@ -291,6 +294,9 @@ struct HomeView: View {
             case "torri": store.edit { $0.speaker = Catalog.all.first { $0.name == "RP-8000F" } ?? $0.speaker; $0.speakerZ = 0; $0.speakerFinish = .legno; $0.tidy() }; store.selected = .speaker(0)
             case "gestisci": store.panel = .manage
             case "impostazioni": store.panel = .settings
+            case "storia", "misurata": DispatchQueue.main.asyncAfter(deadline: .now() + 6) { store.rehearse(); store.panel = CommandLine.arguments[k + 1] == "storia" ? .story : .measure }
+            case "subito": store.edit { $0 = .fresh }; store.quick()
+            case "pdf": store.go(.better); DispatchQueue.main.asyncAfter(deadline: .now() + 9) { store.rehearse(); if let u = Report.make(store), let q = CGPDFDocument(u as CFURL)?.page(at: 1) { let r = q.getBoxRect(.mediaBox); paper = UIGraphicsImageRenderer(size: r.size).image { x in UIColor.white.setFill(); x.fill(r); x.cgContext.translateBy(x: 0, y: r.height); x.cgContext.scaleBy(x: 1, y: -1); x.cgContext.drawPDFPage(q) } } }
             case "todo": store.edit { $0.done = ["stanza", "casse", "sub"] }; store.panel = .todo
             case "ia": store.photo = true
             case "pannelli", "padedit": store.edit { p in p.resize(5, 4.6, 2.8); p.room.furniture.removeAll { $0.kind == .tv || $0.kind == .mobileTV }; p.room.openings = []; p.room.clouds = [Cloud(x: 2.5, y: 2.2)]

@@ -469,4 +469,10 @@ do {
 }
 // Il disegno sul pavimento vero: gli angoli tornano al loro posto.
 do { let a = Pose(Pt(x: 0, y: 0), Pt(x: 4, y: 0), seen: Pt(x: 1, y: 2), Pt(x: 1, y: 6.1))!, c = a.place(Pt(x: 2, y: 1)); check("realtà aumentata: punto sul pavimento", abs(a.drift - 0.1) < 1e-9 && abs(c.x - 0) < 1e-9 && abs(c.y - 4.05) < 1e-9, c) }
-// La cartella tra iPhone e iPad: nessuna modifica si perde e niente si c
+// La cartella tra iPhone e iPad: nessuna modifica si perde e niente si cancella da solo.
+do {
+    typealias C = (String?, String?, String?, Sync); let v: [C] = [("a", "a", nil, .nothing), ("a", nil, nil, .push), (nil, "a", nil, .pull), ("a", "b", "a", .pull), ("b", "a", "a", .push), ("b", "c", "a", .both), ("a", "b", nil, .both), (nil, "a", "a", .nothing), (nil, "b", "a", .pull), ("a", nil, "a", .push)]
+    check("cartella condivisa: dieci casi", v.allSatisfy { Sync.decide(here: $0.0, there: $0.1, last: $0.2) == $0.3 })
+    var p = Project(); p.done = []; let tutto = Trust.margin(p); p.done = ["stanza", "posto", "casse"]; check("margine: più cose sai, più si stringe", Trust.margin(p) == 4 && tutto == 15, tutto)
+}
+print(bad == 0 ? "TUTTO BENE" : "\(bad) ERRORI"); exit(bad == 0 ? 0 : 1)
