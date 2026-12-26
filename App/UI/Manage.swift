@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 /// L'immagine da mandare si prepara prima, mentre leggi la pagina: quando tocchi, il foglio di condivisione si apre subito.
 struct ShareImage: View {
     @Environment(Store.self) private var store
-    @State private var url: URL?
+    @State private var url: URL?, of: String?
     @State private var small: Image?
     @State private var failed = false
     @State private var again = 0
@@ -19,12 +19,15 @@ struct ShareImage: View {
         .buttonStyle(.plain).task(id: "\(again) \(store.current) \(store.score?.total ?? 0) \(store.best?.id ?? "")") { await make() }
     }
     private func make() async {
-        url = nil; failed = false; try? await Task.sleep(for: .milliseconds(350))
+        // L'immagine di prima resta pronta mentre si rifà; se è di un'altra stanza sparisce subito.
+        if of != store.current { url = nil }; failed = false; try? await Task.sleep(for: .milliseconds(350))
+        // Lo scatto della stanza è pesante: si fa una volta sola, a conti finiti.
+        for _ in 0..<20 { if Task.isCancelled { return }; if !store.busy, store.fixes != nil { break }; try? await Task.sleep(for: .milliseconds(250)) }
         for _ in 0..<8 {
             if Task.isCancelled { return }
             if let i = Postcard.draw(store) {
                 let to = URL.temporaryDirectory.appending(path: "Sala.png"), ok = await Task.detached(priority: .userInitiated) { () -> Bool in guard let d = i.pngData() else { return false }; return (try? d.write(to: to, options: .atomic)) != nil }.value
-                if Task.isCancelled { return }; if ok { small = Image(uiImage: i); url = to; return }
+                if Task.isCancelled { return }; if ok { small = Image(uiImage: i); url = to; of = store.current; return }
             }
             try? await Task.sleep(for: .milliseconds(500))
         }

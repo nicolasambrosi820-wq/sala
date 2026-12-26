@@ -110,7 +110,7 @@ struct CarCurveView: View {
                 if full { for d in [-20.0, -10, 0, 10] { var g = Path(); g.move(to: CGPoint(x: l, y: Y(d + mean))); g.addLine(to: CGPoint(x: Double(s.width), y: Y(d + mean))); x.stroke(g, with: .color(.primary.opacity(0.08))); x.draw(Text(num(d, 0)).font(.caption).foregroundStyle(.secondary), at: CGPoint(x: l - 6, y: Y(d + mean)), anchor: .trailing) }; for f in [30.0, 50, 100, 160] { x.draw(Text(num(f, 0)).font(.caption).foregroundStyle(.secondary), at: CGPoint(x: X(f), y: Double(s.height)), anchor: .bottom) } }
                 func path(_ v: [Double]) -> Path { var g = Path(); for i in v.indices { let z = CGPoint(x: X(Car.freqs[i]), y: Y(v[i])); if i == 0 { g.move(to: z) } else { g.addLine(to: z) } }; return g }
                 if full { if c.sub { x.stroke(path(q.sub), with: .color(.orange.opacity(0.8)), style: StrokeStyle(lineWidth: 1.6, dash: [5, 4])) }; x.stroke(path(q.front), with: .color(.gray), style: StrokeStyle(lineWidth: 1.6, dash: [5, 4])) }
-                x.stroke(path(q.sum), with: .color(Theme.ember), style: StrokeStyle(lineWidth: full ? 2.8 : 2.4, lineCap: .round, lineJoin: .round))
+                x.stroke(path(q.sum), with: .color(Theme.touch), style: StrokeStyle(lineWidth: full ? 2.8 : 2.4, lineCap: .round, lineJoin: .round))
             }.frame(height: full ? 150 : 46)
             if full { Text(L("Arancione il totale, arancio il sub, grigio le porte")).font(.footnote).foregroundStyle(Theme.soft) }
         }

@@ -10,7 +10,7 @@ struct Postcard: Transferable {
     }
     @MainActor static func draw(_ store: Store) -> UIImage? {
         guard let room = store.portrait?() else { return nil }
-        let W = 1080.0, H = 1350.0, p = store.project, b = p.room.bounds, dark = UITraitCollection.current.userInterfaceStyle == .dark, back = Theme.stage(dark), ink = UIColor(hex: dark ? 0xF3F0EA : 0x151515), soft = UIColor(hex: dark ? 0xA29E96 : 0x6B6862), ember = UIColor(hex: dark ? 0xF07A45 : 0xCB4A17)
+        let W = 1080.0, H = 1350.0, p = store.project, b = p.room.bounds, dark = UITraitCollection.current.userInterfaceStyle == .dark, back = Theme.stage(dark), ink = UIColor(hex: dark ? 0xF4F5F7 : 0x111214), soft = UIColor(hex: dark ? 0xA0A5AE : 0x5F646C), ember = UIColor(hex: dark ? 0x5AA2FF : 0x0A62DE)
         let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = true
         return UIGraphicsImageRenderer(size: CGSize(width: W, height: H), format: f).image { x in
             back.setFill(); x.fill(CGRect(x: 0, y: 0, width: W, height: H))
@@ -28,7 +28,7 @@ struct Postcard: Transferable {
             let left = 72.0, wide = W - 2 * left, n = store.score.map { "\($0.total)" }
             if let n { put(n, 190, .bold, ink, CGPoint(x: left - 8, y: 838), 400); let used = (n as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: 190, weight: .bold), .kern: -6]).width; put(L("su 100"), 46, .medium, soft, CGPoint(x: left + used + 6, y: 976), 300) }
             put(p.speaker.label, 46, .bold, ink, CGPoint(x: left, y: 1068), wide)
-            put(([p.subs.isEmpty ? nil : p.subModel?.label ?? L("sub fatto in casa"), p.amp.model?.label].compactMap { $0 } + ["\(num(b.x1 - b.x0, 2)) × \(num(b.y1 - b.y0, 2)) m"]).joined(separator: "  ·  "), 34, .regular, soft, CGPoint(x: left, y: 1130), wide)
+            put(([p.subs.isEmpty ? nil : p.subModel?.label ?? L("sub fatto in casa"), p.amp.model?.label].compactMap { $0 } + [Units.area(b.x1 - b.x0, b.y1 - b.y0)]).joined(separator: "  ·  "), 34, .regular, soft, CGPoint(x: left, y: 1130), wide)
             if let q = store.best, !q.act.isEmpty { ember.setFill(); UIBezierPath(ovalIn: CGRect(x: left, y: q.act.count < 49 ? 1217 : 1207, width: 16, height: 16)).fill(); let say: String = q.act.hasSuffix(".") ? String(q.act.dropLast()) : q.act
                 // Un consiglio lungo va su due righe: tagliato non serve a nessuno.
                 if say.count < 48 { put(say, 36, .semibold, ink, CGPoint(x: left + 32, y: 1202), wide - 32) } else { (say as NSString).draw(in: CGRect(x: left + 32, y: 1196, width: wide - 32, height: 80), withAttributes: [.font: UIFont.systemFont(ofSize: 30, weight: .semibold), .foregroundColor: ink, .kern: -0.4]) }

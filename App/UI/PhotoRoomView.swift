@@ -62,16 +62,16 @@ struct PhotoRoomView: View {
             ZStack(alignment: .topLeading) {
                 Image(uiImage: img).resizable().frame(width: W * k, height: H * k).position(x: ox + W * k / 2, y: oy + H * k / 2)
                 if stage == .corners, corners.count == 4 {
-                    Path { p in p.addLines(corners.map(at)); p.closeSubpath() }.fill(Theme.ember.opacity(0.14)); Path { p in p.addLines(corners.map(at)); p.closeSubpath() }.stroke(Theme.ember, lineWidth: 2.5)
+                    Path { p in p.addLines(corners.map(at)); p.closeSubpath() }.fill(Theme.touch.opacity(0.14)); Path { p in p.addLines(corners.map(at)); p.closeSubpath() }.stroke(Theme.touch, lineWidth: 2.5)
                     ForEach(0..<4, id: \.self) { i in
-                        Circle().fill(Color.white).stroke(Theme.ember, lineWidth: 3).frame(width: 22, height: 22).frame(width: 54, height: 54).contentShape(.circle).position(at(corners[i])).accessibilityLabel(Text(L("Angolo \(i + 1)")))
+                        Circle().fill(Color.white).stroke(Theme.touch, lineWidth: 3).frame(width: 22, height: 22).frame(width: 54, height: 54).contentShape(.circle).position(at(corners[i])).accessibilityLabel(Text(L("Angolo \(i + 1)")))
                             .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .named("foto")).onChanged { v in drag = i; let px = (Double(v.location.x) - ox) / k, py = (Double(v.location.y) - oy) / k; corners[i] = Pt(x: min(W, max(0, px)), y: min(H, max(0, py))) }.onEnded { _ in drag = nil })
                     }
                     if let d = drag { loupe(img, corners[d]).position(x: ox + corners[d].x * k < gw / 2 ? gw - 76 : 76, y: 76) }
                 }
                 if stage == .things {
                     ForEach(things) { f in outline(f, at) }
-                    if let p = first { Circle().fill(Theme.ember).frame(width: 14, height: 14).position(at(p)) }
+                    if let p = first { Circle().fill(Theme.touch).frame(width: 14, height: 14).position(at(p)) }
                 }
             }
             .contentShape(.rect).coordinateSpace(.named("foto"))
@@ -82,7 +82,7 @@ struct PhotoRoomView: View {
     /// Lente: il dito copre l'angolo, qui si vede.
     private func loupe(_ img: UIImage, _ p: Pt) -> some View {
         let z = 132.0 / (Double(max(img.size.width, img.size.height)) * 0.07), W = Double(img.size.width) * z, H = Double(img.size.height) * z
-        return ZStack { Image(uiImage: img).resizable().frame(width: W, height: H).offset(x: W / 2 - p.x * z, y: H / 2 - p.y * z); Rectangle().fill(Theme.ember).frame(width: 1.5, height: 132); Rectangle().fill(Theme.ember).frame(width: 132, height: 1.5) }
+        return ZStack { Image(uiImage: img).resizable().frame(width: W, height: H).offset(x: W / 2 - p.x * z, y: H / 2 - p.y * z); Rectangle().fill(Theme.touch).frame(width: 1.5, height: 132); Rectangle().fill(Theme.touch).frame(width: 132, height: 1.5) }
             .frame(width: 132, height: 132).clipShape(.circle).overlay { Circle().stroke(Color.white, lineWidth: 4) }.shadow(color: Color.black.opacity(0.25), radius: 8).allowsHitTesting(false)
     }
     private func outline(_ f: Furniture, _ at: (Pt) -> CGPoint) -> some View {
