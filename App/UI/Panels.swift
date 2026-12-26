@@ -247,7 +247,7 @@ struct RoomPanel: View {
                 if (r.ceiling.beams ?? 0) > 0 { ColorRow(label: L("Colore delle travi"), start: 0x8A6242, value: store.bind(\.room.ceiling.beamColor)) }
             }
         }
-        .onDisappear { store.mark("stanza") }
+        .onChange(of: store.project.room.poly) { _, _ in store.mark("stanza") }.onChange(of: store.project.room.ceiling.high) { _, _ in store.mark("stanza") }
     }
     private var materials: some View {
         let r = store.project.room

@@ -91,7 +91,7 @@ struct HomeView: View {
         .onChange(of: panel) { _, n in if let n { need = 0; store.panelNeed = 0; shown = n; settle(true) } }
         .onChange(of: store.panelNeed) { _, n in need = n; settle(false) }.onChange(of: high) { _, _ in settle(false) }
         .onChange(of: store.fresh) { _, _ in Task { try? await Task.sleep(for: .milliseconds(700)); welcome = true } }
-        .onChange(of: phase) { _, n in if n != .active { store.flush() }; if n != .inactive { Cloud.shared.run() } }
+        .onChange(of: phase) { _, n in if n != .active { store.flush() }; if n != .inactive { Folder.shared.run() } }
         .alert(L("Non riesco ad aprirlo"), isPresented: Binding(get: { store.problem != nil }, set: { if !$0 { store.problem = nil } })) { Button("Ok") {} } message: { Text(store.problem ?? "") }
         .fullScreenCover(isPresented: Binding(get: { store.photo }, set: { store.photo = $0; if !$0 { store.photoNew = false } })) { PhotoRoomView().environment(store) }
         .fullScreenCover(isPresented: Binding(get: { store.scan }, set: { store.scan = $0 })) { ScanView().environment(store) }
@@ -294,9 +294,9 @@ struct HomeView: View {
             case "torri": store.edit { $0.speaker = Catalog.all.first { $0.name == "RP-8000F" } ?? $0.speaker; $0.speakerZ = 0; $0.speakerFinish = .legno; $0.tidy() }; store.selected = .speaker(0)
             case "gestisci": store.panel = .manage
             case "impostazioni": store.panel = .settings
-            case "storia", "misurata": DispatchQueue.main.asyncAfter(deadline: .now() + 6) { store.rehearse(); store.panel = CommandLine.arguments[k + 1] == "storia" ? .story : .measure }
+            case "storia", "misurata": DispatchQueue.main.asyncAfter(deadline: .now() + 4) { store.rehearse(); store.panel = CommandLine.arguments[k + 1] == "storia" ? .story : .measure }
             case "subito": store.edit { $0 = .fresh }; store.quick()
-            case "pdf": store.go(.better); DispatchQueue.main.asyncAfter(deadline: .now() + 9) { store.rehearse(); if let u = Report.make(store), let q = CGPDFDocument(u as CFURL)?.page(at: 1) { let r = q.getBoxRect(.mediaBox); paper = UIGraphicsImageRenderer(size: r.size).image { x in UIColor.white.setFill(); x.fill(r); x.cgContext.translateBy(x: 0, y: r.height); x.cgContext.scaleBy(x: 1, y: -1); x.cgContext.drawPDFPage(q) } } }
+            case "pdf": store.go(.better); DispatchQueue.main.asyncAfter(deadline: .now() + 5) { store.rehearse(); if let u = Report.make(store), let q = CGPDFDocument(u as CFURL)?.page(at: 1) { let r = q.getBoxRect(.mediaBox); paper = UIGraphicsImageRenderer(size: r.size).image { x in UIColor.white.setFill(); x.fill(r); x.cgContext.translateBy(x: 0, y: r.height); x.cgContext.scaleBy(x: 1, y: -1); x.cgContext.drawPDFPage(q) } } }
             case "todo": store.edit { $0.done = ["stanza", "casse", "sub"] }; store.panel = .todo
             case "ia": store.photo = true
             case "pannelli", "padedit": store.edit { p in p.resize(5, 4.6, 2.8); p.room.furniture.removeAll { $0.kind == .tv || $0.kind == .mobileTV }; p.room.openings = []; p.room.clouds = [Cloud(x: 2.5, y: 2.2)]

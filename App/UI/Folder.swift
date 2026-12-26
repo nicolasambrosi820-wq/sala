@@ -2,8 +2,8 @@ import CryptoKit
 import SwiftUI
 
 /// Tiene uguali le stanze tra i tuoi dispositivi con una cartella di iCloud Drive (o di un altro servizio) che scegli tu. Non cancella mai niente dalla cartella.
-@Observable final class Cloud {
-    static let shared = Cloud()
+@Observable final class Folder {
+    static let shared = Folder()
     private(set) var name: String? = UserDefaults.standard.string(forKey: "cartellaNome")
     private(set) var last: Date? = UserDefaults.standard.object(forKey: "cartellaData") as? Date
     private(set) var busy = false
@@ -51,10 +51,10 @@ import SwiftUI
     private static func read(_ u: URL) -> Data? { var d: Data?, e: NSError?; NSFileCoordinator().coordinate(readingItemAt: u, options: [], error: &e) { d = try? Data(contentsOf: $0) }; return d }
     private static func write(_ d: Data, _ u: URL) -> Bool { var ok = false, e: NSError?; NSFileCoordinator().coordinate(writingItemAt: u, options: .forReplacing, error: &e) { ok = (try? d.write(to: $0, options: .atomic)) != nil }; return ok }
 }
-struct CloudSection: View {
+struct FolderSection: View {
     @State private var picking = false
     var body: some View {
-        let c = Cloud.shared
+        let c = Folder.shared
         Section {
             if let n = c.name {
                 HStack { Label(n, systemImage: "folder").foregroundStyle(Theme.ink).lineLimit(1); Spacer(); if c.busy { ProgressView() } else { Button(L("Aggiorna")) { c.run() }.buttonStyle(.borderless) } }
