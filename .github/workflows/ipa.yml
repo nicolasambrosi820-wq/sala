@@ -7,8 +7,8 @@ jobs:
   foto:
     strategy:
       fail-fast: false
-      matrix: { d: [A, B, C, iPad] }
-    runs-on: macos-26
+      matrix: { include: [{ d: A, m: macos-26 }, { d: B, m: macos-15 }, { d: C, m: macos-15 }, { d: iPad, m: macos-26 }] }
+    runs-on: ${{ matrix.m }}
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
@@ -18,6 +18,6 @@ jobs:
           bash Tests/shots.sh ${{ matrix.d }} || true
       - if: always()
         run: |
-          mkdir -p shots; cp /tmp/sim.log shots/ 2>/dev/null; cd shots; grep "error:" sim.log > errori.txt; tail -30 sim.log > s.txt; mv s.txt sim.log; git init -q -b provahome-${{ matrix.d }}; git add -A
+          mkdir -p shots; cp /tmp/sim.log shots/ 2>/dev/null; cd shots; grep "error:" sim.log > errori.txt || true; tail -30 sim.log > s.txt; mv s.txt sim.log; git init -q -b provahome-${{ matrix.d }}; git add -A
           git -c user.name=Sala -c user.email=sala@users.noreply.github.com commit -qm "Foto ${{ github.run_number }}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" provahome-${{ matrix.d }}
