@@ -57,9 +57,9 @@ enum FurnitureKind: String, Codable, CaseIterable, Identifiable {
 }
 /// Quello che metti nel rack, un ripiano alla volta.
 enum Gear: String, Codable, CaseIterable, Identifiable {
-    case vuoto, giradischi, cd, ampli, vinili, pre, finale, phono, dac, streamer, tuner, cassette, bobine, eq, spettro, vu, cuffie, corrente, compact, nastri, minidisc, video, server, lavadischi, supporto, orologio, lume, piantina
+    case vuoto, giradischi, cd, ampli, vinili, pre, finale, phono, dac, streamer, tuner, cassette, bobine, eq, spettro, vu, cuffie, corrente, compact, nastri, minidisc, video, server, lavadischi, supporto, orologio, lume, piantina, mostra
     var id: String { rawValue }
-    var name: String { switch self { case .vuoto: L("Niente"); case .giradischi: L("Giradischi"); case .cd: L("Lettore CD"); case .ampli: L("Amplificatore"); case .vinili: L("Vinili"); case .pre: L("Preamplificatore"); case .finale: L("Finale di potenza"); case .phono: L("Pre phono"); case .dac: L("DAC"); case .streamer: L("Lettore di rete"); case .tuner: L("Radio FM"); case .cassette: L("Piastra a cassette"); case .bobine: L("Registratore a bobine"); case .eq: L("Equalizzatore"); case .spettro: L("Analizzatore di spettro"); case .vu: L("Indicatori a lancetta"); case .cuffie: L("Ampli per cuffie"); case .corrente: L("Multipresa filtrata"); case .compact: L("CD"); case .nastri: L("Cassette"); case .minidisc: L("MiniDisc"); case .video: L("Lettore Blu-ray"); case .server: L("Server musicale"); case .lavadischi: L("Lavadischi"); case .supporto: L("Cuffie sul supporto"); case .orologio: L("Orologio a tubi"); case .lume: L("Lampada"); case .piantina: L("Piantina") } }
+    var name: String { switch self { case .vuoto: L("Niente"); case .giradischi: L("Giradischi"); case .cd: L("Lettore CD"); case .ampli: L("Amplificatore"); case .vinili: L("Vinili"); case .pre: L("Preamplificatore"); case .finale: L("Finale di potenza"); case .phono: L("Pre phono"); case .dac: L("DAC"); case .streamer: L("Lettore di rete"); case .tuner: L("Radio FM"); case .cassette: L("Piastra a cassette"); case .bobine: L("Registratore a bobine"); case .eq: L("Equalizzatore"); case .spettro: L("Analizzatore di spettro"); case .vu: L("Indicatori a lancetta"); case .cuffie: L("Ampli per cuffie"); case .corrente: L("Multipresa filtrata"); case .compact: L("CD"); case .nastri: L("Cassette"); case .minidisc: L("MiniDisc"); case .video: L("Lettore Blu-ray"); case .server: L("Server musicale"); case .lavadischi: L("Lavadischi"); case .supporto: L("Cuffie sul supporto"); case .orologio: L("Orologio a tubi"); case .lume: L("Lampada"); case .piantina: L("Piantina"); case .mostra: L("Copertina in mostra") } }
     static let start: [Gear] = [.vuoto, .ampli, .vuoto, .vuoto]
 }
 /// Mobile con le sue misure. `z` è la distanza da terra, `low` l'altezza del vano in basso della libreria.
@@ -74,6 +74,8 @@ struct Furniture: Codable, Equatable, Identifiable {
     var gear: [Gear]?
     /// Il colore degli apparecchi, se non è il loro.
     var tones: [String: Int]?
+    /// Cosa c'è nella cornice: "foto:" e il file sul telefono, "disco" per quello in ascolto, "disco:" e quale. Vuoto: un disegno.
+    var face: String?
     /// Che rack è. Vuoto: quello di sempre, a quattro piani.
     var cabinet: Cabinet?
     /// Modellato apposta dalle foto: il nome del pezzo. Se un pezzo unico vale per piu' mobili (una parete attrezzata), uno solo si disegna e gli altri, `quiet`, contano per il suono e le ombre.
@@ -406,7 +408,9 @@ enum Wood: String, Codable, CaseIterable, Identifiable {
     var density: Double { switch self { case .mdf: 750; case .betulla: 680; case .truciolare: 650; case .osb: 620; case .rovere: 710 } }
     var info: String { switch self { case .mdf: L("Il più usato: sordo, preciso, economico. Teme l'acqua."); case .betulla: L("Leggero e rigidissimo, regge le viti. Costa di più."); case .truciolare: L("Economico, bordi fragili."); case .osb: L("Robusto ma ruvido, per prove e cantina."); case .rovere: L("Bello, ma si muove con l'umidità: meglio impiallacciare.") } }
 }
-struct Sub: Codable, Equatable { var x: Double; var y: Double; var turns = 0 }
+struct Sub: Codable, Equatable { var x: Double; var y: Double; var turns = 0
+    /// Girato da te: resta com'è. Altrimenti il woofer guarda sempre la stanza.
+    var hand: Bool? }
 struct Project: Codable, Equatable {
     var room = Room()
     var speaker: SpeakerModel = Catalog.base[0] { didSet { guard speaker.id != oldValue.id else { return }; if let v = speaker.db { sens = v }; if let o = speaker.ohm { amp.ohm = o < 5 ? 4 : o < 7 ? 6 : 8; if let m = amp.model { amp.watt = m.watt(amp.ohm) } } } }
@@ -474,6 +478,8 @@ struct Project: Codable, Equatable {
     /// L'altro impianto: quello dei sogni quando guardi il tuo, il tuo quando guardi il sogno.
     var other: Impianto?, dreaming: Bool?
     var mood: Mood?
+    /// Che cavi hai scelto, per ogni collegamento. L'asterisco vale per tutti gli altri.
+    var cords: [String: Cord]?
     /// Una stanza pronta che stai solo visitando: uscendo si butta.
     var visit: Bool?
 
@@ -520,7 +526,7 @@ extension Project {
         case .ear: ear = p
         case .extra(let c): if let k = extras.firstIndex(where: { $0.id == c }) { extras[k].x = p.x; extras[k].y = p.y; extras[k].z = extraZ(extras[k]) }
         case .speaker(let n): if speakers.indices.contains(n) { speakers[n] = p }
-        case .sub(let n): if subs.indices.contains(n) { subs[n].x = p.x; subs[n].y = p.y }
+        case .sub(let n): if subs.indices.contains(n) { subs[n].x = p.x; subs[n].y = p.y; faceSub(n) }
         case .furniture(let id):
             guard let k = room.furniture.firstIndex(where: { $0.id == id }) else { return }; let dx = p.x - room.furniture[k].x, dy = p.y - room.furniture[k].y; room.furniture[k].x = p.x; room.furniture[k].y = p.y
             // Un pezzo unico si sposta tutto insieme, con quello che ci sta sopra.
@@ -629,9 +635,26 @@ extension Project {
         }
     }
     /// Vero se una cassa a terra sta dove passa l'anta di una porta.
+    /// Una trappola d'angolo occupa il pavimento come un mobile: niente casse o sub lì dentro.
+    func trapped(_ q: AcousticPanel, _ x: Double, _ y: Double, _ a: Double, _ b: Double) -> Bool {
+        guard q.kind.corner, room.poly.indices.contains(q.wall) else { return false }; let n = room.poly.count, c = room.poly[q.wall], e = room.poly[room.next(q.wall)], f = room.poly[(q.wall + n - 1) % n], w = q.size.w, air = 0.03
+        let le = max(0.01, hypot(e.x - c.x, e.y - c.y)), lf = max(0.01, hypot(f.x - c.x, f.y - c.y)), ex = (e.x - c.x) / le, ey = (e.y - c.y) / le, fx = (f.x - c.x) / lf, fy = (f.y - c.y) / lf, det = ex * fy - ey * fx; guard abs(det) > 0.2 else { return false }
+        if q.kind == .tubo { let r = w / 2 + 0.03, px = c.x + (ex + fx) * r, py = c.y + (ey + fy) * r; return hypot(max(0, abs(px - x) - a), max(0, abs(py - y) - b)) < w / 2 + air }
+        // Il lato lungo della trappola va da un muro all'altro: conta l'angolo dell'oggetto che ci arriva più vicino.
+        return [(-1.0, -1.0), (1, -1), (1, 1), (-1, 1)].contains { s in let dx = x + a * s.0 - c.x, dy = y + b * s.1 - c.y, u = (dx * fy - dy * fx) / det, v = (ex * dy - ey * dx) / det; return u > -0.1 && v > -0.1 && u + v < w + air * 1.42 }
+    }
+    /// Il woofer verso la parte libera della stanza, e tra due uguali verso di te.
+    mutating func faceSub(_ n: Int) {
+        guard subs.indices.contains(n), subs[n].hand != true, support(.sub(n)) == nil else { return }; let s = subs[n], l = max(0.1, hypot(ear.x - s.x, ear.y - s.y)); var best = subs[n].turns, top = -Double.infinity
+        for t in 0..<4 {
+            let dx = [0.0, 1, 0, -1][t], dy = [1.0, 0, -1, 0][t]; var free = 0.0; while free < 1.5, room.contains(s.x + dx * (free + 0.1), s.y + dy * (free + 0.1)) { free += 0.1 }
+            let v = free + 0.6 * ((ear.x - s.x) * dx + (ear.y - s.y) * dy) / l; if v > top + 1e-6 { top = v; best = t }
+        }
+        subs[n].turns = best
+    }
     func jams(_ i: Item, _ x: Double, _ y: Double, _ a: Double, _ b: Double) -> Bool {
         switch i { case .furniture, .ear: return false; case .extra(let c): if c.hasPrefix("t") || c != "c" && surround.mount != .piedistallo { return false }; default: break }
-        guard support(i) == nil else { return false }
+        guard support(i) == nil else { return false }; if room.panels.contains(where: { trapped($0, x, y, a, b) }) { return true }
         for o in room.openings where o.kind == .porta && room.poly.indices.contains(o.wall) {
             let p = room.poly[o.wall], q = room.poly[room.next(o.wall)], l = max(0.01, room.length(o.wall)), ex = (q.x - p.x) / l, ey = (q.y - p.y) / l; var nx = -ey, ny = ex
             let c = room.onWall(o.wall, o.s); if !room.contains(c.x + nx * 0.1, c.y + ny * 0.1) { nx = -nx; ny = -ny }
@@ -725,7 +748,7 @@ extension Project {
         }
         var done = room.furniture.map { Item.furniture($0.id) }
         for n in speakers.indices { speakers[n] = placed(.speaker(n), speakers[n], against: done); if support(.speaker(n)) != nil, let k = restKey(.speaker(n)), collides(.speaker(n), speakers[n].x, speakers[n].y, against: done) { rests[k] = nil; speakers[n] = placed(.speaker(n), speakers[n], against: done) }; done.append(.speaker(n)) }
-        for n in subs.indices { let q = placed(.sub(n), Pt(x: subs[n].x, y: subs[n].y), against: done); subs[n].x = q.x; subs[n].y = q.y; done.append(.sub(n)) }
+        for n in subs.indices { faceSub(n); let q = placed(.sub(n), Pt(x: subs[n].x, y: subs[n].y), against: done); subs[n].x = q.x; subs[n].y = q.y; faceSub(n); done.append(.sub(n)) }
         // Una surround sopra un mobile ci si appoggia: niente stand piantato in mezzo.
         for e in extras where !e.ch.top && surround.mount == .piedistallo && support(.extra(e.id)) == nil { for f in room.furniture where f.kind.flat { let (a, b) = half(.furniture(f.id)); if abs(e.x - f.x) < a, abs(e.y - f.y) < b, let r = seats(.extra(e.id), on: f).last(where: { $0.fits && $0.rest.level == -1 }), let k = restKey(.extra(e.id)) { rests[k] = r.rest; break } } }
         for e in extras {

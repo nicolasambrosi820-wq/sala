@@ -337,7 +337,10 @@ extension Project {
             for w in [0.7, 0.6, 0.5, 0.4] where w <= most && room.trapFits(i, w) {
                 if room.openings.contains(where: { $0.wall == i && $0.s - $0.w / 2 < w || $0.wall == prev && $0.s + $0.w / 2 > room.length(prev) - w }) || tall.contains(where: { abs($0.0.x - c.x) < $0.1.0 + w * 0.76 && abs($0.0.y - c.y) < $0.1.1 + w * 0.76 }) { continue }
                 let h: Double = min(3, ((room.height(c.x, c.y) - 0.05) * 10).rounded(.down) / 10); if h < 0.8 { break }
-                var q = AcousticPanel(kind: .trappola, wall: i); q.w = w; q.h = h; room.panels.append(q); break
+                var q = AcousticPanel(kind: .trappola, wall: i); q.w = w; q.h = h
+                // Dove c'è già una cassa o il sub la trappola non ci va, o ci va più piccola.
+                if (speakers.indices.map { Item.speaker($0) } + subs.indices.map { Item.sub($0) }).contains(where: { o in guard support(o) == nil, let at = position(o) else { return false }; let s = half(o); return trapped(q, at.x, at.y, s.0, s.1) }) { continue }
+                room.panels.append(q); break
             }
         }
     }
@@ -384,7 +387,8 @@ extension Project {
         /// Serve comprare qualcosa.
         var buy = false }
     /// Prova ogni rimedio sulla stanza vera e dice quanto migliora.
-    func fixes(_ s: Solution, _ hunt: Hunt? = nil) -> [Fix] {
+    func fixes(_ s: Solution, _ hunt: Hunt? = nil) -> [Fix] { Deep.run { search(s, hunt) } }
+    private func search(_ s: Solution, _ hunt: Hunt?) -> [Fix] {
         func fix(_ id: String, _ n: String, _ d: String, _ p: Project, _ q: Solution) -> Fix { { let c = p.curve(q); return Fix(curve: c.sum.map { $0 - c.mean }, side: c.side, id: id, name: n, detail: d, flat: c.flat, reverb: p.room.reverb, project: p) }() }
         func dsp(_ p: Project, _ q: Solution) -> Project { var r = p; r.eqOn = false; let c = r.curve(q).sum; r.eq = Audio.autoEQ(Sim.freqs, c, 20, 160); r.eqOn = !r.eq.isEmpty; return r }
         let now = curve(s).sum, sound = Sound(now), none = subs.isEmpty
@@ -456,7 +460,8 @@ extension Project {
         if let a = free { return a }; return paid ?? best(0.7) { !$0.buy && $0.id != "dsp" }
     }
     /// Il posto migliore per le casse in tutta la parte davanti a te. Vale anche se guadagna poco.
-    func bestSpeakers(_ s: Solution) -> Fix? {
+    func bestSpeakers(_ s: Solution) -> Fix? { Deep.run { bestPlace(s) } }
+    private func bestPlace(_ s: Solution) -> Fix? {
         guard speakers.count == 2 else { return nil }
         if wrong == nil { // già a posto: si cerca solo di meglio, senza muovere te
             var best = self, bf = curve(s).flat + placeCost - 0.1; if support(.speaker(0)) != nil { if let q = shelved(s), q.curve(s).flat + q.placeCost < bf { best = q } } else if support(.speaker(1)) == nil { for q in places() { var u = q.p; if !u.subs.isEmpty { u.filter = u.aligned(s) }; let c = u.curve(s).flat + q.cost; if c < bf { bf = c; best = u } } }
@@ -500,7 +505,7 @@ extension Project {
             let seats = no.contains("siediti") ? [] : [0.3, 0.6, -0.3, -0.6].compactMap { a -> Project? in
                 guard let t = p.sitting(a) else { return nil }; let gap = t.room.poly.indices.map { Sim.segment(t.ear.x, t.ear.y, t.room.poly[$0], t.room.poly[t.room.next($0)]) }.min() ?? 1; return gap < 0.4 ? nil : t }
             let lock = NSLock(); var found: [Int: (Project, Solution, Double)] = [:]; let base = p, here = q
-            DispatchQueue.concurrentPerform(iterations: seats.count + 1) { k in
+            Deep.each(seats.count + 1) { k in
                 Calm.rest()
                 let t = k == 0 ? base : seats[k - 1]; guard let u = k == 0 ? here : Sim.solve(t) else { return }; var o: (Project, Solution, Double)?
                 func look(_ v: Project, _ cost: Double) { guard v.wrong == nil else { return }; var v = v; if !v.subs.isEmpty { v.filter = v.aligned(u) }; let c = Score(v, v.curve(u)).exact - cost - v.spread; if c > (o?.2 ?? -.infinity) { o = (v, u, c) } }
@@ -534,7 +539,7 @@ extension Project {
         // Mai più vicino di quanto serve alle casse, mai con la testa contro il muro.
         let tries = (bad == nil ? [0.3, 0.6, -0.3, -0.6] : bad == .narrow ? [0.3, 0.6, 0.9, 1.2] : [-0.3, -0.45, -0.6, -0.9]).compactMap { a -> Project? in guard let t = sitting(a), t.wrong == nil else { return nil }; let gap = t.room.poly.indices.map { Sim.segment(t.ear.x, t.ear.y, t.room.poly[$0], t.room.poly[t.room.next($0)]) }.min() ?? 1; return gap < (bad == nil ? 0.4 : 0.3) ? nil : t }
         // Una prova per ogni nucleo: sul telefono sono quattro calcoli insieme invece che in fila.
-        let lock = NSLock(); var found: [Int: Solution] = [:]; DispatchQueue.concurrentPerform(iterations: tries.count) { k in Calm.rest(); if let q = Sim.solve(tries[k]) { lock.lock(); found[k] = q; lock.unlock() } }
+        let lock = NSLock(); var found: [Int: Solution] = [:]; Deep.each(tries.count) { k in Calm.rest(); if let q = Sim.solve(tries[k]) { lock.lock(); found[k] = q; lock.unlock() } }
         for k in tries.indices { guard let q = found[k] else { continue }; var t = tries[k]; if !t.subs.isEmpty { t.filter = t.aligned(q) }; let c = t.spread - Score(t, t.curve(q)).exact; if c < bf { bf = c; best = (t, q) } }
         return best
     }
@@ -616,7 +621,7 @@ enum Chooser {
         }
         // Ogni nucleo prova la sua parte di catalogo.
         var parts = [[Pick]](repeating: [], count: 8); let lock = NSLock()
-        DispatchQueue.concurrentPerform(iterations: 8) { n in let mine = stride(from: n, to: all.count, by: 8).compactMap { k in Calm.rest(); return one(all[k]) }; lock.lock(); parts[n] = mine; lock.unlock() }
+        Deep.each(8) { n in let mine = stride(from: n, to: all.count, by: 8).compactMap { k in Calm.rest(); return one(all[k]) }; lock.lock(); parts[n] = mine; lock.unlock() }
         let r = parts.flatMap { $0 }
         return Array(r.sorted { $0.score != $1.score ? $0.score > $1.score : $0.driver.id < $1.driver.id }.prefix(40))
     }

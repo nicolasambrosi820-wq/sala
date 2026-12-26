@@ -23,7 +23,7 @@ import Vision
     }
     /// Salva una foto rimpicciolita e dà il suo nome.
     func keep(_ i: UIImage, side: Double = 1200) -> String? {
-        let k = min(1, side / max(1, Double(max(i.size.width, i.size.height)))), z = CGSize(width: i.size.width * k, height: i.size.height * k), f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = true
+        let k = min(1, side / max(1, Double(max(i.size.width, i.size.height)))), z = CGSize(width: i.size.width * k, height: i.size.height * k), f = UIGraphicsImageRendererFormat.plain(); f.scale = 1; f.opaque = true
         let s = UIGraphicsImageRenderer(size: z, format: f).image { _ in i.draw(in: CGRect(origin: .zero, size: z)) }, n = UUID().uuidString + ".jpg"; guard let d = s.jpegData(compressionQuality: 0.82), (try? d.write(to: Self.folder.appending(path: n), options: .atomic)) != nil else { return nil }; kept[n] = s; return n
     }
     func drop(_ n: String?) { guard let n else { return }; kept[n] = nil; try? FileManager.default.removeItem(at: Self.folder.appending(path: n)) }
@@ -50,10 +50,10 @@ import Vision
         let w = CGFloat(c.width), h = CGFloat(c.height); var out = CIImage(cgImage: c)
         if let q = r.results?.first { let f = CIFilter.perspectiveCorrection(); f.inputImage = out; func p(_ a: CGPoint) -> CGPoint { CGPoint(x: a.x * w, y: a.y * h) }; f.topLeft = p(q.topLeft); f.topRight = p(q.topRight); f.bottomLeft = p(q.bottomLeft); f.bottomRight = p(q.bottomRight); if let o = f.outputImage { out = o } }
         else { let s = min(w, h); out = out.cropped(to: CGRect(x: (w - s) / 2, y: (h - s) / 2, width: s, height: s)) }
-        guard let g = CIContext().createCGImage(out, from: out.extent) else { return up }; let S = 700.0, f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = true
+        guard let g = CIContext().createCGImage(out, from: out.extent) else { return up }; let S = 700.0, f = UIGraphicsImageRendererFormat.plain(); f.scale = 1; f.opaque = true
         return UIGraphicsImageRenderer(size: CGSize(width: S, height: S), format: f).image { _ in UIImage(cgImage: g).draw(in: CGRect(x: 0, y: 0, width: S, height: S)) }
     }
-    private static func upright(_ i: UIImage) -> UIImage? { let k = min(1, 1600 / max(i.size.width, i.size.height)), z = CGSize(width: i.size.width * k, height: i.size.height * k), f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = true; return UIGraphicsImageRenderer(size: z, format: f).image { _ in i.draw(in: CGRect(origin: .zero, size: z)) } }
+    private static func upright(_ i: UIImage) -> UIImage? { let k = min(1, 1600 / max(i.size.width, i.size.height)), z = CGSize(width: i.size.width * k, height: i.size.height * k), f = UIGraphicsImageRendererFormat.plain(); f.scale = 1; f.opaque = true; return UIGraphicsImageRenderer(size: z, format: f).image { _ in i.draw(in: CGRect(origin: .zero, size: z)) } }
     /// Il colore medio, per l'etichetta e il dorso.
     static func tone(_ i: UIImage) -> UInt32 {
         guard let c = i.cgImage else { return 0x7A4E31 }; var p = [UInt8](repeating: 0, count: 4); guard let g = CGContext(data: &p, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return 0x7A4E31 }
@@ -63,13 +63,13 @@ import Vision
     private func rehearse() {
         guard CommandLine.arguments.contains("-shot") else { return }; let names = [("Notte in cantina", "Quartetto Lago"), ("Onde lunghe", "Marea"), ("Domenica", "Le Finestre"), ("Valvole calde", "Trio Ambra"), ("Km 41", "Statale"), ("Prima neve", "Alba Piano")], hue: [UInt32] = [0x22344C, 0x2F7F86, 0xE2B733, 0xB3532A, 0x6B2F45, 0xC9D3DA]
         for (n, t) in names.enumerated() {
-            let f = UIGraphicsImageRendererFormat(); f.scale = 1; let i = UIGraphicsImageRenderer(size: CGSize(width: 500, height: 500), format: f).image { x in
+            let f = UIGraphicsImageRendererFormat.plain(); f.scale = 1; let i = UIGraphicsImageRenderer(size: CGSize(width: 500, height: 500), format: f).image { x in
                 UIColor(hex: hue[n]).setFill(); x.fill(CGRect(x: 0, y: 0, width: 500, height: 500)); for k in 0..<7 { UIColor(white: n % 2 == 0 ? 1 : 0, alpha: 0.08 + 0.03 * Double(k)).setFill(); switch n % 3 { case 0: x.cgContext.fillEllipse(in: CGRect(x: 60 + k * 26, y: 90 + k * 26, width: 380 - k * 52, height: 380 - k * 52)); case 1: x.fill(CGRect(x: 0, y: 160 + k * 46, width: 500, height: 14 + k * 3)); default: x.fill(CGRect(x: 40 + k * 60, y: 120 + (k * 83) % 200, width: 44, height: 300)) } }
                 (t.0 as NSString).draw(at: CGPoint(x: 34, y: 30), withAttributes: [.font: UIFont.systemFont(ofSize: 40, weight: .bold), .foregroundColor: n == 5 || n == 2 ? UIColor.black : .white])
             }
             var r = Record(title: t.0, artist: t.1, cover: "prova\(n)", hue: hue[n]); r.dusty = n == 3 ? 22 : n; r.plays = r.dusty; kept["prova\(n)"] = i; book.records.append(r)
         }
-        book.playing = book.records[0].id
+        book.playing = book.records[0].id; book.on = book.playing; for (n, d) in [365, 9, 8, 6, 5, 3, 2, 1, 0].enumerated() { book.diary.append(Spin(record: book.records[n % 4].id, at: .now.addingTimeInterval(-Double(d) * 86400 - 60))) }
     }
 }
 

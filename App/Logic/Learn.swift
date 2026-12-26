@@ -18,7 +18,8 @@ enum Learn {
         return (k.map { pow(a[$0] - b[$0] - off, 2) }.reduce(0, +) / Double(k.count)).squareRoot()
     }
     static func error(_ p: Project, _ s: Solution, _ t: Take) -> Double { var q = p; q.eqOn = false; return error(q.curve(s).sum, onSim(t.data)) }
-    static func fit(_ p: Project, _ takes: [Take], step: (Double) -> Void = { _ in }) -> Result? {
+    static func fit(_ p: Project, _ takes: [Take], step: @escaping (Double) -> Void = { _ in }) -> Result? { Deep.run { tune(p, takes, step: step) } }
+    private static func tune(_ p: Project, _ takes: [Take], step: (Double) -> Void) -> Result? {
         guard !takes.isEmpty else { return nil }; var base = p; base.eqOn = false; base.room.damp = 1; base.low = 1
         let real = takes.map { onSim($0.data) }, damps = [1.0, 1.8, 3, 5, 8, 13], lows = stride(from: 0.8, through: 1.4, by: 0.04).map { $0 }; var best: Result?, before = 0.0, bs = Double.infinity, n = 0
         var todo = damps, at = 0

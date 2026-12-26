@@ -11,7 +11,7 @@ struct Postcard: Transferable {
     @MainActor static func draw(_ store: Store) -> UIImage? {
         guard let room = store.portrait?() else { return nil }
         let W = 1080.0, H = 1350.0, p = store.project, b = p.room.bounds, dark = UITraitCollection.current.userInterfaceStyle == .dark, back = Theme.stage(dark), ink = UIColor(hex: dark ? 0xF4F5F7 : 0x111214), soft = UIColor(hex: dark ? 0xA0A5AE : 0x5F646C), ember = UIColor(hex: dark ? 0x5AA2FF : 0x0A62DE)
-        let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = true
+        let f = UIGraphicsImageRendererFormat.plain(); f.scale = 1; f.opaque = true
         return UIGraphicsImageRenderer(size: CGSize(width: W, height: H), format: f).image { x in
             back.setFill(); x.fill(CGRect(x: 0, y: 0, width: W, height: H))
             // La stanza occupa la parte alta, senza tagli.

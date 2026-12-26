@@ -24,7 +24,7 @@ struct Turned<C: View>: View {
     var body: some View { if CommandLine.arguments.contains("orizzontale") { GeometryReader { g in content().frame(width: g.size.height, height: g.size.width).rotationEffect(.degrees(-90)).position(x: g.size.width / 2, y: g.size.height / 2) }.ignoresSafeArea() } else { content() } }
 }
 
-enum Panel: Hashable { case pad(UUID), room, system, improve, wall(Int), furniture(UUID), listen, measure, score, templates, step(Craft), trust, sound, pickSpeaker, pickSub, pickAmp, pickSurround, speakers, sub, amp, format, todo, manage, settings, story, more, gear, doors, things, piece(GearPiece.Kind), decks, cabinet(UUID), shelf(UUID, Int), records, mood, dream, explore }
+enum Panel: Hashable { case pad(UUID), room, system, improve, wall(Int), furniture(UUID), listen, measure, score, templates, step(Craft), trust, sound, pickSpeaker, pickSub, pickAmp, pickSurround, speakers, sub, amp, format, todo, manage, settings, story, more, gear, doors, things, piece(GearPiece.Kind), decks, cabinet(UUID), shelf(UUID, Int), records, mood, dream, explore, today, quiz, recap, recipes, clip }
 
 struct HomeView: View {
     @Environment(Store.self) private var store
@@ -59,7 +59,7 @@ struct HomeView: View {
     /// Il rack aperto da vicino.
     private var racking: Bool { store.rack != nil && !building }
     /// La serata e la stanza di sera sono sempre scure, anche col telefono chiaro.
-    private var night: Bool { !auto && !building && (store.evening || store.project.air.sky == .sera) }
+    private var night: Bool { _ = store.hour; return !auto && !building && (store.evening || store.project.air.sky == .sera) }
     /// Solo la stanza, senza scritte: serve a rifare l'immagine della prima schermata.
     private let bare = CommandLine.arguments.contains("vetrina")
 
@@ -90,6 +90,7 @@ struct HomeView: View {
                 if wide, !store.evening { rail.frame(width: column).frame(maxWidth: .infinity, alignment: .trailing).transition(.opacity) }
             }
             .task(id: store.current) { await raise(store.current) }
+            .task(id: phase) { while phase == .active, !Task.isCancelled { store.hour += 1; try? await Task.sleep(for: .seconds(300)) } }
             .animation(.sala, value: panel).animation(.sala, value: Rete.shared.going.isEmpty).animation(.sala, value: store.board).animation(.sala, value: store.rack).animation(.sala, value: store.evening)
             .onAppear { flip(g.size) }.onChange(of: g.size) { _, n in flip(n) }
         }
@@ -113,6 +114,7 @@ struct HomeView: View {
         .fullScreenCover(isPresented: Binding(get: { store.photo }, set: { store.photo = $0; if !$0 { store.photoNew = false } })) { PhotoRoomView().environment(store) }
         .fullScreenCover(isPresented: Binding(get: { store.scan }, set: { store.scan = $0 })) { ScanView().environment(store) }
         .fullScreenCover(isPresented: Binding(get: { store.floor }, set: { store.floor = $0 })) { FloorView().environment(store) }
+        .fullScreenCover(isPresented: Binding(get: { store.rackAR }, set: { store.rackAR = $0 })) { RackAR().environment(store) }
         // La scelta si esegue a schermata chiusa: due schermate insieme si danno fastidio.
         .fullScreenCover(isPresented: $welcome, onDismiss: begin) { WelcomeView { s in start = s; UserDefaults.standard.set(true, forKey: "benvenuto"); welcome = false } }
         .overlay { if store.evening { EveningVeil().transition(.opacity) } }.preferredColorScheme(night ? .dark : nil)
@@ -293,7 +295,7 @@ struct HomeView: View {
         let look = Tools.Tool(id: L("Dettagli"), icon: "slider.horizontal.3") { if case .extra = i { store.panel = .format } else { withAnimation(.sala) { store.arranging = false; store.top = false; store.selected = i } } }
         switch i {
         case .furniture(let id): return [.init(id: L("Ruota"), icon: "rotate.right") { store.edit { $0.spin(id); $0.tidy() } }, .init(id: L("Misure"), icon: "ruler") { store.furnitureOpen = id; store.panel = .furniture(id) }, .init(id: L("Togli"), icon: "trash") { withAnimation(.sala) { store.selected = nil; store.edit { $0.drop(furniture: id) } } }]
-        case .sub(let n): return [.init(id: L("Ruota"), icon: "rotate.right") { store.edit { p in guard p.subs.indices.contains(n) else { return }; p.subs[n].turns = (p.subs[n].turns + 1) % 4; p.tidy() } }, look, .init(id: L("Togli"), icon: "trash") { withAnimation(.sala) { store.remove(sub: n) } }]
+        case .sub(let n): return [.init(id: L("Ruota"), icon: "rotate.right") { store.edit { p in guard p.subs.indices.contains(n) else { return }; p.subs[n].turns = (p.subs[n].turns + 1) % 4; p.subs[n].hand = true; p.tidy() } }, look, .init(id: L("Togli"), icon: "trash") { withAnimation(.sala) { store.remove(sub: n) } }]
         case .ear: return []
         default: return [look]
         }
@@ -330,12 +332,27 @@ struct HomeView: View {
             case "parete": store.go(.room); store.panel = .records
             case "apparecchi", "apparecchi_notte": store.edit { p in p.pick(Amps.all.first { $0.name == "MODEL 30" } ?? Amps.all[0]); p.bringDeck(); p.deck = "sl1200"; if let k = p.room.furniture.firstIndex(where: { $0.kind == .rack }) { p.room.furniture[k].change(.doppio); p.room.furniture[k].gear = [.vinili, .pre, .cassette, .giradischi, .nastri, .spettro, .finale, .bobine] }; p.tidy() }; store.go(.room); store.openRack()
             case "belle": store.edit { p in p.pick(Amps.all.first { $0.name == "MODEL 30" } ?? Amps.all[0]); p.bringDeck(); p.deck = "td1601"; if let k = p.room.furniture.firstIndex(where: { $0.kind == .rack }) { p.room.furniture[k].change(.doppio); p.room.furniture[k].gear = [.compact, .tuner, .vu, .giradischi, .server, .eq, .orologio, .supporto]; p.room.furniture[k].tones = ["tuner": 2, "vu": 0] }; p.tidy() }; store.go(.room); store.openRack()
+            case "accendi", "accendi_tutto", "attacca", "lato_b", "spazzola": let what = CommandLine.arguments[k + 1]
+                store.edit { p in p.pick(Amps.all.first { $0.name == "MODEL 30" } ?? Amps.all[0]); p.bringDeck(); p.deck = "sl1200"; if let k = p.room.furniture.firstIndex(where: { $0.kind == .rack }) { p.room.furniture[k].change(.doppio); p.room.furniture[k].gear = [.vinili, .ampli, .cassette, .giradischi, .nastri, .spettro, .vu, .tuner] }; p.tidy() }; store.go(.room)
+                if what == "lato_b" { store.startRite(.vinile, .gira) } else if what == "spazzola" { store.startRite(.vinile, .pulisci) } else { store.openRack(back: what == "attacca"); if what == "attacca" { store.wire = nil; store.plugged = [] } else { store.awake = what == "accendi" ? [.giradischi, .cassette] : Set(store.project.rack?.sleepers ?? []) } }
             case "gesto_vinile", "gesto_cd", "gesto_cassetta": let m: Media = CommandLine.arguments[k + 1] == "gesto_cd" ? .cd : CommandLine.arguments[k + 1] == "gesto_cassetta" ? .cassetta : .vinile
                 store.edit { p in p.bringDeck(); p.deck = "sl1200"; if let k = p.room.furniture.firstIndex(where: { $0.kind == .rack }) { p.room.furniture[k].change(.doppio); p.room.furniture[k].gear = [.vinili, .pre, .cassette, .giradischi, .nastri, .cd, .finale, .vuoto] }; p.tidy() }; store.go(.room); store.startRite(m)
             case "ripiano_scegli": store.edit { $0.bringDeck() }; store.go(.room); if let f = store.project.rack { store.panel = .shelf(f.id, 1) }
             case "scheda": store.go(.room); store.panel = .piece(.casse)
             case "cura": store.edit { $0.bringDeck() }; store.go(.room); Notebook.shared.edit { b in for g in store.project.pieces where g.kind == .giradischi { b.cards[g.id, default: Passport()].hours = 290 } }; store.panel = .piece(.giradischi)
             case "luci": store.go(.room); store.panel = .mood
+            case "oggi": store.go(.room); store.panel = .today
+            case "pioggia", "neve", "foglie", "tramonto": let w = CommandLine.arguments[k + 1]; store.go(.room); store.setMood { $0.out = Outside(rawValue: w); if w == "tramonto" { $0.sky = .tramonto } }; store.evening = w == "neve"
+            case "poster": store.go(.room); let i = UUID(); store.edit { p in p.add(.quadro, id: i); if let n = p.room.furniture.firstIndex(where: { $0.id == i }) { p.room.furniture[n].face = "disco"; p.room.furniture[n].w = 0.6; p.room.furniture[n].h = 0.6 } }; store.panel = .furniture(i)
+            case "mostra": store.go(.room); store.edit { p in p.bringDeck(); if let f = p.rack { p.put(.mostra, rack: f.id, at: f.racks.count - 1) } }; store.openRack()
+            case "fai_da_te": store.go(.room); store.edit { $0.addTraps(); $0.addReflections(); $0.addClouds() }; store.panel = .recipes
+            case "cavo": store.go(.room); store.panel = .amp
+            case "indovina": store.go(.room); store.panel = .quiz
+            case "sub_angolo": store.go(.room); store.edit { p in p.room.furniture = p.room.furniture.filter { [.divano, .poltrona].contains($0.kind) }; let b = p.room.bounds; p.subs = [Sub(x: b.x0 + 0.3, y: b.y0 + 0.3)]; for i in p.room.poly.indices { p.room.panels.append(AcousticPanel(kind: .trappola, wall: i)) }; p.tidy() }
+            case "cavi_veri", "cavi_vari": store.edit { p in p.pick(Amps.all.first { $0.name == "MODEL 30" } ?? Amps.all[0]); p.bringDeck(); if let k = p.room.furniture.firstIndex(where: { $0.kind == .rack }) { p.room.furniture[k].gear = [.vinili, .ampli, .cd, .giradischi] }; if CommandLine.arguments[k + 1] == "cavi_vari" { p.cords = ["phono": .argento, "cd": .blu, "cassa0": .rame, "cassa1": .rame, "sub": .bianco] }; p.tidy() }; store.go(.room); store.openRack(back: true); if CommandLine.arguments[k + 1] == "cavi_vari" { store.wire = nil }
+            case "scaffale", "scaffale_fuori": store.go(.room); store.panel = .records
+            case "video", "video_fatto": store.go(.room); store.panel = .clip
+            case "mese": store.go(.room); store.panel = .recap
             case "tramonto": store.go(.room); store.setMood { $0.sky = .tramonto; $0.strip = 0xFFB45A }
             case "notte": store.go(.room); store.setMood { $0.sky = .sera; $0.strip = 0x7B5CFF }
             case "serata": store.edit { p in p.pick(Amps.all.first { $0.name == "EVO 300" } ?? Amps.all[0]); p.bringDeck(); p.deck = "sl1200"; p.add(.camino) }; store.go(.room); store.startEvening()
@@ -478,7 +495,7 @@ struct RoomStage: UIViewRepresentable {
     func makeUIView(context: Context) -> RoomView {
         let v = Mark.time("vista") { RoomView() }, s = store; v.topInset = type.isAccessibilitySize ? 132 : 100; v.onReady = ready
         v.onGrab = { s.beginDrag($0) }; v.onDrag = { s.dragging($0, to: $1) }; v.onDrop = { s.endDrag() }; v.onLeaveTop = { s.top = false }; v.current = { s.project }
-        s.portrait = { [weak v] in v?.portrait() }
+        s.portrait = { [weak v] in v?.portrait() }; s.stage = { [weak v] in v }
         v.onHold = { i in s.panel = nil; s.arranging = true; s.selected = i }
         v.onMedia = { m in guard s.film.show == nil, s.sight == nil, s.project.ask == nil, !s.seat, !s.evening else { return }; s.selected = nil; s.media = m; s.back = nil; s.panel = .records }
         v.onTapHit = { h in
@@ -497,7 +514,7 @@ struct RoomStage: UIViewRepresentable {
         v.setInset(inset, side: side, animated: false); return v
     }
     func updateUIView(_ v: RoomView, context c: Context) {
-        _ = Rete.shared.fresh; let m = c.coordinator; v.setInset(inset, side: side, animated: m.ready); v.disc = Notebook.shared.vinyl
+        _ = Rete.shared.fresh; _ = store.hour; let m = c.coordinator; v.setInset(inset, side: side, animated: m.ready); v.disc = Notebook.shared.vinyl
         v.show(store.project, selected: store.selected, top: store.top, night: scheme == .dark, animated: m.ready); v.seat(store.project, store.seat, animated: m.ready); m.ready = true
         v.film(store.film.show, store.project); v.evening(store.evening && !store.project.speakers.isEmpty, store.project)
         v.arranging = store.arranging

@@ -18,6 +18,7 @@ struct RecordsPage: View {
     @State private var scan: SpineScan?
     @State private var covers = false
     @State private var whole = false
+    @State private var crate3D = false
     private var notes: Notebook { .shared }
     private var media: Media { store.media }
     private var list: [Record] { notes.book.pick(media, "", .nuovi).reversed() }
@@ -28,8 +29,13 @@ struct RecordsPage: View {
         VStack(spacing: 0) {
             HStack(spacing: 10) {
                 Picker(L("Collezione"), selection: Binding(get: { media }, set: { store.media = $0; at = 0 })) { ForEach(Media.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented)
-                if !walls.isEmpty, !list.isEmpty { RoundKey(icon: covers ? "photo" : "square.stack", name: covers ? L("Guarda la foto") : L("Guarda le copertine")) { withAnimation(.sala) { covers.toggle() } } }
-                if !list.isEmpty { RoundKey(icon: "list.bullet", name: L("Elenco")) { whole = true } }
+                if !list.isEmpty {
+                    Menu {
+                        Button(L("Scaffale in 3D"), systemImage: "books.vertical") { crate3D = true }
+                        if !walls.isEmpty { Button(covers ? L("Guarda la foto") : L("Guarda le copertine"), systemImage: covers ? "photo" : "square.stack") { withAnimation(.sala) { covers.toggle() } } }
+                        Button(L("Elenco"), systemImage: "list.bullet") { whole = true }
+                    } label: { RoundFace(icon: "square.grid.2x2") }.buttonStyle(.plain).accessibilityLabel(Text(L("Come guardarla")))
+                }
             }.padding(.horizontal, 20).padding(.top, 6)
             if list.isEmpty, walls.isEmpty { empty } else {
                 if photo { WallView(walls: walls, list: list, now: list.indices.contains(now) ? list[now].id : nil) { id in if let k = list.firstIndex(where: { $0.id == id }) { withAnimation(.snappy(duration: 0.2)) { at = Double(k) } } }.frame(maxHeight: .infinity).padding(.vertical, 14) }
@@ -45,7 +51,8 @@ struct RecordsPage: View {
         .sheet(item: $open) { r in RecordEditor(record: r).presentationDetents([.large]) }
         .sheet(item: $scan) { s in ScanSheet(scan: s, media: media).presentationDetents([.large]) }
         .sheet(isPresented: $whole) { ListSheet(media: media) { r in whole = false; if let k = list.firstIndex(where: { $0.id == r.id }) { at = Double(k) } }.presentationDetents([.large]) }
-        .task { if CommandLine.arguments.contains("parete") { rehearse() } }
+        .fullScreenCover(isPresented: $crate3D) { CrateRoom(media: media, start: now) { r in DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { play(r) } }.environment(store) }
+        .task { if CommandLine.arguments.contains("parete") { rehearse() }; if CommandLine.arguments.contains("scaffale") || CommandLine.arguments.contains("scaffale_fuori") { try? await Task.sleep(for: .seconds(1.5)); crate3D = true } }
     }
     private func foot(_ r: Record) -> some View {
         let on = media == .vinile && notes.book.playing == r.id
@@ -225,6 +232,16 @@ struct ListSheet: View {
         }
     }
 }
+struct GoalRow: View {
+    let goal: Goal
+    var body: some View {
+        HStack(spacing: 13) {
+            Image(systemName: goal.icon).font(.body).foregroundStyle(goal.done ? Theme.blue : Theme.soft).frame(width: 28)
+            VStack(alignment: .leading, spacing: 5) { Text(goal.title).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true); if !goal.done { ProgressView(value: Double(min(goal.have, goal.want)), total: Double(goal.want)).tint(Theme.blue) } }
+            Spacer(minLength: 6); if goal.done { Image(systemName: "checkmark").font(.footnote.weight(.bold)).foregroundStyle(Theme.blue) } else { Text("\(goal.have)/\(goal.want)").font(.footnote).monospacedDigit().foregroundStyle(Theme.soft) }
+        }.accessibilityElement(children: .combine)
+    }
+}
 struct ListeningPage: View {
     private var notes: Notebook { .shared }
     var body: some View {
@@ -232,6 +249,7 @@ struct ListeningPage: View {
         Form {
             Section { LabeledContent(L("In collezione"), value: "\(b.records.count)"); LabeledContent(L("Ascolti"), value: "\(b.records.reduce(0) { $0 + $1.plays })"); LabeledContent(L("Ore di musica"), value: num(b.listened, 0)) }
             if !top.isEmpty { Section(L("I più ascoltati")) { ForEach(Array(top)) { r in LabeledContent { Text("\(r.plays)").monospacedDigit() } label: { Text(r.name); if !r.artist.isEmpty { Text(r.artist) } } } } }
+            Section(L("Traguardi")) { ForEach(b.goals) { g in GoalRow(goal: g) } }
             Section { ForEach(Array(last)) { s in if let r = names[s.record] { LabeledContent { Text(s.at.formatted(date: .abbreviated, time: .shortened)).font(.footnote) } label: { Text(r.name) } } }; if last.isEmpty { Text(L("Metti su un disco: qui trovi quando lo hai ascoltato.")).foregroundStyle(Theme.soft) } } header: { Text(L("Diario")) }
         }.navigationTitle(L("I tuoi ascolti")).navigationBarTitleDisplayMode(.inline)
     }
@@ -263,6 +281,8 @@ struct RecordEditor: View {
         }
     }
     private func save() { let r = record; notes.edit { b in if let k = b.records.firstIndex(where: { $0.id == r.id }) { b.records[k] = r } }; dismiss() }
+    @Environment(Store.self) private var store
+    private func brush() { let i = record.id; notes.edit { $0.playing = i; $0.on = i }; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { store.startRite(.vinile, .pulisci) } }
     private var picture: some View { let wide: Double = 190 * record.kind.shape; return Section { Sleeve(record: record).frame(width: wide, height: 190).clipShape(.rect(cornerRadius: 6)).shadow(color: .black.opacity(0.2), radius: 10, y: 5).frame(maxWidth: .infinity) }.listRowBackground(Color.clear) }
     private var year: Binding<String> { Binding<String>(get: { record.year.map(String.init) ?? "" }, set: { record.year = Int($0.filter(\.isNumber).prefix(4)) }) }
     private var names: some View { Section { TextField(L("Titolo"), text: $record.title).focused($typing); TextField(L("Artista"), text: $record.artist); TextField(L("Anno"), text: year).keyboardType(.numberPad) } }
@@ -271,7 +291,7 @@ struct RecordEditor: View {
     private var length: some View {
         Section {
             Stepper(L("Dura \(num(record.minutes, 0)) minuti"), value: $record.minutes, in: 10...120, step: 5)
-            if vinyl, record.dusty > 0 { Button(L("L'ho pulito"), systemImage: "drop") { withAnimation { record.dusty = 0 } } }
+            if vinyl, record.dusty > 0 { Button(L("Puliscilo con la spazzola"), systemImage: "paintbrush") { save(); brush() }; Button(L("L'ho pulito"), systemImage: "drop") { withAnimation { record.dusty = 0 } } }
         } footer: { if vinyl { Text(L("I minuti servono a contare le ore della puntina.")).font(.footnote) } }
     }
     private func text(_ k: WritableKeyPath<Record, String?>) -> Binding<String> { Binding(get: { record[keyPath: k] ?? "" }, set: { record[keyPath: k] = $0.isEmpty ? nil : $0 }) }

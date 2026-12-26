@@ -35,23 +35,27 @@ struct Passport: Codable, Equatable {
     var hours = 0.0, tip = Tip.ellittica
     /// Durata scelta da te, se quella normale non vale per il tuo.
     var limit: Double?
+    /// Dischi suonati dall'ultima pulizia della puntina.
+    var strokes: Int?
     var blank: Bool { self == Passport() }
 }
 /// Una cosa da curare, adesso o tra poco.
 struct Due: Identifiable, Equatable {
-    enum Kind: String { case puntina, valvole, garanzia, lavaggio }
+    enum Kind: String { case puntina, valvole, garanzia, lavaggio, pulizia }
     var kind: Kind, piece: String?, title: String, say: String, now: Bool
     var id: String { kind.rawValue + (piece ?? "") }
 }
 struct Taccuino: Codable, Equatable {
     var records: [Record] = [], cards: [String: Passport] = [:], prices: [String: Double] = [:], washAfter = 20
+    /// Ogni quanti dischi pulire la puntina.
+    var brushAfter = 10
     /// Il disco sul piatto.
     var playing: UUID?
     /// L'ultima cosa messa su, anche un CD o una cassetta. E le foto della collezione.
     var on: UUID?, walls: [Wall] = [], diary: [Spin] = []
     init() {}
     init(from c: Decoder) throws {
-        let k = try c.container(keyedBy: CodingKeys.self); records = try k.decodeIfPresent([Record].self, forKey: .records) ?? []; cards = try k.decodeIfPresent([String: Passport].self, forKey: .cards) ?? [:]; prices = try k.decodeIfPresent([String: Double].self, forKey: .prices) ?? [:]; washAfter = try k.decodeIfPresent(Int.self, forKey: .washAfter) ?? 20; playing = try k.decodeIfPresent(UUID.self, forKey: .playing); on = try k.decodeIfPresent(UUID.self, forKey: .on); walls = try k.decodeIfPresent([Wall].self, forKey: .walls) ?? []; diary = try k.decodeIfPresent([Spin].self, forKey: .diary) ?? []
+        let k = try c.container(keyedBy: CodingKeys.self); records = try k.decodeIfPresent([Record].self, forKey: .records) ?? []; cards = try k.decodeIfPresent([String: Passport].self, forKey: .cards) ?? [:]; prices = try k.decodeIfPresent([String: Double].self, forKey: .prices) ?? [:]; washAfter = try k.decodeIfPresent(Int.self, forKey: .washAfter) ?? 20; brushAfter = try k.decodeIfPresent(Int.self, forKey: .brushAfter) ?? 10; playing = try k.decodeIfPresent(UUID.self, forKey: .playing); on = try k.decodeIfPresent(UUID.self, forKey: .on); walls = try k.decodeIfPresent([Wall].self, forKey: .walls) ?? []; diary = try k.decodeIfPresent([Spin].self, forKey: .diary) ?? []
     }
     static let tubes = 2000.0
     func card(_ p: GearPiece) -> Passport { cards[p.id] ?? Passport() }
@@ -59,7 +63,7 @@ struct Taccuino: Codable, Equatable {
     /// Metti su un disco: contano le ore della puntina, quelle delle valvole e la polvere sul disco.
     mutating func play(_ id: UUID, with all: [GearPiece], tubes: Bool, at t: Date = .now) {
         guard let k = records.firstIndex(where: { $0.id == id }) else { return }; let vinyl = records[k].kind == .vinile; records[k].plays += 1; if vinyl { records[k].dusty += 1; playing = id }; records[k].last = t; on = id; diary.append(Spin(record: id, at: t)); if diary.count > 2000 { diary.removeFirst(diary.count - 2000) }; let h = records[k].minutes / 60
-        for p in all where p.kind == .giradischi && vinyl || p.kind == .ampli && tubes { cards[p.id, default: Passport()].hours += h }
+        for p in all where p.kind == .giradischi && vinyl || p.kind == .ampli && tubes { cards[p.id, default: Passport()].hours += h; if p.kind == .giradischi { let n = (cards[p.id]?.strokes ?? 0) + 1; cards[p.id]?.strokes = n } }
     }
     /// Quelli di un tipo, filtrati e in ordine. Le parole si cercano ovunque, senza badare a maiuscole e accenti.
     func pick(_ m: Media, _ words: String = "", _ o: Order = .nuovi, loved: Bool = false) -> [Record] {
@@ -86,6 +90,7 @@ struct Taccuino: Codable, Equatable {
         for p in all {
             let c = card(p), m = limit(p)
             if p.kind == .giradischi, c.hours >= m * 0.9 { o.append(Due(kind: .puntina, piece: p.id, title: c.hours >= m ? L("Cambia la puntina") : L("La puntina è quasi finita"), say: L("\(h(c.hours)) ore su circa \(h(m)). Una punta consumata rovina i dischi."), now: c.hours >= m)) }
+            if p.kind == .giradischi, let n = c.strokes, n >= brushAfter { o.append(Due(kind: .pulizia, piece: p.id, title: L("Pulisci la puntina"), say: L("\(n) dischi dall'ultima volta. Spazzolino asciutto, da dietro in avanti."), now: false)) }
             if p.kind == .ampli, tubes, c.hours >= m * 0.9 { o.append(Due(kind: .valvole, piece: p.id, title: c.hours >= m ? L("Fai controllare le valvole") : L("Valvole quasi a fine vita"), say: L("\(h(c.hours)) ore su circa \(h(m))."), now: c.hours >= m)) }
             if let w = c.warranty { let d = Int((w.timeIntervalSince(t) / 86400).rounded(.up)); if d >= 0, d <= 30 { o.append(Due(kind: .garanzia, piece: p.id, title: L("Garanzia in scadenza"), say: L("\(p.name): mancano \(d) giorni."), now: d <= 7)) } }
         }

@@ -268,7 +268,7 @@ enum Objects3D {
             let own = f.color, body = Objects3D.wool(own), n = SCNNode(), plan = Mesh.floor([Pt(x: -w / 2, y: -d / 2), Pt(x: w / 2, y: -d / 2), Pt(x: w / 2, y: d / 2), Pt(x: -w / 2, y: d / 2)], y: 0.025, body, scale: 1)
             n.geometry = plan; let sh = blob(w - 0.03, d - 0.03, 0.05, 0.5); sh.position.y = 0.004; g.add(sh, n, .box(w, 0.022, d, 0.008, Surf.cloth(own.map { shade($0, 0.74) } ?? 0xC2BAAC), 0, 0.0125, 0))
         case .quadro:
-            g.add(.box(w, h, d * 0.7, 0.006, own ?? Surf.coat(Surf.pbr(0x2B2724, 0.5), 0.3, 0.3), 0, h / 2, -d * 0.1)); let m = Surf.pbr(0xFFFFFF, 0.7); m.diffuse.contents = art(f); m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 8
+            g.add(.box(w, h, d * 0.7, 0.006, own ?? Surf.coat(Surf.pbr(0x2B2724, 0.5), 0.3, 0.3), 0, h / 2, -d * 0.1)); let m = Surf.pbr(0xFFFFFF, 0.7); m.diffuse.contents = poster(f); m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 8
             let p = SCNPlane(width: w - 0.05, height: h - 0.05); p.materials = [Surf.coat(m, 0.5, 0.05)]; let n = SCNNode(p, 0, h / 2, d * 0.25 + 0.003); n.castsShadow = false; g.addChildNode(n)
         case .sedia: g.add(.box(w - 0.02, 0.07, d - 0.06, 0.03, Surf.cloth(f.color ?? 0x9A948B), 0, 0.45, 0.02), .box(w - 0.03, 0.24, 0.025, 0.01, Surf.finish(.legno), 0, h - 0.12, -d / 2 + 0.03)); legs(0.04, 0.05, 0.42, 0.016)
         case .pouf: g.addChildNode(.box(w, h - 0.12, d, 0.06, Surf.cloth(f.color ?? 0xB9A58E), 0, h / 2 + 0.06, 0)); legs(0.09, 0.09, 0.12, 0.013)
@@ -325,7 +325,7 @@ enum Objects3D {
     /// Disegno astratto inventato qui: forme semplici, diverso per ogni quadro.
     static func art(_ f: Furniture) -> UIImage {
         let q = f.id.uuid, seed = Int(q.0) + Int(q.1) * 7, W = 512.0, H = max(160, W * f.h / max(0.2, f.w)), sets: [[UInt32]] = [[0xF3EBDD, 0xD98E5F, 0x2F4858, 0xE8C07D], [0xEFF1EC, 0x8AA68B, 0x33594B, 0xE6B89C], [0xF4EDE8, 0xC8553D, 0x588B8B, 0xF2D0A4], [0xECEFF4, 0x5B7DB1, 0x1F2F4A, 0xE9C46A]], c = sets[seed % sets.count].map { UIColor(hex: $0) }
-        let r = UIGraphicsImageRendererFormat(); r.scale = 1; r.opaque = true
+        let r = UIGraphicsImageRendererFormat.plain(); r.scale = 1; r.opaque = true
         return UIGraphicsImageRenderer(size: CGSize(width: W, height: H), format: r).image { x in
             c[0].setFill(); x.fill(CGRect(x: 0, y: 0, width: W, height: H)); let g = x.cgContext, m = min(W, H); func disc(_ a: Double, _ b: Double, _ d: Double, _ k: Int) { c[k].setFill(); g.fillEllipse(in: CGRect(x: a - d / 2, y: b - d / 2, width: d, height: d)) }
             switch (seed / 4) % 3 {
@@ -335,7 +335,7 @@ enum Objects3D {
             }
         }
     }
-    private static let pleat: UIImage = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 64), format: UIGraphicsImageRendererFormat()).image { c in for i in 0..<64 { let t = Double(i) / 63, k = 1 - 0.34 * pow(t, 1.2); UIColor(red: k, green: k * 0.985, blue: k * 0.96, alpha: 1).setFill(); c.fill(CGRect(x: 0, y: i, width: 4, height: 1)) } }
+    private static let pleat: UIImage = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 64), format: .plain()).image { c in for i in 0..<64 { let t = Double(i) / 63, k = 1 - 0.34 * pow(t, 1.2); UIColor(red: k, green: k * 0.985, blue: k * 0.96, alpha: 1).setFill(); c.fill(CGRect(x: 0, y: i, width: 4, height: 1)) } }
     /// Tenda a onde con il suo bastone. Aperta si raccoglie ai lati.
     static func curtain(_ o: Opening, _ c: Curtain, floor: Double = 0.03) -> SCNNode {
         let g = SCNNode(), wide = o.w + 0.52, top = o.z + o.h + 0.16, z = 0.17, heavy = c == .pesante, m = Surf.pbr(heavy ? 0x7E766A : 0xC9C1B4, 0.97); m.isDoubleSided = true; if !heavy, let i = Dress.image("lino") { m.diffuse.contents = i; m.diffuse.wrapS = .repeat; m.diffuse.wrapT = .repeat; m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 8; m.diffuse.intensity = 0.95; m.multiply.contents = UIColor(hex: 0xCDD1D2) }
@@ -412,12 +412,12 @@ enum Objects3D {
     }
     /// Sfumatura verticale, dall'alto in basso.
     private static func fade(_ c: [UIColor], _ at: [CGFloat], opaque: Bool) -> UIImage {
-        let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = opaque
+        let f = UIGraphicsImageRendererFormat.plain(); f.scale = 1; f.opaque = opaque
         return UIGraphicsImageRenderer(size: CGSize(width: 8, height: 64), format: f).image { x in x.cgContext.drawLinearGradient(CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: c.map(\.cgColor) as CFArray, locations: at)!, start: .zero, end: CGPoint(x: 0, y: 64), options: []) }
     }
     /// Fiamme: ogni lingua è una pila di gocce sempre più piccole e chiare, sommate tra loro.
     private static let flames: UIImage = {
-        let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = true; let S = 256.0
+        let f = UIGraphicsImageRendererFormat.plain(); f.scale = 1; f.opaque = true; let S = 256.0
         let tongues: [(x: Double, h: Double, w: Double, lean: Double)] = [(128, 150, 34, 0), (92, 100, 26, -10), (164, 112, 27, 9), (62, 58, 19, -6), (196, 66, 19, 7), (112, 122, 22, 6), (146, 86, 20, -5)]
         return UIGraphicsImageRenderer(size: CGSize(width: S, height: S), format: f).image { c in
             let g = c.cgContext; g.setFillColor(red: 0, green: 0, blue: 0, alpha: 1); g.fill(CGRect(x: 0, y: 0, width: S, height: S)); g.setBlendMode(.plusLighter)
@@ -433,7 +433,7 @@ enum Objects3D {
     }()
     /// Il riflesso della finestra sullo schermo spento: una fascia larga, di traverso, che sfuma ai lati.
     private static let haze: UIImage = {
-        let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = true; let c = [0x1B1B1C, 0x262625, 0x45423D, 0x3A3733, 0x242322, 0x181819].map { UIColor(hex: UInt32($0)).cgColor } as CFArray
+        let f = UIGraphicsImageRendererFormat.plain(); f.scale = 1; f.opaque = true; let c = [0x1B1B1C, 0x262625, 0x45423D, 0x3A3733, 0x242322, 0x181819].map { UIColor(hex: UInt32($0)).cgColor } as CFArray
         return UIGraphicsImageRenderer(size: CGSize(width: 256, height: 144), format: f).image { x in x.cgContext.drawLinearGradient(CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: c, locations: [0, 0.3, 0.56, 0.66, 0.84, 1])!, start: CGPoint(x: 30, y: -20), end: CGPoint(x: 226, y: 164), options: [.drawsBeforeStartLocation, .drawsAfterEndLocation]) }
     }()
     private static let under = fade([UIColor.black.withAlphaComponent(0.2), UIColor.black.withAlphaComponent(0.06), UIColor.black.withAlphaComponent(0)], [0, 0.4, 1], opaque: false)
@@ -488,7 +488,7 @@ enum Objects3D {
         // In controluce: il telaio resta grigio, accesi sono solo il vetro e gli smussi che lo toccano.
         let sky = SCNMaterial(); sky.lightingModel = .constant; sky.isDoubleSided = true; sky.diffuse.contents = Dress.image("fuori") ?? UIColor(hex: 0xFCFCFA); sky.diffuse.mipFilter = .linear
         if Surf.night { sky.multiply.contents = UIColor(hex: 0x33425A) }; let tall = o.h / max(0.3, o.w); if tall > 1 { sky.diffuse.contentsTransform = SCNMatrix4Mult(SCNMatrix4MakeScale(Float(1 / tall), 1, 1), SCNMatrix4MakeTranslation(Float(0.5 - 0.5 / tall), 0, 0)) }
-        g.addChildNode(plane(a, b, y0, y1, -th + 0.006, sky))
+        let out = plane(a, b, y0, y1, -th + 0.006, sky); out.name = "fuori"; g.addChildNode(out)
         let two = o.w > 0.85, T = 0.045, low0 = y0 < 0.15; var f = Casing(); let G0 = f.ring(a, b, y0, y1, T, -0.05, -th + 0.014, 0.006, 0.02); _ = G0
         let X0 = a + T - 0.008, X1 = b - T + 0.008, V0 = y0 + T - 0.008, V1 = y1 - T + 0.008; if !o.open { f.line(X0 - 0.004, X1 + 0.004, V0 - 0.004, V1 + 0.004, 0.004, -0.0495, gap: true) }; g.addChildNode(f.node())
         let white = Gloss.current.skin(0xE9E6E1, 0.35), count = two ? 2 : 1, w = (X1 - X0) / Double(count), H = V1 - V0, foot = low0 ? 0.13 : 0.052
@@ -546,7 +546,7 @@ enum Objects3D {
         g.addChildNode(SCNNode(Mesh.tube(path, wire, cu))); return (g, R)
     }
     static func capacitor(_ text: String, _ v: Double) -> (SCNNode, Double, Double) {
-        let r = max(0.075, min(0.135, 0.092 * cbrt(v / 4))), L = r * 3.2, f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = true
+        let r = max(0.075, min(0.135, 0.092 * cbrt(v / 4))), L = r * 3.2, f = UIGraphicsImageRendererFormat.plain(); f.scale = 1; f.opaque = true
         let img = UIGraphicsImageRenderer(size: CGSize(width: 1024, height: 512), format: f).image { c in
             UIColor(hex: 0x1D55A0).setFill(); c.fill(CGRect(x: 0, y: 0, width: 1024, height: 512)); UIColor(hex: 0xE8EDF3).setFill(); c.fill(CGRect(x: 0, y: 26, width: 1024, height: 12)); c.fill(CGRect(x: 0, y: 474, width: 1024, height: 12))
             let s = NSAttributedString(string: text, attributes: [.font: UIFont.systemFont(ofSize: 84, weight: .bold), .foregroundColor: UIColor.white]), z = s.size(), g = c.cgContext
@@ -588,7 +588,7 @@ enum Objects3D {
             tracks.append((from, outX, sg))
         }
         labels.append(("INGRESSO", inX + 0.06, 0, 38, true))
-        let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = true
+        let f = UIGraphicsImageRendererFormat.plain(); f.scale = 1; f.opaque = true
         let img = UIGraphicsImageRenderer(size: CGSize(width: W * S, height: D * S), format: f).image { c in
             let g = c.cgContext; func X(_ v: Double) -> Double { (v + W / 2) * S }; func Z(_ v: Double) -> Double { (v + D / 2) * S }
             UIColor(hex: 0x15392C).setFill(); c.fill(CGRect(x: 0, y: 0, width: W * S, height: D * S)); UIColor(hex: 0x2C7256).setStroke(); g.setLineWidth(64); g.setLineCap(.round)

@@ -101,6 +101,13 @@ extension Project {
 }
 
 /// Un cavo vero: da dove parte, dove arriva e come si attacca.
+/// Il tipo di cavo: cambia come si vede, non come suona.
+enum Cord: String, Codable, CaseIterable, Identifiable {
+    case nero, argento, blu, rame, bianco, serie
+    var id: String { rawValue }
+    var name: String { switch self { case .nero: L("Tessuto nero"); case .argento: L("Tessuto argento"); case .blu: L("Tessuto blu"); case .rame: L("Rame a vista"); case .bianco: L("Tessuto bianco"); case .serie: L("Di serie") } }
+}
+extension Project { func cord(_ w: Wire) -> Cord { cords?[w.id] ?? cords?["*"] ?? .nero } }
 struct Wire: Identifiable, Equatable {
     enum Kind: String { case segnale, massa, casse, sub, corrente }
     enum End: Hashable { case gear(Gear), speaker(Int), sub }
@@ -210,9 +217,12 @@ struct Mood: Codable, Equatable {
     var sky = Sky.giorno
     /// Striscia di led dietro la TV o il mobile.
     var strip: UInt32?
+    /// La luce segue l'orologio. E cosa c'è fuori.
+    var live: Bool?, out: Outside?
+    var outside: Outside { out ?? .sereno }
 }
 extension Project {
-    var air: Mood { mood ?? Mood() }
+    var air: Mood { var m = mood ?? Mood(); if m.live == true { m.sky = Sun.sky() }; return m }
     /// Dove si attacca la striscia: dietro la TV, il mobile basso o il rack, altrimenti lungo il muro delle casse.
     var stripLine: (p: Pt, along: (x: Double, y: Double), w: Double, z: Double) {
         let l = room.furniture; if let f = l.first(where: { $0.kind == .tv }) ?? l.first(where: { $0.kind == .mobileTV }) ?? l.first(where: { $0.kind == .rack }) {

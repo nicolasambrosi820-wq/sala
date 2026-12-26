@@ -9,13 +9,20 @@ extension Store {
         if project.rack == nil { edit { $0.bringDeck() } }; guard let f = id.flatMap({ i in project.room.furniture.first { $0.id == i } }) ?? project.rack else { return }; panel = nil; self.back = nil; selected = nil; arranging = false; top = false; sit(false); slot = nil; behind = back; wire = back ? project.wires.first?.id : nil; rack = f.id
     }
     /// Mette su un disco, un CD o una cassetta col dito, da vicino, poi si allarga sulla sala. Con VoiceOver, che non può trascinare, si va subito in sala.
-    func startRite(_ m: Media) {
-        if !project.room.furniture.contains(where: { $0.racks.contains(m.player) }) { edit { _ = $0.bring(m.player) } }
-        guard !UIAccessibility.isVoiceOverRunning, let f = project.room.furniture.first(where: { $0.racks.contains(m.player) }) else { startEvening(); return }; openRack(f.id); riteStep = 0; rite = m
+    func wake(_ q: Gear) {
+        guard var on = awake, let f = project.room.furniture.first(where: { $0.id == rack }) else { return }; UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
+        withAnimation(.sala) { hint = nil; if on.contains(q) { on.remove(q) } else { if f.early(q, on) { hint = L("\(q.name) va per ultimo: così le casse non fanno il botto.") }; on.insert(q) }; awake = on }
     }
-    func closeRack() { rite = nil; rack = nil; slot = nil; behind = false; wire = nil }
+    func endRite() {
+        switch riteKind { case .metti: flipped = false; startEvening(); case .gira: flipped.toggle(); startEvening(); case .pulisci: if let i = Notebook.shared.book.on ?? Notebook.shared.book.playing { Notebook.shared.edit { $0.wash(i) } }; closeRack(); media = .vinile; panel = .records }
+    }
+    func startRite(_ m: Media, _ k: Rite = .metti) {
+        if !project.room.furniture.contains(where: { $0.racks.contains(m.player) }) { edit { _ = $0.bring(m.player) } }
+        guard !UIAccessibility.isVoiceOverRunning, let f = project.room.furniture.first(where: { $0.racks.contains(m.player) }) else { if k == .pulisci { riteKind = k; endRite() } else { startEvening() }; return }; evening = false; openRack(f.id); riteStep = 0; riteKind = k; rite = m
+    }
+    func closeRack() { rite = nil; awake = nil; plugged = nil; hint = nil; rack = nil; slot = nil; behind = false; wire = nil }
     /// Cambia solo l'aspetto: niente da ricalcolare.
-    func setMood(_ f: (inout Mood) -> Void) { var m = project.air; f(&m); style { $0.mood = m == Mood() ? nil : m } }
+    func setMood(_ f: (inout Mood) -> Void) { var m = project.mood ?? Mood(); f(&m); style { $0.mood = m == Mood() ? nil : m } }
     func startEvening() { panel = nil; back = nil; selected = nil; arranging = false; top = false; sit(false); closeRack(); evening = true }
     /// Passa dall'impianto vero ai sogni e ritorno.
     func dream(_ on: Bool) { selected = nil; edit { $0.dream(on) } }
@@ -49,6 +56,7 @@ struct GearPage: View {
         let p = store.project, dues = notes.book.dues(p.pieces, tubes: p.amp.model?.kind == .valvole)
         PanelForm {
             if p.other != nil { Section { Switcher() } }
+            if !store.dreaming { Section { MoreRow(title: L("Oggi"), detail: notes.book.daily().map { L("Il disco di oggi: \($0.name)") } ?? L("Un disco al giorno, la sfida, un gioco"), icon: "sun.max") { store.open(.today) } } }
             if let d = dues.first, !store.dreaming { Section { NavigationLink { CarePage() } label: { IconRow(title: d.title, detail: dues.count > 1 ? d.say + " " + L("E altre \(dues.count - 1).") : d.say, icon: d.now ? "exclamationmark.circle" : "bell", color: d.now ? Theme.bad : Theme.near) } } }
             Section {
                 piece(.casse, p.speaker.label) { store.open(.pickSpeaker) }
@@ -67,6 +75,7 @@ struct GearPage: View {
                     Tile(title: L("Esplora"), value: L("Impianti pronti"), icon: "safari") { store.open(.explore) }
                 }.listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
             }
+            if RackAR.can, p.rack != nil { Section { MoreRow(title: L("Il rack a casa tua"), detail: L("Con la fotocamera, a grandezza vera"), icon: "arkit") { store.panel = nil; store.rackAR = true } } }
         }
     }
     /// Chi c'è apre la sua scheda, chi manca apre la scelta.
@@ -158,12 +167,12 @@ struct CarePage: View {
         Page(title: L("Cura")) {
             Section {
                 if l.isEmpty { Label(L("È tutto a posto."), systemImage: "checkmark.circle").foregroundStyle(Theme.good) }
-                ForEach(l) { d in VStack(alignment: .leading, spacing: 6) { IconRow(title: d.title, detail: d.say, icon: d.kind == .garanzia ? "checkmark.seal" : d.kind == .lavaggio ? "drop" : d.kind == .valvole ? "lightbulb" : "record.circle"); if d.kind != .garanzia { Button(d.kind == .lavaggio ? L("Puliti") : L("Fatto")) { withAnimation { done(d) } }.buttonStyle(.borderless).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.blue).frame(minHeight: 36).padding(.leading, 41) } } }
+                ForEach(l) { d in VStack(alignment: .leading, spacing: 6) { IconRow(title: d.title, detail: d.say, icon: d.kind == .garanzia ? "checkmark.seal" : d.kind == .lavaggio ? "drop" : d.kind == .valvole ? "lightbulb" : "record.circle"); if d.kind != .garanzia { Button(d.kind == .lavaggio ? L("Puliti") : d.kind == .pulizia ? L("Pulita") : L("Fatto")) { withAnimation { done(d) } }.buttonStyle(.borderless).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.blue).frame(minHeight: 36).padding(.leading, 41) } } }
             }
-            Section { Stepper(L("Pulisci un disco ogni \(notes.book.washAfter) ascolti"), value: Binding(get: { notes.book.washAfter }, set: { v in notes.edit { $0.washAfter = v } }), in: 5...100, step: 5); Toggle(L("Avvisami"), isOn: Binding(get: { notes.alerts }, set: { on in if on { Remind.ask { ok in notes.alerts = ok; denied = !ok } } else { notes.alerts = false } })) } footer: { Text(denied ? L("Le notifiche sono spente. Le accendi in Impostazioni > Sala.") : L("Un avviso solo quando c'è da fare qualcosa.")).font(.footnote).foregroundStyle(denied ? Theme.ember : Theme.soft) }
+            Section { Stepper(L("Pulisci un disco ogni \(notes.book.washAfter) ascolti"), value: Binding(get: { notes.book.washAfter }, set: { v in notes.edit { $0.washAfter = v } }), in: 5...100, step: 5); Stepper(L("Pulisci la puntina ogni \(notes.book.brushAfter) dischi"), value: Binding(get: { notes.book.brushAfter }, set: { v in notes.edit { $0.brushAfter = v } }), in: 1...50); Toggle(L("Avvisami"), isOn: Binding(get: { notes.alerts }, set: { on in if on { Remind.ask { ok in notes.alerts = ok; denied = !ok } } else { notes.alerts = false } })) } footer: { Text(denied ? L("Le notifiche sono spente. Le accendi in Impostazioni > Sala.") : L("Un avviso solo quando c'è da fare qualcosa.")).font(.footnote).foregroundStyle(denied ? Theme.ember : Theme.soft) }
         }
     }
-    private func done(_ d: Due) { notes.edit { b in if d.kind == .lavaggio { for k in b.records.indices where b.records[k].dusty >= b.washAfter { b.records[k].dusty = 0 } } else if let q = d.piece { b.cards[q, default: Passport()].hours = 0 } } }
+    private func done(_ d: Due) { notes.edit { b in if d.kind == .lavaggio { for k in b.records.indices where b.records[k].dusty >= b.washAfter { b.records[k].dusty = 0 } } else if let q = d.piece { if d.kind == .pulizia { b.cards[q]?.strokes = nil } else { b.cards[q, default: Passport()].hours = 0; b.cards[q]?.strokes = nil } } } }
 }
 /// I giradischi, guardandoli.
 struct DecksPage: View {
@@ -194,13 +203,40 @@ struct RackCard: View {
     var body: some View {
         let p = store.project
         if let f = p.room.furniture.first(where: { $0.id == id }) {
-            if let m = store.rite { playing(m) } else if store.behind { back(p, f) } else { front(p, f) }
+            if let m = store.rite { playing(m) } else if let on = store.awake { power(f, on) } else if store.behind, let l = store.plugged { patch(p, f, l) } else if store.behind { back(p, f) } else { front(p, f) }
         }
     }
     private func playing(_ m: Media) -> some View {
         let b = Notebook.shared.book, r = b.records.first { $0.id == b.on ?? b.playing }, name = r?.name ?? m.name
-        let say = switch (m, store.riteStep) { case (.vinile, 0): L("Trascina il disco sul piatto"); case (.vinile, 1): L("Porta la puntina sul disco"); case (.cd, 0): L("Trascina il CD nel cassettino"); case (.cd, 1): L("Spingi dentro il cassettino"); case (.cassetta, 0): L("Trascina la cassetta nella piastra"); default: L("Buon ascolto") }
-        return Card { VStack(alignment: .leading, spacing: 4) { Text(say).font(.title3.weight(.bold)).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true).contentTransition(.opacity); Text(name).font(.subheadline).foregroundStyle(Theme.soft).lineLimit(1) } } foot: { BigButton(title: L("Vai alla sala"), icon: "sofa", main: false) { store.startEvening() } }
+        let say = switch (m, store.riteStep) { case (.vinile, 0) where store.riteKind == .gira: L("Tocca il disco per girarlo"); case (.vinile, 0) where store.riteKind == .pulisci: L("Passa la spazzola sul disco"); case (.vinile, 2) where store.riteKind == .pulisci: L("Pulito"); case (.vinile, 0): L("Trascina il disco sul piatto"); case (.vinile, 1): L("Porta la puntina sul disco"); case (.cd, 0): L("Trascina il CD nel cassettino"); case (.cd, 1): L("Spingi dentro il cassettino"); case (.cassetta, 0): L("Trascina la cassetta nella piastra"); default: L("Buon ascolto") }
+        return Card { VStack(alignment: .leading, spacing: 4) { Text(say).font(.title3.weight(.bold)).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true).contentTransition(.opacity); Text(name).font(.subheadline).foregroundStyle(Theme.soft).lineLimit(1) } } foot: { if store.riteKind == .pulisci { BigButton(title: L("Annulla"), main: false) { store.closeRack() } } else { BigButton(title: L("Vai alla sala"), icon: "sofa", main: false) { store.startEvening() } } }
+    }
+    private func power(_ f: Furniture, _ on: Set<Gear>) -> some View {
+        let next = f.sleepers.first { !on.contains($0) }
+        return Card {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(next.map { L("Accendi: \($0.name)") } ?? L("Tutto acceso")).font(.title3.weight(.bold)).foregroundStyle(Theme.ink)
+                Text(store.hint ?? (next == nil ? L("Per spegnere si fa il contrario: prima chi muove le casse.") : L("Tocca gli apparecchi. Prima le sorgenti, per ultimo chi muove le casse."))).font(.subheadline).foregroundStyle(store.hint == nil ? Theme.soft : Theme.near).fixedSize(horizontal: false, vertical: true)
+            }
+        } foot: {
+            HStack(spacing: 10) {
+                if next == nil { BigButton(title: L("Comincia la serata"), icon: "play.fill") { store.startEvening() } } else { BigButton(title: L("Accendi tutto"), icon: "power", main: false) { let l = f.sleepers.filter { !on.contains($0) }; Task { for q in l { guard store.awake != nil else { return }; store.wake(q); try? await Task.sleep(for: .milliseconds(450)) } } } }
+                RoundKey(icon: "xmark", name: L("Chiudi")) { withAnimation(.sala) { store.awake = nil; store.hint = nil } }
+            }
+        }
+    }
+    private func patch(_ p: Project, _ f: Furniture, _ done: Set<String>) -> some View {
+        let l = p.pluggable(f), now = l.first { !done.contains($0.id) }
+        return Card {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack { Text(now?.title ?? L("Tutto collegato")).font(.title3.weight(.bold)).foregroundStyle(Theme.ink); Spacer(); if now != nil { Text(L("\(l.count - l.filter { !done.contains($0.id) }.count + 1) di \(l.count)")).font(.subheadline).monospacedDigit().foregroundStyle(Theme.soft) } }
+                Text(store.hint ?? now?.say ?? L("Ogni cavo è nella sua presa.")).font(.subheadline).foregroundStyle(store.hint == nil ? Theme.soft : Theme.near).fixedSize(horizontal: false, vertical: true)
+                if now != nil, done.isEmpty, store.hint == nil { Text(L("Trascina lo spinotto sulla presa giusta.")).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink) }
+            }
+        } foot: {
+            if now == nil { BigButton(title: L("Accendi l'impianto"), icon: "power") { withAnimation(.sala) { store.plugged = nil; store.behind = false; store.wire = nil; store.awake = [] } } }
+            else { BigButton(title: L("Mostrami dove va"), main: false) { withAnimation(.sala) { store.plugged = nil; store.wire = now?.id } } }
+        }
     }
     private func front(_ p: Project, _ f: Furniture) -> some View {
         let n = p.rackNotes(f), s = store.slot
@@ -220,7 +256,7 @@ struct RackCard: View {
             }
         } foot: {
             if store.slot != nil { BigButton(title: L("Fatto")) { withAnimation(.sala) { store.slot = nil } } }
-            else { HStack(spacing: 10) { BigButton(title: L("Gira"), icon: "arrow.trianglehead.2.clockwise.rotate.90") { withAnimation(.sala) { store.behind = true; store.wire = p.wires.first?.id } }; RoundKey(icon: "cabinet", name: L("Cambia mobile")) { store.back = nil; store.panel = .cabinet(id) } } }
+            else { HStack(spacing: 10) { BigButton(title: L("Gira"), icon: "arrow.trianglehead.2.clockwise.rotate.90") { withAnimation(.sala) { store.behind = true; store.wire = p.wires.first?.id } }; if !f.sleepers.isEmpty { RoundKey(icon: "power", name: L("Accendi l'impianto")) { withAnimation(.sala) { store.hint = nil; store.awake = [] } } }; RoundKey(icon: "cabinet", name: L("Cambia mobile")) { store.back = nil; store.panel = .cabinet(id) } } }
         }
     }
     private func back(_ p: Project, _ f: Furniture) -> some View {
@@ -230,12 +266,14 @@ struct RackCard: View {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack { Text(l[k].title).font(.title3.weight(.bold)).foregroundStyle(Theme.ink); Spacer(); Text(L("\(k + 1) di \(l.count)")).font(.subheadline).monospacedDigit().foregroundStyle(Theme.soft) }
                     Text(l[k].say).font(.body).foregroundStyle(Theme.ink)
+                    CordRow(wire: l[k])
                     if k == 0 { Text(L("Attacchi tipici: sul tuo possono stare in un altro punto.")).font(.footnote).foregroundStyle(Theme.soft) }
                 }.fixedSize(horizontal: false, vertical: true)
             } else { Text(L("Metti un apparecchio sul rack per vedere i suoi cavi.")).font(.body).foregroundStyle(Theme.soft) }
         } foot: {
             HStack(spacing: 10) {
                 if k > 0 { RoundKey(icon: "chevron.left", name: L("Cavo prima")) { withAnimation(.sala) { store.wire = l[k - 1].id } } }
+                if !p.pluggable(f).isEmpty { RoundKey(icon: "hand.draw", name: L("Attacca tu i cavi")) { withAnimation(.sala) { store.hint = nil; store.wire = nil; store.plugged = [] } } }
                 if k + 1 < l.count { BigButton(title: L("Prossimo cavo")) { withAnimation(.sala) { store.wire = l[k + 1].id } } } else { BigButton(title: L("Torna davanti")) { withAnimation(.sala) { store.behind = false; store.wire = nil } } }
             }
         }
@@ -353,12 +391,17 @@ struct MoodPage: View {
         guard let q = p.position(i), !p.collides(i, q.x, q.y) else { withAnimation { full = true }; return }
         withAnimation(.sala) { store.edit { $0 = p } }
     }
+    private var windowed: Bool { store.project.room.openings.contains { $0.kind != .porta && $0.kind != .varco } }
     private static let glows: [UInt32] = [0xFFB45A, 0xFF6A4D, 0xE24BC0, 0x7B5CFF, 0x4F7BFF, 0x38C7E0, 0x57D98A]
     var body: some View {
         let m = store.project.air
         PanelForm {
             Section { MainButton(title: L("Comincia la serata"), icon: "play.fill") { store.startEvening() } } footer: { Text(L("Luci basse, il disco che gira, i coni che si muovono. Metti la tua musica e lascia lo schermo acceso.")).font(.footnote).foregroundStyle(Theme.soft) }
-            Section { Picker(L("Ora"), selection: Binding(get: { m.sky }, set: { v in withAnimation(.sala) { store.setMood { $0.sky = v } } })) { ForEach(Mood.Sky.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented) } header: { Text(L("Dalla finestra")) }
+            Section {
+                Toggle(L("Segui l'ora vera"), isOn: Binding(get: { m.live == true }, set: { on in withAnimation(.sala) { store.setMood { $0.live = on ? true : nil } } }))
+                if m.live != true { Picker(L("Ora"), selection: Binding(get: { m.sky }, set: { v in withAnimation(.sala) { store.setMood { $0.sky = v } } })) { ForEach(Mood.Sky.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented) }
+                Picker(L("Fuori"), selection: Binding(get: { m.outside }, set: { v in withAnimation(.sala) { store.setMood { $0.out = v == .sereno ? nil : v } } })) { ForEach(Outside.allCases) { Label($0.name, systemImage: $0.icon).tag($0) } }
+            } header: { Text(L("Dalla finestra")) } footer: { Text(windowed ? m.live == true ? L("Alba e tramonto sono calcolati dal fuso orario, non dalla tua posizione.") : L("Lo scegli tu, non è il meteo vero.") : L("Nella stanza non c'è una finestra: aggiungine una per vedere fuori.")).font(.footnote).foregroundStyle(Theme.soft) }
             Section {
                 HStack(spacing: 8) {
                     Button { store.setMood { $0.strip = nil } } label: { Image(systemName: "nosign").font(.body.weight(.medium)).foregroundStyle(Theme.soft).frame(width: 32, height: 32).overlay { if m.strip == nil { Circle().strokeBorder(Theme.ink, lineWidth: 2) } }.frame(maxWidth: .infinity, minHeight: 44).contentShape(.rect) }.buttonStyle(.plain).accessibilityLabel(Text(L("Spenta")))
@@ -384,14 +427,22 @@ struct EveningVeil: View {
             Color.clear.contentShape(.rect).onTapGesture { withAnimation(.sala) { shown.toggle() } }.accessibilityLabel(Text(L("Serata d'ascolto"))).accessibilityAddTraits(.isButton)
             if shown {
                 VStack(spacing: 14) {
-                    if let r { VStack(spacing: 2) { Text(r.name).font(.title3.weight(.bold)); if !r.artist.isEmpty { Text(r.artist).font(.subheadline).opacity(0.7) } }.foregroundStyle(.white).lineLimit(1) }
+                    if let t = ears.say { Text(t).font(.footnote).foregroundStyle(.white.opacity(0.8)).multilineTextAlignment(.center).padding(.horizontal, 40) }
+                    if let r { VStack(spacing: 2) { Text(r.kind == .vinile ? r.name + " · " + (store.flipped ? L("Lato B") : L("Lato A")) : r.name).font(.title3.weight(.bold)); if !r.artist.isEmpty { Text(r.artist).font(.subheadline).opacity(0.7) } }.foregroundStyle(.white).lineLimit(1) }
+                    HStack(spacing: 12) {
+                    if r?.kind == .vinile, store.project.hasDeck { round("arrow.trianglehead.2.clockwise.rotate.90", L("Gira il disco"), false) { store.startRite(.vinile, .gira) } }
+                    if screens { round(ears.on ? "mic.fill" : "mic", ears.on ? L("Smetti di ascoltare") : L("Fai seguire la musica alle lancette"), ears.on) { ears.toggle() } }
                     Button { withAnimation(.sala) { store.evening = false } } label: { Text(L("Fine")).font(.body.weight(.semibold)).foregroundStyle(.white).padding(.horizontal, 34).frame(minHeight: 50).glassEffect(.regular.interactive(), in: .capsule) }.buttonStyle(.plain)
+                    }
                 }.padding(.bottom, 26).transition(.opacity)
             }
         }
         .task(id: shown) { guard shown, !CommandLine.arguments.contains("-shot") else { return }; try? await Task.sleep(for: .seconds(6)); if !Task.isCancelled { withAnimation(.sala) { shown = false } } }
-        .onAppear { UIApplication.shared.isIdleTimerDisabled = true }.onDisappear { UIApplication.shared.isIdleTimerDisabled = false }.statusBarHidden(!shown)
+        .onAppear { UIApplication.shared.isIdleTimerDisabled = true }.onDisappear { UIApplication.shared.isIdleTimerDisabled = false; ears.stop() }.statusBarHidden(!shown)
     }
+    private var ears: Ears { .shared }
+    private var screens: Bool { let l: Set<Gear> = [.spettro, .vu, .finale, .cassette, .bobine]; return store.project.room.furniture.contains { !l.isDisjoint(with: $0.racks) } }
+    private func round(_ icon: String, _ name: String, _ on: Bool, _ f: @escaping () -> Void) -> some View { Button { withAnimation(.sala) { f() } } label: { Image(systemName: icon).font(.body.weight(.semibold)).foregroundStyle(on ? .black : .white).frame(width: 50, height: 50).background(on ? AnyShapeStyle(.white) : AnyShapeStyle(.clear), in: .circle).glassEffect(.regular.interactive(), in: .circle).contentShape(.circle) }.buttonStyle(.plain).accessibilityLabel(Text(name)) }
 }
 
 // MARK: Esplora
