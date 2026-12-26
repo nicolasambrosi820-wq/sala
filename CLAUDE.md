@@ -28,8 +28,8 @@ Mai nemmeno il codice degli acquisti e dello sblocco delle funzioni a pagamento:
 - `Tests/main.swift`: test della logica. `Tests/UI`: tocca ogni pagina nel simulatore.
 
 ## Modelli 3D delle casse
-- Ogni modello è `Nome.cassa` (forma) più `c_Nome.webp` (luce e colori già dentro). I più comuni stanno in `App/Casse`, gli altri nel ramo `modelli` e si scaricano al bisogno.
-- `App/rete.txt` elenca quelli in rete. La prima riga punta a un commit preciso del ramo `modelli`: non toccarla a mano e non riscrivere la storia di quel ramo, altrimenti i modelli spariscono dalle app già installate.
+- Ogni modello è `Nome.cassa` (forma) più `c_Nome.webp` (luce e colori già dentro). I più comuni stanno in `App/Casse`, gli altri nel repo pubblico `sala-modelli` (ramo `modelli`) e si scaricano al bisogno. Il ramo `modelli` di questo repo resta per le app vecchie: non toglierlo.
+- `App/rete.txt` elenca quelli in rete. La prima riga punta a un commit preciso di `sala-modelli`: non toccarla a mano e non riscrivere la storia di quel ramo, altrimenti i modelli spariscono dalle app già installate.
 - I modelli si fanno con Blender **fuori da questo repo**. Qui si aggiunge solo la riga in `casse.txt`.
 - Una cassa si modella solo da **più foto vere da più lati**, mai da una sola, con le misure del produttore. Niente loghi né scritte delle marche.
 
