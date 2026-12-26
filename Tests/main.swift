@@ -232,7 +232,7 @@ do {
 do {
     var t = Project(); t.subs = []; t.room.poly = [Pt(x: 0, y: 0), Pt(x: 4.36, y: 0), Pt(x: 4.36, y: 7.15), Pt(x: 0, y: 7.15)]; t.room.furniture = []; t.speakers = [Pt(x: 0.4, y: 0.4), Pt(x: 2.2, y: 0.4)]
     func take(_ e: Pt, _ k: Double) -> Take { var q = t; q.room.damp = 6; q.low = 1.15; q.ear = e; let c = q.curve(Sim.solve(q)!).sum; return Take(ear: e, z: t.earZ, data: Audio.mf.map { f in c[min(95, Sim.freqs.firstIndex { $0 >= f } ?? 95)] + 1.2 * sin(log(f) * 9 + k) + 20 }) }
-    let a = take(Pt(x: 1.2, y: 1.8), 0.3), b = take(Pt(x: 1.4, y: 3.6), 1.7), r = Learn.fit(t, [a])!; var q = t; q.ear = b.ear; let e0 = Learn.error(q, Sim.solve(q)!, b); q.room.damp = r.damp; q.low = r.low; let e1 = Learn.error(q, Sim.solve(q)!, b); check("impara e vale altrove", r.after < r.before && e1 < e0 * 0.6, (e0, e1))
+    let a = take(Pt(x: 1.2, y: 1.8), 0.3), b = take(Pt(x: 1.4, y: 3.6), 1.7), r = Learn.fit(t, [a])!; var q = t; q.ear = b.ear; let e0 = Learn.error(q, Sim.solve(q)!, b); q.room.damp = r.damp; q.low = r.low; let e1 = Learn.error(q, Sim.solve(q)!, b); q.room.damp = 6; q.low = 1.15; let floor = Learn.error(q, Sim.solve(q)!, b); check("impara e vale altrove", r.after < r.before && e1 < e0 * 0.75 && e1 < floor + 0.4, (e0, e1, floor))
 }
 // Misura con ritardo di AirPlay e un po' di rumore: un picco a 60 Hz deve uscire giusto.
 do {

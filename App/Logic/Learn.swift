@@ -5,7 +5,9 @@ struct Take: Codable, Equatable { var ear: Pt; var z: Double; var data: [Double]
 
 /// Usa le misure per correggere due cose che dal disegno non si sanno: quanto assorbono i muri veri e dove smettono di scendere le casse.
 enum Learn {
-    struct Result { var damp: Double; var low: Double; var before: Double; var after: Double }
+    struct Result { var damp: Double; var low: Double; var before: Double; var after: Double
+        /// Se a occhio i muri potevano essere di due tipi, quello che spiega meglio la misura.
+        var walls: [Mat]? }
     static let band = 35.0...160.0
     /// La misura portata sulle frequenze del calcolo.
     static func onSim(_ m: [Double]) -> [Double] {
@@ -35,6 +37,15 @@ enum Learn {
             // A parità di risultato si resta vicini ai valori da manuale.
             for (i, l) in lows.enumerated() { let e = sums[i] / Double(takes.count), cost = e + 0.05 * abs(log2(d)) + 0.5 * abs(l - 1); if cost < bs { bs = cost; best = Result(damp: d, low: l, before: before, after: e) } }
         }
+        // Muro pieno o cartongesso? Se non lo sai si prova anche l'altro, e si cambia solo se la misura ci somiglia nettamente di più.
+        if !base.room.unsure.isEmpty { for m in [Mat.muro, .gesso] {
+            var w = base; for i in base.room.unsure { w.room.walls[i] = m }; if w.room.walls == base.room.walls { continue }
+            for d in m == .gesso ? [1.0, 1.4] : [1.0, 3] {
+                var q = w; q.room.damp = d; var sums = [Double](repeating: 0, count: lows.count)
+                for (t, r) in zip(takes, real) { q.ear = t.ear; q.earZ = t.z; guard let s = Sim.solve(q) else { return nil }; for (i, l) in lows.enumerated() { q.low = l; sums[i] += error(q.curve(s).sum, r) } }
+                for (i, l) in lows.enumerated() { let e = sums[i] / Double(takes.count), cost = e + 0.05 * abs(log2(d)) + 0.5 * abs(l - 1) + 0.3; if cost < bs { bs = cost; best = Result(damp: d, low: l, before: before, after: e, walls: w.room.walls) } }
+            }
+        } }
         best?.before = before; return best
     }
 }
