@@ -5,9 +5,11 @@ App iOS nativa (SwiftUI + SceneKit, iOS 26) per iPhone e iPad. Ricostruisce la s
 ## Regola numero uno: il repo è pubblico
 Non mettere mai qui dentro nomi, foto o messaggi di persone, chiavi, password, percorsi del suo computer, foto prese dal web o loghi delle marche.
 
+Mai nemmeno il codice degli acquisti e dello sblocco delle funzioni a pagamento: sta in un repo privato e si unisce solo nella compilazione finale, che gira lì. Il repo resta pubblico per i minuti gratuiti sui Mac: solo il proprietario decide quando renderlo privato.
+
 ## Come si compila
 - Non esiste un Mac: compila GitHub Actions. **Ogni push su `main`** lancia `.github/workflows/ipa.yml` e `tocco.yml`.
-- L'ipa (non firmata) finisce nel ramo `ipa` come `Sala.ipa`, scaricabile dal telefono con Safari (`raw/ipa/Sala.ipa`). Solo oltre 95 MB si spezza in `Sala.ipa.*`. Le schermate finiscono nel ramo `foto`.
+- L'ipa (non firmata) non si pubblica mai in chiaro: `Strumenti/chiudi.js` la cifra con il segreto `IPA_PASSWORD` e nel ramo `ipa` finiscono `info.json` e `Sala.chiusa.*`. Dal telefono si apre con la pagina del repo `sala-modelli` (ramo `pagina`), che decifra dentro Safari. Senza il segreto la compilazione si ferma subito. Le schermate finiscono nel ramo `foto`.
 - Il lavoro parte su tre tipi di Mac insieme: vince il primo libero. Non toglierlo.
 - **Compila solo quando un gruppo di modifiche è finito.** Per salvare senza compilare metti `[skip ci]` nel messaggio del commit.
 - La versione sta in `project.yml` (`MARKETING_VERSION`). Alzala a ogni ipa nuova.
