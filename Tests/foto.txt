@@ -1,10 +1,25 @@
+iPhone|gesto_vinile|chiaro|-shot gesto_vinile -lingua it
+iPhone|gesto_cd|chiaro|-shot gesto_cd -lingua it
+iPhone|gesto_cassetta|chiaro|-shot gesto_cassetta -lingua it
+iPad|home|chiaro|-shot home -lingua it
+iPhone|home|chiaro|-shot home -lingua it
+iPad|apparecchi|chiaro|-shot apparecchi -lingua it
+iPhone|apparecchi|chiaro|-shot apparecchi -lingua it
+iPad|belle|chiaro|-shot belle -lingua it
+iPhone|belle|chiaro|-shot belle -lingua it
+iPad|ripiano_scegli|chiaro|-shot ripiano_scegli -lingua it
+iPhone|ripiano_scegli|chiaro|-shot ripiano_scegli -lingua it
+iPad|parete|chiaro|-shot parete -lingua it
+iPhone|parete|chiaro|-shot parete -lingua it
+iPad|letta|chiaro|-shot parete letta -lingua it
+iPhone|letta|chiaro|-shot parete letta -lingua it
+iPad|serata|chiaro|-shot serata -lingua it
+iPhone|serata|chiaro|-shot serata -lingua it
 iPhone|componi|chiaro|-shot componi -lingua it
 iPhone|dietro|chiaro|-shot cavi -lingua it
 iPhone|ripiano|chiaro|-shot ripiano -lingua it
 iPhone|giradischi|chiaro|-shot giradischi -lingua it
 iPhone|dischi|chiaro|-shot dischi -lingua it
-iPad|serata|chiaro|-shot serata -lingua it
-iPhone|serata|chiaro|-shot serata -lingua it
 iPad|largo_stanza|chiaro|-shot posti -lingua it orizzontale
 iPhone|mobili|chiaro|-shot ripiani -lingua it
 iPad|largo_componi|chiaro|-shot componi -lingua it orizzontale
