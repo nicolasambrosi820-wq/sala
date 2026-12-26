@@ -13,7 +13,7 @@ extension Project {
     var least: Double { speaker.form == "m" || speaker.h < 260 ? 0.8 : speaker.h <= 420 && support(.speaker(0))?.kind == .scrivania ? 1.0 : speaker.form == "f" || speaker.h > 700 ? 1.9 : 1.4 }
     /// Il mobile che sta tra le tue orecchie e una delle due casse, all'altezza del tweeter.
     var cover: Furniture? { hidden.flatMap { $0.much > 0.5 ? $0.by : nil } }
-    /// Quanto un mobile copre una cassa, da 0 a 1: sfiorarlo non è starci dietro. A 15 cm dentro è coperta del tutto.
+    /// Quanto un mobile copre una cassa, da 0 a 1: sfiorarlo non è starci dietro. A 25 cm dentro è coperta del tutto.
     var hidden: (by: Furniture, much: Double)? {
         guard car == nil else { return nil }; var worst: (by: Furniture, much: Double)?
         for n in speakers.indices {
@@ -25,7 +25,7 @@ extension Project {
                 for (p, d, c, r) in [(a.x, dx, f.x, h), (a.y, dy, f.y, k)] { if abs(d) < 1e-9 { if abs(p - c) >= r { out = true } } else { let u = (c - r - p) / d, v = (c + r - p) / d; t0 = max(t0, min(u, v)); t1 = min(t1, max(u, v)) } }
                 if out || t1 - t0 < 0.01 { continue }; let low = min(z0 + (earZ - z0) * t0, z0 + (earZ - z0) * t1), high = max(z0 + (earZ - z0) * t0, z0 + (earZ - z0) * t1), len = hypot(dx, dy), nx = -dy / max(0.01, len), ny = dx / max(0.01, len)
                 // Di quanto bisogna spostarsi, di lato o in altezza, per rivedere la cassa.
-                let side = abs(nx) * h + abs(ny) * k - abs((f.x - a.x) * nx + (f.y - a.y) * ny), much = min(1, max(0, min(side, min(f.z + f.h - low, high - f.z)) / 0.15)); if much > (worst?.much ?? 0) { worst = (f, much) }
+                let side = abs(nx) * h + abs(ny) * k - abs((f.x - a.x) * nx + (f.y - a.y) * ny), much = min(1, max(0, min(side, min(f.z + f.h - low, high - f.z)) / 0.25)); if much > (worst?.much ?? 0) { worst = (f, much) }
             }
         }
         return worst
@@ -153,7 +153,9 @@ extension Project {
     /// Spazio libero dietro e al lato più vicino, dal mobile della cassa al muro.
     var airAround: (back: Double, side: Double) {
         let v = look, b = body(.speaker(0)); var back = 99.0, side = 99.0
-        for s in speakers { let r: Double = ray(s, v), q: Double = ray(s, (-v.y, v.x)), z: Double = ray(s, (v.y, -v.x)); back = min(back, r - b.d / 2); side = min(side, min(q, z) - b.w / 2) }
+        // Dietro si guarda in un ventaglio di 40 gradi: vicino a un angolo una linea sola salta da un muro all'altro.
+        let fan = [-20.0, -10, 0, 10, 20].map { d -> (x: Double, y: Double, k: Double) in let t = d * .pi / 180; return (v.x * cos(t) - v.y * sin(t), v.x * sin(t) + v.y * cos(t), cos(t)) }
+        for s in speakers { let r: Double = fan.reduce(0) { $0 + min(1.2 + b.d / 2, ray(s, ($1.x, $1.y)) * $1.k) } / 5, q: Double = ray(s, (-v.y, v.x)), z: Double = ray(s, (v.y, -v.x)); back = min(back, r - b.d / 2); side = min(side, min(q, z) - b.w / 2) }
         return (max(0, back), max(0, side))
     }
     /// Quanta aria serve: mezzo metro per una torre, meno per le casse piccole, pochissima per i monitor attivi. In una stanza piccola si chiede quello che si può.

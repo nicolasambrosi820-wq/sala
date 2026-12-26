@@ -16,19 +16,34 @@ static int coeffs(int M, const float *K, const float *loss, float **c0, float **
     *c0 = malloc(M * 4); *c1 = malloc(M * 4); *c2 = malloc(M * 4); if (!*c0 || !*c1 || !*c2) return 0;
     for (int m = 0; m < M; m++) { float d = 1.f / (1.f + loss[m]); (*c0)[m] = d; (*c1)[m] = (2.f - K[m]) * d; (*c2)[m] = (loss[m] - 1.f) * d; } return 1;
 }
-#define SPREAD(o, a, b, c0, c1, c2) for (int m = 0; m < M; m++, q += 6) o[m] = c0[m] * (X * (b[q[0]] + b[q[1]]) + Y * (b[q[2]] + b[q[3]]) + Z * (b[q[4]] + b[q[5]])) + c1[m] * b[m] + c2[m] * a[m]
+/* Lungo una fila le celle hanno i vicini tutti alla stessa distanza: si lavorano di seguito, senza cercarli uno per uno. Stesso conto, stesso risultato. */
+typedef struct { int m, n; int32_t at[6]; } Row;
+static Row *rows(int M, const int32_t *nb, int *count, int *longest) {
+    Row *r = malloc(sizeof(Row) * (size_t)(M + 1)); int k = 0; *longest = 0; if (!r) return 0;
+    for (int m = 0; m < M; m++) {
+        const int32_t *q = nb + 6 * (size_t)m; int same = k > 0;
+        if (same) { const Row *p = r + k - 1; for (int s = 0; s < 6; s++) if (p->at[s] == M ? q[s] != M : q[s] != p->at[s] + p->n) { same = 0; break; } }
+        if (same) r[k - 1].n++; else { r[k].m = m; r[k].n = 1; memcpy(r[k].at, q, 24); k++; }
+        if (r[k - 1].n > *longest) *longest = r[k - 1].n;
+    }
+    *count = k; return r;
+}
+#define SPREAD(T, o, a, b) for (int g = 0; g < nr; g++) { const Row *w = R0 + g; const int m = w->m, n1 = w->n; \
+    const T *restrict p0 = w->at[0] == M ? zero : b + w->at[0], *restrict p1 = w->at[1] == M ? zero : b + w->at[1], *restrict p2 = w->at[2] == M ? zero : b + w->at[2], *restrict p3 = w->at[3] == M ? zero : b + w->at[3], *restrict p4 = w->at[4] == M ? zero : b + w->at[4], *restrict p5 = w->at[5] == M ? zero : b + w->at[5]; \
+    const T *restrict bb = b + m, *restrict aa = a + m; T *restrict oo = o + m; const float *restrict k0 = c0 + m, *restrict k1 = c1 + m, *restrict k2 = c2 + m; \
+    for (int e = 0; e < n1; e++) oo[e] = k0[e] * (X * (p0[e] + p1[e]) + Y * (p2[e] + p3[e]) + Z * (p4[e] + p5[e])) + k1[e] * bb[e] + k2[e] * aa[e]; }
 int sala_run(int M, const int32_t *nb, const float *K, const float *loss, const double *h, int ns, const int32_t *src, const float *sw, int nrec, const int32_t *rec, const float *rw, int nf, const double *freq, double T, float *re, float *im, const volatile int32_t *stop) {
     const Step S = stepping(h); const double dt = S.dt, sg = 0.0009, t0 = 5 * sg; const float X = S.x, Y = S.y, Z = S.z;
     const int steps = (int)ceil(T / dt); int dec = (int)floor(0.001 / dt); if (dec < 1) dec = 1;
     float *a = calloc(M + 1, 4), *b = calloc(M + 1, 4), *c = calloc(M + 1, 4), *c0 = 0, *c1 = 0, *c2 = 0, *cs = malloc(nf * 4), *sn = malloc(nf * 4);
-    double *sr = calloc(nf, 8), *si = calloc(nf, 8), *wf = malloc(nf * 8); int ok = coeffs(M, K, loss, &c0, &c1, &c2);
-    if (!ok || !a || !b || !c || !cs || !sn || !sr || !si || !wf) { ok = 0; goto end; }
+    double *sr = calloc(nf, 8), *si = calloc(nf, 8), *wf = malloc(nf * 8); int ok = coeffs(M, K, loss, &c0, &c1, &c2), nr = 0, top = 0; Row *R0 = rows(M, nb, &nr, &top); float *zero = calloc(top + 1, 4);
+    if (!ok || !R0 || !zero || !a || !b || !c || !cs || !sn || !sr || !si || !wf) { ok = 0; goto end; }
     for (int f = 0; f < nf; f++) wf[f] = 2 * M_PI * slowed(&S, freq[f]);
     for (int n = 0; n < (int)ceil(10 * sg / dt); n++) { double t = n * dt, u = (t - t0) / sg, s = -u * exp(-u * u / 2); for (int f = 0; f < nf; f++) { sr[f] += s * cos(wf[f] * t); si[f] -= s * sin(wf[f] * t); } }
     memset(re, 0, sizeof(float) * nrec * nf); memset(im, 0, sizeof(float) * nrec * nf);
     for (int n = 0; n < steps; n++) {
         if (stop && *stop) { ok = 0; break; }
-        const double t = n * dt; const int32_t *q = nb; SPREAD(c, a, b, c0, c1, c2);
+        const double t = n * dt; SPREAD(float, c, a, b)
         if (t < 10 * sg) { double u = (t - t0) / sg; float g = (float)(-u * exp(-u * u / 2)); for (int s = 0; s < ns; s++) c[src[s]] += g * sw[s] * c0[src[s]]; }
         c[M] = 0; float *o = a; a = b; b = c; c = o;
         if (n % dec == 0) {
@@ -39,7 +54,7 @@ int sala_run(int M, const int32_t *nb, const float *K, const float *loss, const 
     }
     if (ok) for (int r = 0; r < nrec; r++) for (int f = 0; f < nf; f++) { const int o = r * nf + f; const double x = re[o] * (double)dec, y = im[o] * (double)dec, d = (sr[f] * sr[f] + si[f] * si[f]) * S.ref; re[o] = (float)((x * sr[f] + y * si[f]) / d); im[o] = (float)((y * sr[f] - x * si[f]) / d); }
 end:
-    free(a); free(b); free(c); free(c0); free(c1); free(c2); free(cs); free(sn); free(sr); free(si); free(wf); return ok;
+    free(R0); free(zero); free(a); free(b); free(c); free(c0); free(c1); free(c2); free(cs); free(sn); free(sr); free(si); free(wf); return ok;
 }
 /* Quattro ascoltatori in un colpo solo: ogni cella tiene quattro pressioni vicine in memoria, cosi' costa quasi come uno. src e sw hanno ns valori per ascoltatore. */
 typedef float v4 __attribute__((vector_size(16)));
@@ -47,16 +62,16 @@ int sala_run4(int M, const int32_t *nb, const float *K, const float *loss, const
     const Step S = stepping(h); const double dt = S.dt, sg = 0.0009, t0 = 5 * sg; const float X = S.x, Y = S.y, Z = S.z;
     const int steps = (int)ceil(T / dt); int dec = (int)floor(0.001 / dt); if (dec < 1) dec = 1;
     const size_t cell = (size_t)(M + 1) * sizeof(v4), out = (size_t)nrec * nf * sizeof(v4); void *A = 0, *B = 0, *C = 0, *RR = 0, *II = 0;
-    float *c0 = 0, *c1 = 0, *c2 = 0, *cs = malloc(nf * 4), *sn = malloc(nf * 4); double *sr = calloc(nf, 8), *si = calloc(nf, 8), *wf = malloc(nf * 8); int ok = coeffs(M, K, loss, &c0, &c1, &c2);
-    if (posix_memalign(&A, 64, cell) || posix_memalign(&B, 64, cell) || posix_memalign(&C, 64, cell) || posix_memalign(&RR, 64, out) || posix_memalign(&II, 64, out) || !ok || !cs || !sn || !sr || !si || !wf) { ok = 0; goto end; }
-    memset(A, 0, cell); memset(B, 0, cell); memset(C, 0, cell); memset(RR, 0, out); memset(II, 0, out);
+    float *c0 = 0, *c1 = 0, *c2 = 0, *cs = malloc(nf * 4), *sn = malloc(nf * 4); double *sr = calloc(nf, 8), *si = calloc(nf, 8), *wf = malloc(nf * 8); int ok = coeffs(M, K, loss, &c0, &c1, &c2), nr = 0, top = 0; Row *R0 = rows(M, nb, &nr, &top); void *ZZ = 0;
+    if (!R0 || posix_memalign(&ZZ, 64, (size_t)(top + 1) * sizeof(v4)) || posix_memalign(&A, 64, cell) || posix_memalign(&B, 64, cell) || posix_memalign(&C, 64, cell) || posix_memalign(&RR, 64, out) || posix_memalign(&II, 64, out) || !ok || !cs || !sn || !sr || !si || !wf) { ok = 0; goto end; }
+    memset(ZZ, 0, (size_t)(top + 1) * sizeof(v4)); const v4 *zero = ZZ; memset(A, 0, cell); memset(B, 0, cell); memset(C, 0, cell); memset(RR, 0, out); memset(II, 0, out);
     {
         v4 *a = A, *b = B, *c = C, *Rr = RR, *Ii = II;
         for (int f = 0; f < nf; f++) wf[f] = 2 * M_PI * slowed(&S, freq[f]);
         for (int n = 0; n < (int)ceil(10 * sg / dt); n++) { double t = n * dt, u = (t - t0) / sg, s = -u * exp(-u * u / 2); for (int f = 0; f < nf; f++) { sr[f] += s * cos(wf[f] * t); si[f] -= s * sin(wf[f] * t); } }
         for (int n = 0; n < steps; n++) {
             if (stop && *stop) { ok = 0; break; }
-            const double t = n * dt; const int32_t *q = nb; SPREAD(c, a, b, c0, c1, c2);
+            const double t = n * dt; SPREAD(v4, c, a, b)
             if (t < 10 * sg) { double u = (t - t0) / sg; float g = (float)(-u * exp(-u * u / 2)); for (int k = 0; k < 4; k++) for (int s = 0; s < ns; s++) { const int o = src[k * ns + s]; c[o][k] += g * sw[k * ns + s] * c0[o]; } }
             c[M] = (v4){0, 0, 0, 0}; v4 *o = a; a = b; b = c; c = o;
             if (n % dec == 0) {
@@ -68,7 +83,7 @@ int sala_run4(int M, const int32_t *nb, const float *K, const float *loss, const
         if (ok) for (int f = 0; f < nf; f++) { const float d = (float)(dec / ((sr[f] * sr[f] + si[f] * si[f]) * S.ref)), x = (float)sr[f] * d, y = (float)si[f] * d; for (int r = 0; r < nrec; r++) { const size_t o = (size_t)r * nf + f; const v4 P = Rr[o], Q = Ii[o], U = P * x + Q * y, V = Q * x - P * y; for (int k = 0; k < 4; k++) { re[k][o] = U[k]; im[k][o] = V[k]; } } }
     }
 end:
-    free(A); free(B); free(C); free(RR); free(II); free(c0); free(c1); free(c2); free(cs); free(sn); free(sr); free(si); free(wf); return ok;
+    free(R0); free(ZZ); free(A); free(B); free(C); free(RR); free(II); free(c0); free(c1); free(c2); free(cs); free(sn); free(sr); free(si); free(wf); return ok;
 }
 void sala_fft(double *re, double *im, int n, int inverse) {
     for (int i = 1, j = 0; i < n; i++) { int b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { double t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
@@ -80,17 +95,17 @@ void sala_fft(double *re, double *im, int n, int inverse) {
 }
 double sala_movie(int M, const int32_t *nb, const float *K, const float *loss, const double *h, int nsrc, const int32_t *src, const float *sw, int nrec, const int32_t *rec, int every, int frames, float *out) {
     const Step S = stepping(h); const double dt = S.dt, sg = 0.0009, t0 = 5 * sg; const float X = S.x, Y = S.y, Z = S.z; if (every < 1) every = 1;
-    float *a = calloc(M + 1, 4), *b = calloc(M + 1, 4), *c = calloc(M + 1, 4), *c0 = 0, *c1 = 0, *c2 = 0; double r = 0;
-    if (coeffs(M, K, loss, &c0, &c1, &c2) && a && b && c) {
+    float *a = calloc(M + 1, 4), *b = calloc(M + 1, 4), *c = calloc(M + 1, 4), *c0 = 0, *c1 = 0, *c2 = 0; double r = 0; int nr = 0, top = 0; Row *R0 = rows(M, nb, &nr, &top); float *zero = calloc(top + 1, 4);
+    if (coeffs(M, K, loss, &c0, &c1, &c2) && R0 && zero && a && b && c) {
         for (int n = 0; n < frames * every; n++) {
-            const double t = n * dt; const int32_t *q = nb; SPREAD(c, a, b, c0, c1, c2);
+            const double t = n * dt; SPREAD(float, c, a, b)
             if (t < 10 * sg) { double u = (t - t0) / sg; float g = (float)(-u * exp(-u * u / 2)); for (int s = 0; s < nsrc; s++) c[src[s]] += g * sw[s] * c0[src[s]]; }
             c[M] = 0; float *o = a; a = b; b = c; c = o;
             if (n % every == 0) for (int k = 0; k < nrec; k++) out[(size_t)(n / every) * nrec + k] = b[rec[k]];
         }
         r = dt * every;
     }
-    free(a); free(b); free(c); free(c0); free(c1); free(c2); return r;
+    free(a); free(b); free(c); free(c0); free(c1); free(c2); free(R0); free(zero); return r;
 }
 
 // MARK: luce morbida

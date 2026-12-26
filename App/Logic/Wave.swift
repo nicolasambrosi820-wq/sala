@@ -77,9 +77,12 @@ enum Wave {
         func soak(_ k: FurnitureKind, _ top: Bool) -> Double { switch k { case .divano, .poltrona, .pouf: 0.6; case .letto, .lettoDoppio: 0.55; case .libreria: top ? 0.1 : 0.4; default: 0.08 } }
         func clear(_ a: SIMD3<Double>, _ b: SIMD3<Double>) -> Bool { !blocked(a, b) && (1..<20).allSatisfy { let t = Double($0) / 20 * 0.98 + 0.01, q = a + (b - a) * t; return r.contains(q.x, q.y) } }
         // Un rimbalzo non è un punto: è una macchia larga una ventina di centimetri. Se un mobile o uno spigolo ne copre metà, ne torna metà.
-        let patch: [(Double, Double)] = [-0.2, -0.1, 0, 0.1, 0.2].flatMap { a in [-0.2, 0, 0.2].map { (a, $0) } }
+        // Il centro conta più del bordo.
+        let patch: [(Double, Double, Double)] = (-4...4).flatMap { a in (-2...2).map { b in let x = Double(a) * 0.05, y = Double(b) * 0.1; return (x, y, (cos(x * 4 * .pi) + 1) * (cos(y * 4 * .pi) + 1)) } }, whole = patch.reduce(0) { $0 + $1.2 }
         func seen(_ s: SIMD3<Double>, _ hit: SIMD3<Double>, _ u: SIMD3<Double>, _ v: SIMD3<Double>, on: (SIMD3<Double>) -> Bool = { _ in true }, _ soft: (SIMD3<Double>) -> Double) -> (part: Double, alpha: Double) {
-            var ok = 0.0, a = 0.0; for (x, y) in patch { let q = hit + u * x + v * y; if on(q), clear(s, q), clear(q, ear) { ok += 1; a += soft(q) } }; return (ok / Double(patch.count), ok > 0 ? a / ok : 0)
+            // Anche la cassa è larga una ventina di centimetri: dietro uno spigolo sparisce poco alla volta.
+            let w = hit - s, l = max(0.01, (w.x * w.x + w.y * w.y).squareRoot()), wide = SIMD3(-w.y / l, w.x / l, 0)
+            var ok = 0.0, a = 0.0; for (x, y, k) in patch { let q = hit + u * x + v * y; if on(q), clear(s + wide * (x * 0.5), q), clear(q, ear) { ok += k; a += soft(q) * k } }; return (ok / whole, ok > 0 ? a / ok : 0)
         }
         for n in p.speakers.indices {
             let s = SIMD3(p.speakers[n].x, p.speakers[n].y, p.base(.speaker(n)) + p.speaker.h / 1000 * 0.8), direct = len(s - ear); live = blocks.filter { !inside(s, $0) && !inside(ear, $0) }
@@ -109,7 +112,7 @@ enum Wave {
                     } else {
                         guard hit[u] > b.lo[u] - 0.2, hit[u] < b.hi[u] + 0.2, hit[w] > b.lo[w] - 0.2, hit[w] < b.hi[w] + 0.2 else { continue }; var eu = SIMD3<Double>.zero, ew = eu, off = hit; eu[u] = 1; ew[w] = 1; off[i] += up ? 0.004 : -0.004
                         // Una cassa a filo del fianco non ha più un rimbalzo a parte: suona insieme al mobile.
-                        fade = seen(s, off, eu, ew, on: { $0[u] > b.lo[u] && $0[u] < b.hi[u] && $0[w] > b.lo[w] && $0[w] < b.hi[w] && r.contains($0.x, $0.y) }) { _ in 0 }.part * min(1, (min(d, e) - 0.02) / 0.08)
+                        fade = seen(s, off, eu, ew, on: { $0[u] > b.lo[u] && $0[u] < b.hi[u] && $0[w] > b.lo[w] && $0[w] < b.hi[w] && r.contains($0.x, $0.y) }) { _ in 0 }.part * min(1, (min(d, e) - 0.02) / 0.25)
                         guard fade > 0.1 else { continue }; push(b.k.name, hit, soak(b.k, false)); o[o.count - 1].db += 20 * log10(fade); o[o.count - 1].thing = b.k; continue
                     }
                     var off = hit; off[i] += up ? 0.004 : -0.004; guard r.contains(off.x, off.y), clear(s, off), clear(off, ear) else { continue }
@@ -226,7 +229,7 @@ struct Exam {
         let dz = p.lift * 100, tilt = p.steep
         o.append(Item(id: "tweeter", icon: "arrow.up.and.down", title: L("Altezza dei tweeter"), value: (dz > 0 ? "+" : "") + n0(dz) + " cm", ok: tilt < 8, near: tilt < 11, tip: tilt < 8 ? L("Puntano alle orecchie.") : L("Sono ") + (dz > 0 ? L("sopra") : L("sotto")) + L(" le orecchie: gli alti si perdono. ") + (dz > 0 ? L("Abbassale o inclinale in giù.") : L("Alzale o inclinale in su."))))
         // Aria intorno, muro dietro la testa, note che la stanza ripete
-        let air = p.airAround, need = p.airNeed; func cm(_ v: Double) -> String { n0(v * 100) + " cm" }
+        let air = p.airAround, need = p.airNeed; func cm(_ v: Double) -> String { v > 1.15 ? "> 115 cm" : n0(v * 100) + " cm" }
         if need.back > 0 {
             o.append(Item(id: "dietro", icon: "arrow.up.to.line", title: L("Spazio dietro le casse"), value: cm(air.back), ok: air.back > need.back - 0.06, near: air.back > need.back * 0.6, tip: (air.back > need.back - 0.06 ? L("C'è aria a sufficienza: la scena ha profondità.") : L("Troppo vicine al muro: portale ad almeno \(cm(need.back)), la scena si apre.")) + " " + L("A questa distanza il muro indebolisce le note intorno a \(n0(p.backNull)) Hz.")))
             o.append(Item(id: "lati", icon: "arrow.left.to.line", title: L("Spazio ai lati"), value: cm(air.side), ok: air.side > need.side - 0.06, near: air.side > need.side * 0.6, tip: air.side > need.side - 0.06 ? L("Il muro di lato è abbastanza lontano.") : L("Il muro di lato è vicino e rafforza i bassi di quella cassa. Meglio almeno \(cm(need.side)).")))
