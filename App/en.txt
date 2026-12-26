@@ -2100,3 +2100,35 @@ Trascina il CD nel cassettino	Drag the CD onto the tray
 Spingi dentro il cassettino	Push the tray in
 Trascina la cassetta nella piastra	Drag the cassette into the deck
 Buon ascolto	Enjoy
+Il primo CD	First CD
+Il primo disco sul piatto	First record on the platter
+La prima cassetta	First cassette
+10 preferiti	10 favorites
+10 titoli in collezione	10 titles in the collection
+50 dischi messi su	50 records played
+100 titoli in collezione	100 titles in the collection
+Ogni disco messo su almeno una volta	Every record played at least once
+Il microfono non parte adesso. Riprova.	The microphone won't start right now. Try again.
+{} va per ultimo: così le casse non fanno il botto.	{} goes last, so the speakers don't thump.
+Passa la spazzola sul disco	Brush the record
+Pulito	Clean
+Tocca il disco per girarlo	Tap the record to flip it
+Accendi: {}	Turn on: {}
+Tutto acceso	Everything is on
+Per spegnere si fa il contrario: prima chi muove le casse.	To turn off, go in reverse: whatever drives the speakers first.
+Tocca gli apparecchi. Prima le sorgenti, per ultimo chi muove le casse.	Tap the components. Sources first, whatever drives the speakers last.
+Accendi tutto	Turn everything on
+Tutto collegato	Everything is connected
+Ogni cavo è nella sua presa.	Every cable is in its socket.
+Trascina lo spinotto sulla presa giusta.	Drag the plug to the right socket.
+Accendi l'impianto	Turn on the system
+Mostrami dove va	Show me where it goes
+Attacca tu i cavi	Connect the cables yourself
+Lato A	Side A
+Lato B	Side B
+Gira il disco	Flip the record
+Fai seguire la musica alle lancette	Make the meters follow the music
+Smetti di ascoltare	Stop listening
+Quella è {}, {}. Questo va su {}, {}.	That's {}, {}. This one goes to {}, {}.
+Traguardi	Milestones
+Puliscilo con la spazzola	Clean it with the brush
