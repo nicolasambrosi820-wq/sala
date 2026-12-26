@@ -46,14 +46,18 @@ struct Tile: View {
     }
 }
 /// Il contenuto di una scheda, con gli stessi margini ovunque.
-struct Card<C: View>: View {
+struct Card<C: View, F: View>: View {
+    @Environment(\.cardRoom) private var room
     @ViewBuilder var content: () -> C
-    var body: some View { VStack(alignment: .leading, spacing: 14) { content() }.padding(.horizontal, Theme.rim).padding(.top, 4).padding(.bottom, 14).frame(maxWidth: .infinity, alignment: .leading).transition(.swap) }
+    /// I pulsanti: stanno sotto il testo che scorre, così si vedono sempre anche a caratteri grandi.
+    @ViewBuilder var foot: () -> F
+    var body: some View { VStack(alignment: .leading, spacing: 14) { Fitted(limit: room - 96) { VStack(alignment: .leading, spacing: 14) { content() }.frame(maxWidth: .infinity, alignment: .leading) }; foot() }.padding(.horizontal, Theme.rim).padding(.top, 4).padding(.bottom, 14).frame(maxWidth: .infinity, alignment: .leading).transition(.swap) }
 }
 
 // MARK: Suono
 struct SoundCard: View {
     @Environment(Store.self) private var store
+    @Environment(\.dynamicTypeSize) private var type
     var body: some View {
         let p = store.project
         Group {
@@ -73,7 +77,7 @@ struct SoundCard: View {
                         Text(bad?.title ?? (store.expert ? s.title : s.plain)).font(.title3.weight(.bold)).foregroundStyle(Theme.ink).lineLimit(2).minimumScaleFactor(0.8)
                         if let g = store.gained { Text(g).font(.subheadline.weight(.medium)).foregroundStyle(Theme.good).lineLimit(2) }
                         else if store.sample { Button { store.panel = .pickSpeaker } label: { Text(L("Casse d'esempio. Scegli le tue")).font(.subheadline.weight(.medium)).foregroundStyle(Theme.blue).lineLimit(1).minimumScaleFactor(0.8).frame(minHeight: 28).contentShape(.rect) }.buttonStyle(.plain) }
-                        else { Text(bad?.say ?? (store.expert ? s.meaning : store.cause(q, s))).font(.subheadline).foregroundStyle(Theme.soft).lineLimit(2) }
+                        else { Text(bad?.say ?? (store.expert ? s.meaning : store.cause(q, s))).font(.subheadline).foregroundStyle(Theme.soft).lineLimit(type.isAccessibilitySize ? 5 : 2) }
                     }
                     Spacer(minLength: 0)
                 }
@@ -86,6 +90,7 @@ struct SoundCard: View {
                         else if let t = store.spot { Text(t).font(.subheadline).foregroundStyle(Theme.soft).lineLimit(3) }
                     }.fixedSize(horizontal: false, vertical: true)
                 }
+            } foot: {
                 if let q { Actions(title: q.buy ? L("Provalo nella stanza") : L("Fatto"), icon: q.buy ? nil : "checkmark") { store.finish(q) } }
                 else if !ready { Actions(title: L("Un attimo"), busy: true) {} }
                 else if store.refused { Actions(title: L("Rivedi le mosse")) { store.reconsider() } }
@@ -96,7 +101,7 @@ struct SoundCard: View {
     }
     /// Una mossa già disegnata nella stanza, da copiare in quella vera.
     private func doing(_ l: [Step]) -> some View {
-        Card { Text(L("Fai così")).font(.title3.weight(.bold)).foregroundStyle(Theme.ink); Todos(steps: l, note: nil); Actions(title: L("Fatto"), icon: "checkmark") { store.finish() } }
+        Card { Text(L("Fai così")).font(.title3.weight(.bold)).foregroundStyle(Theme.ink); Todos(steps: l, note: nil) } foot: { Actions(title: L("Fatto"), icon: "checkmark") { store.finish() } }
     }
 }
 /// Tutto quello che c'è da fare, in una lista sola: cosa, quanti centimetri, e i numeri da mettere sulle manopole.
@@ -104,11 +109,10 @@ struct Todos: View {
     let steps: [Step]
     var note: String?, skip: (() -> Void)? = nil
     @Environment(Store.self) private var store
+    @ScaledMetric(relativeTo: .body) private var side = 26.0
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) { ForEach(steps) { row($0) } }.frame(maxWidth: .infinity, alignment: .leading)
-            }.scrollIndicators(.visible).scrollBounceBehavior(.basedOnSize).frame(maxHeight: 216).fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 14) { ForEach(steps) { row($0) } }.frame(maxWidth: .infinity, alignment: .leading)
             if let note { Text(note).font(.subheadline).foregroundStyle(Theme.soft) }
             if let skip { Button(action: skip) { Text(L("Non ho un equalizzatore")).font(.subheadline.weight(.medium)).foregroundStyle(Theme.blue).frame(minHeight: 36).contentShape(.rect) }.buttonStyle(.plain) }
         }
@@ -116,7 +120,7 @@ struct Todos: View {
     private func icon(_ s: Step) -> String { s.id.hasPrefix("cass") || s.id == "altezza" ? "hifispeaker" : s.id.hasPrefix("sub") ? "dot.square" : s.id == "posto" ? "sofa" : s.id == "regola" ? "dial.medium" : s.id == "eq" ? "slider.vertical.3" : "square.grid.2x2" }
     private func row(_ s: Step) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: icon(s)).font(.body.weight(.medium)).foregroundStyle(Theme.blue).frame(width: 26, height: 22)
+            Image(systemName: icon(s)).font(.body.weight(.medium)).foregroundStyle(Theme.blue).frame(width: side, height: side * 0.85)
             VStack(alignment: .leading, spacing: 6) {
                 VStack(alignment: .leading, spacing: 1) { Text(s.what).font(.body.weight(.semibold)).foregroundStyle(Theme.ink); Text(s.knobs == nil ? s.how : s.id == "eq" ? s.how : L("Sono le manopole dietro al sub. Se una manca, saltala.")).font(.subheadline).foregroundStyle(Theme.soft) }.fixedSize(horizontal: false, vertical: true)
                 if let k = s.knobs {
@@ -188,6 +192,7 @@ struct RoomCard: View {
                     Tile(title: L("Impianto"), value: p.speaker.label, icon: "hifispeaker") { go(.gear) }
                 }
             }.fixedSize(horizontal: false, vertical: true)
+        } foot: {
             Actions(title: L("Sposta le cose"), icon: "hand.draw", more: false) { store.selected = nil; store.arranging = true; store.top = true }
         }
     }
@@ -270,6 +275,7 @@ struct ItemCard: View {
                 } }
             }
             if case .speaker = item, let t = p.steep > 9 ? L("Tweeter \(num(abs(p.lift) * 100, 0)) cm \(p.lift > 0 ? L("sopra") : L("sotto")) le orecchie") : p.airNeed.back - p.airAround.back > 0.06 ? L("Meglio almeno \(Int((p.airNeed.back * 20).rounded()) * 5) cm: più profondità e voci più pulite.") : nil { Text(t).font(.subheadline).foregroundStyle(Theme.near).fixedSize(horizontal: false, vertical: true) }
+        } foot: {
             Actions(title: L("Cambia modello"), trash: gone) { store.back = nil; store.panel = model }
         }
     }
