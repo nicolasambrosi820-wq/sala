@@ -63,8 +63,10 @@ final class Gloss {
 
     """
 
+    /// Il nome dei materiali veri: legno, metallo, plastica. Gli schermi non ce l'hanno, e sono gli unici che si spengono.
+    static let solid = "solido"
     func skin(_ hex: UInt32, _ rough: Double, metal: Double = 0, map: UIImage? = nil, zoom: Double = 1, baked: Bool = false, shine: Double = 0.04, cloth: Double = 0) -> SCNMaterial {
-        let m = SCNMaterial(); m.lightingModel = .constant; m.isDoubleSided = true; m.diffuse.contents = UIColor(hex: hex)
+        let m = SCNMaterial(); m.name = Gloss.solid; m.lightingModel = .constant; m.isDoubleSided = true; m.diffuse.contents = UIColor(hex: hex)
         if let map { m.diffuse.contents = map; m.diffuse.wrapS = .mirror; m.diffuse.wrapT = .mirror; m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 8; if zoom != 1 { m.diffuse.contentsTransform = SCNMatrix4MakeScale(Float(zoom), Float(zoom), 1) } }
         m.shaderModifiers = [.fragment: Gloss.code]; for (k, v) in [("ruvido", rough), ("metallo", metal), ("cotto", baked ? 1.0 : 0), ("lucido", shine), ("filo", cloth)] { m.setValue(NSNumber(value: Float(v)), forKey: k) }
         all.add(m); push(m); self.shine(m); mood(m); return m
@@ -163,7 +165,7 @@ final class Gloss {
 
     /// Studio neutro per quando la stanza non c'è: pareti chiare che sfumano, pavimento di legno.
     private static func still(_ dark: Bool) -> UIImage {
-        let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = true; let S = 256.0
+        let f = UIGraphicsImageRendererFormat.plain(); f.scale = 1; f.opaque = true; let S = 256.0
         return UIGraphicsImageRenderer(size: CGSize(width: S * 3, height: S * 2), format: f).image { c in
             let g = c.cgContext, s = CGColorSpaceCreateDeviceRGB()
             for k in 0..<6 {
@@ -188,7 +190,7 @@ final class Gloss {
         }
     }
     private static func draw(_ tiles: [Tile], _ eye: SIMD3<Double>) -> UIImage {
-        let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = true; let S = 256.0
+        let f = UIGraphicsImageRendererFormat.plain(); f.scale = 1; f.opaque = true; let S = 256.0
         // direzione, alto, destra: come le legge lo shader
         let look: [(SIMD3<Double>, SIMD3<Double>, SIMD3<Double>)] = [(SIMD3(1, 0, 0), SIMD3(0, 1, 0), SIMD3(0, 0, 1)), (SIMD3(-1, 0, 0), SIMD3(0, 1, 0), SIMD3(0, 0, -1)), (SIMD3(0, 1, 0), SIMD3(0, 0, 1), SIMD3(1, 0, 0)), (SIMD3(0, -1, 0), SIMD3(0, 0, -1), SIMD3(1, 0, 0)), (SIMD3(0, 0, 1), SIMD3(0, 1, 0), SIMD3(-1, 0, 0)), (SIMD3(0, 0, -1), SIMD3(0, 1, 0), SIMD3(1, 0, 0))]
         return UIGraphicsImageRenderer(size: CGSize(width: S * 3, height: S * 2), format: f).image { x in

@@ -127,7 +127,7 @@ struct PhotoRoomView: View {
             let d = try? await n.loadTransferable(type: Data.self); busy = false; item = nil
             guard let d, let raw = UIImage(data: d) else { problem = L("Non riesco ad aprire questa foto. Provane un'altra."); return }
             // Dritta e non più grande del necessario.
-            let long = max(raw.size.width, raw.size.height), k = min(1, 2400 / long), s = CGSize(width: (raw.size.width * k).rounded(), height: (raw.size.height * k).rounded()), f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = true
+            let long = max(raw.size.width, raw.size.height), k = min(1, 2400 / long), s = CGSize(width: (raw.size.width * k).rounded(), height: (raw.size.height * k).rounded()), f = UIGraphicsImageRendererFormat.plain(); f.scale = 1; f.opaque = true
             let img = UIGraphicsImageRenderer(size: s, format: f).image { _ in raw.draw(in: CGRect(origin: .zero, size: s)) }
             let W = Double(s.width), H = Double(s.height); image = img; focal = Self.focal(d).map { $0 * hypot(W, H) }; things = []; found = []
             corners = [Pt(x: W * 0.25, y: H * 0.25), Pt(x: W * 0.75, y: H * 0.25), Pt(x: W * 0.75, y: H * 0.7), Pt(x: W * 0.25, y: H * 0.7)]; stage = .corners; look(img)

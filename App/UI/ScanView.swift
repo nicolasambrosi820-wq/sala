@@ -153,7 +153,7 @@ private struct Floor: UIViewRepresentable {
             v.scene.rootNode.addChildNode(all)
         }
         private static func tag(_ t: String) -> UIImage {
-            let s = CGSize(width: 480, height: 120), f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = false
+            let s = CGSize(width: 480, height: 120), f = UIGraphicsImageRendererFormat.plain(); f.scale = 1; f.opaque = false
             return UIGraphicsImageRenderer(size: s, format: f).image { _ in UIColor.white.withAlphaComponent(0.94).setFill(); UIBezierPath(roundedRect: CGRect(origin: .zero, size: s), cornerRadius: 60).fill(); let p = NSMutableParagraphStyle(); p.alignment = .center; (t as NSString).draw(in: CGRect(x: 20, y: 30, width: 440, height: 70), withAttributes: [.font: UIFont.systemFont(ofSize: 50, weight: .semibold), .foregroundColor: UIColor.black, .paragraphStyle: p]) }
         }
     }

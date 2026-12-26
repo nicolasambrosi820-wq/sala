@@ -29,7 +29,7 @@ enum Sight3D {
     }()
     /// Mappa: azzurro sparisce, bianco giusto, corallo rimbomba.
     private static let traffic: UIImage = {
-        let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = false
+        let f = UIGraphicsImageRendererFormat.plain(); f.scale = 1; f.opaque = false
         return UIGraphicsImageRenderer(size: CGSize(width: 256, height: 4), format: f).image { x in
             for i in 0..<256 { let v = Double(i) / 127.5 - 1; func mix(_ a: SIMD3<Double>, _ b: SIMD3<Double>, _ t: Double) -> SIMD3<Double> { a + (b - a) * max(0, min(1, t)) }
                 let blue = SIMD3<Double>(0.27, 0.55, 1), green = SIMD3<Double>(0.97, 0.98, 1), red = SIMD3<Double>(1, 0.45, 0.28), c = v < 0 ? mix(green, blue, (-v - 0.12) / 0.6) : mix(green, red, (v - 0.12) / 0.6)
@@ -81,14 +81,14 @@ enum Sight3D {
     }
     /// Archi sottili che corrono via dalla cassa, su un velo appena visibile: le fasce larghe, dove due casse si incrociano, facevano solo macchie. il disegno si ripete, così il movimento non ha mai uno stacco.
     private static let bands: UIImage = {
-        let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = false
+        let f = UIGraphicsImageRendererFormat.plain(); f.scale = 1; f.opaque = false
         return UIGraphicsImageRenderer(size: CGSize(width: 4, height: 512), format: f).image { x in
             for i in 0..<512 { let q: Double = 0.5 + 0.5 * cos(Double(i) / 128 * 2 * Double.pi), a: Double = 0.07 + 0.88 * pow(q, 14); UIColor(hex: 0x2E74F2).withAlphaComponent(CGFloat(a)).setFill(); x.fill(CGRect(x: 0, y: i, width: 4, height: 1)) }
         }
     }()
     /// Vicino alla cassa pieno, lontano sfuma. Da sinistra a destra cresce con quanto suono va da quella parte.
     private static let fade: UIImage = {
-        let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = false
+        let f = UIGraphicsImageRendererFormat.plain(); f.scale = 1; f.opaque = false
         return UIGraphicsImageRenderer(size: CGSize(width: 32, height: 64), format: f).image { x in
             for i in 0..<64 { for j in 0..<32 { let v: Double = Double(i) / 63, u: Double = Double(j) / 31, a: Double = min(1, v * 10) * pow(1 - v, 0.6) * (0.1 + 0.9 * u); UIColor.white.withAlphaComponent(CGFloat(a)).setFill(); x.fill(CGRect(x: j, y: i, width: 1, height: 1)) } }
         }

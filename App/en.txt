@@ -2230,3 +2230,12 @@ Trascinalo per spostarlo, giralo con due dita, poi giraci intorno.	Drag to move 
 Un punto libero del pavimento, vicino al muro.	A clear spot on the floor, near the wall.
 Il rack a casa tua	The rack in your home
 Con la fotocamera, a grandezza vera	With the camera, life-size
+Tessuto nero	Black braid
+Tessuto argento	Silver braid
+Tessuto blu	Blue braid
+Rame a vista	Visible copper
+Tessuto bianco	White braid
+Di serie	Stock cable
+Usa per tutti	Use for all
+Cavo	Cable
+Tipo, misura e posto	Type, size and position

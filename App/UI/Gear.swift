@@ -266,6 +266,7 @@ struct RackCard: View {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack { Text(l[k].title).font(.title3.weight(.bold)).foregroundStyle(Theme.ink); Spacer(); Text(L("\(k + 1) di \(l.count)")).font(.subheadline).monospacedDigit().foregroundStyle(Theme.soft) }
                     Text(l[k].say).font(.body).foregroundStyle(Theme.ink)
+                    CordRow(wire: l[k])
                     if k == 0 { Text(L("Attacchi tipici: sul tuo possono stare in un altro punto.")).font(.footnote).foregroundStyle(Theme.soft) }
                 }.fixedSize(horizontal: false, vertical: true)
             } else { Text(L("Metti un apparecchio sul rack per vedere i suoi cavi.")).font(.body).foregroundStyle(Theme.soft) }

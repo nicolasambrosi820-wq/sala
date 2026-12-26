@@ -103,11 +103,11 @@ extension Objects3D {
     }
 
     // MARK: Schermi
-    private static let white: UIImage = { let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = true; return UIGraphicsImageRenderer(size: CGSize(width: 4, height: 4), format: f).image { x in UIColor.white.setFill(); x.fill(CGRect(x: 0, y: 0, width: 4, height: 4)) } }()
+    private static let white: UIImage = { let f = UIGraphicsImageRendererFormat.plain(); f.scale = 1; f.opaque = true; return UIGraphicsImageRenderer(size: CGSize(width: 4, height: 4), format: f).image { x in UIColor.white.setFill(); x.fill(CGRect(x: 0, y: 0, width: 4, height: 4)) } }()
     private static func plain(_ hex: UInt32) -> SCNMaterial { Gloss.current.skin(hex, 0.08) }
     private static func lit(_ code: String) -> SCNMaterial { let m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = white; m.shaderModifiers = [.surface: heard + code]; live.add(m); push(m, nil); return m }
     /// La polvere sul disco: puntini e qualche pelucco.
-    static let dirt: UIImage = { let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = false; let S = 1024.0; var s: UInt64 = 7; func r() -> Double { s = s &* 6364136223846793005 &+ 1442695040888963407; return Double(s >> 40) / Double(1 << 24) }
+    static let dirt: UIImage = { let f = UIGraphicsImageRendererFormat.plain(); f.scale = 1; f.opaque = false; let S = 1024.0; var s: UInt64 = 7; func r() -> Double { s = s &* 6364136223846793005 &+ 1442695040888963407; return Double(s >> 40) / Double(1 << 24) }
         return UIGraphicsImageRenderer(size: CGSize(width: S, height: S), format: f).image { x in let g = x.cgContext
             for _ in 0..<1500 { UIColor(white: 0.9, alpha: 0.25 + r() * 0.5).setFill(); let z = 1.5 + r() * 4; g.fillEllipse(in: CGRect(x: r() * S, y: r() * S, width: z, height: z)) }
             for _ in 0..<60 { UIColor(white: 0.85, alpha: 0.5).setStroke(); g.setLineWidth(1.6); let a = CGPoint(x: r() * S, y: r() * S); g.move(to: a); g.addQuadCurve(to: CGPoint(x: a.x + r() * 60 - 30, y: a.y + r() * 60 - 30), control: CGPoint(x: a.x + r() * 60 - 30, y: a.y + r() * 60 - 30)); g.strokePath() } } }()
@@ -150,7 +150,7 @@ extension Objects3D {
     }
     private static var drawn: [String: UIImage] = [:]
     private static func screen(_ k: String, _ w: Double, _ h: Double, _ f: @escaping (CGContext) -> Void) -> SCNMaterial {
-        let i = drawn[k] ?? { let q = UIGraphicsImageRendererFormat(); q.scale = 1; q.opaque = true; let i = UIGraphicsImageRenderer(size: CGSize(width: w, height: h), format: q).image { x in UIColor(hex: 0x07090C).setFill(); x.fill(CGRect(x: 0, y: 0, width: w, height: h)); f(x.cgContext) }; drawn[k] = i; return i }()
+        let i = drawn[k] ?? { let q = UIGraphicsImageRendererFormat.plain(); q.scale = 1; q.opaque = true; let i = UIGraphicsImageRenderer(size: CGSize(width: w, height: h), format: q).image { x in UIColor(hex: 0x07090C).setFill(); x.fill(CGRect(x: 0, y: 0, width: w, height: h)); f(x.cgContext) }; drawn[k] = i; return i }()
         let m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = i; m.diffuse.mipFilter = .linear; return m
     }
     private static func write(_ t: String, _ x: Double, _ y: Double, _ size: Double, _ hex: UInt32, _ w: UIFont.Weight = .medium, middle: Bool = false) { let a: [NSAttributedString.Key: Any] = [.font: UIFont.systemFont(ofSize: size, weight: w), .foregroundColor: UIColor(hex: hex)], z = (t as NSString).size(withAttributes: a); (t as NSString).draw(at: CGPoint(x: middle ? x - z.width / 2 : x, y: y - z.height / 2), withAttributes: a) }

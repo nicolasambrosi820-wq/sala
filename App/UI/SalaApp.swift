@@ -295,7 +295,7 @@ struct HomeView: View {
         let look = Tools.Tool(id: L("Dettagli"), icon: "slider.horizontal.3") { if case .extra = i { store.panel = .format } else { withAnimation(.sala) { store.arranging = false; store.top = false; store.selected = i } } }
         switch i {
         case .furniture(let id): return [.init(id: L("Ruota"), icon: "rotate.right") { store.edit { $0.spin(id); $0.tidy() } }, .init(id: L("Misure"), icon: "ruler") { store.furnitureOpen = id; store.panel = .furniture(id) }, .init(id: L("Togli"), icon: "trash") { withAnimation(.sala) { store.selected = nil; store.edit { $0.drop(furniture: id) } } }]
-        case .sub(let n): return [.init(id: L("Ruota"), icon: "rotate.right") { store.edit { p in guard p.subs.indices.contains(n) else { return }; p.subs[n].turns = (p.subs[n].turns + 1) % 4; p.tidy() } }, look, .init(id: L("Togli"), icon: "trash") { withAnimation(.sala) { store.remove(sub: n) } }]
+        case .sub(let n): return [.init(id: L("Ruota"), icon: "rotate.right") { store.edit { p in guard p.subs.indices.contains(n) else { return }; p.subs[n].turns = (p.subs[n].turns + 1) % 4; p.subs[n].hand = true; p.tidy() } }, look, .init(id: L("Togli"), icon: "trash") { withAnimation(.sala) { store.remove(sub: n) } }]
         case .ear: return []
         default: return [look]
         }
@@ -348,6 +348,8 @@ struct HomeView: View {
             case "fai_da_te": store.go(.room); store.edit { $0.addTraps(); $0.addReflections(); $0.addClouds() }; store.panel = .recipes
             case "cavo": store.go(.room); store.panel = .amp
             case "indovina": store.go(.room); store.panel = .quiz
+            case "sub_angolo": store.go(.room); store.edit { p in p.room.furniture = p.room.furniture.filter { [.divano, .poltrona].contains($0.kind) }; let b = p.room.bounds; p.subs = [Sub(x: b.x0 + 0.3, y: b.y0 + 0.3)]; for i in p.room.poly.indices { p.room.panels.append(AcousticPanel(kind: .trappola, wall: i)) }; p.tidy() }
+            case "cavi_veri", "cavi_vari": store.edit { p in p.pick(Amps.all.first { $0.name == "MODEL 30" } ?? Amps.all[0]); p.bringDeck(); if let k = p.room.furniture.firstIndex(where: { $0.kind == .rack }) { p.room.furniture[k].gear = [.vinili, .ampli, .cd, .giradischi] }; if CommandLine.arguments[k + 1] == "cavi_vari" { p.cords = ["phono": .argento, "cd": .blu, "cassa0": .rame, "cassa1": .rame, "sub": .bianco] }; p.tidy() }; store.go(.room); store.openRack(back: true); if CommandLine.arguments[k + 1] == "cavi_vari" { store.wire = nil }
             case "scaffale", "scaffale_fuori": store.go(.room); store.panel = .records
             case "video", "video_fatto": store.go(.room); store.panel = .clip
             case "mese": store.go(.room); store.panel = .recap
