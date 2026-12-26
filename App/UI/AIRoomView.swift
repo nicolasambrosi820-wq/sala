@@ -40,7 +40,7 @@ struct AIRoomView: View {
             Button { UIPasteboard.general.string = Recipe.ask; sharing = true } label: { label(L("Copia istruzioni e condividi"), "square.and.arrow.up", false, main: !photos.isEmpty && !sent) }.buttonStyle(.plain).disabled(photos.isEmpty).opacity(photos.isEmpty ? 0.4 : 1)
         }
         step(3, L("Copia la risposta e torna qui"), L("Copia tutto il testo che ti ha scritto, poi incollalo.")) {
-            PasteButton(payloadType: String.self) { t in let s = t.joined(separator: "\n"); DispatchQueue.main.async { take(s) } }.buttonBorderShape(.roundedRectangle(radius: 14)).tint(Theme.ink)
+            PasteButton(payloadType: String.self) { t in let s = t.joined(separator: "\n"); DispatchQueue.main.async { take(s) } }.buttonBorderShape(.roundedRectangle(radius: 14)).tint(Theme.touch)
         }
         Text(L("Le foto vanno solo all'app che scegli tu, con le sue regole. Sala non le manda a nessuno.")).font(.footnote).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
     }

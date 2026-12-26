@@ -373,7 +373,7 @@ extension Project {
     func added(to old: Project) -> [(n: Int, pad: AcousticPanel)] {
         var o: [(n: Int, pad: AcousticPanel)] = []; for q in room.panels where !old.room.panels.contains(where: { $0.id == q.id }) { if let k = o.firstIndex(where: { $0.pad.name == q.name && $0.pad.measure == q.measure }) { o[k].n += 1 } else { o.append((1, q)) } }; return o
     }
-    private func shopping(_ old: Project) -> String { added(to: old).map { "\($0.n) × \($0.pad.name.lowercased()), \($0.pad.measure)" }.joined(separator: "; ") + "." }
+    private func shopping(_ old: Project) -> String { Units.turn(added(to: old).map { "\($0.n) × \($0.pad.name.lowercased()), \($0.pad.measure)" }.joined(separator: "; ") + ".") }
     struct Fix: Identifiable { var curve: [Double] = []; var side: [[Double]] = []; var id: String; var name: String; var detail: String; var flat: Double; var reverb: Double; var project: Project
         /// Cosa fare e cosa cambia, in parole.
         var act = ""; var say = ""
@@ -402,6 +402,9 @@ extension Project {
             case "posto": f.act = q.subs.first.map { "\(none ? L("Aggiungi un sub") : L("Metti il sub")) \(q.whereIs(Pt(x: $0.x, y: $0.y)))." } ?? ""
             case "due": let w = q.subs.map { q.whereIs(Pt(x: $0.x, y: $0.y)).replacingOccurrences(of: L("contro il muro, "), with: "").replacingOccurrences(of: L("nell'angolo "), with: "") }; f.act = L("\(none ? L("Due") : "\(w.count)") sub: ") + (Set(w).count == 1 ? L("tutti \(w[0])") : w.joined(separator: L(" e "))) + "."
             case "dsp": f.act = L("Abbassa i rimbombi con un equalizzatore.")
+            // Prima cosa fare, in parole; le misure da comprare stanno nella riga sotto e nei passi.
+            case "trappole": let n = q.added(to: self).reduce(0) { $0 + $1.n }; f.act = n == 1 ? L("Metti una trappola per i bassi in un angolo.") : L("Metti \(n) trappole per i bassi negli angoli."); f.say += " " + f.detail
+            case "pannelli": let n = q.added(to: self).reduce(0) { $0 + $1.n }; f.act = n == 1 ? L("Metti un pannello dove il suono rimbalza.") : L("Metti \(n) pannelli dove il suono rimbalza."); f.say += " " + f.detail
             default: f.act = f.detail
             }
             if f.id == "assetto", wrong != nil { let m = moves(to: q).filter { $0.1 != "casse" && !$0.1.hasPrefix("casse ") }; if !m.isEmpty { f.say += " " + m.map(\.0).joined(separator: ". ") + "." } }

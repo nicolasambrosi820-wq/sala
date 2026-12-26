@@ -221,7 +221,7 @@ struct RoomPanel: View {
         PanelForm {
             Section { PlanEditor().frame(height: 270).listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8)) }
             Section {
-                NavigationLink { size } label: { IconRow(title: L("Forma e misure"), detail: L("\(num(b.x1 - b.x0, 2)) × \(num(b.y1 - b.y0, 2)) m, alta \(num(r.ceiling.high, 2))"), icon: "ruler") }
+                NavigationLink { size } label: { IconRow(title: L("Forma e misure"), detail: L("\(num(b.x1 - b.x0, 2)) × \(num(b.y1 - b.y0, 2)) m, alta \(num(r.ceiling.high, 2)) m"), icon: "ruler") }
                 NavigationLink { materials } label: { IconRow(title: L("Materiali e colori"), detail: "\(r.floor.name), \((r.walls.first ?? .muro).name.lowercased())", icon: "square.stack.3d.up.fill") }
                 NavigationLink { OpeningsPage() } label: { IconRow(title: L("Porte, finestre e tende"), detail: r.openings.isEmpty ? L("Nessuna") : r.openings.map(\.name).joined(separator: ", "), icon: "door.left.hand.closed") }
                 NavigationLink { things } label: { IconRow(title: L("Mobili"), detail: r.furniture.isEmpty ? L("Nessuno") : L("\(r.furniture.count) nella stanza"), icon: "sofa.fill") }
@@ -551,7 +551,7 @@ struct AmpCatalog: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 HStack(spacing: 10) { Image(systemName: "magnifyingglass").foregroundStyle(Theme.soft); TextField(L("Marca o modello"), text: $query).font(.body).autocorrectionDisabled() }.padding(.horizontal, 14).frame(height: 50).overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.soft.opacity(0.6), lineWidth: 1) }
-                Toggle(L("Solo quelli che ti bastano"), isOn: $fit).font(.subheadline.weight(.semibold)).tint(Theme.ink)
+                Toggle(L("Solo quelli che ti bastano"), isOn: $fit).font(.subheadline.weight(.semibold)).tint(Theme.touch)
                 if list.isEmpty { Text(L("Non c'è. Scrivi i watt a mano nella pagina dell'ampli.")).foregroundStyle(Theme.soft) }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 16)], spacing: 26) { ForEach(list) { m in cell(m, m.id == on) } }
                 Text(L("Watt e misure indicativi. Il segno indica quelli ricontrollati sulla scheda. Le immagini sono disegni.")).font(.footnote).foregroundStyle(Theme.soft)

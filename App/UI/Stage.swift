@@ -60,7 +60,7 @@ class StageView: SCNView {
     /// Giorno o sera: cambiano fondo, luci e quello che si riflette.
     @discardableResult func night(_ on: Bool) -> Bool {
         guard dim != on else { return false }; dim = on; Surf.night = on; let paper = Theme.stage(on); backgroundColor = paper; isOpaque = true; scene?.background.contents = paper; scene?.lightingEnvironment.contents = on ? Surf.evening : Surf.studio; scene?.lightingEnvironment.intensity = on ? 0.5 : 1.05
-        fill.intensity = on ? 50 : 120; sun.light?.intensity = on ? 110 : 430; sun.light?.color = UIColor(hex: on ? 0xC3D0F0 : 0xFFF1E0); sun.light?.shadowColor = UIColor(hex: on ? 0x000000 : 0x2A2620, on ? 0.4 : 0.27); setNeedsDisplay(); return true
+        fill.intensity = on ? 50 : 120; sun.light?.intensity = on ? 110 : 430; sun.light?.color = UIColor(hex: on ? 0xC3D0F0 : 0xFFF8F0); sun.light?.shadowColor = UIColor(hex: on ? 0x000000 : 0x20242A, on ? 0.4 : 0.27); setNeedsDisplay(); return true
     }
 
     init() {
@@ -70,7 +70,7 @@ class StageView: SCNView {
         let c = SCNCamera(); c.fieldOfView = 20; c.projectionDirection = .vertical; c.categoryBitMask = ~2; c.zNear = 0.1; c.zFar = 120; c.wantsHDR = false
         fill.type = .directional; fill.intensity = 210; fill.color = UIColor(hex: 0xFFFFFF); let fn = SCNNode(); fn.light = fill; rig.addChildNode(fn)
         rig.camera = c; s.rootNode.addChildNode(rig); pointOfView = rig; s.rootNode.addChildNode(world)
-        let l = SCNLight(); l.type = .directional; l.intensity = 460; l.color = UIColor(hex: 0xFFF3E4); l.castsShadow = true; l.shadowMode = .forward; l.shadowMapSize = CGSize(width: 2048, height: 2048); l.shadowSampleCount = 32; l.shadowRadius = 15; l.shadowColor = UIColor(hex: 0x2A2620, 0.27); l.shadowBias = 4; l.automaticallyAdjustsShadowProjection = false; l.orthographicScale = 5; l.zNear = 0.1; l.zFar = 60
+        let l = SCNLight(); l.type = .directional; l.intensity = 460; l.color = UIColor(hex: 0xFFF8F0); l.castsShadow = true; l.shadowMode = .forward; l.shadowMapSize = CGSize(width: 2048, height: 2048); l.shadowSampleCount = 32; l.shadowRadius = 15; l.shadowColor = UIColor(hex: 0x20242A, 0.27); l.shadowBias = 4; l.automaticallyAdjustsShadowProjection = false; l.orthographicScale = 5; l.zNear = 0.1; l.zFar = 60
         sun.light = l; s.rootNode.addChildNode(sun)
         let g = SCNPlane(width: 90, height: 90), gm = SCNMaterial(); gm.lightingModel = .shadowOnly; g.materials = [gm]; let gn = SCNNode(g, 0, -0.09, 0); gn.eulerAngles.x = -.pi / 2; gn.name = "terra"; s.rootNode.addChildNode(gn)
         let p = UIPanGestureRecognizer(target: self, action: #selector(onPan)); p.maximumNumberOfTouches = 1; let q = UIPanGestureRecognizer(target: self, action: #selector(onSlide)); q.minimumNumberOfTouches = 2; q.maximumNumberOfTouches = 2

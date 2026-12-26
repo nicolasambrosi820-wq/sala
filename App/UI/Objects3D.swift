@@ -263,10 +263,10 @@ enum Objects3D {
             let rail = SCNNode.box(long, 0.035, 0.045, 0.01, step, 0, (h + up) / 2 + 0.9, d / 2 - 0.015); rail.eulerAngles.z = tilt; g.addChildNode(rail)
             for i in stride(from: 0, to: n, by: 2) { let y = up * Double(i + 1); g.addChildNode(.rod(0.008, 0.9, iron, -w / 2 + run * (Double(i) + 0.5), y + 0.45, d / 2 - 0.015)) }
         case .tappeto where f.round == true:
-            let own = f.color, N = 56, n = SCNNode(), rim = SCNNode.rod(0.5, 0.022, Surf.cloth(own.map { shade($0, 0.74) } ?? 0xB3A690), 0, 0.0125, 0); n.geometry = Mesh.floor((0..<N).map { let a = 2 * Double.pi * Double($0) / Double(N); return Pt(x: cos(a) * w / 2, y: sin(a) * d / 2) }, y: 0.025, wool(own), scale: 1); rim.scale = SCNVector3(w, 1, d); g.add(n, rim)
+            let own = f.color, N = 56, n = SCNNode(), rim = SCNNode.rod(0.5, 0.022, Surf.cloth(own.map { shade($0, 0.74) } ?? 0xC2BAAC), 0, 0.0125, 0); n.geometry = Mesh.floor((0..<N).map { let a = 2 * Double.pi * Double($0) / Double(N); return Pt(x: cos(a) * w / 2, y: sin(a) * d / 2) }, y: 0.025, wool(own), scale: 1); rim.scale = SCNVector3(w, 1, d); g.add(n, rim)
         case .tappeto: // bordo più scuro e pelo in rilievo
             let own = f.color, body = Objects3D.wool(own), n = SCNNode(), plan = Mesh.floor([Pt(x: -w / 2, y: -d / 2), Pt(x: w / 2, y: -d / 2), Pt(x: w / 2, y: d / 2), Pt(x: -w / 2, y: d / 2)], y: 0.025, body, scale: 1)
-            n.geometry = plan; let sh = blob(w - 0.03, d - 0.03, 0.05, 0.5); sh.position.y = 0.004; g.add(sh, n, .box(w, 0.022, d, 0.008, Surf.cloth(own.map { shade($0, 0.74) } ?? 0xB3A690), 0, 0.0125, 0))
+            n.geometry = plan; let sh = blob(w - 0.03, d - 0.03, 0.05, 0.5); sh.position.y = 0.004; g.add(sh, n, .box(w, 0.022, d, 0.008, Surf.cloth(own.map { shade($0, 0.74) } ?? 0xC2BAAC), 0, 0.0125, 0))
         case .quadro:
             g.add(.box(w, h, d * 0.7, 0.006, own ?? Surf.coat(Surf.pbr(0x2B2724, 0.5), 0.3, 0.3), 0, h / 2, -d * 0.1)); let m = Surf.pbr(0xFFFFFF, 0.7); m.diffuse.contents = art(f); m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 8
             let p = SCNPlane(width: w - 0.05, height: h - 0.05); p.materials = [Surf.coat(m, 0.5, 0.05)]; let n = SCNNode(p, 0, h / 2, d * 0.25 + 0.003); n.castsShadow = false; g.addChildNode(n)

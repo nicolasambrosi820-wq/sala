@@ -3,8 +3,10 @@ import SwiftUI
 /// Colori di fondo, chiari e scuri. Seguono il telefono.
 enum Theme {
     static func pair(_ light: UInt32, _ dark: UInt32) -> UIColor { UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: dark) : UIColor(hex: light) } }
-    /// Il vestito nuovo, bianco e di vetro. Per ora si accende solo nelle prove: decide chi usa l'app quale tenere.
-    static let fresh = CommandLine.arguments.contains("-nuovo")
+    /// Il vestito bianco e di vetro, in tutta l'app. Quello di prima resta a disposizione solo per confrontarli nelle prove.
+    static let fresh = !CommandLine.arguments.contains("-vecchio")
+    /// Il colore delle cose che si toccano o si trascinano.
+    static let touch = fresh ? blue : ink
     static func look(_ a: UInt32, _ b: UInt32, _ c: UInt32, _ d: UInt32) -> UIColor { fresh ? pair(c, d) : pair(a, b) }
     /// L'unico colore che dice "tocca qui".
     static let blue = Color(uiColor: pair(0x0A62DE, 0x5AA2FF))
@@ -29,7 +31,7 @@ enum Theme {
 }
 extension View {
     /// Fondo dei pulsanti: pieno quello principale, chiaro col bordo gli altri. Uno solo per tutta l'app.
-    func key(_ main: Bool) -> some View { background { RoundedRectangle(cornerRadius: 14).fill(main ? Theme.ink : Theme.quiet).strokeBorder(main ? Color.clear : Theme.edge, lineWidth: 1) }.contentShape(.rect) }
+    func key(_ main: Bool) -> some View { background { RoundedRectangle(cornerRadius: Theme.fresh ? 24 : 14, style: .continuous).fill(main ? Theme.touch : Theme.fresh ? Theme.ink.opacity(0.07) : Theme.quiet).strokeBorder(main || Theme.fresh ? Color.clear : Theme.edge, lineWidth: 1) }.contentShape(.rect) }
     /// Superficie della barra e delle schede sopra la stanza: quasi piena, non prende il colore di quello che c'è sotto.
     func plate<S: InsettableShape>(_ s: S) -> some View { background(s.fill(Theme.cell.opacity(0.96)).shadow(color: Color.black.opacity(0.14), radius: 16, y: 5)).overlay { s.strokeBorder(Theme.line.opacity(0.7), lineWidth: 0.5).allowsHitTesting(false) } }
 }
