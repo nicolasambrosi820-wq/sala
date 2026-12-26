@@ -33,7 +33,7 @@ targets:
         UILaunchScreen: { UIColorName: Sfondo }
         CADisableMinimumFrameDurationOnPhone: true
         ITSAppUsesNonExemptEncryption: false
-        NSMicrophoneUsageDescription: Used only when you start a measurement, to hear how your room sounds.
+        NSMicrophoneUsageDescription: Used only when you start a measurement or make the meters follow your music. Nothing is recorded.
         NSCameraUsageDescription: Used when you scan your room, see on your floor where the speakers go, or photograph your gear and records. Nothing is sent.
         NSMotionUsageDescription: Used only in the sofa view, so you can look around by moving your phone.
         LSSupportsOpeningDocumentsInPlace: true
