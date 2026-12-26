@@ -212,12 +212,12 @@ class StageView: SCNView {
 }
 extension StageView: UIGestureRecognizerDelegate { func gestureRecognizer(_ a: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith b: UIGestureRecognizer) -> Bool { a is UIPinchGestureRecognizer && b is UIPanGestureRecognizer || b is UIPinchGestureRecognizer && a is UIPanGestureRecognizer } }
 
-/// Solo nelle prove: quante volte e per quanto lo schermo resta fermo dopo l'apertura.
 /// Solo nelle prove: quanto tiene fermo lo schermo ogni pezzo dell'avvio.
 @MainActor enum Mark {
     static let on = CommandLine.arguments.contains("scatti"); private(set) static var list: [(String, Double, Double)] = []
     static func time<T>(_ n: String, _ f: () -> T) -> T { guard on else { return f() }; let a = CACurrentMediaTime(), r = f(), d = CACurrentMediaTime() - a; if d > 0.012 { list.append((n, a, d)) }; return r }
 }
+/// Solo nelle prove: quante volte e per quanto lo schermo resta fermo dopo l'apertura.
 struct Hitches: View {
     private final class Clock: NSObject { var last = 0.0, zero = CACurrentMediaTime(), all: [(Double, Double)] = [], link: CADisplayLink?
         @objc func tick(_ l: CADisplayLink) { let t = CACurrentMediaTime(); if last > 0, t - last > 0.05, t - zero < 12 { all.append((last - zero, t - last)) }; last = t }
@@ -226,7 +226,16 @@ struct Hitches: View {
     @State private var text = "..."
     var body: some View {
         Text(text).font(.system(size: 11, weight: .medium, design: .monospaced)).padding(10).background(.white).foregroundStyle(.black).padding(.top, 60).onAppear { clock.start() }
-            .task { while !Task.isCancelled { try? await Task.sleep(for: .milliseconds(700)); let a = clock.all; text = "fermate \(a.count), totale \(Int(a.map(\.1).reduce(0, +) * 1000)) ms, peggiore \(Int((a.map(\.1).max() ?? 0) * 1000)) ms\n" + a.prefix(24).map { "\(Int($0.0 * 1000)): \(Int($0.1 * 1000))" }.joined(separator: "  ") + "\n" + Mark.list.prefix(30).map { "\($0.0) \(Int(($0.1 - clock.zero) * 1000)): \(Int($0.2 * 1000))" }.joined(separator: "  ") } }
+            .task { while !Task.isCancelled { try? await Task.sleep(for: .milliseconds(700)); text = report() } }
+    }
+    private func report() -> String {
+        func ms(_ v: Double) -> Int { Int(v * 1000) }
+        let a: [(Double, Double)] = clock.all, long: [Double] = a.map { $0.1 }, total: Double = long.reduce(0, +), worst: Double = long.max() ?? 0
+        var stops: [String] = [], parts: [String] = []
+        for x in a.prefix(24) { stops.append("\(ms(x.0)): \(ms(x.1))") }
+        for x in Mark.list.prefix(30) { let at: Int = ms(x.1 - clock.zero), took: Int = ms(x.2); parts.append("\(x.0) \(at): \(took)") }
+        let head = "fermate \(a.count), totale \(ms(total)) ms, peggiore \(ms(worst)) ms"
+        return head + "\n" + stops.joined(separator: "  ") + "\n" + parts.joined(separator: "  ")
     }
 }
 enum Hit: Equatable { case item(Item), wall(Int), floor, nothing }
