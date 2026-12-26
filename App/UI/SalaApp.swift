@@ -435,10 +435,11 @@ struct RoomStage: UIViewRepresentable {
     var ready: () -> Void = {}
     @Environment(Store.self) private var store
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.dynamicTypeSize) private var type
     final class Memo { var heat: Double?; var ready = false }
     func makeCoordinator() -> Memo { Memo() }
     func makeUIView(context: Context) -> RoomView {
-        let v = Mark.time("vista") { RoomView() }, s = store; v.topInset = 100; v.onReady = ready
+        let v = Mark.time("vista") { RoomView() }, s = store; v.topInset = type.isAccessibilitySize ? 132 : 100; v.onReady = ready
         v.onGrab = { s.beginDrag($0) }; v.onDrag = { s.dragging($0, to: $1) }; v.onDrop = { s.endDrag() }; v.onLeaveTop = { s.top = false }; v.current = { s.project }
         s.portrait = { [weak v] in v?.portrait() }
         v.onHold = { i in s.panel = nil; s.arranging = true; s.selected = i }
