@@ -126,7 +126,7 @@ extension Objects3D {
     }
     /// Un apparecchio, appoggiato con la base a zero.
     static func gear(_ q: Gear, _ p: Project, _ own: Bool, _ vinyl: Vinyl?, _ tone: Int? = nil) -> SCNNode? {
-        switch q { case .vuoto: nil; case .giradischi: deck(p.turntable, p.deckHue, vinyl); case .ampli: own ? p.amp.model.map(amp) ?? Stock.piece("g_ampli") : Stock.piece("g_ampli"); case .vinili: Stock.piece("g_" + q.rawValue); default: p.unit(q).map { unit($0, tone ?? $0.tones.first ?? 0) } ?? (q == .cd ? Stock.piece("g_cd") : hifi(q, tone)) }
+        switch q { case .vuoto: nil; case .giradischi: deck(p.turntable, p.deckHue, vinyl); case .ampli: (own ? p.amp.model.map(amp) : nil) ?? hifi(q, tone); case .vinili: Stock.piece("g_" + q.rawValue); default: p.unit(q).map { unit($0, tone ?? $0.tones.first ?? 0) } ?? hifi(q, tone) }
     }
 
     // MARK: Dietro

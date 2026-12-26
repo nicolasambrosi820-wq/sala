@@ -623,7 +623,7 @@ do {
     check("apparecchi veri: nomi diversi", Set(Unit.all.map(\.id)).count == Unit.all.count, 0)
     for u in Unit.all {
         check("vero \(u.id): misure credibili", u.w >= 100 && u.w <= 450 && u.h >= 30 && u.h <= 180 && u.d >= 60 && u.d <= 450, (u.w, u.h, u.d))
-        var p = Project.start; p.choose(u, for: u.gear); p.bring(u.gear); let b = p.bulk(u.gear); check("vero \(u.id): il rack usa le sue misure", abs(b.w * 1000 - u.w) < 0.01 && abs(b.h * 1000 - u.h) < 0.01, b.w)
+        var p = Project.start; p.add(.rack); if let k = p.room.furniture.lastIndex(where: { $0.kind == .rack }) { p.room.furniture[k].gear = Array(repeating: .vuoto, count: p.room.furniture[k].slots.count) }; p.choose(u, for: u.gear); p.bring(u.gear); let b = p.bulk(u.gear); check("vero \(u.id): il rack usa le sue misure", abs(b.w * 1000 - u.w) < 0.01 && abs(b.h * 1000 - u.h) < 0.01, b.w)
         if let f = p.room.furniture.first(where: { $0.racks.contains(u.gear) }), let n = f.racks.firstIndex(of: u.gear) { check("vero \(u.id): ci sta", !p.rackNotes(f).contains { $0.id == n && $0.bad }, f.racks.count); check("vero \(u.id): non esce dal ripiano", p.forward(u.gear, in: f) + b.d / 2 <= f.d / 2 + 0.001, p.forward(u.gear, in: f)); check("vero \(u.id): colore che esiste", u.tones.isEmpty || u.tones.contains(p.tone(u.gear, in: f)), 0) } else { check("vero \(u.id): finisce nel rack", false, 0) }
         let back = (try? JSONEncoder().encode(p)).flatMap { try? JSONDecoder().decode(Project.self, from: $0) }; check("vero \(u.id): si salva", back?.unit(u.gear) == u, 0)
         var c = Project.start; c.copy([.giradischi], from: Impianto(p)); check("vero \(u.id): entra nel tuo impianto", Impianto(p).units == p.units, 0)
