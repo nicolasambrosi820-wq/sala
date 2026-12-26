@@ -1,4 +1,5 @@
 Accuphase_E_280 nero
+Acoustic_Research_AR_LST legno
 Adam_Audio_A3X nero
 Adam_Audio_A4V nero
 Adam_Audio_A5X nero
@@ -42,6 +43,7 @@ B_W_CM5_S2 bianco
 B_W_CM8_S2 bianco
 B_W_CM9_S2 legno
 B_W_DB4S nero
+B_W_DM604_S2 nero
 B_W_HTM62_S2 bianco
 B_W_HTM6_S2 nero
 B_W_HTM72_S2 nero
@@ -50,6 +52,7 @@ Cambridge_Audio_AXA35 nero
 Cambridge_Audio_CXA61 nero
 Cambridge_Audio_CXA81 nero
 Cambridge_Audio_EVO_150 legno
+Chario_Constellation_Cygnus legno
 Dali_Menuet nero
 Dali_Oberon_1 nero
 Dali_Oberon_3 nero
@@ -85,6 +88,7 @@ Dynaudio_LYD_7 nero
 Dynaudio_LYD_8 bianco
 Dynaudio_Special_Forty legno
 Edifier_R1280T legno
+Edifier_R1600TIII legno
 Edifier_R1700BT legno
 Elac_BS_243_4 nero
 Elac_BS_312 bianco
@@ -308,6 +312,7 @@ Tannoy_Mercury_7_2 legno
 Tannoy_Mercury_7_4 legno
 Tannoy_Revolution_XT_6 bianco
 Tannoy_Revolution_XT_8F legno
+Teufel_Ultima_40_Mk4 nero
 Wharfedale_Denton_85 legno
 Wharfedale_Diamond_10_1 legno
 Wharfedale_Diamond_12_0 bianco

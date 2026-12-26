@@ -1,5 +1,6 @@
-https://raw.githubusercontent.com/nicolasambrosi820-wq/sala/143659a48fd89049e67ea17739c2bac1a1b68b77/
+https://raw.githubusercontent.com/nicolasambrosi820-wq/sala/e87f1bd23e80fb1fb7f86b3aa1d29cb9dc44da6a/
 Accuphase_E_280 272491 193334
+Acoustic_Research_AR_LST 25804 71362
 Adam_Audio_A7V 259727 210270
 Adam_Audio_T7V 243344 67678
 Arcam_SA20 195074 186998
@@ -26,6 +27,7 @@ B_W_CM5_S2 511403 246608
 B_W_CM8_S2 704845 210296
 B_W_CM9_S2 776639 286378
 B_W_DB4S 168189 83036
+B_W_DM604_S2 577491 46722
 B_W_HTM62_S2 920964 286062
 B_W_HTM6_S2 872960 137622
 B_W_HTM72_S2 863423 165276
@@ -33,6 +35,7 @@ B_W_M_1 128292 168550
 Cambridge_Audio_AXA35 174214 151176
 Cambridge_Audio_CXA61 159974 63714
 Cambridge_Audio_EVO_150 173040 235014
+Chario_Constellation_Cygnus 265860 85932
 Dali_Menuet 203965 91076
 Dali_Oberon_3 284187 152196
 Dali_Oberon_7 422282 185732
@@ -65,6 +68,7 @@ Dynaudio_LYD_7 298181 44424
 Dynaudio_LYD_8 298285 66078
 Dynaudio_Special_Forty 269580 226140
 Edifier_R1280T 259008 172008
+Edifier_R1600TIII 247269 42470
 Edifier_R1700BT 255105 115702
 Elac_Debut_2_0_F5_2 594987 99470
 Elac_Debut_B6_2 256238 143040
@@ -222,6 +226,7 @@ Tannoy_Autograph_Mini 210059 410790
 Tannoy_Cheviot 222300 144188
 Tannoy_Mercury_7_2 280559 282158
 Tannoy_Mercury_7_4 478944 300552
+Teufel_Ultima_40_Mk4 547460 28488
 Wharfedale_Denton_85 266867 205490
 Wharfedale_Diamond_10_1 242026 234778
 Wharfedale_Diamond_12_0 265692 210360

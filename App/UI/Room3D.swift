@@ -364,7 +364,7 @@ final class RoomView: StageView {
         }
         for (k, s) in p.speakers.enumerated() {
             let i = Item.speaker(k), b = p.base(i), on = p.support(i)
-            put(i, "\(Cotta.ready(p.speaker))\(p.speaker)\(p.speakerFinish)\(b)\(on == nil)", s, p.yaw(k)) { let g = SCNNode(), n = Objects3D.speaker(p.speaker, p.speakerFinish, sub: false); n.position.y = Float(b); g.addChildNode(n); if b > 0.12, on == nil { g.addChildNode(Objects3D.stand(b, p.speaker)) }; return g }
+            put(i, "\(Cotta.ready(p.speaker))\(p.speaker)\(p.speakerFinish)\(b)\(on == nil)\(p.flush == true)", s, p.yaw(k)) { let g = SCNNode(), n = Objects3D.speaker(p.speaker, p.speakerFinish, sub: false); n.position.y = Float(b); g.addChildNode(n); if p.flush == true { n.position.z = -Float(p.speaker.d / 1000 - 0.07) } else if b > 0.12, on == nil { g.addChildNode(Objects3D.stand(b, p.speaker)) }; return g }
         }
         let look = p.subLook, port = p.subModel == nil && p.box.reflex ? p.box.port / 100 : 0
         for (k, s) in p.subs.enumerated() {

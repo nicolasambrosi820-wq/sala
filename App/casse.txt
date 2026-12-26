@@ -30,6 +30,7 @@ B&W;ASW610;u;310;310;373;25;250;c=bianco f=bianco;v;;
 B&W;ASW610XP;u;310;310;373;25;250;c=bianco f=bianco;;;
 B&W;DB4S;u;360;360;410;10;250;c=lucido f=lucido a=argento y=.535 largo;;;
 B&W;M-1;s;248;114;162;75;t25,100;g=forata c=satin s=capsula piede;v;;
+B&W;DM604 S2;f;996;236;411;44;t25,180,180,180;f=grigio c=ebano p=46 k=D9C47A:trama k2=2A2B2D y=.925,.775,.52,.265 b=tondo;v;90;
 KEF;Q100;s;300;180;276;49;x130;f=bianco c=bianco b=tondo a=argento k=AAADB1:metal coste y=.52;v;;
 KEF;Q300;s;355;210;300;42;x165;f=satin c=ebano b=tondo a=argento k=AAADB1:metal y=.680 coste bp=.24,.2 viti;v;;
 KEF;Q150;s;303;180;278;51;x130;f=satin c=satin k=3A3C3F:metal y=.522 coste;v;;
@@ -286,6 +287,7 @@ Behringer;Truth B2031A;m;400;250;290;50;g25,220;f=vinile c=vinile b=due y=.801,.
 Behringer;MS16;m;241;150;184;80;t13,100;f=plastica c=plastica s=smusso p=40;;;
 Edifier;R1280T;s;234;146;196;75;t13,100;f=satin c=noce w=A0703E guance p=46 b=tondo y=.77,.36;v;;
 Edifier;R1280DB;s;234;146;196;55;t13,100;f=satin c=satin guance p=46 b=tondo y=.77,.36;v;;
+Edifier;R1600TIII;s;254;154;214;75;t19,116;f=grigio c=noce w=9A5C2E guance p=46 b=tondo y=.845,.505;v;;
 Edifier;R1700BT;s;254;154;214;60;t19,100;f=satin c=noce w=4A2220 guance s=inclinato p=44 b=tondo y=.78,.38;v;;
 Edifier;S1000MKII;s;346;198;295;45;t25,140;f=satin c=noce w=9A6034 guance p=50 s=inclinato y=.73,.305;;;
 Edifier;S2000MKIII;s;342;198;276;45;r25,140;f=satin c=palissandro guance p=50 y=.75,.32;v;;
@@ -506,6 +508,9 @@ Generica;Da pavimento;f;1000;200;320;40;t25,165,165;f=satin c=rovere;;;
 Generica;Centrale;c;170;460;240;65;130,t25,130;f=satin c=rovere;;;
 Generica;Sub da 10 pollici;u;380;340;380;30;250;f=satin c=rovere;;;
 Generica;Sub da 12 pollici;u;430;390;430;25;300;f=satin c=rovere;;;
+Teufel;Ultima 40 Mk4;f;1061;250;350;45;t25,165,165,165;f=satin c=satin p=40 y=.746,.873,.565,.379 k=C4774A:trama k2=242527;v;;4
+Acoustic Research;AR-LST;s;508;689;251;44;t19,38,300;g=tela c=noce w=5A3622;v;;4
+Chario;Constellation Cygnus;f;955;200;270;50;t38,130,130;f=nero c=noce w=7A5236 p=70 y=.908,.774,.08;v;87;
 Amazon;Echo Studio;s;206;175;175;50;130;g=tela c=grigio s=cilindro;v;;
 Google;Nest Audio;s;175;124;78;75;t19,75;g=tela c=grigio s=capsula;v;;
 Sonus faber;Toy Tower;f;950;270;295;45;t25,110,180;f=noce c=noce w=74502F p=62 y=.918,.822,.468;v;89;8

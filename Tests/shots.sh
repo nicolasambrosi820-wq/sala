@@ -18,8 +18,8 @@ run() { d=$1; n=$2; shift 2
     xcrun simctl spawn $d launchctl list | grep -q "$B" || echo "$n $s: app chiusa" >> shots/errori.txt
   done
   find ~/Library/Logs/DiagnosticReports -name 'Sala*.ips' -exec cp {} shots/ \; 2>/dev/null; xcrun simctl shutdown $d; }
-run $P iphone home studio_angeles studio_lago studio_londra studio_cameretta voto cartolina
+run $P iphone home studio_angeles studio_cameretta m_Ultima_40_Mk4 m_DM604_S2 m_R1600TIII m_Constellation_Cygnus m_AR-LST
 xcrun simctl boot $P; xcrun simctl bootstatus $P -b > /dev/null; C=$(xcrun simctl get_app_container $P $B data); cp "$C/Documents/cartolina.png" shots/; xcrun simctl shutdown $P
-run $T ipad room studio_angeles studio_cameretta
+run $T ipad room studio_lago
 
 xcrun simctl boot $T; xcrun simctl bootstatus $T -b > /dev/null; C=$(xcrun simctl get_app_container $T $B data); cp "$C/Documents/vista.txt" shots/ipad-vista.txt; xcrun simctl shutdown $T

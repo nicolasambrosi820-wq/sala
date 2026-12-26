@@ -377,7 +377,7 @@ extension Project {
         // Una mossa sola che vale per tutte: casse, altezza, posto e sub scelti insieme, così dopo non c'è altro da spostare.
         if let (q, t) = settled(s) { out.removeAll { $0.id == "assetto" }; out.insert(fix(wrong != nil ? "assetto" : "insieme", wrong != nil ? L("Metti le casse al loro posto") : L("Metti tutto al posto giusto"), L("Gratis."), q, t), at: 0) }
         let moved = optimized(s, moving: 0); let none = subs.isEmpty; out.append(none ? fix("posto", L("Aggiungi un sub"), L("Già nel posto migliore e allineato alle casse."), moved, s) : fix("posto", L("Sposta e allinea il sub"), L("Gratis. Cambia posto, livello e ritardo."), moved, s))
-        if speakers.count == 2, let q = level, let t = Sim.solve(q) { out.append(fix("altezza", stand < 0.2 ? L("Metti le casse su due stand") : q.stand > stand ? L("Alza le casse") : L("Abbassa le casse"), L("Il tweeter va all'altezza delle orecchie."), q, t)) }
+        if speakers.count == 2, flush != true, let q = level, let t = Sim.solve(q) { out.append(fix("altezza", stand < 0.2 ? L("Metti le casse su due stand") : q.stand > stand ? L("Alza le casse") : L("Abbassa le casse"), L("Il tweeter va all'altezza delle orecchie."), q, t)) }
         if let q = pushed(s) { out.append(fix("casse", L("Sposta le casse"), L("Gratis."), q, s)) }; if let (q, t) = seated(Score(self, curve(s)).exact) { out.append(fix("siediti", L("Cambia posto"), L("Gratis."), q, t)) }
         out.append(fix("dsp", L("Correggi con un DSP"), L("Taglia i picchi. I buchi restano."), dsp(self, s), s))
         var two = moved; if two.subs.count < 4 { let b = room.bounds, corners = [Pt(x: b.x0, y: b.y0), Pt(x: b.x1, y: b.y0), Pt(x: b.x1, y: b.y1), Pt(x: b.x0, y: b.y1)], have = two.subs; func near(_ c: Pt) -> Double { have.map { hypot($0.x - c.x, $0.y - c.y) }.min() ?? 0 }; let far = corners.max { near($0) < near($1) } ?? corners[0]; two.subs.append(Sub(x: far.x, y: far.y)); two.tidy(); two = two.optimized(s, moving: two.subs.count - 1); // Si riparte anche dal primo: con due sub il posto migliore di uno può cambiare.
@@ -439,7 +439,7 @@ extension Project {
     }
     /// Le casse un po' più avanti, indietro, larghe o strette: di solito pochi centimetri; oltre 60 solo se il voto sale molto, e mai dove non ci stanno.
     private func pushed(_ s: Solution) -> Project? {
-        guard speakers.count == 2, support(.speaker(0)) == nil, support(.speaker(1)) == nil else { return nil }
+        guard speakers.count == 2, flush != true, support(.speaker(0)) == nil, support(.speaker(1)) == nil else { return nil }
         let v = front, l = max(0.01, hypot(v.x, v.y)), fx = v.x / l, fy = v.y / l, sx = speakers[1].x - speakers[0].x, sy = speakers[1].y - speakers[0].y, w = max(0.01, hypot(sx, sy)), ux = sx / w, uy = sy / w; var best: Project?, bf = -Score(self, curve(s)).exact - 0.7
         // Nessuno vive con le casse in mezzo alla stanza: oltre 1,2 m dal muro non si va, a meno che non ci siano già.
         let g = look, wall = room.poly.map { ($0.x - ear.x) * g.x + ($0.y - ear.y) * g.y }.max() ?? 3; func out(_ q: [Pt]) -> Double { wall - (q.map { ($0.x - ear.x) * g.x + ($0.y - ear.y) * g.y }.min() ?? 0) - body(.speaker(0)).d / 2 }; let far0 = max(1.2, out(speakers) + 0.01)
@@ -456,7 +456,7 @@ extension Project {
     }
     /// Tutto insieme: si prova ogni posto a sedere con la sua posizione migliore delle casse, poi altezza e sub, e si ripete finché non resta più niente da guadagnare gratis. Vuoto se è già a posto.
     func settled(_ s: Solution) -> (Project, Solution)? {
-        guard speakers.count == 2, car == nil else { return nil }; let no = Set(cant ?? []); var p = self, q = s, moved = false
+        guard speakers.count == 2, car == nil else { return nil }; let no = Set((cant ?? []) + (flush == true ? ["casse", "altezza"] : [])); var p = self, q = s, moved = false
         if wrong != nil { guard let a = arranged(s) else { return nil }; p = a.p; q = a.s; moved = true; if p.wrong != nil { return (p, q) } }
         if !no.contains("altezza"), stand > 0.2 || p.stand > 0.2, let t = p.level, let u = Sim.solve(t) { p = t; q = u; moved = true }
         for _ in 0..<6 {

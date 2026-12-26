@@ -784,7 +784,7 @@ enum Catalog {
     static let speakers: [SpeakerModel] = { let v = all.filter { $0.form != "u" && $0.form != "c" }; return v.isEmpty ? base : v }()
     static let centres: [SpeakerModel] = all.filter { $0.form == "c" }
     static let subs: [SpeakerModel] = { let v = all.filter { $0.form == "u" }; return v.isEmpty ? baseSubs : v }()
-    private static let sealed = ["LS3/5a", "P3ESR", "NS-10M", "MixCubes", "5C", "SCM7", "SCM19", "SCM11", "1961"], vented = ["PB", "R-1", "SPL-", "PSW", "VTF", "SUB-1", "HS8S", "NS-SW", "LSR", "7040A", "7050C", "KH 750", "T10S", "S10", "Monolith", "SA-CS9", "3060S", "17.8"]
+    private static let sealed = ["LS3/5a", "P3ESR", "NS-10M", "MixCubes", "5C", "SCM7", "SCM19", "SCM11", "1961", "AR-LST"], vented = ["PB", "R-1", "SPL-", "PSW", "VTF", "SUB-1", "HS8S", "NS-SW", "LSR", "7040A", "7050C", "KH 750", "T10S", "S10", "Monolith", "SA-CS9", "3060S", "17.8"]
     static func parse(_ t: String) -> [SpeakerModel] {
         t.split(separator: "\n").compactMap { l in
             let p = l.split(separator: ";", omittingEmptySubsequences: false).map(String.init); guard p.count >= 8, let h = Double(p[3]), let w = Double(p[4]), let d = Double(p[5]), let f = Double(p[6].replacingOccurrences(of: "=", with: "")) else { return nil }

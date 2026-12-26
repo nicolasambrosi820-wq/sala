@@ -367,7 +367,7 @@ do { // curve vere dei produttori
 }
 do { // studi famosi: devono stare in piedi da soli
     for q in Famous.allCases { let p = q.project; var t = p; t.tidy(); let dentro = (p.speakers + [p.ear]).allSatisfy { p.room.contains($0.x, $0.y) }, fermo = zip(p.speakers, t.speakers).allSatisfy { hypot($0.x - $1.x, $0.y - $1.y) < 0.06 } && hypot(p.ear.x - t.ear.x, p.ear.y - t.ear.y) < 0.06
-        let c = Score(p, p.curve(Sim.solve(p)!)); check("studio \(q.rawValue)", dentro && (q == .cameretta || fermo && p.wrong == nil) && (50...95).contains(c.total), (c.total, c.parts.map { "\($0.id) \($0.points)" }, dentro, fermo, p.wrong as Any, t.speakers)) }
+        let c = Score(p, p.curve(Sim.solve(p)!)); check("studio \(q.rawValue)", dentro && fermo && p.wrong == nil && (50...95).contains(c.total), (c.total, c.parts.map { "\($0.id) \($0.points)" }, dentro, fermo, p.wrong as Any, t.speakers)) }
     var e = Project.start; e.embed(true); check("incassate a filo", e.flush == true && e.speakers.allSatisfy { abs($0.y - e.speaker.d / 2000) < 0.03 }, e.speakers); e.embed(false); check("libere di nuovo", e.flush == nil && e.airAround.back > 0, e.speakers)
     var g = Project.start; g.room.ceiling = Ceiling(kind: .slope, high: 3.2, low: 2.2); check("la mansarda rimanda il suono", Wave.echoes(g).contains { $0.place == L("Soffitto") }, "")
 }

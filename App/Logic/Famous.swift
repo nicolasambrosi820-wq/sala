@@ -44,6 +44,8 @@ enum Famous: String, CaseIterable, Identifiable {
             r.furniture = [f(.tappeto, cx, 1.75, 0, 2.0, 1.5, 0.01), f(.scrivania, cx, 0.38, 0, 1.5, 0.7, 0.74), f(.letto, w - 0.55, len - 1.05, 2, 1.0, 2.0, 0.55), f(.libreria, 0.17, len * 0.6, 3, 1.0, 0.3, 1.9), f(.sedia, cx, 1.2, 2, 0.55, 0.55, 0.95)]
             p.room = r; p.speaker = Catalog.speakers.first { $0.name == "HS5" } ?? Catalog.first; p.speakerZ = 0.86; p.speakers = [Pt(x: cx - 0.55, y: 0.28), Pt(x: cx + 0.55, y: 0.28)]; p.ear = Pt(x: cx, y: 1.15); p.earZ = 1.15
             p.subs = [Sub(x: w - 0.25, y: 0.35)]; p.subModel = Catalog.all.first { $0.name == "HS8S" }; p.filter.on = true; p.filter.fc = 90
+            // Le casse stanno sulla scrivania.
+            if let d = p.room.furniture.first(where: { $0.kind == .scrivania }) { for n in 0...1 { if let r = p.bestSeat(.speaker(n), on: d) { p.seat(.speaker(n), r) } }; p.speakers = [Pt(x: cx - 0.55, y: 0.24), Pt(x: cx + 0.55, y: 0.24)] }
         }
         return p
     }
