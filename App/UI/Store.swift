@@ -423,7 +423,6 @@ struct Favorite: Codable, Identifiable {
     func flush() { if saveTask != nil { saveTask?.cancel(); write() } }
 
     /// Spunta una cosa fatta davvero. Quando sono tutte fatte l'elenco si chiude da solo.
-    func tick(_ id: String) { var p = project; guard let k = p.plan.firstIndex(where: { $0.id == id }) else { return }; p.plan[k].done.toggle(); project = p; if !p.plan.contains(where: { !$0.done }) { write(did) }; save() }
     /// La mossa che si sta facendo, in parole: finisce nella storia.
     @ObservationIgnored private var did = ""
     func dropPlan() { project.plan = []; save(); trail = nil; consult() }

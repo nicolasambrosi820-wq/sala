@@ -42,3 +42,7 @@ struct Fitted<C: View>: View {
     /// La misura la dà il contenuto da solo: niente numeri che arrivano un attimo dopo e fanno saltare la scheda.
     var body: some View { ScrollView { content() }.scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize).frame(maxHeight: max(60, limit)).fixedSize(horizontal: false, vertical: true) }
 }
+extension AnyTransition {
+    /// Una scheda al posto di un'altra: la vecchia esce subito, poi entra la nuova. Mai due testi uno sull'altro.
+    static var swap: AnyTransition { .asymmetric(insertion: .opacity.animation(.smooth(duration: 0.24).delay(0.09)), removal: .opacity.animation(.easeOut(duration: 0.09))) }
+}

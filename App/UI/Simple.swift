@@ -48,7 +48,7 @@ struct Tile: View {
 /// Il contenuto di una scheda, con gli stessi margini ovunque.
 struct Card<C: View>: View {
     @ViewBuilder var content: () -> C
-    var body: some View { VStack(alignment: .leading, spacing: 14) { content() }.padding(.horizontal, Theme.rim).padding(.top, 4).padding(.bottom, 14).frame(maxWidth: .infinity, alignment: .leading) }
+    var body: some View { VStack(alignment: .leading, spacing: 14) { content() }.padding(.horizontal, Theme.rim).padding(.top, 4).padding(.bottom, 14).frame(maxWidth: .infinity, alignment: .leading).transition(.swap) }
 }
 
 // MARK: Suono
@@ -60,7 +60,7 @@ struct SoundCard: View {
             if p.car != nil { CarBest() }
             else if p.plan.contains(where: { !$0.done }) { doing(p.plan) }
             else { now }
-        }.transition(.opacity)
+        }.transition(.swap)
     }
     /// Quanto suona bene, cosa fare, un pulsante.
     @ViewBuilder private var now: some View {
