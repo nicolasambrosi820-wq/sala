@@ -2462,3 +2462,12 @@ Più basso è meglio. Questa prova non cambia la stanza.	Lower is better. This t
 Verifica non disponibile	Check unavailable
 Servono almeno due misure compatibili.	At least two compatible measurements are required.
 Verifica indipendente	Independent check
+Pareti parallele	Parallel walls
+Possibili echi ripetuti. Verifica con un battito di mani e prova un pannello su un solo lato.	Possible flutter echoes. Clap and try a panel on just one side.
+Modi nella banda a −3 dB	Modes inside the −3 dB band
+Solo picchi isolati e risolti. La coda teorica non sostituisce una misura.	Only resolved, isolated peaks. The theoretical decay is not a measurement.
+Echi e risonanze	Echoes and resonances
+Incidenza	Incidence
+Tessuto	Fabric
+Anteprima a fondo rigido. Angolo e tessuto valgono solo qui. Il trattino indica un risultato fuori modello.	Rigid backing preview. Angle and fabric only apply here. A dash indicates a result outside the model.
+Strati del pannello	Panel layers

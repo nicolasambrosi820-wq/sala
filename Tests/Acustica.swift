@@ -90,4 +90,20 @@ do {
     let data = try! JSONEncoder().encode(old)
     check("compatibilità dati", (try? JSONDecoder().decode(Take.self,from:data)) == old)
 }
+do {
+    var p = Project()
+    p.room.furniture = []
+    check("due coppie parallele", RoomAudit.flutter(p).count == 2)
+    p.room.walls[0] = .trappola
+    check("una coppia trattata", RoomAudit.flutter(p).count == 1)
+    let air = LayerAudit.solve([.air(0.1)],frequency:500,speed:343,angle:0)
+    check("strato senza perdite", (air?.alpha ?? 1) < 1e-8)
+    let wool = LayerAudit.solve([.facing(50),.fibre(0.12,10000),.air(0.05)],frequency:500,speed:343,angle:30)
+    check("passività", (wool?.alpha ?? 0) > 0 && (wool?.reflection.abs ?? 2) <= 1)
+    check("limite modello", LayerAudit.solve([.fibre(0.1,50000)],frequency:80,speed:343,angle:0) == nil)
+    var points = [ImpulseDetail.Point]()
+    for i in 0...12 { points.append(ImpulseDetail.Point(frequency:Double(94+i),db: -Double(abs(i-6)),phase:0,delay:nil)) }
+    let test = ImpulseDetail(binHz:1,points:points,traces:[],stepMS:1,waterfall:[],lowBins:[],windowMS:100)
+    check("Q su picco isolato", abs((RoomAudit.isolated(test).first?.q ?? 0)-100.0/6) < 1e-6)
+}
 print(bad == 0 ? "TUTTO BENE" : "\(bad) ERRORI"); exit(bad == 0 ? 0 : 1)

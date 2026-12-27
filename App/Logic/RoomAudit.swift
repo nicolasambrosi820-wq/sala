@@ -271,3 +271,73 @@ extension RoomAudit {
         return Comparison(trainingCount:pair.training.count,before:pre,after:post,at:held.ear)
     }
 }
+
+extension RoomAudit {
+    struct Peak {
+        let hz, lower, upper: Double
+        var q: Double { hz/(upper-lower) }
+        var t60: Double { 2.2*q/hz }
+    }
+    static func isolated(_ info: ImpulseDetail) -> [Peak] {
+        let points = info.points
+        guard points.count > 6, info.binHz > 0 else { return [] }
+        var found = [Peak]()
+        for i in 2..<(points.count-2) where points[i].frequency <= 200 {
+            let v = points[i].db
+            guard v > points[i-1].db, v > points[i+1].db, points[i].phase != nil else { continue }
+            func crossing(_ direction: Int) -> Double? {
+                var j = i
+                while points.indices.contains(j+direction) {
+                    let a = points[j], b = points[j+direction]
+                    guard b.phase != nil, b.db <= a.db else { return nil }
+                    if b.db <= v-3 {
+                        return a.frequency + (b.frequency-a.frequency)*(a.db-v+3)/(a.db-b.db)
+                    }
+                    j += direction
+                }
+                return nil
+            }
+            guard let l = crossing(-1), let h = crossing(1), h-l >= 3*info.binHz else { continue }
+            let peak = Peak(hz:points[i].frequency,lower:l,upper:h)
+            if peak.q >= 3 { found.append(peak) }
+        }
+        return found
+    }
+
+    struct Flutter {
+        let wall, opposite: Int
+        let ms: Double
+    }
+    static func flutter(_ p: Project) -> [Flutter] {
+        let r = p.room, patches = r.resolved(r.pads(\.hush),r.veils)
+        // Screen opposite walls along the normal through the listener.
+        // This is a geometric warning, not a measured echo train.
+        var out = [Flutter]()
+        func hard(_ i: Int, _ pos: Double) -> Bool {
+            let alpha = r.walls.indices.contains(i) ? r.walls[i].mid : Mat.muro.mid
+            return (patches.first { $0.wall == i && pos >= $0.s0 && pos <= $0.s1 && p.earZ >= $0.z0 && p.earZ <= $0.z1 }?.a ?? alpha) < 0.2
+        }
+        for i in r.poly.indices {
+            let a = r.poly[i], b = r.poly[r.next(i)], d = r.length(i)
+            guard d > 0.5 else { continue }
+            let tx = (b.x-a.x)/d, ty = (b.y-a.y)/d
+            let x = Sim.along(p.ear.x,p.ear.y,a,b)
+            guard x > 0, x < d, hard(i,x) else { continue }
+            for j in r.poly.indices where j > i {
+                let c = r.poly[j], e = r.poly[r.next(j)], w = r.length(j)
+                guard w > 0.5, (tx*(e.x-c.x)+ty*(e.y-c.y))/w < -0.9998 else { continue }
+                let y = Sim.along(p.ear.x,p.ear.y,c,e)
+                guard y > 0, y < w, hard(j,y) else { continue }
+                let start = r.onWall(i,x), end = r.onWall(j,y)
+                let distance = hypot(end.x-start.x,end.y-start.y)
+                guard distance > 0.5 else { continue }
+                let inside = (1..<20).allSatisfy { n in
+                    let k = Double(n)/20
+                    return r.contains(start.x+k*(end.x-start.x),start.y+k*(end.y-start.y))
+                }
+                if inside { out.append(Flutter(wall:i,opposite:j,ms:2000*distance/r.soundSpeed)) }
+            }
+        }
+        return out
+    }
+}

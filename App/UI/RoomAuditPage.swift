@@ -44,6 +44,7 @@ struct RoomAuditPage: View {
                 verification
                 uniformity
                 placement
+                diagnostics
                 modal
                 reverb
                 panels
@@ -143,6 +144,29 @@ struct RoomAuditPage: View {
             }
         } header: { Text(L("Bassi al centro e a circa 20 cm")) }
     }
+    private var diagnostics: some View {
+        Section {
+            let risks = RoomAudit.flutter(p)
+            ForEach(risks.indices,id:\.self) { i in
+                let risk = risks[i]
+                Text(L("Pareti parallele") + " \(risk.wall+1) ↔ \(risk.opposite+1) · " + num(risk.ms) + " ms")
+            }
+            if !risks.isEmpty {
+                Text(L("Possibili echi ripetuti. Verifica con un battito di mani e prova un pannello su un solo lato.")).font(.footnote)
+            }
+            if let d = store.takes.last(where:{ $0.setup == MeasurementSetup(p) && $0.holds(p) && hypot($0.ear.x-p.ear.x,$0.ear.y-p.ear.y) < 0.05 && abs($0.z-p.earZ) < 0.05 })?.decay?.detail {
+                let peaks = RoomAudit.isolated(d)
+                ForEach(peaks,id:\.hz) { v in
+                    let matching = modes.filter { $0.hz >= v.lower && $0.hz <= v.upper }
+                    VStack(alignment:.leading) {
+                        Text(num(v.hz)+" Hz · Q "+num(v.q)+" · T60 ≈ "+time(v.t60))
+                        if ready && !modes.isEmpty { Text(L("Modi nella banda a −3 dB") + "  \(matching.count)").font(.caption) }
+                    }
+                }
+                Text(L("Solo picchi isolati e risolti. La coda teorica non sostituisce una misura.")).font(.footnote)
+            }
+        } header: { Text(L("Echi e risonanze")) }
+    }
     private var placement: some View {
         Section {
             Stepper(L("Movimento della testa") + " ±\(radius) cm",value:$radius,in:5...40,step:5)
@@ -157,6 +181,8 @@ struct RoomAuditPage: View {
                         VStack(alignment:.leading) {
                             Text(L("Cassa") + " \(e.speaker+1) · " + e.place)
                             Text(num(e.ms)+" ms · "+num(e.db)+" dB · ≈ "+num(500/e.ms)+" Hz").font(.caption)
+                            let ratio = pow(10.0,e.db/20)
+                            Text("Δf "+num(1000/e.ms)+" Hz · min "+num(dB(max(0.001,abs(1-ratio))))+" dB").font(.caption)
                         }
                     }
                     Text(L("Primo minimo ideale con riflessione senza inversione. Verificalo spostando una cassa.")).font(.footnote)
@@ -210,9 +236,24 @@ private struct PanelAuditEditor: View {
     @Environment(Store.self) private var store
     @Environment(\.dismiss) private var dismiss
     @State var panel: AcousticPanel
+    @State private var angle = 0.0
+    @State private var resistance = 0.0
     @State private var custom = false
     @State private var bands = [Double](repeating:0,count:6)
     @State private var source = ""
+    private var layers: some View {
+        Section {
+            Stepper(L("Incidenza") + " \(Int(angle))°",value:$angle,in:0...85,step:5)
+            Stepper(L("Tessuto") + " \(Int(resistance)) Pa·s/m",value:$resistance,in:0...1200,step:20)
+            let stack: [LayerAudit.Layer] = [.facing(resistance),.fibre(panel.depth,panel.resistivity ?? 10000),.air(panel.kind.corner ? 0 : panel.gap ?? 0)]
+            ForEach(Bands.hz,id:\.self) { f in
+                if let v = LayerAudit.solve(stack,frequency:f,speed:store.project.room.soundSpeed,angle:angle) {
+                    LabeledContent("\(Int(f)) Hz",value:String(format:"α %.2f · Z/Z₀ %.2f %+.2fj",v.alpha,v.impedance.re,v.impedance.im))
+                } else { LabeledContent("\(Int(f)) Hz",value:"—") }
+            }
+            Text(L("Anteprima a fondo rigido. Angolo e tessuto valgono solo qui. Il trattino indica un risultato fuori modello.")).font(.footnote)
+        } header: { Text(L("Strati del pannello")) }
+    }
     var body: some View {
         Form {
             if panel.kind.wool {
@@ -222,6 +263,7 @@ private struct PanelAuditEditor: View {
                     LabeledContent("λ/4",value:String(format:"%.0f Hz",store.project.room.soundSpeed/(4*max(0.001,panel.depth+(panel.kind.corner ? 0 : panel.gap ?? 0)))))
                 } header: { Text(L("Resistività al flusso")) }
             }
+            if panel.kind.wool { layers }
             Section {
                 Toggle(L("Usa coefficienti misurati"),isOn:$custom)
                 if custom {
