@@ -2386,7 +2386,7 @@ Velocità del suono	Speed of sound
 Persone	People
 Le persone incidono sul riverbero da 250 Hz. La temperatura modifica le onde e i ritardi.	People affect reverberation from 250 Hz up. Temperature changes wave propagation and delays.
 Condizioni della stanza	Room conditions
-Scarto medio assoluto	Mean absolute error
+Errore RMS	RMS error
 20–200 Hz, livelli allineati. La misura vicina può essere stata usata per la taratura.	20–200 Hz, level matched. A nearby measurement may have been used for calibration.
 Ultima misura in questo punto	Latest measurement here
 Decadimento non uniforme. Controlla la coda.	Uneven decay. Check the tail.
@@ -2418,3 +2418,7 @@ Usa coefficienti misurati	Use measured coefficients
 Fonte e montaggio di prova	Source and test mounting
 Solo valori energetici tra 0 e 1. Sotto 125 Hz resta il modello del materiale.	Energy coefficients between 0 and 1 only. Below 125 Hz the material model still applies.
 Modi, pannelli e misure	Modes, panels and measurements
+Massima dispersione	Maximum spread
+Media energetica relativa e deviazione standard	Relative energy mean and standard deviation
+Irregolarità a 25–120 Hz variando le casse di ±3 cm, fino a 64 prove. Più è bassa, meglio è.	Unevenness at 25–120 Hz with ±3 cm speaker offsets, up to 64 trials. Lower is better.
+Bassi al centro e a circa 20 cm	Bass at the centre and about 20 cm away

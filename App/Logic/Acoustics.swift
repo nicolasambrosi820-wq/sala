@@ -385,8 +385,8 @@ extension Project {
         var p = self; p.rests["sub\(n)"] = nil; if p.subs.isEmpty { p.subs.append(Sub(x: ear.x, y: room.bounds.y0)); p.tidy() }; let n = min(n, p.subs.count - 1)
         // Posti distinti, non dieci celle una accanto all'altra.
         var spots: [Pt] = []; for inv in [false, true] { var q = p; q.filter.invert = inv; for d in [0.0, 6, 12] { q.filter.delay = d; var k = 0; for g in q.scan(s, moving: n).1 where k < 5 && !spots.contains(where: { hypot($0.x - g.1.x, $0.y - g.1.y) < 0.4 }) { spots.append(g.1); k += 1 } } }
-        p = subs.isEmpty ? p : self; var best = p, bf = Double.infinity; best.filter = p.aligned(s); bf = best.curve(s).flat
-        for q in spots { var t = p; t.rests["sub\(n)"] = nil; t.move(.sub(n), to: q); t.filter = t.aligned(s); let far = subs.indices.contains(n) ? hypot(subs[n].x - q.x, subs[n].y - q.y) * 0.25 : 0, v = t.curve(s).flat + far; if v < bf - 0.05 { bf = v; best = t } }
+        p = subs.isEmpty ? p : self; var best = p, bf = Double.infinity; best.filter = p.aligned(s); bf = best.curve(s).placementCost
+        for q in spots { var t = p; t.rests["sub\(n)"] = nil; t.move(.sub(n), to: q); t.filter = t.aligned(s); let far = subs.indices.contains(n) ? hypot(subs[n].x - q.x, subs[n].y - q.y) * 0.25 : 0, v = t.curve(s).placementCost + far; if v < bf - 0.05 { bf = v; best = t } }
         return best
     }
     /// Davanti a una porta non si mette niente: deve potersi aprire.

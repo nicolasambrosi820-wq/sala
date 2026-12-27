@@ -49,11 +49,21 @@ extension Project {
         return t
     }
     /// Tutti i posti sensati per le due casse davanti a te, col loro difetto: zero è il triangolo ideale. `room` toglie il limite di distanza se la stanza è piccola.
-    func places(tight: Bool = false) -> [(p: Project, cost: Double)] {
+    func places(tight: Bool = false, near seed: Project? = nil) -> [(p: Project, cost: Double)] {
         guard speakers.count == 2 else { return [] }; let v = look, ux = -v.y, uy = v.x, deep = room.poly.map { ($0.x - ear.x) * v.x + ($0.y - ear.y) * v.y }.max() ?? 3, side = (speakers[1].x - speakers[0].x) * ux + (speakers[1].y - speakers[0].y) * uy >= 0 ? 1.0 : -1.0
         // La sinistra resta a sinistra anche se le casse arrivano da dietro.
         let order = wrong == .behind ? -side : side; var o: [(Project, Double)] = [], t0 = self; t0.rests = t0.rests.filter { !$0.key.hasPrefix("cassa") }; if speaker.form != "f", t0.speakerZ < 0.4, support(.speaker(0)) != nil { t0.speakerZ = 0.6 }
-        for a in stride(from: 0.7, through: 6.0, by: 0.1) where deep - a < 1.25 { for h in stride(from: 0.5, through: 2.0, by: 0.1) {
+        var depths = Array(stride(from:0.7,through:6.0,by:0.1))
+        var spans = Array(stride(from:0.5,through:2.0,by:0.1))
+        if let seed, seed.speakers.count == 2 {
+            let a = seed.speakers[0], b = seed.speakers[1]
+            let center = ((a.x+b.x)/2-ear.x)*v.x + ((a.y+b.y)/2-ear.y)*v.y
+            let half = hypot(a.x-b.x,a.y-b.y)/2
+            let offsets = [-0.05,-0.025,0,0.025,0.05]
+            depths = offsets.map { center+$0 }.filter { $0 >= 0.7 && $0 <= 6 }
+            spans = offsets.map { half+$0 }.filter { $0 >= 0.5 && $0 <= 2 }
+        }
+        for a in depths where deep - a < 1.25 { for h in spans {
             let d = hypot(a, h); if d < (tight ? 0.9 : least) { continue }; var t = t0; let p = [-1.0, 1].map { k in Pt(x: ear.x + v.x * a + ux * h * k * order, y: ear.y + v.y * a + uy * h * k * order) }; t.speakers = p
             guard p.indices.allSatisfy({ let q = t.half(.speaker($0)); return t.fits(p[$0].x, p[$0].y, q.0, q.1) && !t.collides(.speaker($0), p[$0].x, p[$0].y) }), t.cover == nil, !blocksDoor(t) else { continue }
             let angle = 2 * atan2(h, a) * 180 / .pi; o.append((t, t.cramped * 4 + max(0, abs(angle - 58) - 8) * 0.09 + max(0, deep - a - 0.7) * 2 + (tight ? max(0, least - d) * 3 : 0)))
@@ -84,7 +94,21 @@ extension Project {
     }
     func arranged(_ s: Solution) -> (p: Project, s: Solution, tight: Bool)? {
         func pick(_ t: Project, _ s: Solution, _ tight: Bool) -> Project? {
-            var best: Project?, bf = Double.infinity; for q in t.places(tight: tight).sorted(by: { $0.cost < $1.cost }).prefix(60) { var u = q.p; if !u.subs.isEmpty { u.filter = u.aligned(s) }; let c = u.curve(s).flat + q.cost + (u.wrong == nil ? 0 : 20); if c < bf { bf = c; best = u } }; return best
+            var best: Project?, bf = Double.infinity
+            func evaluate(_ q: (p: Project, cost: Double), margin: Double) {
+                var u = q.p
+                if !u.subs.isEmpty { u.filter = u.aligned(s) }
+                let c = u.curve(s).placementCost + q.cost + (u.wrong == nil ? 0 : 20)
+                if c < bf - margin { bf = c; best = u }
+            }
+            for q in t.places(tight:tight).sorted(by:{ $0.cost < $1.cost }).prefix(60) { evaluate(q,margin:0) }
+            if let seed = best {
+                for q in t.places(tight:tight,near:seed) where q.p.wrong == nil && q.p.heights == seed.heights {
+                    if seed.airAround.back >= 0.18 && q.p.airAround.back < 0.18 { continue }
+                    evaluate(q,margin:0.1)
+                }
+            }
+            return best
         }
         // I bassi sono calcolati alle altezze di adesso: se scendendo dal mobile le casse cambiano quota si rifà il conto, o il voto promesso non è quello vero.
         func fresh(_ t: Project, _ had: Solution?) -> Solution? { guard let q = t.places().first?.p ?? t.places(tight: true).first?.p else { return had ?? Sim.solve(t) }; if let had, q.heights == t.heights { return had }; return Sim.solve(q) }

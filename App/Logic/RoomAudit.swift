@@ -136,7 +136,70 @@ enum RoomAudit {
               measured.allSatisfy({ $0.isFinite }), predicted.allSatisfy({ $0.isFinite }) else { return nil }
         let m = Learn.onSim(measured)
         let offset = Audio.level(Sim.freqs,m) - Audio.level(Sim.freqs,predicted)
-        let error = Sim.freqs.indices.filter { Sim.freqs[$0] >= 20 }.map { abs(m[$0]-predicted[$0]-offset) }
-        return error.reduce(0,+)/Double(error.count)
+        let error = Sim.freqs.indices.filter { Sim.freqs[$0] >= 20 }.map { m[$0]-predicted[$0]-offset }
+        return sqrt(error.reduce(0.0) { $0 + $1*$1 } / Double(error.count))
+    }
+}
+
+extension Curve {
+    struct Spatial {
+        var frequency, energyMean, sigma: Double
+    }
+    var spatial: [Spatial] {
+        let rows = ([sum]+side).filter { $0.count == Sim.nf }
+        guard !rows.isEmpty else { return [] }
+        let count = Double(rows.count)
+        return Sim.freqs.indices.map { i in
+            let values = rows.map { $0[i] }
+            let mean = values.reduce(0,+)/count
+            let variance = values.reduce(0.0) { $0 + ($1-mean)*($1-mean) } / count
+            let peak = values.max() ?? 0
+            let power = values.reduce(0.0) { $0 + pow(10.0,($1-peak)/10) } / count
+            return Spatial(frequency:Sim.freqs[i],energyMean:peak+10*log10(power),sigma:sqrt(variance))
+        }
+    }
+
+    // The existing displacement penalty is added by optimized(). Keep
+    // main seat priority while rejecting narrow improvements in the centre.
+    var placementCost: Double {
+        guard !side.isEmpty else { return flat }
+        let bins = spatial.filter { $0.frequency >= 25 && $0.frequency <= 120 }
+        let scatter = bins.map(\.sigma).reduce(0,+)/Double(max(1,bins.count))
+        let worst = side.map { Audio.flatness($0) }.max() ?? flat
+        return flat + 0.25*max(0,worst-flat) + 0.25*scatter
+    }
+}
+
+extension RoomAudit {
+    struct TrialRange { let low, median, high: Double }
+    // Local uncertainty, no re-meshing. Same draws for each layout.
+    static func perturb(_ p: Project, _ solution: Solution, meters: Double) -> TrialRange? {
+        guard meters > 0, !p.speakers.isEmpty else { return nil }
+        var state: UInt64 = 24571
+        func sample() -> Double {
+            state = (state &* 1664525 &+ 1013904223) & 0xffffffff
+            return (Double(state)/2147483648.0-1)*meters
+        }
+        let g = p.gains()
+        var values = [Double]()
+        for _ in 0..<64 {
+            var q = p
+            for i in q.speakers.indices {
+                q.speakers[i].x += sample()
+                q.speakers[i].y += sample()
+            }
+            guard q.speakers.allSatisfy({ p.room.contains($0.x,$0.y) }) else { continue }
+            let a = solution.tone(q.speakerSpot(solution))
+            let sub = solution.tone(p.subs.indices.flatMap { p.subSpot(solution,$0) })
+            let curve = Sim.freqs.indices.map { i -> Double in
+                let c = a[i] * g.main[i] + sub[i] * g.sub[i]
+                return dB(c.abs*g.eq[i])
+            }
+            values.append(Audio.flatness(curve))
+        }
+        guard values.count >= 40 else { return nil }
+        values.sort()
+        let n = values.count-1
+        return TrialRange(low:values[n/10],median:values[n/2],high:values[9*n/10])
     }
 }

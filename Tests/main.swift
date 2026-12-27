@@ -689,4 +689,13 @@ do {
     panel.testedBands = [0.2,0.3,0.4,0.6,0.7,0.8]
     check("coefficiente senza raddoppio", panel.part(2) == 0.4 && panel.mid == 0.4)
 }
+do {
+    let a = [Double](repeating:0,count:Sim.nf)
+    let b = [Double](repeating:10,count:Sim.nf)
+    var c = Curve(sum:a,sub:a,main:a)
+    c.side = [b]
+    check("media in energia", abs(c.spatial[0].energyMean - 10*log10(5.5)) < 1e-8)
+    check("dispersione", abs(c.spatial[0].sigma - 5) < 1e-8 && c.placementCost > c.flat)
+    check("RMS invariante al livello", (RoomAudit.deviation(Array(repeating:4,count:Audio.mf.count),a) ?? 10) < 1e-6)
+}
 print(bad == 0 ? "TUTTO BENE" : "\(bad) ERRORI"); exit(bad == 0 ? 0 : 1)

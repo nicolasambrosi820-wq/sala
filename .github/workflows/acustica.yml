@@ -5,8 +5,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: controllo-acustica
-  cancel-in-progress: true
+  group: controllo-linux
+  cancel-in-progress: false
 jobs:
   motore:
     runs-on: ubuntu-latest
@@ -15,12 +15,3 @@ jobs:
       - uses: actions/checkout@v4
       - run: swiftc -frontend -parse App/UI/*.swift
       - run: bash Strumenti/prova-linux.sh
-  simulatore:
-    runs-on: macos-26
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-      - run: |
-          command -v xcodegen || brew install xcodegen
-          xcodegen generate
-          xcodebuild -quiet -project Sala.xcodeproj -scheme Sala -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build

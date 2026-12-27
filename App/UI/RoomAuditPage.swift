@@ -38,6 +38,7 @@ struct RoomAuditPage: View {
             List {
                 conditions
                 measurements
+                uniformity
                 placement
                 modal
                 reverb
@@ -71,7 +72,7 @@ struct RoomAuditPage: View {
     private var measurements: some View {
         Section {
             if let d = store.measured, let c = store.curve, let v = RoomAudit.deviation(d,c.sum) {
-                LabeledContent(L("Scarto medio assoluto"),value:num(v)+" dB")
+                LabeledContent(L("Errore RMS"),value:num(v)+" dB")
                 Text(L("20–200 Hz, livelli allineati. La misura vicina può essere stata usata per la taratura.")).font(.footnote)
             }
             if let t = store.takes.last(where: { abs($0.z-p.earZ) < 0.05 && hypot($0.ear.x-p.ear.x,$0.ear.y-p.ear.y) < 0.05 && $0.holds(p) }), let d = t.decay {
@@ -86,6 +87,26 @@ struct RoomAuditPage: View {
                 Text(L("Stime dal picco più forte. Il trattino indica segnale o linearità insufficienti.")).font(.footnote)
             } else { Text(L("Fai una nuova misura singola per vedere EDT, T20 e T30.")) }
         } header: { Text(L("Riscontro col microfono")) }
+    }
+    private var uniformity: some View {
+        Section {
+            if store.busy { ProgressView() }
+            else if let c = store.curve, !c.side.isEmpty {
+                let bins = c.spatial.filter { $0.frequency >= 25 && $0.frequency <= 120 }
+                if let worst = bins.max(by: { $0.sigma < $1.sigma }) {
+                    LabeledContent(L("Massima dispersione"),value:num(worst.sigma)+" dB · "+num(worst.frequency)+" Hz")
+                }
+                DisclosureGroup(L("Media energetica relativa e deviazione standard")) {
+                    ForEach(bins,id:\.frequency) { v in
+                        Text(num(v.frequency)+" Hz · "+num(v.energyMean)+" dB · σ "+num(v.sigma)+" dB").font(.caption).monospacedDigit()
+                    }
+                }
+                if let s = store.solution, let trial = RoomAudit.perturb(p,s,meters:0.03) {
+                    LabeledContent("P10 · P50 · P90",value:num(trial.low)+" · "+num(trial.median)+" · "+num(trial.high)+" dB")
+                    Text(L("Irregolarità a 25–120 Hz variando le casse di ±3 cm, fino a 64 prove. Più è bassa, meglio è.")).font(.footnote)
+                }
+            }
+        } header: { Text(L("Bassi al centro e a circa 20 cm")) }
     }
     private var placement: some View {
         Section {
