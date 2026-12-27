@@ -11,7 +11,7 @@ extension Project {
         for e in extras { o.append((e.id, e.ch.name, distance(e.x, e.y, e.z))) }
         let ref = o.first?.2 ?? 2; for (i, s) in subs.enumerated() { o.append(("sub\(i)", subs.count > 1 ? L("Sub \(i + 1)") : L("Sub"), distance(s.x, s.y, base(.sub(i)) + subLook.h / 2000))) }
         let far = o.map(\.2).max() ?? 2
-        return o.map { ChannelSetup(id: $0.0, name: $0.1, meters: ($0.2 * 100).rounded() / 100, trim: $0.0.hasPrefix("sub") ? 0 : (20 * log10(max(0.3, $0.2) / max(0.3, ref)) * 2).rounded() / 2, delay: (far - $0.2) / 343 * 1000) }
+        return o.map { ChannelSetup(id: $0.0, name: $0.1, meters: ($0.2 * 100).rounded() / 100, trim: $0.0.hasPrefix("sub") ? 0 : (20 * log10(max(0.3, $0.2) / max(0.3, ref)) * 2).rounded() / 2, delay: (far - $0.2) / room.soundSpeed * 1000) }
     }
     /// La TV più centrata davanti a te, con l'angolo che occupa.
     var screen: (tv: Furniture, meters: Double, angle: Double, inches: Double)? {

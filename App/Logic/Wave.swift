@@ -70,7 +70,7 @@ enum Wave {
     }
     /// Primi rimbalzi su muri, pavimento e soffitto, con le sorgenti specchiate.
     static func echoes(_ p: Project) -> [Echo] {
-        let r = p.room, ear = SIMD3(p.ear.x, p.ear.y, p.earZ), pads = r.pads(\.hush) + r.veils; var o: [Echo] = []
+        let r = p.room, ear = SIMD3(p.ear.x, p.ear.y, p.earZ), pads = r.resolved(r.pads(\.hush), r.veils); var o: [Echo] = []
         func len(_ v: SIMD3<Double>) -> Double { (v * v).sum().squareRoot() }
         // Mobili come scatole: riflettono, assorbono e fanno ombra. Di tavoli e scrivanie conta solo il piano.
         struct Block { var k: FurnitureKind; var raked = false; var lo: SIMD3<Double>; var hi: SIMD3<Double> }
@@ -103,16 +103,16 @@ enum Wave {
             let s = SIMD3(p.speakers[n].x, p.speakers[n].y, p.base(.speaker(n)) + p.speaker.h / 1000 * 0.8), direct = len(s - ear); live = blocks.filter { !inside(s, $0) && !inside(ear, $0) }
             func push(_ name: String, _ hit: SIMD3<Double>, _ alpha: Double, _ wall: Int? = nil, _ along: Double = 0, calm: Bool = false) {
                 // Le casse mandano voci e alti in avanti: quello che va dietro o di lato parte già più debole.
-                let d = len(hit - s) + len(ear - hit), u = hit - s, w = ear - s, turn = (u * w).sum() / max(1e-6, len(u) * len(w)), aim = p.speaker.beam(turn); o.append(Echo(speaker: n, place: name, wall: wall, along: along, from: s, hit: hit, ms: (d - direct) / 343 * 1000, db: 20 * log10(direct / d) + 10 * log10(max(0.001, 1 - alpha)) + aim, calm: calm)) }
+                let d = len(hit - s) + len(ear - hit), u = hit - s, w = ear - s, turn = (u * w).sum() / max(1e-6, len(u) * len(w)), aim = p.speaker.beam(turn); o.append(Echo(speaker: n, place: name, wall: wall, along: along, from: s, hit: hit, ms: (d - direct) / r.soundSpeed * 1000, db: 20 * log10(direct / d) + 10 * log10(max(0.001, 1 - alpha)) + aim, calm: calm)) }
             for i in r.poly.indices {
                 let a = r.poly[i], b = r.poly[r.next(i)], l = r.length(i), nx = (b.y - a.y) / l, ny = -(b.x - a.x) / l, d = (s.x - a.x) * nx + (s.y - a.y) * ny, e = (ear.x - a.x) * nx + (ear.y - a.y) * ny
                 guard d * e > 0.0001 else { continue }; if p.flush == true, abs(d) < p.speaker.d / 1000 + 0.15 { continue } 
                 // La parete in cui sono incassate non fa rimbalzi.
                 let t = d / (d + e), hit = SIMD3(s.x + (ear.x - s.x) * t - 2 * d * nx * (1 - t), s.y + (ear.y - s.y) * t - 2 * d * ny * (1 - t), s.z + (ear.z - s.z) * t), v = Sim.along(hit.x, hit.y, a, b)
                 // La sorgente specchiata sta a -d: il punto sul muro è a distanza zero dalla parete.
-                guard v > -0.2, v < l + 0.2 else { continue }; let base = r.walls.indices.contains(i) ? r.walls[i] : .muro; if base == .aperto { continue }
+                guard v >= 0, v <= l, hit.z >= 0, hit.z <= r.height(hit.x, hit.y) else { continue }; let base = r.walls.indices.contains(i) ? r.walls[i] : .muro; if base == .aperto { continue }
                 let pull = SIMD3(hit.x + nx * 0.03 * (d > 0 ? 1 : -1), hit.y + ny * 0.03 * (d > 0 ? 1 : -1), hit.z), mine = pads.filter { $0.wall == i }
-                let g = seen(s, pull, SIMD3((b.x - a.x) / l, (b.y - a.y) / l, 0), SIMD3(0, 0, 1)) { q in guard q.z > 0, q.z < r.height(q.x, q.y) else { return 1 }; let v = Sim.along(q.x, q.y, a, b); return mine.reduce(base.mid) { v >= $1.s0 && v <= $1.s1 && q.z >= $1.z0 && q.z <= $1.z1 ? max($0, $1.a) : $0 } }
+                let g = seen(s, pull, SIMD3((b.x - a.x) / l, (b.y - a.y) / l, 0), SIMD3(0, 0, 1)) { q in guard q.z > 0, q.z < r.height(q.x, q.y) else { return 1 }; let v = Sim.along(q.x, q.y, a, b); return mine.reduce(base.mid) { v >= $1.s0 && v <= $1.s1 && q.z >= $1.z0 && q.z <= $1.z1 ? $1.a : $0 } }
                 guard g.part > 0.1 else { continue }; push(L("Parete \(i + 1)"), hit, g.alpha, i, min(l, max(0, v)), calm: g.alpha >= 0.5); o[o.count - 1].db += 20 * log10(g.part)
             }
             for b in live {

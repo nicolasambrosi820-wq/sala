@@ -168,14 +168,14 @@ extension Project {
         let n = airNeed, a = airAround; guard n.back > 0 else { return 0 }; func miss(_ have: Double, _ want: Double) -> Double { max(0, 1 - (have + 0.02) / want) }; return min(1, miss(a.back, n.back) * 0.7 + miss(a.side, n.side) * 0.3)
     }
     /// La nota che il muro dietro cancella: il suono che torna indietro ha fatto mezza onda in più.
-    var backNull: Double { let v = look, half: Double = body(.speaker(0)).d / 2; var d = 0.0; for s in speakers { d += ray(s, v) + half }; d /= Double(max(1, speakers.count)); return 343 / (4 * max(0.05, d)) }
+    var backNull: Double { let v = look, half: Double = body(.speaker(0)).d / 2; var d = 0.0; for s in speakers { d += ray(s, v) + half }; d /= Double(max(1, speakers.count)); return room.soundSpeed / (4 * max(0.05, d)) }
     /// Spazio tra la testa e il muro alle spalle.
     var behindHead: Double { let v = look; return ray(ear, (-v.x, -v.y)) }
     /// Le risonanze tra due pareti opposte, dalla più bassa: nome, nota e quanto sei vicino al punto in cui raddoppia (1) o sparisce (0).
     var modes: [(name: String, hz: Double, here: Double)] {
         let b = room.bounds, w = b.x1 - b.x0, l = b.y1 - b.y0, h = room.ceiling.high; var o: [(name: String, hz: Double, here: Double)] = []
-        for n in 1...3 { let k = Double(n); let fx: Double = 343 * k / (2 * w), fy: Double = 343 * k / (2 * l), px: Double = cos(k * Double.pi * (ear.x - b.x0) / w), py: Double = cos(k * Double.pi * (ear.y - b.y0) / l); o.append((L("larghezza"), fx, abs(px))); o.append((L("profondità"), fy, abs(py))) }
-        if room.ceiling.kind == .flat { o.append((L("altezza"), 343 / (2 * h), abs(cos(.pi * earZ / h)))) }
+        for n in 1...3 { let k = Double(n); let fx: Double = room.soundSpeed * k / (2 * w), fy: Double = room.soundSpeed * k / (2 * l), px: Double = cos(k * Double.pi * (ear.x - b.x0) / w), py: Double = cos(k * Double.pi * (ear.y - b.y0) / l); o.append((L("larghezza"), fx, abs(px))); o.append((L("profondità"), fy, abs(py))) }
+        if room.ceiling.kind == .flat { o.append((L("altezza"), room.soundSpeed / (2 * h), abs(cos(.pi * earZ / h)))) }
         return o.filter { $0.hz < 130 }.sorted { $0.hz < $1.hz }
     }
 }

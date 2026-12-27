@@ -68,7 +68,10 @@ enum Sim {
             for (m, q) in cells.enumerated() { let p = pos(q % X, (q / X) % Y, q / (X * Y)); let d = (p.0 - x) * (p.0 - x) + (p.1 - y) * (p.1 - y) + (p.2 - z) * (p.2 - z); if d < bd { bd = d; b = m } }
             return b
         }
-        var sides: [Double] { [sx, sy, sz] }
+        // The C integrator uses c=343. Scale all three spatial steps together
+        // to preserve the Courant number at the physical propagation time.
+        var speed = 343.0
+        var sides: [Double] { let k = 343 / speed; return [sx * k, sy * k, sz * k] }
         var dt: Double { sala_dt(sides) }
         private func link(_ m: Int, _ s: Int) -> Int? { let o = nb[m * 6 + s]; return Int(o) < cells.count ? Int(o) : nil }
         private func offset(_ m: Int, _ x: Double, _ y: Double, _ z: Double) -> (Double, Double, Double) { let q = cells[m], X = nx + 2, Y = ny + 2, p = pos(q % X, (q / X) % Y, q / (X * Y)); return ((x - p.0) / sx, (y - p.1) / sy, (z - p.2) / sz) }
@@ -90,7 +93,7 @@ enum Sim {
         let b = r.bounds, H = r.ceiling.kind == .flat ? r.ceiling.high : max(r.ceiling.high, r.ceiling.low), W = b.x1 - b.x0, D = b.y1 - b.y0
         // Ogni asse ha il suo passo: la stanza è lunga esattamente quanto quella vera.
         let dx = max(0.125, cbrt(W * D * H / 45000)) / fine
-        var g = Grid(); g.nx = max(2, Int((W / dx).rounded())); g.ny = max(2, Int((D / dx).rounded())); g.nz = max(2, Int((H / dx).rounded())); g.x0 = b.x0; g.y0 = b.y0
+        var g = Grid(); g.speed = r.soundSpeed; g.nx = max(2, Int((W / dx).rounded())); g.ny = max(2, Int((D / dx).rounded())); g.nz = max(2, Int((H / dx).rounded())); g.x0 = b.x0; g.y0 = b.y0
         g.sx = W / Double(g.nx); g.sy = D / Double(g.ny); g.sz = H / Double(g.nz)
         let X = g.nx + 2, Y = g.ny + 2, Z = g.nz + 2
         // Ogni mobile al suo posto e col suo materiale: pannelli, imbottiture, piani.
@@ -107,7 +110,7 @@ enum Sim {
         let M = g.cells.count, dt = g.dt, lam = g.sides.map { 343 * dt / $0 }, step = [1, -1, X, -X, X * Y, -X * Y]
         func soak(_ m: Mat) -> Double { admittance(m.soaked(r.damp)) }
         let skins = shells.map { t -> Double in if case .shell(let a) = t.stuff { admittance(a) } else { 0.03 } }, rugs = r.furniture.contains { $0.kind == .tappeto }
-        let wall = r.poly.indices.map { soak((r.walls.indices.contains($0) ? r.walls[$0] : .muro)) }, pads = (r.pads(\.low) + r.holes).map { ($0.wall, $0.s0, $0.s1, $0.z0, $0.z1, admittance($0.a)) }, bf = soak(r.floor), bc = soak(r.top)
+        let wall = r.poly.indices.map { soak((r.walls.indices.contains($0) ? r.walls[$0] : .muro)) }, pads = r.resolved(r.pads(\.low), r.holes).map { ($0.wall, $0.s0, $0.s1, $0.z0, $0.z1, admittance($0.a)) }, bf = soak(r.floor), bc = soak(r.top)
         // Un muro o un soffitto obliquo sulla griglia è una scaletta, più lunga del vero: ogni gradino conta per quanto guarda da quella parte.
         let lean = r.poly.indices.map { i -> Pt in let a = r.poly[i], b = r.poly[r.next(i)], q = max(1e-9, hypot(b.x - a.x, b.y - a.y)); return Pt(x: (b.x - a.x) / q, y: (b.y - a.y) / q) }, slopes = r.slopes
         func tilt(_ x: Double, _ y: Double) -> SIMD3<Double> { let v = slopes[min(slopes.count - 1, r.slope(at: x, y))], q = (v.x * v.x + v.y * v.y + 1).squareRoot(); return SIMD3(v.x / q, v.y / q, 1 / q) }
@@ -126,7 +129,7 @@ enum Sim {
                     if inside(c.0, c.1) { be = p.2 > r.height(c.0, c.1) ? bc * abs(s < 2 ? tilt(c.0, c.1).x : tilt(c.0, c.1).y) : 0.03 } else {
                         var best = Double.infinity
                         let fx = (p.0 + c.0) / 2, fy = (p.1 + c.1) / 2 // la parete che questa faccia tocca, non quella più vicina al centro: negli angoli cambia
-                        for w in r.poly.indices { let e = segment(fx, fy, r.poly[w], r.poly[r.next(w)]); if e < best - 1e-9 { best = e; be = wall[w]; if !pads.isEmpty { let t = along(p.0, p.1, r.poly[w], r.poly[r.next(w)]); for q in pads where q.0 == w && t >= q.1 && t <= q.2 && p.2 >= q.3 && p.2 <= q.4 { be = max(be, q.5) } }; let n = lean[w]; be *= abs(s < 2 ? n.y : n.x) } }
+                        for w in r.poly.indices { let e = segment(fx, fy, r.poly[w], r.poly[r.next(w)]); if e < best - 1e-9 { best = e; be = wall[w]; if !pads.isEmpty { let t = along(p.0, p.1, r.poly[w], r.poly[r.next(w)]); for q in pads where q.0 == w && t >= q.1 && t <= q.2 && p.2 >= q.3 && p.2 <= q.4 { be = q.5 } }; let n = lean[w]; be *= abs(s < 2 ? n.y : n.x) } }
                     }
                 }
                 l += L * be / 2

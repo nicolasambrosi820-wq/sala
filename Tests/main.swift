@@ -658,4 +658,25 @@ do {
     }
     var w = Project.start; w.units = ["dac": "cd6007", "cd": "boh"]; check("vero: un modello sbagliato non conta", w.unit(.dac) == nil && w.unit(.cd) == nil, 0)
 }
+do {
+    var p = Project()
+    p.room.furniture = []
+    let m = RoomAudit.modes(p)
+    check("modo assiale", m.contains { $0.order == [1,0,0] && abs($0.hz - 42.875) < 0.001 && $0.low < $0.hz && $0.high > $0.hz })
+    check("modi misti", m.contains { $0.dimensions == 2 } && m.contains { $0.dimensions == 3 })
+    let step = Sim.grid(p.room).dt
+    p.room.airCelsius = 35
+    check("aria calda", Sim.grid(p.room).dt < step)
+    p.room.airCelsius = nil
+    let a = p.room.envelope(2).absorption
+    let o = Opening(kind: .finestra, wall: 0, s: 2, w: 1, h: 1, z: 1)
+    p.room.openings = [o,o]
+    check("sostituzione singola", abs(p.room.envelope(2).absorption - a - o.mid + Mat.muro.mid) < 1e-8)
+    let t = p.room.reverb
+    p.room.listeners = 4
+    check("pubblico", p.room.reverb < t)
+    p.room.ceiling.kind = .slope
+    check("niente modi rettangolari con falda", RoomAudit.modes(p).isEmpty)
+    check("misura incompleta", RoomAudit.deviation([],[]) == nil)
+}
 print(bad == 0 ? "TUTTO BENE" : "\(bad) ERRORI"); exit(bad == 0 ? 0 : 1)

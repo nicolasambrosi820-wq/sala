@@ -286,9 +286,10 @@ enum DSP {
 
 extension Room {
     struct Pad { var wall: Int; var s0: Double; var s1: Double; var z0: Double; var z1: Double; var a: Double }
-    func pads(_ a: KeyPath<AcousticPanel, Double>) -> [Pad] {
+    func pads(_ a: KeyPath<AcousticPanel, Double>) -> [Pad] { regions { $0[keyPath: a] } }
+    func regions(_ value: (AcousticPanel) -> Double) -> [Pad] {
         panels.flatMap { p -> [Pad] in
-            guard poly.indices.contains(p.wall) else { return [] }; let k = p.size, v = p[keyPath: a]
+            guard poly.indices.contains(p.wall) else { return [] }; let k = p.size, v = value(p)
             if p.kind.corner { let q = (p.wall + poly.count - 1) % poly.count; return [Pad(wall: p.wall, s0: 0, s1: k.w, z0: 0, z1: k.h, a: v), Pad(wall: q, s0: length(q) - k.w, s1: length(q), z0: 0, z1: k.h, a: v)] }
             return [Pad(wall: p.wall, s0: p.s - k.w / 2, s1: p.s + k.w / 2, z0: p.z - k.h / 2, z1: p.z + k.h / 2, a: v)]
         }
@@ -302,10 +303,7 @@ extension Room {
     var volume: Double { if ceiling.kind == .flat { return area * ceiling.high }; let b = bounds; var s = 0.0, n = 0.0; for i in 0..<20 { for j in 0..<20 { let x = b.x0 + (Double(i) + 0.5) / 20 * (b.x1 - b.x0), y = b.y0 + (Double(j) + 0.5) / 20 * (b.y1 - b.y0); if contains(x, y) { s += height(x, y); n += 1 } } }; return area * s / max(1, n) }
     /// Quanto restano nell'aria i bassi, tra 40 e 125 Hz, con la stessa formula. Quanto assorbe ogni mobile è ricavato dal motore a onde, tra 63 e 125 Hz.
     var rumble: Double {
-        var A = area * (floor.soaked(damp) + top.soaked(damp)); let h = volume / max(1, area)
-        for i in poly.indices { A += length(i) * h * (walls.indices.contains(i) ? walls[i] : .muro).soaked(damp) }
-        for p in pads(\.low) { A += max(0, p.s1 - p.s0) * max(0, min(h, p.z1) - p.z0) * max(0, p.a - (walls.indices.contains(p.wall) ? walls[p.wall] : .muro).soaked(damp)) }
-        for o in openings { A += o.w * o.h * 0.15 }
+        var A = envelope(0).absorption
         for f in furniture { switch f.kind { case .letto, .lettoDoppio: A += f.w * f.d * 1.5; case .divano: A += f.w * f.d * 1.7; case .poltrona, .pouf: A += f.w * f.d * 2.5; case .armadio, .libreria, .mobileTV, .comodino, .rack: A += pow(f.w * f.d * f.h, 2.0 / 3); default: break } }
         return min(4, 0.161 * volume / max(0.1, A))
     }

@@ -82,23 +82,17 @@ extension Furniture {
 }
 extension AcousticPanel {
     /// Un pannello piccolo assorbe più della sua superficie, per via dei bordi.
-    func part(_ k: Int) -> Double { kind.wool ? min(1, alpha(Bands.hz[k]) * 1.7) : alpha(Bands.hz[k]) }
+    func part(_ k: Int) -> Double { testedBands != nil ? alpha(Bands.hz[k]) : kind.wool ? min(1, alpha(Bands.hz[k]) * 1.7) : alpha(Bands.hz[k]) }
 }
 extension Room {
     /// Quanto dura l'eco su una delle sei bande, con la formula di Sabine. Sui 125 Hz vale quella dei bassi.
     func echo(_ k: Int) -> Double {
-        if k == 0 { return rumble }; let h = volume / max(1, area); var A = area * (floor.bands[k] + top.bands[k]), full = 0.0
-        func wall(_ i: Int) -> Double { (walls.indices.contains(i) ? walls[i] : .muro).bands[k] }
-        for i in poly.indices { A += length(i) * h * wall(i) }
-        for q in panels where poly.indices.contains(q.wall) {
-            let s = q.size, a = q.part(k), tall: Double = q.kind.corner ? min(h, s.h) : max(0, min(h, q.z + s.h / 2) - (q.z - s.h / 2))
-            for i in q.kind.corner ? [q.wall, (q.wall + poly.count - 1) % poly.count] : [q.wall] { A += s.w * tall * max(0, a - wall(i)) }
-        }
-        for o in openings { A += o.w * o.h * o.band(k) }
+        if k == 0 { return rumble }
+        var A = envelope(k).absorption, full = 0.0
         A += Double(clouds.count) * 0.72 * 1.2 * min(1.2, Wool.alpha(Bands.hz[k], Cloud.size.h, gap: Cloud.size.gap) / Wool.alpha(500, Cloud.size.h, gap: Cloud.size.gap))
-        for f in furniture { A += f.soak(k); switch f.kind { case .armadio, .libreria, .mobileTV, .comodino, .rack, .camino, .stufa: full += f.w * f.d * f.h; default: break } }
+        for f in furniture { A += f.soak(k); if f.kind == .tappeto { A -= f.w * f.d * (f.round == true ? Double.pi / 4 : 1) * floor.bands[k] }; switch f.kind { case .armadio, .libreria, .mobileTV, .comodino, .rack, .camino, .stufa: full += f.w * f.d * f.h; default: break } }
         // Chi ascolta assorbe anche lui, e sugli acuti assorbe l'aria.
-        A += Bands.body[k] + 4 * Bands.air[k] * volume; return 0.161 * max(volume * 0.5, volume - full) / max(0.1, A)
+        A += Double(occupants) * Bands.body[k] + 4 * Bands.air[k] * volume; return 0.161 * max(volume * 0.5, volume - full) / max(0.1, A)
     }
     /// Rimbombo a 500 Hz.
     var reverb: Double { echo(2) }
