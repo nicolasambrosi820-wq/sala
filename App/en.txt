@@ -2445,3 +2445,20 @@ Limite superiore indicativo	Approximate upper limit
 Profondità in mm	Depths in mm
 Riduci la larghezza dei pozzi.	Reduce the well width.
 Trattamenti su misura	Custom treatments
+Analisi dell’impulso	Impulse analysis
+Fase (°)	Phase (°)
+Ritardo (ms)	Delay (ms)
+Segnale insufficiente	Insufficient signal
+Livello relativo senza taratura. Fase e ritardo di gruppo riferiti al picco più forte. I tratti sotto la soglia di rumore sono esclusi.	Uncalibrated relative level. Phase and group delay are relative to the strongest peak. Regions below the noise threshold are excluded.
+Spettro	Spectrum
+Banda	Band
+Tempo in ms. Energia in dB rispetto al massimo di ciascuna banda. I filtri allargano i picchi.	Time in ms. Energy in dB relative to each band's peak. Filters broaden peaks.
+Energia nel tempo	Energy over time
+Dall’alto in basso, un passo ogni 20 ms. Blu −60 dB, rosso 0 dB. Finestra di Hann in ms	Top to bottom, one step every 20 ms. Blue −60 dB, red 0 dB. Hann window in ms
+Spettrogramma dei bassi	Bass spectrogram
+L’ultima seduta resta fuori dalla taratura di prova. Usa misure nuove distanti almeno 35 cm, con lo stesso impianto e senza EQ.	The most recent seat is excluded from the trial fit. Use new measurements at least 35 cm apart with the same system and EQ off.
+Verifica su una seduta esclusa	Test on a held-out seat
+Più basso è meglio. Questa prova non cambia la stanza.	Lower is better. This test leaves the room unchanged.
+Verifica non disponibile	Check unavailable
+Servono almeno due misure compatibili.	At least two compatible measurements are required.
+Verifica indipendente	Independent check

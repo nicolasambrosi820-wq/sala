@@ -88,7 +88,7 @@ struct Favorite: Codable, Identifiable {
     private(set) var diary: [Leaf] = []
     private func write(_ say: String, _ d: [Double]? = nil) { guard project.car == nil, let c = curve else { return }; diary.append(Leaf(date: .now, project, score: Score(project, c).total, flat: c.flat, data: d, say: say)); if diary.count > 60 { diary.removeFirst() } }
     func forget() { let e = project.ear; takes.removeAll { hypot($0.ear.x - e.x, $0.ear.y - e.y) < 0.35 }; save() }
-    func remember(_ d: [Double], decay: DecayAudit? = nil) { forget(); takes.append(Take(ear: project.ear, z: project.earZ, data: d, spots: project.speakers + project.subs.map { Pt(x: $0.x, y: $0.y) }, decay: decay)); write("", d); if takes.count > 6 { takes.removeFirst() }; learned = nil; save() }
+    func remember(_ d: [Double], decay: DecayAudit? = nil) { forget(); takes.append(Take(ear: project.ear, z: project.earZ, data: d, spots: project.speakers + project.subs.map { Pt(x: $0.x, y: $0.y) }, decay: decay, setup: MeasurementSetup(project), timestamp: Date())); write("", d); if takes.count > 6 { takes.removeFirst() }; learned = nil; save() }
     // Il suono in 3D
     private(set) var sight: Sight?
     private(set) var sightBusy = false

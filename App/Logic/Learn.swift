@@ -1,7 +1,23 @@
 import Foundation
 
 /// Una misura col microfono e il punto in cui è stata fatta.
-struct Take: Codable, Equatable { var ear: Pt; var z: Double; var data: [Double]; var spots: [Pt]?; var decay: DecayAudit? }
+struct Take: Codable, Equatable { var ear: Pt; var z: Double; var data: [Double]; var spots: [Pt]?; var decay: DecayAudit?; var setup: MeasurementSetup?; var timestamp: Date? }
+
+struct MeasurementSetup: Codable, Equatable {
+    let room: Room
+    let speaker: SpeakerModel
+    let sub: SpeakerModel?
+    let heights: [Double]
+    let filter: SubFilter
+    let box: Box
+    let woofer: Woofer
+    let eq: [Band]
+    init(_ p: Project) {
+        room = p.room; speaker = p.speaker; sub = p.subModel
+        heights = p.heights; filter = p.filter; box = p.box; woofer = p.woofer
+        eq = p.eqOn ? p.eq : []
+    }
+}
 
 /// Usa le misure per correggere due cose che dal disegno non si sanno: quanto assorbono i muri veri e dove smettono di scendere le casse.
 enum Learn {

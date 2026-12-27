@@ -74,4 +74,20 @@ do {
     let t = DecayAudit.read(a,peak:1600,rate:16000)
     check("impulso noto", t?.detail?.traces.count == 7 && t?.detail?.waterfall.count == 31)
 }
+do {
+    let p = Project()
+    let positions = p.speakers + p.subs.map { Pt(x:$0.x,y:$0.y) }
+    let a = Take(ear:p.ear,z:p.earZ,data:Array(repeating:1.0,count:Audio.mf.count),spots:positions,setup:MeasurementSetup(p))
+    var b = a
+    b.ear.x += 0.6
+    let pair = RoomAudit.split(p,[a,b])
+    check("seduta esclusa", pair?.test == b && pair?.training == [a])
+    check("punto ripetuto escluso", RoomAudit.split(p,[a,a]) == nil)
+    var t = p
+    t.room.airCelsius = 28
+    check("stato diverso", RoomAudit.split(t,[a,b]) == nil)
+    let old = Take(ear:p.ear,z:p.earZ,data:[])
+    let data = try! JSONEncoder().encode(old)
+    check("compatibilità dati", (try? JSONDecoder().decode(Take.self,from:data)) == old)
+}
 print(bad == 0 ? "TUTTO BENE" : "\(bad) ERRORI"); exit(bad == 0 ? 0 : 1)

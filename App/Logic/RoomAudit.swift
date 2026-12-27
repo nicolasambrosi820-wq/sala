@@ -239,3 +239,35 @@ extension Room {
         }
     }
 }
+
+extension RoomAudit {
+    struct Comparison {
+        let trainingCount: Int
+        let before, after: Double
+        let at: Pt
+    }
+    static func split(_ p: Project,_ takes: [Take]) -> (training:[Take],test:Take)? {
+        let setup = MeasurementSetup(p)
+        let valid = takes.filter {
+            $0.setup == setup && $0.spots != nil && $0.holds(p) && $0.data.count == Audio.mf.count
+                && $0.data.allSatisfy({ $0.isFinite }) && p.room.contains($0.ear.x,$0.ear.y)
+        }
+        guard let last = valid.last else { return nil }
+        let training = valid.dropLast().filter { hypot($0.ear.x-last.ear.x,$0.ear.y-last.ear.y) >= 0.35 }
+        guard !training.isEmpty else { return nil }
+        return (Array(training.suffix(3)),last)
+    }
+    static func validate(_ p: Project, _ takes: [Take]) -> Comparison? {
+        guard let pair = split(p,takes), !p.eqOn else { return nil }
+        var q = p
+        q.room.damp = 1; q.low = 1
+        guard let fit = Learn.fit(q,pair.training) else { return nil }
+        let held = pair.test
+        q.ear = held.ear; q.earZ = held.z
+        guard let a = Sim.solve(q), let pre = deviation(held.data,q.curve(a).sum) else { return nil }
+        q.room.damp = fit.damp; q.low = fit.low
+        if let w = fit.walls { q.room.walls = w }
+        guard let b = Sim.solve(q), let post = deviation(held.data,q.curve(b).sum) else { return nil }
+        return Comparison(trainingCount:pair.training.count,before:pre,after:post,at:held.ear)
+    }
+}

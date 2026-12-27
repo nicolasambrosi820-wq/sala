@@ -3,6 +3,9 @@ import SwiftUI
 struct RoomAuditPage: View {
     @Environment(Store.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @State private var comparison: RoomAudit.Comparison?
+    @State private var checking = false
+    @State private var failed = false
     @State private var tolerance = 2
     @State private var radius = 15
     @State private var target = 0.4
@@ -38,6 +41,7 @@ struct RoomAuditPage: View {
             List {
                 conditions
                 measurements
+                verification
                 uniformity
                 placement
                 modal
@@ -51,6 +55,7 @@ struct RoomAuditPage: View {
             .toolbar { Button(L("Fine")) { dismiss() } }
         }
         .task(id: AuditKey(project:p, radius:radius, tolerance:tolerance)) {
+            comparison = nil; failed = false
             ready = false
             let snapshot = p, rad = Double(radius)/100, err = Double(tolerance)/100
             let worker = Task.detached(priority:.userInitiated) {
@@ -78,6 +83,7 @@ struct RoomAuditPage: View {
             }
             if let t = store.takes.last(where: { abs($0.z-p.earZ) < 0.05 && hypot($0.ear.x-p.ear.x,$0.ear.y-p.ear.y) < 0.05 && $0.holds(p) }), let d = t.decay {
                 Text(L("Ultima misura in questo punto") + " · \(Int(d.rate)) Hz")
+                if let info = d.detail { NavigationLink(L("Analisi dell’impulso")) { ImpulsePage(detail:info) } }
                 ForEach(d.results,id:\.hz) { row in
                     VStack(alignment:.leading) {
                         Text("\(row.hz) Hz").bold()
@@ -88,6 +94,34 @@ struct RoomAuditPage: View {
                 Text(L("Stime dal picco più forte. Il trattino indica segnale o linearità insufficienti.")).font(.footnote)
             } else { Text(L("Fai una nuova misura singola per vedere EDT, T20 e T30.")) }
         } header: { Text(L("Riscontro col microfono")) }
+    }
+    private var verification: some View {
+        Section {
+            Text(L("L’ultima seduta resta fuori dalla taratura di prova. Usa misure nuove distanti almeno 35 cm, con lo stesso impianto e senza EQ.")).font(.footnote)
+            if !p.eqOn, RoomAudit.split(p,store.takes) != nil {
+                if checking { ProgressView() }
+                else {
+                    Button(L("Verifica su una seduta esclusa")) {
+                        let snapshot = p, data = store.takes
+                        checking = true; failed = false
+                        Task {
+                            let test = await Task.detached(priority:.utility) {
+                                Deep.run { RoomAudit.validate(snapshot,data) }
+                            }.value
+                            checking = false
+                            guard p == snapshot, data == store.takes else { return }
+                            comparison = test; failed = test == nil
+                        }
+                    }
+                }
+                if let c = comparison {
+                    LabeledContent("RMS (20–200 Hz)",value:num(c.before)+" → "+num(c.after)+" dB")
+                    Text("N = \(c.trainingCount) · (x, y) "+num(c.at.x)+" / "+num(c.at.y)+" m")
+                    Text(L("Più basso è meglio. Questa prova non cambia la stanza.")).font(.footnote)
+                }
+                if failed { Text(L("Verifica non disponibile")) }
+            } else { Text(L("Servono almeno due misure compatibili.")) }
+        } header: { Text(L("Verifica indipendente")) }
     }
     private var uniformity: some View {
         Section {
