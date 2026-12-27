@@ -2493,3 +2493,10 @@ Prova alla cieca	Blind comparison
 Nuovo confronto	New comparison
 Mostra le versioni	Reveal versions
 In mono usa una voce e controlla che resti al centro. La prova A/B pareggia il livello RMS delle due versioni.	Use a voice in mono and check that it stays centred. The A/B test matches the RMS level of both versions.
+Parametri di esempio. Sostituiscili con dati di laboratorio. Il confronto non modifica i pannelli della stanza.	Example parameters. Replace with laboratory data. This comparison does not change the room panels.
+Aria dietro (mm)	Rear air gap (mm)
+Reazione estesa	Extended reaction
+Spessore (mm)	Thickness (mm)
+Poroso a struttura rigida	Rigid-frame porous layer
+Assorbimento e sensibilità	Absorption and sensitivity
+Lamiera microforata su cavità	Microperforated sheet over a cavity

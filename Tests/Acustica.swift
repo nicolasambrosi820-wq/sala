@@ -122,4 +122,21 @@ do {
     check("voce mono", buffers[0].0 == buffers[0].1)
     check("volume RMS", abs(ListeningTest.rms(buffers[1])-ListeningTest.rms(buffers[2])) < 1e-6)
 }
+do {
+    var m = PorousFluid(phi:0.95,sigma:10000,tortuosity:1.1,viscous:90e-6,thermal:180e-6)
+    let a = m.state(frequency:500,speed:343)
+    check("JCA impedenza", abs((a?.z.re ?? 0)-1.46522199745) < 1e-7 && abs((a?.z.im ?? 0)+0.69011983076) < 1e-7)
+    check("JCA propagazione", abs((a?.k.re ?? 0)-15.515139649) < 1e-7 && abs((a?.k.im ?? 0)+9.684942637) < 1e-7)
+    m.permeability = m.phi*m.thermal*m.thermal/8
+    let jcal = m.state(frequency:500,speed:343)
+    check("limite JCAL", abs((jcal?.k.re ?? 0)-15.515139649) < 1e-7)
+    m.permeability = 3e-9
+    let stack: [LayerAudit.Layer] = [.fluid(0.1,m),.air(0.05)]
+    let l = LayerAudit.solve(stack,frequency:500,speed:343,angle:0)
+    let r = LayerAudit.solve(stack,frequency:500,speed:343,angle:0,extended:true)
+    check("reazione normale", l != nil && abs((l?.alpha ?? -1)-(r?.alpha ?? 2)) < 1e-9)
+    check("obliqua passiva", Bands.hz.allSatisfy { LayerAudit.solve(stack,frequency:$0,speed:343,angle:55,extended:true) != nil })
+    let sheet = PorousFluid.screen(radius:0.00025,thickness:0.001,fraction:0.01)
+    check("microfori", (sheet?.tortuosity ?? 0) > 1 && (sheet?.sigma ?? 0) > 0)
+}
 print(bad == 0 ? "TUTTO BENE" : "\(bad) ERRORI"); exit(bad == 0 ? 0 : 1)

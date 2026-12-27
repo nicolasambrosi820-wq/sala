@@ -5,9 +5,9 @@ Confronto del ramo acustica-verifica-300 con la base 15.8 (1452ad0). I numeri se
 | Stato | Numero | Significato |
 |---|---:|---|
 | E | 48 | Funzione principale già presente |
-| A | 85 | Funzione aggiunta o estesa, entro i limiti indicati |
+| A | 89 | Funzione aggiunta o estesa, entro i limiti indicati |
 | P | 123 | Copertura parziale o approssimazione |
-| N | 44 | Nessuna implementazione specifica individuata |
+| N | 40 | Nessuna implementazione specifica individuata |
 
 Non sommare le righe E e A come percentuale di accuratezza. La copertura riguarda la funzione descritta in ciascuna riga. I riferimenti sono ai moduli in App/Logic e App/UI, al motore App/Native/engine.c e alle prove in Tests e Strumenti.
 
@@ -18,6 +18,10 @@ Aprire il menu … di Suono senza selezionare una cassa e scegliere Verifica acu
 Per il controllo indipendente disattivare l’EQ ed eseguire almeno due misure singole in posizioni distanti 35 cm o più. Mantenere invariati dispositivo, volume, arredi e porte. La prova ricalcola una taratura senza l’ultimo posto e mostra l’errore RMS prima e dopo su quel posto. Il risultato riguarda 20–200 Hz e livelli relativi. Una variazione inferiore alla dispersione delle ripetizioni è inconcludente.
 
 I grafici usano il massimo dell’impulso come riferimento, che può differire dall’arrivo diretto. Le bande filtrate sono stime diagnostiche. Le soglie sul fondo e sulla linearità possono escludere risultati. La misura ordinaria salva dati derivati, senza campioni del microfono.
+
+## Modelli per i materiali
+
+Le schermate dedicate ai materiali sono strumenti di confronto. Non aggiornano automaticamente i parametri della griglia delle onde. Il modello usa proprietà dell’aria di riferimento e la velocità impostata nella stanza. Le stime JCA e JCAL richiedono dati misurati sul campione. Il confronto ±10% riguarda la sola permeabilità termica. Per una descrizione dei parametri si vedano [APMR, JCAL](https://apmr.matelys.com/PropagationModels/MotionlessSkeleton/JohnsonChampouxAllardLafargeModel.html) e Atalla e Sgard, Journal of Sound and Vibration 303 (2007), 195–208.
 
 ## Verifiche ripetibili
 
@@ -346,7 +350,7 @@ Moduli principali · ResonatorLab, ResonatorPage, Treat
 | 214 | A | Correzione totale manuale in millimetri |
 | 215 | A | Frazione aperta da numero e diametro dei fori |
 | 216 | A | Variante a fessura senza perdite viscose |
-| 217 | N | Modello microforato dissipativo |
+| 217 | A | Microfori cilindrici con viscosità e correzione di interazione nel confronto |
 | 218 | A | Membrana ideale a massa superficiale |
 | 219 | N | Lastra con vincoli flessionali |
 | 220 | N | Perdite dipendenti dal riempimento del risonatore |
@@ -380,7 +384,7 @@ Moduli principali · Model, Things, Acoustics, Wave, RoomAudit
 
 ## Materiali avanzati
 
-Moduli principali · Model, Acoustics, Build, LayerAudit
+Moduli principali · Model, Acoustics, Build, LayerAudit, PorousFluid, PorousPage
 
 | N. | Stato | Riscontro nel codice o limite |
 |---:|:---:|---|
@@ -388,10 +392,10 @@ Moduli principali · Model, Acoustics, Build, LayerAudit
 | 242 | A | Impedenza complessa normalizzata nella sola anteprima |
 | 243 | A | Riflessione obliqua a reazione locale per l’anteprima |
 | 244 | N | Inversione non univoca con insieme di soluzioni |
-| 245 | N | Modello a reazione estesa |
+| 245 | A | Reazione estesa per fluido equivalente e aria, opzione di anteprima |
 | 246 | A | Poroso empirico con resistività impostabile |
-| 247 | N | Fluido equivalente JCA |
-| 248 | N | Estensione JCAL |
+| 247 | A | Densità e modulo complessi JCA per scheletro rigido |
+| 248 | A | JCAL con permeabilità termica e variazioni di ±10% |
 | 249 | N | Scheletro mobile |
 | 250 | E | Strato poroso con terminazione rigida |
 | 251 | A | Matrici per aria e materiale fibroso, fronte resistivo |
