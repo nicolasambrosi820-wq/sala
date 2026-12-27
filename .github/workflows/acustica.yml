@@ -5,7 +5,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: controllo-linux
+  group: verifica-sala-linux
   cancel-in-progress: false
 jobs:
   motore:
@@ -14,4 +14,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: swiftc -frontend -parse App/UI/*.swift
+      - run: bash Strumenti/prova-linux.sh Tests/Acustica.swift
       - run: bash Strumenti/prova-linux.sh

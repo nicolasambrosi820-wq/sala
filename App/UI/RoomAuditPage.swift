@@ -43,6 +43,7 @@ struct RoomAuditPage: View {
                 modal
                 reverb
                 panels
+                NavigationLink(L("Trattamenti su misura")) { ResonatorPage(lab:ResonatorLab(c:room.soundSpeed)) }
                 if ready { ShareLink(item: report) { Label(L("Esporta il riepilogo"),systemImage:"square.and.arrow.up") } }
             }
             .navigationTitle(L("Verifica acustica"))

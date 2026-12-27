@@ -25,11 +25,33 @@ extension Room {
         return result
     }
 
+    var roofArea: Double {
+        guard ceiling.kind != .flat else { return area }
+        let b = bounds
+        let span = max(0.01,ceiling.alongX ? b.x1-b.x0 : b.y1-b.y0)
+        let rise = abs(ceiling.high-ceiling.low)
+        if ceiling.kind != .press { return area*hypot(1,rise*(ceiling.kind == .gable ? 2 : 1)/span) }
+        let y = b.y0+0.66*(b.y1-b.y0)
+        // Clip the footprint at the end of the sloping section.
+        var lower = [Pt]()
+        for i in poly.indices {
+            let a = poly[i], q = poly[next(i)]
+            if a.y <= y { lower.append(a) }
+            if (a.y <= y) != (q.y <= y) {
+                lower.append(Pt(x:a.x+(q.x-a.x)*(y-a.y)/(q.y-a.y),y:y))
+            }
+        }
+        var portion = self
+        portion.poly = lower
+        return area + portion.area*(hypot(1,rise/max(0.01,y-b.y0))-1)
+    }
+
     func envelope(_ k: Int) -> (surface: Double, absorption: Double) {
         func material(_ m: Mat) -> Double { k == 0 ? m.soaked(damp) : m.bands[k] }
         let base = area
-        var total = 2 * base, absorbed = base * (material(floor) + material(top))
-        let treatment = regions { k == 0 ? $0.low : $0.part(k) }
+        let roof = roofArea
+        var total = base + roof, absorbed = base * material(floor) + roof * material(top)
+        let treatment = regions { k == 0 && $0.testedBands == nil ? $0.low : $0.part(k) }
         let cuts = openings.map { o in
             Pad(wall:o.wall, s0:o.s-o.w/2, s1:o.s+o.w/2, z0:o.z, z1:o.z+o.h, a:k == 0 ? o.alpha : o.band(k))
         }

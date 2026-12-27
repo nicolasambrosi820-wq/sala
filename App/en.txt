@@ -2422,3 +2422,26 @@ Massima dispersione	Maximum spread
 Media energetica relativa e deviazione standard	Relative energy mean and standard deviation
 Irregolarità a 25–120 Hz variando le casse di ±3 cm, fino a 64 prove. Più è bassa, meglio è.	Unevenness at 25–120 Hz with ±3 cm speaker offsets, up to 64 trials. Lower is better.
 Bassi al centro e a circa 20 cm	Bass at the centre and about 20 cm away
+Stime ideali. Misura il prototipo e verifica il picco in più posti prima della posa.	Ideal estimates. Measure a prototype and verify the peak at several seats before installation.
+Larghezza (cm)	Width (cm)
+Altezza (cm)	Height (cm)
+Profondità (cm)	Depth (cm)
+Volume netto	Net volume
+Cavità interna	Internal cavity
+Aperture	Openings
+Collo (mm)	Neck (mm)
+Correzione totale alle estremità (mm)	Total end correction (mm)
+Diametro (mm)	Diameter (mm)
+Area aperta	Open area
+Larghezza fessura (mm)	Slot width (mm)
+Lunghezza fessura (mm)	Slot length (mm)
+Alternativa a fessure	Slotted alternative
+A parità di area, le perdite possono cambiare. Regola la correzione in base al montaggio.	Losses may differ even at equal area. Adjust the correction for the mounting.
+Fori o fessure	Holes or slots
+Massa (kg/m²)	Mass (kg/m²)
+Membrana cedevole	Limp membrane
+Larghezza pozzo (mm)	Well width (mm)
+Limite superiore indicativo	Approximate upper limit
+Profondità in mm	Depths in mm
+Riduci la larghezza dei pozzi.	Reduce the well width.
+Trattamenti su misura	Custom treatments
