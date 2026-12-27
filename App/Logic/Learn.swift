@@ -4,6 +4,7 @@ import Foundation
 struct Take: Codable, Equatable { var ear: Pt; var z: Double; var data: [Double]; var spots: [Pt]?; var decay: DecayAudit?; var setup: MeasurementSetup?; var timestamp: Date? }
 
 struct MeasurementSetup: Codable, Equatable {
+    let survey: RoomSurvey?
     let room: Room
     let speaker: SpeakerModel
     let sub: SpeakerModel?
@@ -13,7 +14,7 @@ struct MeasurementSetup: Codable, Equatable {
     let woofer: Woofer
     let eq: [Band]
     init(_ p: Project) {
-        room = p.room; speaker = p.speaker; sub = p.subModel
+        survey = p.survey; room = p.room; speaker = p.speaker; sub = p.subModel
         heights = p.heights; filter = p.filter; box = p.box; woofer = p.woofer
         eq = p.eqOn ? p.eq : []
     }

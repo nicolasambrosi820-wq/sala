@@ -2471,3 +2471,25 @@ Incidenza	Incidence
 Tessuto	Fabric
 Anteprima a fondo rigido. Angolo e tessuto valgono solo qui. Il trattino indica un risultato fuori modello.	Rigid backing preview. Angle and fabric only apply here. A dash indicates a result outside the model.
 Strati del pannello	Panel layers
+Prima diagonale misurata (m)	First measured diagonal (m)
+Seconda diagonale misurata (m)	Second measured diagonal (m)
+Tolleranza	Tolerance
+Le diagonali non tornano. Controlla i vertici prima della posa.	The diagonals do not match. Check the corners before mounting.
+Diagonali entro la tolleranza.	Diagonals within tolerance.
+Verifica della pianta	Check floor plan
+Microfono su supporto alla quota delle orecchie	Microphone on a stand at ear height
+Allontanati dalla capsula durante la misura.	Step away from the capsule during measurement.
+Orientamento della capsula	Capsule orientation
+Orientamento del file	File orientation
+Scegli una calibrazione adatta all’orientamento.	Use a calibration matching the orientation.
+Nessuna taratura attiva. I livelli sono relativi.	No calibration active. Levels are relative.
+Prima dello sweep	Before the sweep
+Filtro passa-basso attivo anche sul sub	Low-pass filter also enabled on the sub
+Possibile doppio taglio. Controlla il filtro del sub e quello del processore.	Possible double filtering. Check the sub and processor filters.
+Filtri esterni	External filters
+Rilievo e microfono	Survey and microphone
+Confronta A e B senza guardare i nomi.	Compare A and B without seeing the names.
+Prova alla cieca	Blind comparison
+Nuovo confronto	New comparison
+Mostra le versioni	Reveal versions
+In mono usa una voce e controlla che resti al centro. La prova A/B pareggia il livello RMS delle due versioni.	Use a voice in mono and check that it stays centred. The A/B test matches the RMS level of both versions.

@@ -39,6 +39,8 @@ struct RoomAuditPage: View {
     var body: some View {
         NavigationStack {
             List {
+                NavigationLink(L("Rilievo e microfono")) { SurveyPage(survey:p.survey ?? RoomSurvey()) }
+                if p.survey?.mismatch(room) == true { Text(L("Le diagonali non tornano. Controlla i vertici prima della posa.")).foregroundStyle(.orange) }
                 conditions
                 measurements
                 verification
@@ -55,6 +57,7 @@ struct RoomAuditPage: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { Button(L("Fine")) { dismiss() } }
         }
+        .onAppear { if let survey = p.survey { tolerance = Int((survey.tolerance*100).rounded()) } }
         .task(id: AuditKey(project:p, radius:radius, tolerance:tolerance)) {
             comparison = nil; failed = false
             ready = false

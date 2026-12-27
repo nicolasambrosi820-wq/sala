@@ -106,4 +106,20 @@ do {
     let test = ImpulseDetail(binHz:1,points:points,traces:[],stepMS:1,waterfall:[],lowBins:[],windowMS:100)
     check("Q su picco isolato", abs((RoomAudit.isolated(test).first?.q ?? 0)-100.0/6) < 1e-6)
 }
+do {
+    let r = Room()
+    var survey = RoomSurvey()
+    survey.measuredRoom = r.poly
+    survey.first = 5; survey.second = 5.01
+    check("diagonali", survey.mismatch(r) == false)
+    survey.second = 5.04
+    check("errore di rilievo", survey.mismatch(r) == true)
+    survey.fileAngle = 90
+    check("orientamento", survey.micMismatch)
+    let a: ([Float],[Float]) = ([1,0],[0,1])
+    let b: ([Float],[Float]) = ([0.25,0],[0,0.25])
+    let buffers = ListeningTest.prepare([a,a,b],mono:true,match:true)
+    check("voce mono", buffers[0].0 == buffers[0].1)
+    check("volume RMS", abs(ListeningTest.rms(buffers[1])-ListeningTest.rms(buffers[2])) < 1e-6)
+}
 print(bad == 0 ? "TUTTO BENE" : "\(bad) ERRORI"); exit(bad == 0 ? 0 : 1)

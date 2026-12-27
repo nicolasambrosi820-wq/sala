@@ -5,9 +5,9 @@ Confronto del ramo acustica-verifica-300 con la base 15.8 (1452ad0). I numeri se
 | Stato | Numero | Significato |
 |---|---:|---|
 | E | 48 | Funzione principale già presente |
-| A | 79 | Funzione aggiunta o estesa, entro i limiti indicati |
+| A | 85 | Funzione aggiunta o estesa, entro i limiti indicati |
 | P | 123 | Copertura parziale o approssimazione |
-| N | 50 | Nessuna implementazione specifica individuata |
+| N | 44 | Nessuna implementazione specifica individuata |
 
 Non sommare le righe E e A come percentuale di accuratezza. La copertura riguarda la funzione descritta in ciascuna riga. I riferimenti sono ai moduli in App/Logic e App/UI, al motore App/Native/engine.c e alle prove in Tests e Strumenti.
 
@@ -28,7 +28,7 @@ I grafici usano il massimo dell’impulso come riferimento, che può differire d
 
 ## Geometria
 
-Moduli principali · Model, Build, RoomAudit
+Moduli principali · Model, Build, RoomAudit, SurveyPage
 
 | N. | Stato | Riscontro nel codice o limite |
 |---:|:---:|---|
@@ -37,7 +37,7 @@ Moduli principali · Model, Build, RoomAudit
 | 003 | P | Quote del soffitto, nessun rilievo guidato su cinque punti |
 | 004 | P | Coordinate cartesiane della pianta, orientamento libero |
 | 005 | E | Vertici ordinati e controllo degli incroci |
-| 006 | N | Confronto delle diagonali rilevate |
+| 006 | A | Confronto numerico delle due diagonali con tolleranza impostabile |
 | 007 | P | Falde e ribassamenti parametrizzati |
 | 008 | E | Volume esatto per piano e campionato per falde |
 | 009 | A | Area inclinata e ritaglio di aperture e pannelli |
@@ -138,14 +138,14 @@ Moduli principali · Model, Chamber, Beam, Acoustics, Film
 
 ## Acquisizione
 
-Moduli principali · Proof, Learn, Store, Acoustics, Choose
+Moduli principali · Proof, Learn, Store, Acoustics, Choose, SurveyPage
 
 | N. | Stato | Riscontro nel codice o limite |
 |---:|:---:|---|
 | 076 | P | Taratura importabile senza vincolo di matricola |
-| 077 | N | Controllo dell’orientamento di calibrazione |
+| 077 | A | Controllo tra orientamento dichiarato della capsula e del file |
 | 078 | N | Taratura assoluta in pascal |
-| 079 | N | Controllo del supporto del microfono |
+| 079 | A | Promemoria e conferma manuale del supporto |
 | 080 | P | Soglia segnale e rumore |
 | 081 | A | Frequenza di campionamento e metadati temporali, senza audio grezzo |
 | 082 | E | Sweep e deconvoluzione |
@@ -242,7 +242,7 @@ Moduli principali · Layout, Score, Beam, Proof, RoomAudit
 | 145 | P | Distanza minima, senza vincoli per ogni modello |
 | 146 | P | Ostacoli e schermi approssimati |
 | 147 | A | Raffinamento della coppia a 2,5 e 5 cm |
-| 148 | N | Prova mono con pareggio verificato |
+| 148 | A | Modalità mono e indicazione di verifica della voce al centro |
 | 149 | A | Penalità per variabilità locale su quattro punti |
 | 150 | P | Condivisione delle coordinate e cronologia, senza confronto finale obbligatorio |
 
@@ -292,7 +292,7 @@ Moduli principali · Model, Bands, Treat, RoomAuditPage
 
 ## Subwoofer
 
-Moduli principali · Acoustics, Score, Proof, RoomAudit
+Moduli principali · Acoustics, Score, Proof, RoomAudit, SurveyPage
 
 | N. | Stato | Riscontro nel codice o limite |
 |---:|:---:|---|
@@ -305,7 +305,7 @@ Moduli principali · Acoustics, Score, Proof, RoomAudit
 | 187 | E | Ricerca del ritardo nella simulazione |
 | 188 | E | Confronto di entrambe le polarità |
 | 189 | P | Filtri e roll-off stimati |
-| 190 | N | Identificazione di doppio taglio esterno |
+| 190 | A | Allerta per filtro esterno dichiarato insieme al filtro simulato |
 | 191 | A | Dispersione locale nel costo dei candidati, nessuna garanzia su tutte le sedute |
 | 192 | P | Equalizzatore e filtri parametrici |
 | 193 | P | Evitare recuperi di nulli senza misura del margine reale |
@@ -446,7 +446,7 @@ Moduli principali · Learn, Proof, RoomAudit, Layout, Tests
 
 ## Ascolto e collaudo
 
-Moduli principali · Extras, FilmTest, Proof, Steps, RoomAuditPage
+Moduli principali · Extras, Listen, ListeningTest, FilmTest, Proof, Steps, RoomAuditPage
 
 | N. | Stato | Riscontro nel codice o limite |
 |---:|:---:|---|
@@ -457,7 +457,7 @@ Moduli principali · Extras, FilmTest, Proof, Steps, RoomAuditPage
 | 290 | N | Risposte binaurali della stanza misurate |
 | 291 | P | Movimento nella scena, senza aggiornamento BRIR |
 | 292 | P | Ascolto in cuffia senza compensazione dedicata |
-| 293 | N | Confronto cieco controllato |
+| 293 | A | A/B casuale con nomi nascosti e livelli RMS pareggiati, senza correzione psicoacustica |
 | 294 | P | Confronto prima e dopo senza isolamento obbligatorio delle cause |
 | 295 | A | Confronto indipendente della nuova taratura su una seduta esclusa |
 | 296 | P | Rimisurazione disponibile ma non imposta per ogni posto |
