@@ -11,6 +11,7 @@ struct DecayAudit: Codable, Equatable {
     let rate: Double
     let peakSeconds: Double
     let results: [BandResult]
+    var detail: ImpulseDetail?
 
     static func read(_ signal: [Double], peak: Int, rate: Double) -> DecayAudit? {
         guard rate >= 16000, rate <= 192000, signal.indices.contains(peak),
@@ -18,6 +19,13 @@ struct DecayAudit: Codable, Equatable {
         let count = min(signal.count-peak,Int(rate*1.5))
         let step = max(1,Int(rate/1000))
         var rows = [BandResult]()
+        func normalized(_ power: [Double]) -> [Double] {
+            let peak = max(1e-24,power.max() ?? 0)
+            return power.prefix(250).map { 10*log10(max(1e-8,$0/peak)) }
+        }
+        var total = [Double](repeating:0,count:count/step)
+        for i in 0..<(total.count*step) { total[i/step] += signal[peak+i]*signal[peak+i] }
+        var traces = [normalized(total)]
         for f in Bands.hz {
             // Constant-Q octave bandpass, two cascaded sections.
             let w = 2*Double.pi*f/rate
@@ -33,9 +41,10 @@ struct DecayAudit: Codable, Equatable {
             }
             var power = [Double](repeating:0,count:count/step)
             for i in 0..<(power.count*step) { power[i/step] += v[i]*v[i] }
+            traces.append(normalized(power))
             rows.append(fit(power,dt:Double(step)/rate,hz:Int(f)))
         }
-        return DecayAudit(rate:rate,peakSeconds:Double(peak)/rate,results:rows)
+        return DecayAudit(rate:rate,peakSeconds:Double(peak)/rate,results:rows, detail:ImpulseDetail.analyze(signal,peak:peak,rate:rate,bands:traces,step:step))
     }
 
     static func fit(_ power: [Double], dt: Double, hz: Int) -> BandResult {

@@ -225,3 +225,17 @@ extension RoomAudit {
         return TrialRange(low:values[n/10],median:values[n/2],high:values[9*n/10])
     }
 }
+
+extension Room {
+    // Reject unsuitable automatic placements. A manually entered assembly
+    // still replaces the wall even if its model predicts higher reverberation.
+    func suitableTreatment(_ q: AcousticPanel) -> Bool {
+        guard poly.indices.contains(q.wall) else { return false }
+        let targets = q.kind.corner ? [q.wall,(q.wall+poly.count-1)%poly.count] : [q.wall]
+        let low = q.low, mid = q.part(2)
+        return targets.allSatisfy { i in
+            let m: Mat = walls.indices.contains(i) ? walls[i] : .muro
+            return low >= m.soaked(damp) && mid >= m.mid
+        }
+    }
+}

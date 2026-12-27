@@ -52,4 +52,26 @@ do {
     r.ceiling.kind = .slope
     check("area inclinata", r.roofArea > r.area)
 }
+do {
+    var r = Room()
+    r.walls[0] = .trappola
+    let panel = AcousticPanel(kind:.diffusore,wall:0,s:1)
+    check("evita suggerimenti peggiorativi", !r.suitableTreatment(panel))
+    let bare = r.rumble
+    r.panels = [panel]
+    check("rispetta una posa manuale peggiorativa", r.rumble > bare)
+}
+do {
+    let n = 2048
+    let x = (0..<n).map { cos(-2*Double.pi*Double($0)*0.004) }
+    let y = (0..<n).map { sin(-2*Double.pi*Double($0)*0.004) }
+    let v = ImpulseDetail.spectrum(x,y,step:1,pre:0,floor:0.01)
+    check("ritardo noto 4 ms", v.count > 30 && abs((v[30].delay ?? 0)-4) < 1e-6)
+    let w = ImpulseDetail.spectrum(x,y,step:1,pre:0,floor:2)
+    check("fase esclusa sotto il rumore", w.allSatisfy { $0.phase == nil && $0.delay == nil })
+    var a = [Double](repeating:0,count:32000)
+    a[1600] = 1
+    let t = DecayAudit.read(a,peak:1600,rate:16000)
+    check("impulso noto", t?.detail?.traces.count == 7 && t?.detail?.waterfall.count == 31)
+}
 print(bad == 0 ? "TUTTO BENE" : "\(bad) ERRORI"); exit(bad == 0 ? 0 : 1)

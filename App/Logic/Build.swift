@@ -327,7 +327,7 @@ extension Project {
                 var q = AcousticPanel(kind: tube ? .tubo : .trappola, wall: i); q.w = w; q.h = h
                 // Dove c'è già una cassa o il sub la trappola non ci va, o ci va più piccola.
                 if (speakers.indices.map { Item.speaker($0) } + subs.indices.map { Item.sub($0) }).contains(where: { o in guard support(o) == nil, let at = position(o) else { return false }; let s = half(o); return trapped(q, at.x, at.y, s.0, s.1) }) { continue }
-                room.panels.append(q); break
+                if !room.suitableTreatment(q) { continue }; room.panels.append(q); break
             }
         }
     }
@@ -351,7 +351,7 @@ extension Project {
                 if room.panels.contains(where: { $0.wall == i && !$0.kind.corner && abs($0.s - v) < w + $0.size.w / 2 }) { continue }
                 if room.panels.contains(where: { $0.kind.corner && ($0.wall == i && v - w < $0.size.w || $0.wall == room.next(i) && v + w > l - $0.size.w) }) { continue }
                 if room.openings.contains(where: { $0.wall == i && abs($0.s - v) < $0.w / 2 + w }) { continue }
-                var q = AcousticPanel(kind: kind, wall: i, s: v, z: min(h - H / 2 - 0.03, max(H / 2 + 0.1, earZ))); q.w = W; q.h = H; if kind == .spesso || kind == .sottile { q.gap = 0.05 }; if taken(q, room.panels) { continue }; room.panels.append(q); break
+                var q = AcousticPanel(kind: kind, wall: i, s: v, z: min(h - H / 2 - 0.03, max(H / 2 + 0.1, earZ))); q.w = W; q.h = H; if kind == .spesso || kind == .sottile { q.gap = 0.05 }; if taken(q, room.panels) { continue }; if !room.suitableTreatment(q) { continue }; room.panels.append(q); break
             }
         } }
         // Tutti uguali: più facili da comprare e da guardare.
