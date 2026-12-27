@@ -1,9 +1,9 @@
-name: Sala
+name: Anteprima Sala 15.9
 on:
-  push: { branches: [main] }
+  push: { branches: [ipa-sala-15-9] }
   workflow_dispatch:
 permissions: { contents: write, actions: write }
-concurrency: { group: sala, cancel-in-progress: true }
+concurrency: { group: anteprima-159, cancel-in-progress: false }
 jobs:
   build:
     strategy:
@@ -57,23 +57,15 @@ jobs:
           cp -R "$RUNNER_TEMP/Sala.xcarchive/Products/Applications/Sala.app" Payload/
           zip -qry out/Sala.ipa Payload
       - name: Salva l'ipa
-        if: always() && steps.turno.outputs.mio == 'si'
+        if: success() && steps.turno.outputs.mio == 'si'
         env: { IPA_PASSWORD: "${{ secrets.IPA_PASSWORD }}" }
         run: |
           mkdir -p out; if [ -f out/Sala.ipa ]; then mv out/Sala.ipa "$RUNNER_TEMP/Sala.ipa"; node Strumenti/chiudi.js "$RUNNER_TEMP/Sala.ipa" out ${{ github.run_number }}; fi
-          cd out; [ -n "$(ls)" ] || exit 0; git init -q -b ipa; git add -A
+          cd out; test -s info.json && test -s Sala.chiusa.0 || exit 1
+          git init -q -b ipa; git add info.json Sala.chiusa.*
           git -c user.name=Sala -c user.email=sala@users.noreply.github.com commit -qm "Build ${{ github.run_number }}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ipa
-      - name: Schermate
-        if: steps.turno.outputs.mio == 'si'
-        continue-on-error: true
-        timeout-minutes: 35
-        run: bash Tests/shots.sh
-      - name: Salva le foto
+      - name: Fine turno
         if: always() && steps.turno.outputs.mio == 'si'
         run: |
-          if [ -d shots ]; then cd shots; git init -q -b foto; git add -A
-          git -c user.name=Sala -c user.email=sala@users.noreply.github.com commit -qm "Foto ${{ github.run_number }}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" foto; fi
           gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/turno-$GITHUB_RUN_ID" || true
-          gh run cancel "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" || true
