@@ -1,0 +1,36 @@
+name: Riprese
+on: { push: { branches: [riprese] } }
+permissions: { contents: write }
+concurrency: { group: riprese, cancel-in-progress: true }
+jobs:
+  gira:
+    strategy: { fail-fast: false, matrix: { m: [macos-26, macos-15] } }
+    runs-on: ${{ matrix.m }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          x=$(ls -d /Applications/Xcode_2[67]*.app 2>/dev/null | sort -V | tail -1); if [ -n "$x" ]; then sudo xcode-select -s "$x"; fi
+          curl -fsSL --retry 8 --retry-all-errors -o /tmp/xg.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.44.1/xcodegen.zip; unzip -q /tmp/xg.zip -d /tmp/xg; /tmp/xg/xcodegen/bin/xcodegen generate
+          D=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          o=[(k,d) for k,v in json.load(sys.stdin)['devices'].items() if 'iOS-2' in k for d in v]
+          p=[d['udid'] for k,d in reversed(o) if 'iPhone 16e' in d['name']] or [d['udid'] for k,d in reversed(o) if 'iPhone' in d['name']]
+          print(p[0])")
+          mkdir -p /tmp/o; xcrun simctl boot $D || true
+          xcodebuild build-for-testing -project Sala.xcodeproj -scheme Tocco -destination "id=$D" -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO > /tmp/o/build.txt 2>&1 || { grep error: /tmp/o/build.txt | head; }
+          xcrun simctl bootstatus $D; xcrun simctl status_bar $D override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
+          prova() { xcodebuild test-without-building -project Sala.xcodeproj -scheme Tocco -destination "id=$D" -derivedDataPath /tmp/dd "-only-testing:Tocco/Riprese/test$1" CODE_SIGNING_ALLOWED=NO; }
+          prova Ampli > /dev/null 2>&1 || true
+          for t in Stanza Suono Mossa Costruisci Serata Ampli; do
+            : > /tmp/r.txt; xcrun simctl io $D recordVideo --codec h264 --force /tmp/o/$t.mp4 2> /tmp/r.txt & R=$!
+            for i in $(seq 1 40); do grep -q "Recording started" /tmp/r.txt 2>/dev/null && break; sleep 0.25; done
+            python3 -c "import time;print('INIZIO %.2f'%time.time())" > /tmp/o/$t.txt
+            prova $t 2>&1 | grep -E "SEGNA|error:|passed|failed" >> /tmp/o/$t.txt || true
+            kill -INT $R; wait $R || true
+          done
+          tail -20 /tmp/o/build.txt > /tmp/b; mv /tmp/b /tmp/o/build.txt; ls -la /tmp/o
+      - if: always()
+        run: |
+          cd /tmp/o; git init -q -b riprese-${{ matrix.m }}; git add -A; git -c user.name=Sala -c user.email=sala@users.noreply.github.com commit -qm "Riprese ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" riprese-${{ matrix.m }}
