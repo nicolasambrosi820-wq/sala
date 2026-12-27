@@ -15,4 +15,8 @@ final class Riprese: XCTestCase {
     func testCostruisci() { apri(["-shot", "build"]); sleep(7); tocca("Rimonta"); sleep(4); tocca("Smonta"); sleep(4); gira(0.8, 0.25, 0.33, 0.33) }
     func testSerata() { apri(["-shot", "serata"]); sleep(14); gira(0.7, 0.35, 0.45, 0.45, 30); sleep(3) }
     func testAmpli() { apri(["-shot", "ampli_zoom"]); sleep(9) }
+    func testSettanta() { apri(["-shot", "settanta_sera"]); sleep(13); gira(0.75, 0.3, 0.45, 0.45, 30); sleep(3) }
+    func testRack() { apri(["-shot", "accendi_tutto"]); sleep(11); gira(0.75, 0.3, 0.3, 0.3, 30); sleep(2) }
+    func testDischi() { apri(["-shot", "dischi"]); sleep(5); for _ in 0..<3 { segna("sfoglia"); p(0.7, 0.45).press(forDuration: 0.02, thenDragTo: p(0.25, 0.45), withVelocity: 300, thenHoldForDuration: 0); usleep(700_000) }; tocca("Metti sul piatto"); sleep(9) }
+    func testLuci() { apri(["-shot", "luci"]); sleep(7); for l in ["Tramonto", "Sera"] { tocca(l, 4); sleep(4) } }
 }

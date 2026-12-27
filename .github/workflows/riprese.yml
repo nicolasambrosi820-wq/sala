@@ -22,7 +22,7 @@ jobs:
           xcrun simctl bootstatus $D; xcrun simctl status_bar $D override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
           prova() { xcodebuild test-without-building -project Sala.xcodeproj -scheme Tocco -destination "id=$D" -derivedDataPath /tmp/dd "-only-testing:Tocco/Riprese/test$1" CODE_SIGNING_ALLOWED=NO; }
           prova Ampli > /dev/null 2>&1 || true
-          for t in Stanza Suono Mossa Costruisci Serata Ampli; do
+          for t in Stanza Suono Mossa Costruisci Settanta Rack Dischi Luci Serata Ampli; do
             : > /tmp/r.txt; xcrun simctl io $D recordVideo --codec h264 --force /tmp/o/$t.mp4 2> /tmp/r.txt & R=$!
             for i in $(seq 1 40); do grep -q "Recording started" /tmp/r.txt 2>/dev/null && break; sleep 0.25; done
             python3 -c "import time;print('INIZIO %.2f'%time.time())" > /tmp/o/$t.txt
