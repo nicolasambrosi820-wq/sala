@@ -1,0 +1,12 @@
+INIZIO 1798361052.03
+SEGNA 1798361083.08 apre
+SEGNA 1798361095.04 aperta
+SEGNA 1798361100.15 sfoglia
+SEGNA 1798361102.67 sfoglia
+SEGNA 1798361104.95 sfoglia
+SEGNA 1798361108.23 tocca Metti sul piatto
+SEGNA 1798361109.04 toccato
+Test Case '-[Tocco.Riprese testDischi]' passed (35.463 seconds).
+Test Suite 'Riprese' passed at 2026-12-27 08:45:18.495.
+Test Suite 'Tocco.xctest' passed at 2026-12-27 08:45:18.496.
+Test Suite 'Selected tests' passed at 2026-12-27 08:45:18.498.

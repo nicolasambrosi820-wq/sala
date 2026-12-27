@@ -1,0 +1,11 @@
+INIZIO 1798360621.95
+SEGNA 1798360647.70 apre
+SEGNA 1798360659.39 aperta
+SEGNA 1798360680.65 tocca Bassi
+SEGNA 1798360689.93 toccato
+SEGNA 1798360693.93 gira
+SEGNA 1798360700.87 girata
+Test Case '-[Tocco.Riprese testSuono]' passed (57.776 seconds).
+Test Suite 'Riprese' passed at 2026-12-27 08:38:25.407.
+Test Suite 'Tocco.xctest' passed at 2026-12-27 08:38:25.411.
+Test Suite 'Selected tests' passed at 2026-12-27 08:38:25.416.

@@ -1,0 +1,9 @@
+INIZIO 1798361198.61
+SEGNA 1798361225.57 apre
+SEGNA 1798361238.31 aperta
+SEGNA 1798361252.37 gira
+SEGNA 1798361259.31 girata
+Test Case '-[Tocco.Riprese testSerata]' passed (38.798 seconds).
+Test Suite 'Riprese' passed at 2026-12-27 08:47:44.286.
+Test Suite 'Tocco.xctest' passed at 2026-12-27 08:47:44.287.
+Test Suite 'Selected tests' passed at 2026-12-27 08:47:44.287.

@@ -1,0 +1,7 @@
+INIZIO 1798361275.37
+SEGNA 1798361298.52 apre
+SEGNA 1798361309.74 aperta
+Test Case '-[Tocco.Riprese testAmpli]' passed (20.808 seconds).
+Test Suite 'Riprese' passed at 2026-12-27 08:48:39.288.
+Test Suite 'Tocco.xctest' passed at 2026-12-27 08:48:39.288.
+Test Suite 'Selected tests' passed at 2026-12-27 08:48:39.288.
