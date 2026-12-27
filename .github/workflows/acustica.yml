@@ -1,0 +1,17 @@
+name: Verifica acustica
+on:
+  push:
+    branches: [acustica-verifica-300]
+permissions:
+  contents: read
+concurrency:
+  group: controllo-acustica
+  cancel-in-progress: true
+jobs:
+  motore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: swiftc -frontend -parse App/UI/*.swift
+      - run: bash Strumenti/prova-linux.sh
