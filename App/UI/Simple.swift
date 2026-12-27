@@ -280,6 +280,7 @@ struct ItemCard: View {
 // MARK: Altro
 /// Una pagina sola per tutto quello che non è la cosa da fare adesso. Cambia con dove sei.
 struct MorePage: View {
+    @State private var audit = false
     @Environment(Store.self) private var store
     let close: () -> Void
     var body: some View {
@@ -292,6 +293,7 @@ struct MorePage: View {
                 }
             } else { sound }
         }
+        .sheet(isPresented: $audit) { RoomAuditPage().environment(store) }
     }
     private var item: Item? { switch store.selected { case .speaker, .sub, .extra: store.tab == .build ? nil : store.selected; default: nil } }
 
@@ -317,6 +319,7 @@ struct MorePage: View {
         }
         Section {
             MoreRow(title: L("Ascolta prima e dopo"), detail: L("Con un brano tuo, in cuffia"), icon: "headphones") { store.open(.listen) }
+            MoreRow(title: L("Verifica acustica"), detail: L("Modi, pannelli e misure"), icon: "waveform.path.ecg") { audit = true }
             MoreRow(title: L("Misura la stanza"), detail: store.measured == nil ? L("Col microfono, 10 secondi") : L("Fatta in questo punto."), icon: "mic") { store.open(.measure) }
             NavigationLink { BuyPage() } label: { IconRow(title: L("Prima di comprare"), detail: L("Prova tappeti, tende, casse e ampli"), icon: "cart") }
             MoreRow(title: L("Guarda le onde"), detail: L("Il suono che si muove nella stanza"), icon: "dot.radiowaves.left.and.right") { store.open(.sound) }

@@ -2374,3 +2374,47 @@ Un altro ampli	Another amp
 Proponi altro	Suggest something else
 Tipo semplice	Simple type
 Scegli un modello vero	Choose a real model
+Verifica acustica	Acoustic check
+Punto di ascolto	Listening position
+Stima per banda	Estimated decay by band
+Distanze dall’inizio della parete e quote da terra. Margine di 10 cm incluso.	Distance from the wall start and height above the floor. Includes a 10 cm margin.
+Conferma con una misura prima e dopo, a parità di volume e posizione.	Measure before and after at the same volume and position.
+Apertura presente. Lascia libero il passaggio.	Opening here. Keep the passage clear.
+Esporta il riepilogo	Export summary
+Temperatura	Temperature
+Velocità del suono	Speed of sound
+Persone	People
+Le persone incidono sul riverbero da 250 Hz. La temperatura modifica le onde e i ritardi.	People affect reverberation from 250 Hz up. Temperature changes wave propagation and delays.
+Condizioni della stanza	Room conditions
+Scarto medio assoluto	Mean absolute error
+20–200 Hz, livelli allineati. La misura vicina può essere stata usata per la taratura.	20–200 Hz, level matched. A nearby measurement may have been used for calibration.
+Ultima misura in questo punto	Latest measurement here
+Decadimento non uniforme. Controlla la coda.	Uneven decay. Check the tail.
+Stime dal picco più forte. Il trattino indica segnale o linearità insufficienti.	Estimates from the strongest peak. A dash means insufficient signal or linearity.
+Fai una nuova misura singola per vedere EDT, T20 e T30.	Take a new single measurement to see EDT, T20 and T30.
+Riscontro col microfono	Microphone check
+Movimento della testa	Head movement
+Nessuna riflessione laterale forte da trattare nei punti provati.	No strong wall reflections to treat at the tested positions.
+Riverbero già breve. Prova prima a spostare le casse.	Short decay already. Try moving the speakers first.
+Riflessioni e possibili cancellazioni	Reflections and possible cancellations
+Primo minimo ideale con riflessione senza inversione. Verificalo spostando una cassa.	First ideal dip assuming no phase inversion. Check by moving one speaker.
+Zona da provare con i pannelli	Panel test area
+Errore sulle dimensioni	Dimension uncertainty
+Il modello ideale richiede una stanza rettangolare con soffitto piano.	The ideal model requires a rectangular room and flat ceiling.
+Fino a 200 Hz. Intervallo geometrico e accoppiamento massimo delle casse al posto principale.	Up to 200 Hz. Geometry range and maximum speaker coupling at the main seat.
+Assiali	Axial
+Tangenziali	Tangential
+Obliqui	Oblique
+Modi ideali	Ideal modes
+Sabine con arredi / Eyring per il solo involucro. A 125 Hz la prima cifra è una stima dei bassi.	Furnished Sabine / shell-only Eyring. At 125 Hz the first value estimates bass decay.
+Obiettivo a 500 Hz	Target at 500 Hz
+Assorbimento aggiuntivo stimato	Estimated extra absorption
+Area equivalente, non superficie di pannelli. Conferma con una misura prima e dopo.	Equivalent absorption area, not panel size. Measure before and after.
+Aggiungi un pannello alla stanza per impostarne i dati.	Add a panel to the room to set its properties.
+Dati dei pannelli	Panel data
+Resistenza specifica	Specific flow resistance
+Resistività al flusso	Flow resistivity
+Usa coefficienti misurati	Use measured coefficients
+Fonte e montaggio di prova	Source and test mounting
+Solo valori energetici tra 0 e 1. Sotto 125 Hz resta il modello del materiale.	Energy coefficients between 0 and 1 only. Below 125 Hz the material model still applies.
+Modi, pannelli e misure	Modes, panels and measurements

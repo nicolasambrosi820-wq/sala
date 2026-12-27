@@ -679,4 +679,14 @@ do {
     check("niente modi rettangolari con falda", RoomAudit.modes(p).isEmpty)
     check("misura incompleta", RoomAudit.deviation([],[]) == nil)
 }
+do {
+    let curve = (0..<1000).map { pow(10.0,-6.0*Double($0)/500.0) }
+    let test = DecayAudit.fit(curve,dt:0.001,hz:500)
+    check("T20 esponenziale", abs((test.t20 ?? 0)-0.5) < 0.01)
+    check("T30 esponenziale", abs((test.t30 ?? 0)-0.5) < 0.01)
+    check("fondo costante", DecayAudit.fit(Array(repeating:1.0,count:1000),dt:0.001,hz:500).edt == nil)
+    var panel = AcousticPanel(kind:.spesso,wall:0)
+    panel.testedBands = [0.2,0.3,0.4,0.6,0.7,0.8]
+    check("coefficiente senza raddoppio", panel.part(2) == 0.4 && panel.mid == 0.4)
+}
 print(bad == 0 ? "TUTTO BENE" : "\(bad) ERRORI"); exit(bad == 0 ? 0 : 1)

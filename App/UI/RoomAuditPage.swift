@@ -1,0 +1,196 @@
+import SwiftUI
+
+struct RoomAuditPage: View {
+    @Environment(Store.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    @State private var tolerance = 2
+    @State private var radius = 15
+    @State private var target = 0.4
+    @State private var modes = [RoomAudit.Mode]()
+    @State private var zones = [RoomAudit.Zone]()
+    @State private var echoes = [Echo]()
+    @State private var ready = false
+    private var p: Project { store.project }
+    private var room: Room { p.room }
+    private func num(_ x: Double) -> String { String(format:"%.2f",x) }
+    private func time(_ x: Double?) -> String { x.map { num($0) + " s" } ?? "—" }
+    private func cm(_ x: Double) -> String { String(Int((x*100).rounded())) }
+    private var report: String {
+        var lines = [L("Verifica acustica"), L("Punto di ascolto") + " (x, y, z) m  " + [p.ear.x,p.ear.y,p.earZ].map(num).joined(separator:" / ")]
+        for i in p.speakers.indices {
+            let at = p.speakers[i]
+            lines.append(L("Cassa") + " \(i+1) (x, y) m  " + num(at.x) + " / " + num(at.y))
+        }
+        lines.append(L("Stima per banda") + " · Sabine")
+        for i in Bands.hz.indices { lines.append("\(Int(Bands.hz[i])) Hz  " + time(room.echo(i))) }
+        lines.append(L("Distanze dall’inizio della parete e quote da terra. Margine di 10 cm incluso."))
+        for z in zones { lines.append(zoneText(z)) }
+        lines.append(L("Conferma con una misura prima e dopo, a parità di volume e posizione."))
+        return lines.joined(separator:"\n")
+    }
+    private func zoneText(_ z: RoomAudit.Zone) -> String {
+        let span = cm(z.start) + "–" + cm(z.end) + " cm"
+        let vertical = cm(z.bottom) + "–" + cm(z.top) + " cm"
+        return L("Parete") + " \(z.wall+1) · " + span + " · ↕ " + vertical + (z.blocked ? " · " + L("Apertura presente. Lascia libero il passaggio.") : "")
+    }
+    var body: some View {
+        NavigationStack {
+            List {
+                conditions
+                measurements
+                placement
+                modal
+                reverb
+                panels
+                if ready { ShareLink(item: report) { Label(L("Esporta il riepilogo"),systemImage:"square.and.arrow.up") } }
+            }
+            .navigationTitle(L("Verifica acustica"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { Button(L("Fine")) { dismiss() } }
+        }
+        .task(id: AuditKey(project:p, radius:radius, tolerance:tolerance)) {
+            ready = false
+            let snapshot = p, rad = Double(radius)/100, err = Double(tolerance)/100
+            let worker = Task.detached(priority:.userInitiated) {
+                (RoomAudit.modes(snapshot,tolerance:err),RoomAudit.coverage(snapshot,radius:rad),Wave.echoes(snapshot))
+            }
+            let result = await worker.value
+            guard !Task.isCancelled else { return }
+            modes = result.0; zones = result.1; echoes = result.2; ready = true
+        }
+    }
+    private struct AuditKey: Equatable { let project: Project; let radius, tolerance: Int }
+    private var conditions: some View {
+        Section {
+            Stepper(L("Temperatura") + "  \(Int(room.airCelsius ?? 20)) °C",value:Binding(get:{ Int(room.airCelsius ?? 20) },set:{ v in store.edit("temperature") { $0.room.airCelsius = Double(v) } }),in:0...40)
+            LabeledContent(L("Velocità del suono"),value:num(room.soundSpeed)+" m/s")
+            Stepper(L("Persone") + "  \(room.occupants)",value:Binding(get:{room.occupants},set:{ v in store.edit("listeners") { $0.room.listeners = v } }),in:0...20)
+            Text(L("Le persone incidono sul riverbero da 250 Hz. La temperatura modifica le onde e i ritardi.")).font(.footnote)
+        } header: { Text(L("Condizioni della stanza")) }
+    }
+    private var measurements: some View {
+        Section {
+            if let d = store.measured, let c = store.curve, let v = RoomAudit.deviation(d,c.sum) {
+                LabeledContent(L("Scarto medio assoluto"),value:num(v)+" dB")
+                Text(L("20–200 Hz, livelli allineati. La misura vicina può essere stata usata per la taratura.")).font(.footnote)
+            }
+            if let t = store.takes.last(where: { abs($0.z-p.earZ) < 0.05 && hypot($0.ear.x-p.ear.x,$0.ear.y-p.ear.y) < 0.05 && $0.holds(p) }), let d = t.decay {
+                Text(L("Ultima misura in questo punto") + " · \(Int(d.rate)) Hz")
+                ForEach(d.results,id:\.hz) { row in
+                    VStack(alignment:.leading) {
+                        Text("\(row.hz) Hz").bold()
+                        Text("EDT " + time(row.edt) + " · T20 " + time(row.t20) + " · T30 " + time(row.t30)).font(.caption).monospacedDigit()
+                        if row.split { Text(L("Decadimento non uniforme. Controlla la coda.")).foregroundStyle(.orange) }
+                    }
+                }
+                Text(L("Stime dal picco più forte. Il trattino indica segnale o linearità insufficienti.")).font(.footnote)
+            } else { Text(L("Fai una nuova misura singola per vedere EDT, T20 e T30.")) }
+        } header: { Text(L("Riscontro col microfono")) }
+    }
+    private var placement: some View {
+        Section {
+            Stepper(L("Movimento della testa") + " ±\(radius) cm",value:$radius,in:5...40,step:5)
+            if !ready { ProgressView() } else {
+                if zones.isEmpty { Text(L("Nessuna riflessione laterale forte da trattare nei punti provati.")) }
+                ForEach(zones,id:\.wall) { z in Text(zoneText(z)) }
+                Text(L("Distanze dall’inizio della parete e quote da terra. Margine di 10 cm incluso.")).font(.footnote)
+                if room.reverb < 0.25 { Text(L("Riverbero già breve. Prova prima a spostare le casse.")).foregroundStyle(.orange) }
+                DisclosureGroup(L("Riflessioni e possibili cancellazioni")) {
+                    ForEach(efIndices,id:\.self) { i in
+                        let e = echoes[i]
+                        VStack(alignment:.leading) {
+                            Text(L("Cassa") + " \(e.speaker+1) · " + e.place)
+                            Text(num(e.ms)+" ms · "+num(e.db)+" dB · ≈ "+num(500/e.ms)+" Hz").font(.caption)
+                        }
+                    }
+                    Text(L("Primo minimo ideale con riflessione senza inversione. Verificalo spostando una cassa.")).font(.footnote)
+                }
+            }
+        } header: { Text(L("Zona da provare con i pannelli")) }
+    }
+    private var efIndices: [Int] { echoes.indices.filter { echoes[$0].ms > 0.025 } }
+    private var modal: some View {
+        Section {
+            Stepper(L("Errore sulle dimensioni") + " ±\(tolerance) cm",value:$tolerance,in:0...8)
+            if ready && modes.isEmpty { Text(L("Il modello ideale richiede una stanza rettangolare con soffitto piano.")) }
+            if ready && !modes.isEmpty {
+                Text(L("Fino a 200 Hz. Intervallo geometrico e accoppiamento massimo delle casse al posto principale.")).font(.footnote)
+                ForEach(1...3,id:\.self) { n in
+                    DisclosureGroup([L("Assiali"),L("Tangenziali"),L("Obliqui")][n-1]) {
+                        ForEach(modes.indices.filter { modes[$0].dimensions == n },id:\.self) { i in
+                            let m = modes[i]
+                            VStack(alignment:.leading) {
+                                Text(m.order.map { String($0) }.joined(separator:" · ") + "    " + num(m.hz)+" Hz")
+                                Text(num(m.low)+"–"+num(m.high)+" Hz · "+num(m.coupling)).font(.caption)
+                            }
+                        }
+                    }
+                }
+            }
+        } header: { Text(L("Modi ideali")) }
+    }
+    private var reverb: some View {
+        Section {
+            ForEach(Bands.hz.indices,id:\.self) { i in
+                LabeledContent("\(Int(Bands.hz[i])) Hz",value:time(room.echo(i))+" / "+time(room.eyring(i)))
+            }
+            Text(L("Sabine con arredi / Eyring per il solo involucro. A 125 Hz la prima cifra è una stima dei bassi.")).font(.footnote)
+            Stepper(L("Obiettivo a 500 Hz") + "  " + time(target),value:$target,in:0.2...1.2,step:0.05)
+            LabeledContent(L("Assorbimento aggiuntivo stimato"),value:num(max(0,0.161*room.volume*(1/target-1/max(room.reverb,0.01))))+" m²")
+            Text(L("Area equivalente, non superficie di pannelli. Conferma con una misura prima e dopo.")).font(.footnote)
+        } header: { Text(L("Stima per banda")) }
+    }
+    private var panels: some View {
+        Section {
+            if room.panels.isEmpty { Text(L("Aggiungi un pannello alla stanza per impostarne i dati.")) }
+            ForEach(room.panels) { q in
+                NavigationLink(q.name + " · " + L("Parete") + " \(q.wall+1)") { PanelAuditEditor(panel:q) }
+            }
+        } header: { Text(L("Dati dei pannelli")) }
+    }
+}
+
+private struct PanelAuditEditor: View {
+    @Environment(Store.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    @State var panel: AcousticPanel
+    @State private var custom = false
+    @State private var bands = [Double](repeating:0,count:6)
+    @State private var source = ""
+    var body: some View {
+        Form {
+            if panel.kind.wool {
+                Section {
+                    Stepper("\(Int(panel.resistivity ?? 10000)) Pa·s/m²",value:Binding(get:{panel.resistivity ?? 10000},set:{panel.resistivity = $0}),in:2000...50000,step:500)
+                    LabeledContent(L("Resistenza specifica"),value:String(format:"%.0f Pa·s/m",(panel.resistivity ?? 10000)*panel.depth))
+                    LabeledContent("λ/4",value:String(format:"%.0f Hz",store.project.room.soundSpeed/(4*max(0.001,panel.depth+(panel.kind.corner ? 0 : panel.gap ?? 0)))))
+                } header: { Text(L("Resistività al flusso")) }
+            }
+            Section {
+                Toggle(L("Usa coefficienti misurati"),isOn:$custom)
+                if custom {
+                    TextField(L("Fonte e montaggio di prova"),text:$source)
+                    ForEach(Bands.hz.indices,id:\.self) { i in
+                        Stepper("\(Int(Bands.hz[i])) Hz · "+String(format:"%.2f",bands[i]),value:$bands[i],in:0...1,step:0.01)
+                    }
+                    Text(L("Solo valori energetici tra 0 e 1. Sotto 125 Hz resta il modello del materiale.")).font(.footnote)
+                }
+            }
+            Button(L("Salva")) {
+                let key = panel.id
+                store.edit { p in
+                    guard let i = p.room.panels.firstIndex(where:{ $0.id == key }) else { return }
+                    p.room.panels[i].resistivity = panel.resistivity
+                    p.room.panels[i].testedBands = custom ? bands : nil
+                    p.room.panels[i].testMount = custom ? source : nil
+                }
+                dismiss()
+            }.disabled(custom && source.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty)
+        }
+        .navigationTitle(panel.name)
+        .onAppear {
+            if let data = panel.testedBands, data.count == 6 { bands = data; custom = true; source = panel.testMount ?? "" }
+            else { bands = Bands.hz.indices.map { panel.part($0) } }
+        }
+    }
+}

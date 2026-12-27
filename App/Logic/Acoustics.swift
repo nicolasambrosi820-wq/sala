@@ -301,7 +301,7 @@ static func panels(_ b: Box) -> [(String, Double, Double)] { Build.pieces(b).map
         let n = Int(fs * T), L = log(20000 / 15.0)
         return (0..<n).map { i in let t = Double(i) / fs, fade = min(1, t / 0.05, (T - t) / 0.02); return Float(0.5 * fade * sin(2 * .pi * 15 * T / L * (exp(t * L / T) - 1))) }
     }
-    static func analyse(_ rec: [Float], _ x: [Float], _ fs: Double) -> [Double] {
+    static func analyse(_ rec: [Float], _ x: [Float], _ fs: Double, decay: ((DecayAudit?) -> Void)? = nil) -> [Double] {
         var n = 1; while n < rec.count + x.count { n <<= 1 }
         var a = [Double](repeating: 0, count: n), b = a, c = a, d = a
         for i in rec.indices { a[i] = Double(rec[i]) }; for i in x.indices { c[i] = Double(x[i]) }
@@ -310,6 +310,7 @@ static func panels(_ b: Box) -> [(String, Double, Double)] { Build.pieces(b).map
         for i in 0..<n { let q = c[i] * c[i] + d[i] * d[i] + mx * 1e-6, r = (a[i] * c[i] + b[i] * d[i]) / q, m = (b[i] * c[i] - a[i] * d[i]) / q; a[i] = r; b[i] = m }
         sala_fft(&a, &b, Int32(n), 1)
         var pk = 0; for i in 0..<n where abs(a[i]) > abs(a[pk]) { pk = i }
+        decay?(DecayAudit.read(a, peak: pk, rate: fs))
         var N = 1; while Double(N) < fs * 0.7 { N <<= 1 }
         var r = [Double](repeating: 0, count: N), m = r; let pre = Int(fs * 0.005)
         for i in 0..<N { let u = Double(i) / Double(N), w = i < pre ? 0.5 - 0.5 * cos(.pi * Double(i) / Double(pre)) : u > 0.6 ? 0.5 + 0.5 * cos(.pi * (u - 0.6) / 0.4) : 1; r[i] = a[(pk - pre + i + n) % n] * w }

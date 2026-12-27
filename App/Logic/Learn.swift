@@ -1,7 +1,7 @@
 import Foundation
 
 /// Una misura col microfono e il punto in cui è stata fatta.
-struct Take: Codable, Equatable { var ear: Pt; var z: Double; var data: [Double]; var spots: [Pt]? }
+struct Take: Codable, Equatable { var ear: Pt; var z: Double; var data: [Double]; var spots: [Pt]?; var decay: DecayAudit? }
 
 /// Usa le misure per correggere due cose che dal disegno non si sanno: quanto assorbono i muri veri e dove smettono di scendere le casse.
 enum Learn {
