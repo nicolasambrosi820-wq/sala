@@ -1,0 +1,13 @@
+INIZIO 1798359948.73
+SEGNA 1798359961.26 apre
+SEGNA 1798359972.51 aperta
+SEGNA 1798359980.74 tocca Rimonta
+SEGNA 1798359982.37 toccato
+SEGNA 1798359987.51 tocca Smonta
+SEGNA 1798359988.78 toccato
+SEGNA 1798359992.79 gira
+SEGNA 1798359998.55 girata
+Test Case '-[Tocco.Riprese testCostruisci]' passed (37.965 seconds).
+Test Suite 'Riprese' passed at 2026-12-27 08:26:39.170.
+Test Suite 'Tocco.xctest' passed at 2026-12-27 08:26:39.172.
+Test Suite 'Selected tests' passed at 2026-12-27 08:26:39.173.

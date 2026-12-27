@@ -1,0 +1,9 @@
+INIZIO 1798359894.21
+SEGNA 1798359911.37 apre
+SEGNA 1798359919.77 aperta
+SEGNA 1798359934.17 tocca Fatto
+SEGNA 1798359935.65 toccato
+Test Case '-[Tocco.Riprese testMossa]' passed (33.737 seconds).
+Test Suite 'Riprese' passed at 2026-12-27 08:25:45.069.
+Test Suite 'Tocco.xctest' passed at 2026-12-27 08:25:45.070.
+Test Suite 'Selected tests' passed at 2026-12-27 08:25:45.071.

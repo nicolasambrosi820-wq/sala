@@ -1,0 +1,11 @@
+INIZIO 1798360168.47
+SEGNA 1798360183.72 apre
+SEGNA 1798360194.59 aperta
+SEGNA 1798360203.25 tocca Tramonto
+SEGNA 1798360205.03 toccato
+SEGNA 1798360210.44 tocca Sera
+SEGNA 1798360212.44 toccato
+Test Case '-[Tocco.Riprese testLuci]' passed (33.335 seconds).
+Test Suite 'Riprese' passed at 2026-12-27 08:30:17.027.
+Test Suite 'Tocco.xctest' passed at 2026-12-27 08:30:17.030.
+Test Suite 'Selected tests' passed at 2026-12-27 08:30:17.031.
