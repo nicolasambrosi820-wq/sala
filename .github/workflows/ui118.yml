@@ -1,0 +1,30 @@
+name: Sala 118 UI Linux
+on:
+  push:
+    branches: [feat/118-ui]
+permissions: { contents: read }
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -eu
+          gcc -O3 -march=native -c App/Native/engine.c -o /tmp/engine.o
+          echo "@testable import Sala" > /tmp/main.swift
+          for file in sandbox_chatgpt/core_modules/SweepDSP.swift Tests/Misure.swift Tests/Prep*.swift; do cat "$file" >> /tmp/main.swift; echo >> /tmp/main.swift; done
+          swiftc -j 4 -enable-testing -parse-as-library -emit-module -emit-library -static -module-name Sala -import-objc-header App/Native/engine.h App/Logic/*.swift Strumenti/linux.swift -o libSala.a
+          swiftc -I . -import-objc-header App/Native/engine.h /tmp/main.swift libSala.a /tmp/engine.o -o /tmp/prep
+          stdbuf -oL /tmp/prep
+      - run: swift test -c release --package-path sandbox_chatgpt/core_modules
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: swiftc -frontend -parse App/UI/*.swift App/Misure/*.swift
+      - run: bash Strumenti/prova-linux.sh
+  acoustic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash Strumenti/prova-linux.sh Tests/Acustica.swift
