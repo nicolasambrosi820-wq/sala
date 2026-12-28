@@ -9,10 +9,30 @@ struct ContinuousEar {
         let xyz = [x-g.x0,y-g.y0,z]
         let extent = [g.sx*Double(g.nx),g.sy*Double(g.ny),g.sz*Double(g.nz)]
         guard xyz.indices.allSatisfy({ xyz[$0] >= -1e-6 && xyz[$0] <= extent[$0]+1e-6 }) else { return nil }
+        let coords = [xyz[0]/g.sx+0.5,xyz[1]/g.sy+0.5,xyz[2]/g.sz+0.5]
+        let base = coords.map { Int(floor($0)) }
+        let frac = coords.map { $0-floor($0) }
         var weights = [Int32:Float]()
-        for (i,w) in g.spread(x,y,z) { weights[i,default:0] += w }
+        for mask in 0..<8 {
+            let d = [mask&1,(mask>>1)&1,(mask>>2)&1]
+            let id = g.id(base[0]+d[0],base[1]+d[1],base[2]+d[2])
+            guard g.index.indices.contains(id), g.index[id]>=0 else { continue }
+            var w=1.0
+            for k in 0..<3 { w *= d[k]==0 ? 1-frac[k] : frac[k] }
+            if w>0 { weights[g.index[id]]=Float(w) }
+        }
+        // Follow only connected fluid cells in the local stencil, including thin barriers.
+        guard let seed=weights.keys.sorted().max(by:{ weights[$0]! < weights[$1]! }) else { return nil }
+        var open=[seed], reached=Set([seed])
+        while let cell=open.popLast() {
+            for j in 0..<6 {
+                let other=g.nb[Int(cell)*6+j]
+                if weights[other] != nil && reached.insert(other).inserted { open.append(other) }
+            }
+        }
+        weights = weights.filter { reached.contains($0.key) }
         let sum = weights.values.reduce(0,+)
-        guard sum.isFinite, abs(sum-1) < 0.001 else { return nil }
+        guard sum.isFinite, sum>1e-8 else { return nil }
         taps = weights.keys.sorted().compactMap { i in
             let w = weights[i]! / sum
             return w == 0 ? nil : (i,w)

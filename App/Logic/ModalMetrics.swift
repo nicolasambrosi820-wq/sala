@@ -14,9 +14,17 @@ enum ModalPeaks {
         var result = [(Double,Double)]()
         for i in radius..<(x.count-radius) {
             let v=x[i]
-            guard v.isFinite, v>x[i-1], v>=x[i+1],
-                  v-max(x[i-radius],x[i+radius])>1.5,
-                  x[(i-radius)...(i+radius)].allSatisfy({ $0<=v }) else { continue }
+            guard v.isFinite, v>x[i-1], v>=x[i+1] else { continue }
+            func drop(_ direction:Int) -> Double {
+                var low=v
+                for d in 1...radius {
+                    let y=x[i+d*direction]
+                    if !y.isFinite || y>v { break }
+                    low=min(low,y)
+                }
+                return v-low
+            }
+            guard min(drop(-1),drop(1))>1.5 else { continue }
             result.append((refine(x,index:i,hz:first+Double(i)*step,step:step),v))
         }
         return result.sorted { $0.1 > $1.1 }.prefix(15).map { $0.0 }
@@ -36,10 +44,14 @@ struct ModalMetrics {
         let m=peaks(check.measured), a=peaks(check.pre), b=peaks(check.post)
         var before=[Double](), after=[Double]()
         // Same measured peak and one unambiguous counterpart on both curves.
+        func nearest(_ x:Double,_ pool:[Double]) -> Double? {
+            let candidates=pool.sorted { abs($0-x)<abs($1-x) }
+            guard let first=candidates.first else { return nil }
+            if candidates.count>1 && abs(candidates[1]-x)-abs(first-x)<0.15 { return nil }
+            return first
+        }
         func unique(_ f:Double,_ pool:[Double]) -> Double? {
-            let nearby=pool.filter { abs($0-f)<=max(1.0,0.06*f) }
-            guard nearby.count==1, let v=nearby.first,
-                  m.filter({ abs(v-$0)<=max(1.0,0.06*$0) }).count==1 else { return nil }
+            guard let v=nearest(f,pool), abs(v-f)<=max(1.0,0.06*f), nearest(v,m)==f else { return nil }
             return 100*abs(f-v)/f
         }
         for f in m where f>0 {
@@ -54,9 +66,12 @@ struct ModalMetrics {
 }
 
 extension TrialPoint {
-    static func proposed3D() -> [(point:TrialPoint,dz:Double)] {
+    static func proposed3D(ySign:Double=1) -> [(point:TrialPoint,dz:Double)] {
         let center = TrialPoint.plan(precise:true)[0]
-        return [(center,0),(TrialPoint(name:"P1",role:.taratura,x:-0.35,y:0.16),0.18),
-                (TrialPoint(name:"P2",role:.taratura,x:0.19,y:-0.35),-0.14)]
+        let direction:Double = ySign < 0 ? -1 : 1
+        return [(center,0),(TrialPoint(name:"P1",role:.taratura,x:-0.35,y:0),0.20),
+                (TrialPoint(name:"P2",role:.taratura,x:0,y:0.35*direction),-0.20),
+                (TrialPoint(name:"P3",role:.verifica_oos,x:0.40,y:0),0),
+                (TrialPoint(name:"P4",role:.verifica_oos,x:0,y:-0.40*direction),0)]
     }
 }
