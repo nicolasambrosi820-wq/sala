@@ -59,14 +59,27 @@ enum Wave {
     /// Quanto resta una nota bassa prima di sparire, in secondi per 60 dB.
     static func decay(_ p: Project) -> [(hz: Double, s: Double)] {
         let g = Sim.grid(p.room); guard g.cells.count > 20 else { return [] }; let src = sources(p, g), rec = [Int32(g.near(p.ear.x, p.ear.y, p.earZ))]
-        let step = g.dt, every = max(1, Int(0.0009 / step)), frames = Int(2.0 / (step * Double(every))); var out = [Float](repeating: 0, count: frames)
-        let dt = movie(g, src, rec, every: every, frames: frames, &out); guard dt > 0 else { return [] }
-        return [40.0, 63, 125].map { f in
-            // Passa banda da un'ottava, due volte, poi energia che resta.
-            var v = out.map(Double.init); for _ in 0..<2 { let w = 2 * Double.pi * f * dt, al = sin(w) / (2 * 1.41), a0 = 1 + al, b0 = al / a0, a1 = -2 * cos(w) / a0, a2 = (1 - al) / a0; var x1 = 0.0, x2 = 0.0, y1 = 0.0, y2 = 0.0; for i in v.indices { let x = v[i], y = b0 * x - b0 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = y; v[i] = y } }
-            var e = [Double](repeating: 0, count: v.count + 1); for i in v.indices.reversed() { e[i] = e[i + 1] + v[i] * v[i] }; let top = max(1e-30, e[0]); func at(_ d: Double) -> Double { Double(e.firstIndex { 10 * log10(max(1e-30, $0) / top) < d } ?? v.count) * dt }
-            return (f, max(0.05, (at(-25) - at(-5)) * 3))
+        let every = max(1, Int(0.0009 / g.dt))
+        var previous = [Int:Double](), stable = [Int:Double]()
+        for duration in [1.0, 2.0, 4.0, 7.0, 10.0] {
+            let frames = Int(duration / (g.dt * Double(every)))
+            var out = [Float](repeating: 0, count: frames)
+            let dt = movie(g, src, rec, every: every, frames: frames, &out)
+            guard dt > 0 else { return [] }
+            for hz in [40,63,125] where stable[hz] == nil {
+                let f = Double(hz)
+                var v = out.map(Double.init); for _ in 0..<2 { let w = 2 * Double.pi * f * dt, al = sin(w) / (2 * 1.41), a0 = 1 + al, b0 = al / a0, a1 = -2 * cos(w) / a0, a2 = (1 - al) / a0; var x1 = 0.0, x2 = 0.0, y1 = 0.0, y2 = 0.0; for i in v.indices { let x = v[i], y = b0 * x - b0 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = y; v[i] = y } }
+                let fit = DecayAudit.fit(v.map { $0*$0 }, dt: dt, hz: hz)
+                guard let estimate = fit.t20 ?? fit.t30, estimate < duration * 1.4 else {
+                    previous[hz] = nil; continue
+                }
+                if let old = previous[hz], abs(old-estimate) <= 0.035*estimate { stable[hz] = estimate }
+                previous[hz] = estimate
+            }
+            if stable.count == 3 { break }
         }
+        // L'assenza di una banda indica una coda insufficiente o non lineare.
+        return [40,63,125].compactMap { hz in stable[hz].map { (Double(hz),$0) } }
     }
     /// Primi rimbalzi su muri, pavimento e soffitto, con le sorgenti specchiate.
     static func echoes(_ p: Project) -> [Echo] {

@@ -13,3 +13,14 @@ jobs:
           git ls-files App/Logic App/UI '*.html' '.github/workflows/*' | grep -E 'swift$|html$|yml$'
           git grep -nE 'func (remember|forget)|onOpenURL|Wave.decay|func importProject|struct Store|class Store|struct Take|func optimize' -- 'App/*.swift' 'Tests/main.swift' | cut -c1-160 || true
       - run: swift test -c release --package-path sandbox_chatgpt/core_modules
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: swiftc -frontend -parse App/UI/*.swift
+      - run: bash Strumenti/prova-linux.sh
+  acoustic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash Strumenti/prova-linux.sh Tests/Acustica.swift

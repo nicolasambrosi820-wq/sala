@@ -215,6 +215,9 @@ struct ExamList: View {
     var body: some View {
         let rest = store.fixes != nil && !store.fixing && store.best == nil && !store.refused, list = Exam.items(store.project, store.solution, decay, move: store.best?.project, rest: rest), bad = list.filter { !$0.ok }, good = list.filter(\.ok)
         VStack(alignment: .leading, spacing: 0) {
+            if !busy && decay.count < 3 {
+                Text("Decadimento inaffidabile nelle bande mancanti. Coda insufficiente o non lineare.").foregroundStyle(.orange)
+            }
             HStack { Text(L("Controllo completo")).font(.title2.bold()).foregroundStyle(Theme.ink); Spacer(); if busy { ProgressView() } }.padding(.bottom, 6)
             VStack(spacing: 0) {
                 ForEach(bad) { row($0, last: $0.id == bad.last?.id && good.isEmpty) }

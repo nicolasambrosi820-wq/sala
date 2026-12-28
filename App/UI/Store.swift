@@ -83,12 +83,13 @@ struct Favorite: Codable, Identifiable {
     /// Tutte le misure fatte in questa stanza, ognuna col suo punto.
     private(set) var takes: [Take] = []
     /// Quella fatta dove sei adesso. Altrove non vale: la curva cambia da un punto all'altro.
-    var measured: [Double]? { takes.last { hypot($0.ear.x - project.ear.x, $0.ear.y - project.ear.y) < 0.35 && $0.holds(project) }?.data }
+    var measured: [Double]? { takes.last {  $0.ear == project.ear && $0.holds(project) }?.data }
     /// La storia: ogni misura e ogni mossa fatta davvero.
     private(set) var diary: [Leaf] = []
     private func write(_ say: String, _ d: [Double]? = nil) { guard project.car == nil, let c = curve else { return }; diary.append(Leaf(date: .now, project, score: Score(project, c).total, flat: c.flat, data: d, say: say)); if diary.count > 60 { diary.removeFirst() } }
-    func forget() { let e = project.ear; takes.removeAll { hypot($0.ear.x - e.x, $0.ear.y - e.y) < 0.35 }; save() }
-    func remember(_ d: [Double], decay: DecayAudit? = nil) { forget(); takes.append(Take(ear: project.ear, z: project.earZ, data: d, spots: project.speakers + project.subs.map { Pt(x: $0.x, y: $0.y) }, decay: decay, setup: MeasurementSetup(project), timestamp: Date())); write("", d); if takes.count > 6 { takes.removeFirst() }; learned = nil; save() }
+    func forget() { let e = project.ear
+        if let i = takes.lastIndex(where: { $0.ear == e && $0.holds(project) }) { takes.remove(at:i); learned = nil; save() } }
+    func remember(_ d: [Double], decay: DecayAudit? = nil) { takes.append(Take(ear: project.ear, z: project.earZ, data: d, spots: project.speakers + project.subs.map { Pt(x: $0.x, y: $0.y) }, decay: decay, setup: MeasurementSetup(project), timestamp: Date())); write("", d); learned = nil; save() }
     // Il suono in 3D
     private(set) var sight: Sight?
     private(set) var sightBusy = false
@@ -136,7 +137,7 @@ struct Favorite: Codable, Identifiable {
     private(set) var learning: Double?
     private(set) var learned: String?
     func learn() {
-        let good = takes.filter { $0.holds(project) }; guard learning == nil, !good.isEmpty else { return }; learning = 0; learned = nil; let p = project, t = Array(good.suffix(3)), id = current
+        let good = takes.filter { $0.trains && $0.holds(project) }; guard learning == nil, !good.isEmpty else { return }; learning = 0; learned = nil; let p = project, t = Array(good.suffix(3)), id = current
         DispatchQueue.global(qos: .userInitiated).async {
             let r = Learn.fit(p, t) { v in DispatchQueue.main.async { if self.learning != nil { self.learning = v } } }
             DispatchQueue.main.async {
@@ -179,7 +180,11 @@ struct Favorite: Codable, Identifiable {
         project.tidy(); solve()
     }
     private func load() {
-        let s = (try? Data(contentsOf: Self.file(current))).flatMap(Self.read); project = s?.project ?? .start; takes = s?.takes ?? s?.measured.map { [Take(ear: project.ear, z: project.earZ, data: $0)] } ?? []; diary = s?.diary ?? []; learned = nil; learning = nil; reference = s?.reference
+        let s = (try? Data(contentsOf: Self.file(current))).flatMap(Self.read); project = s?.project ?? .start; takes = s?.takes ?? s?.measured.map { [Take(ear: project.ear, z: project.earZ, data: $0)] } ?? []; for i in takes.indices {
+            if takes[i].acquisitionID == nil { takes[i].acquisitionID = UUID() }
+            if takes[i].role == nil { takes[i].role = .taratura }
+        }
+        diary = s?.diary ?? []; learned = nil; learning = nil; reference = s?.reference
         if !Room.valid(project.room.poly) { project.room = Room() }
     }
     private func show(_ id: String) {
