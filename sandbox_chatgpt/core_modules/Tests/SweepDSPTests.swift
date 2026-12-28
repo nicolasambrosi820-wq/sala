@@ -94,13 +94,25 @@ extension SweepDSPTests {
             for i in p.playback.indices { source[lag+i] += amp*p.playback[i] }
         }
         let cases: [(Double,Double)] = [(25,0),(27,300),(30,-300)]
-        for (snr,ppm) in cases {
+        for (caseIndex,pair) in (cases + [(27,300)]).enumerated() {
+            let (snr,ppm) = pair
+            let limited = caseIndex == 3
+            var wave = source
+            if limited {
+                var prev = 0.0
+                for i in wave.indices {
+                    var y = 0.0
+                    for j in 0...min(3,i) { y += source[i-j]*[0.125,0.375,0.375,0.125][j] }
+                    prev += 0.011*(y-prev)
+                    wave[i] = y-prev
+                }
+            }
             let ratio = 1+ppm/1e6
             var clean = [Double](repeating: 0, count: 4800)
             for i in 0..<Int(Double(source.count)*ratio) {
                 let t = Double(i)/ratio, j = Int(t)
                 let next = min(source.count-1,j+1)
-                clean.append(source[j]+(t-Double(j))*(source[next]-source[j]))
+                clean.append(wave[j]+(t-Double(j))*(wave[next]-wave[j]))
             }
             var state: UInt32 = 1234567
             var memory = 0.0
@@ -115,13 +127,16 @@ extension SweepDSPTests {
             let gain = sqrt(energy(clean)/energy(noise))*pow(10.0,-snr/20)
             let mixed = clean.indices.map { 0.5*(clean[$0]+noise[$0]*gain) }
             let measurement = try SweepDSP.measure(mixed, probe: p)
-            XCTAssertEqual(measurement.alignment.driftPPM, ppm, accuracy: 20)
+            XCTAssertEqual(measurement.alignment.driftPPM, ppm, accuracy: 4)
             XCTAssertEqual(measurement.alignment.latencySeconds, 0.1, accuracy: 2/fs)
-            let candidates = try SweepDSP.peaks(measurement.ir, rate: fs)
+            let ir = measurement.ir
+            let direct = try XCTUnwrap(ir.indices.prefix(32).max { abs(ir[$0]) < abs(ir[$1]) })
+            let candidates = try SweepDSP.peaks(ir, rate: fs, direct: direct)
+            XCTAssertTrue(candidates.filter { $0.delayMS < 0.5 }.allSatisfy { $0.overlapsDirect })
             let resolved = candidates.filter { !$0.overlapsDirect }
             XCTAssertEqual(resolved.count,3)
             for (lag,amp) in taps.dropFirst() {
-                let echo = try XCTUnwrap(resolved.first { abs($0.sample-lag) <= 1 })
+                let echo = try XCTUnwrap(resolved.first { abs($0.sample-direct-lag) <= 1 })
                 XCTAssertEqual(echo.relativeDB,20*log10(abs(amp)),accuracy: 0.5)
                 XCTAssertEqual(echo.close,lag >= 576)
             }

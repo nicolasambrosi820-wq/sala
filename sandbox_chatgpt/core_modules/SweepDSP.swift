@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(Accelerate)
+import Accelerate
+#endif
 
 /// Mono PCM normalizzato. Elaborare fuori dal callback audio.
 public enum SweepDSP {
@@ -85,6 +88,21 @@ public enum SweepDSP {
     // Convoluzione lineare con zero padding e FFT radix 2.
     private static func fft(_ a: inout [Double], _ b: inout [Double], inverse: Bool) {
         let n = a.count
+        #if canImport(Accelerate)
+        guard n > 1 else { return }
+        let logN = vDSP_Length(n.trailingZeroBitCount)
+        if let plan = vDSP_create_fftsetupD(logN, FFTRadix(kFFTRadix2)) {
+            defer { vDSP_destroy_fftsetupD(plan) }
+            a.withUnsafeMutableBufferPointer { real in
+                b.withUnsafeMutableBufferPointer { imag in
+                    var z = DSPDoubleSplitComplex(realp: real.baseAddress!, imagp: imag.baseAddress!)
+                    vDSP_fft_zipD(plan, &z, 1, logN, FFTDirection(inverse ? FFT_INVERSE : FFT_FORWARD))
+                }
+            }
+            if inverse { for i in 0..<n { a[i] /= Double(n); b[i] /= Double(n) } }
+            return
+        }
+        #endif
         var j = 0
         for i in 1..<n {
             var bit = n >> 1
@@ -132,7 +150,7 @@ public enum SweepDSP {
         guard recording.count >= span + m - span / 100, recording.allSatisfy(\.isFinite),
               (0...10).contains(maxDelay) else { throw Failure.invalidInput }
         let energy = p.marker.reduce(0.0) { $0 + $1 * $1 }
-        func locate(_ lo: Int, _ hi: Int) throws -> (Int, Double) {
+        func locate(_ lo: Int, _ hi: Int) throws -> (Double, Double) {
             let l = max(0, lo), r = min(hi, recording.count - m)
             guard l <= r else { throw Failure.syncMissing }
             let y = Array(recording[l..<(r + m)])
@@ -145,17 +163,28 @@ public enum SweepDSP {
                 if score > best { best = score; at = i }
             }
             guard best >= 0.40 else { throw Failure.syncMissing }
-            return (l + at, min(1, best))
+            var offset = 0.0
+            if at > 0 && at < r-l {
+                let j = at + m - 1
+                let u = corr[j-1], v = corr[j], w = corr[j+1]
+                let d = u - 2*v + w
+                if abs(d) > 1e-14 { offset = max(-0.5,min(0.5,0.5*(u-w)/d)) }
+            }
+            return (Double(l+at)+offset, min(1, best))
         }
         let a = try locate(0, min(p.first + Int(maxDelay * p.rate), recording.count - m - span + span / 100))
-        let expected = a.0 + span
+        let expected = Int(a.0.rounded()) + span
         let z = try locate(expected - span / 100, expected + span / 100)
-        let ratio = Double(z.0 - a.0) / Double(span)
+        let ratio = (z.0 - a.0) / Double(span)
         guard abs(ratio - 1) <= 0.005 else { throw Failure.unstableClock }
         let corrected = (p.start..<p.end).map { i -> Double in
             let t = Double(a.0) + Double(i - p.first) * ratio
             let j = Int(t)
-            return recording[j] + (t - Double(j)) * (recording[j+1] - recording[j])
+            let u = t - Double(j)
+            let x = recording[j-1], y = recording[j], z = recording[j+1], w = recording[j+2]
+            let c = 2*x - 5*y + 4*z - w
+            let d = 3*(y-z) + w-x
+            return y + 0.5*u*((z-x)+u*(c+u*d))
         }
         return Alignment(latencySeconds: (Double(a.0) - Double(p.first) * ratio) / p.rate,
                          driftPPM: (ratio - 1) * 1e6, correlation: min(a.1, z.1), corrected: corrected)

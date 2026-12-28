@@ -76,13 +76,23 @@ def align(rec, p, fs):
         corr = abs(conv(y,marker[::-1])[size-1:len(y)]) / np.sqrt(np.maximum(1e-14,local*sum(marker**2)))
         if max(corr)<.40:
             raise ValueError("sync")
-        return l+np.argmax(corr),min(1,max(corr))
+        i = int(np.argmax(corr))
+        off = 0.
+        if 0<i<len(corr)-1:
+            raw = conv(y,marker[::-1])[size-1:len(y)]
+            u,v,w = raw[i-1:i+2]
+            off = .5*(u-w)/(u-2*v+w)
+        return l+i+off,min(1,max(corr))
     a,qa = locate(0,min(first+int(1.5*fs),len(rec)-size-span+span//100))
-    b,qb = locate(a+span-span//100,a+span+span//100)
+    b,qb = locate(round(a)+span-span//100,round(a)+span+span//100)
     ratio = (b-a)/span
     if abs(ratio-1)>.005:
         raise ValueError("clock")
-    y = np.interp(a+(np.arange(start,end)-first)*ratio,np.arange(len(rec)),rec)
+    t = a+(np.arange(start,end)-first)*ratio
+    j = t.astype(int)
+    u = t-j
+    v0,v1,v2,v3 = [rec[j+k] for k in (-1,0,1,2)]
+    y = v1+.5*u*((v2-v0)+u*((2*v0-5*v1+4*v2-v3)+u*(3*(v1-v2)+v3-v0)))
     return a-first*ratio,(ratio-1)*1e6,min(qa,qb),y
 
 
@@ -464,10 +474,19 @@ check(np.allclose(np.cos(2*m.pi*70*n/100),np.cos(2*m.pi*30*n/100)),"alias 70/30"
 print("Nyquist 100 Hz -> 50 Hz, 70 Hz aliases to 30 Hz")
 
 # Identical seeded low-pass background and sample clock for XCTest.
-def noisy_case(target, drift):
+def noisy_case(target, drift, speaker=False):
     factor = 1+drift*1e-6
     clean = np.convolve(play,response)
     clean = np.r_[np.zeros(4800),np.interp(np.arange(int(len(clean)*factor))/factor,np.arange(len(clean)),clean)]
+    if speaker:
+        # Equivalent low-pass FIR and DC blocking applied at source, before the clock.
+        filtered = np.convolve(play,response)
+        filtered = np.convolve(filtered,[.125,.375,.375,.125])[:len(filtered)]
+        prev = 0.
+        for j in range(len(filtered)):
+            prev += .011*(filtered[j]-prev)
+            filtered[j] -= prev
+        clean = np.r_[np.zeros(4800),np.interp(np.arange(int(len(filtered)*factor))/factor,np.arange(len(filtered)),filtered)]
     signal = slice(4800+round(start*factor),4800+round((start+len(x))*factor))
     state, memory = 1234567, 0.
     noise = np.empty_like(clean)
@@ -480,13 +499,14 @@ def noisy_case(target, drift):
     measured = 10*m.log10(np.mean(clean[signal]**2)/np.mean(noise[signal]**2))
     delay,dr,confidence,corr = align(mixed,p,fs)
     v = conv(corr,inv)[len(x)-1:len(corr)]
+    if speaker: v = v[np.argmax(abs(v[:32])):]
     found = peaks(v,fs)
     print(f"SNR {measured:.4f}, drift {drift} -> {dr:.6f} ppm, delay {delay/fs*1000:.6f} ms, sync {confidence:.5f}, total candidates {len(found)}")
     ambiguous = [e for e in found if e[0]*1000 < .7*fs]
     found = [e for e in found if e[0]*1000 >= .7*fs]
     print("  unresolved near direct (samples)",[e[0] for e in ambiguous])
     check(len(found)==3 and all(z[2] for z in ambiguous),"candidate count")
-    check(abs(dr-drift)<20 and abs(delay-4800)<2 and not clipped(mixed),"noisy clock")
+    check(abs(dr-drift)<(15 if speaker else 4) and abs(delay-4800)<2 and not clipped(mixed),"noisy clock")
     for idx,amp,close in [(240,.5,False),(576,.3,True),(600,.22,True)]:
         at,db,flag = min(found,key=lambda q: abs(q[0]-idx))
         check(abs(at-idx)<=1 and abs(db-20*m.log10(amp))<.5 and flag==close,"noisy echo")
@@ -501,4 +521,6 @@ t = np.arange(16000)/8000
 _,modulated,_ = decay((1+.15*np.sin(2*m.pi*12*t))*np.exp(-m.log(1000)*t/.85),8000)
 for item in modulated:
     check(item is not None and item[5]>.5 and item[7],"modulated decay")
+print("Band-limited speaker 84 Hz high-pass + 10 kHz FIR rolloff")
+noisy_case(27,300,True)
 print(f"PASS {checks}/{checks}")
