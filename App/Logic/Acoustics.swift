@@ -144,7 +144,9 @@ enum Sim {
     static func segment(_ x: Double, _ y: Double, _ a: Pt, _ b: Pt) -> Double {
         let dx = b.x - a.x, dy = b.y - a.y, l = max(1e-9, dx * dx + dy * dy), t = max(0, min(1, ((x - a.x) * dx + (y - a.y) * dy) / l)); return hypot(x - a.x - t * dx, y - a.y - t * dy)
     }
-    static func run(_ g: Grid, from src: [(Int32, Float)], to rec: [Ear], seconds: Double = 1.2, stop: UnsafePointer<Int32>? = nil) -> (re: [Float], im: [Float])? {
+    static func run(_ g: Grid, from src: [(Int32, Float)], to rec: [Ear], frequencies: [Double] = Sim.freqs, seconds: Double = 1.2, stop: UnsafePointer<Int32>? = nil) -> (re: [Float], im: [Float])? {
+        let freqs = frequencies, nf = frequencies.count
+        guard nf > 0 else { return nil }
         var re = [Float](repeating: 0, count: rec.count * nf), im = re
         let ok = sala_run(Int32(g.cells.count), g.nb, g.K, g.loss, g.sides, Int32(src.count), src.map(\.0), src.map(\.1), Int32(rec.count), rec.flatMap(\.c), rec.flatMap(\.w), Int32(nf), freqs, seconds, &re, &im, stop)
         return ok == 1 ? (re, im) : nil

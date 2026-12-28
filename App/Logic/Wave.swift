@@ -5,13 +5,13 @@ struct Slice { var nx: Int, ny: Int, sx: Double, sy: Double, x0: Double, y0: Dou
 /// Il colpo che parte dalle casse e rimbalza: una pressione per cella e per istante.
 struct Pulse { var slice: Slice; var frames: Int; var dt: Double; var data: [Float]; var peak: [Float] }
 /// Una nota tenuta: ampiezza e fase in ogni punto, per tutte le frequenze.
-struct Tones { var slice: Slice; var re: [Float]; var im: [Float]
+struct Tones { var slice: Slice; var re: [Float]; var im: [Float]; var bins = Sim.nf
     /// Pressione in un punto qualsiasi, mescolando i quattro quadretti intorno. Dove c'è un muro vale il quadretto in cui sei.
     func db(_ p: Pt, _ f: Int) -> Double? {
         func cell(_ i: Int, _ j: Int) -> Int? { guard i >= 0, j >= 0, i < slice.nx, j < slice.ny else { return nil }; let c = Int(slice.map[j * slice.nx + i]); return c < 0 ? nil : c }
         let x = (p.x - slice.x0) / slice.sx, y = (p.y - slice.y0) / slice.sy; guard x >= 0, y >= 0, let own = cell(Int(x), Int(y)) else { return nil }
         let i = Int((x - 0.5).rounded(.down)), j = Int((y - 0.5).rounded(.down)), u = x - 0.5 - Double(i), v = y - 0.5 - Double(j); var a = 0.0, b = 0.0
-        for (di, dj, g) in [(0, 0, (1 - u) * (1 - v)), (1, 0, u * (1 - v)), (0, 1, (1 - u) * v), (1, 1, u * v)] { let o = (cell(i + di, j + dj) ?? own) * Sim.nf + f; a += g * Double(re[o]); b += g * Double(im[o]) }
+        for (di, dj, g) in [(0, 0, (1 - u) * (1 - v)), (1, 0, u * (1 - v)), (0, 1, (1 - u) * v), (1, 1, u * v)] { let o = (cell(i + di, j + dj) ?? own) * bins + f; a += g * Double(re[o]); b += g * Double(im[o]) }
         return 10 * log10(max(1e-20, a * a + b * b))
     }
 }
@@ -41,20 +41,27 @@ enum Wave {
         return Pulse(slice: s, frames: frames, dt: dt, data: out, peak: peak)
     }
     /// Casse e sub insieme, col crossover e i livelli impostati.
-    static func tones(_ p: Project) -> Tones? {
-        let g = Sim.grid(p.room); guard g.cells.count > 20 else { return nil }; let (s, rec) = slice(g, p.earZ); guard !rec.isEmpty else { return nil }; var re = [Float](repeating: 0, count: rec.count * Sim.nf), im = re
+    static func tones(_ p: Project, frequencies: [Double] = Sim.freqs) -> Tones? {
+        let count = frequencies.count
+        let g = Sim.grid(p.room); guard g.cells.count > 20 else { return nil }; let (s, rec) = slice(g, p.earZ); guard !rec.isEmpty else { return nil }; var re = [Float](repeating: 0, count: rec.count * count), im = re
         func add(_ src: [(Int32, Float)], _ gain: [Cx]) -> Bool {
-            guard let r = Sim.run(g, from: src, to: rec) else { return false }
-            for c in rec.indices { for f in 0..<Sim.nf { let o = c * Sim.nf + f, a = Double(r.re[o]), b = Double(r.im[o]), q = gain[f]; re[o] += Float(a * q.re - b * q.im); im[o] += Float(a * q.im + b * q.re) } }; return true
+            guard let r = Sim.run(g, from: src, to: rec, frequencies: frequencies) else { return false }
+            for c in rec.indices { for f in 0..<count { let o = c * count + f, a = Double(r.re[o]), b = Double(r.im[o]), q = gain[f]; re[o] += Float(a * q.re - b * q.im); im[o] += Float(a * q.im + b * q.re) } }; return true
         }
         let cut = p.filter.on && !p.subs.isEmpty, x = p.filter, sr = p.subResponse()
-        let main = Sim.freqs.map { f -> Cx in let r = Audio.rolloff(p.speaker, f, p.low) * 0.5.squareRoot(); return cut ? r * Audio.filter(x.slope, high: true, x.fc, f) : r }
+        let main = frequencies.map { f -> Cx in let r = Audio.rolloff(p.speaker, f, p.low) * 0.5.squareRoot(); return cut ? r * Audio.filter(x.slope, high: true, x.fc, f) : r }
         for q in sources(p, g) where !add(q, main) { return nil }
-        let low = Sim.freqs.indices.map { i -> Cx in let f = Sim.freqs[i]; var r = sr[i]; if cut { r = r * Audio.filter(x.slope, high: false, x.fc, f) }; if p.subModel == nil { r = r * Reach.gain(p.woofer, p.box, f) }; let k: Double = pow(10, x.gain / 20) * (x.invert ? -1 : 1), a: Double = -2 * Double.pi * f * x.delay / 1000; return r * Cx(k * cos(a), k * sin(a)) }
+        func subGain(_ f: Double) -> Cx {
+            let k = Sim.freqs.firstIndex { $0 >= f } ?? Sim.nf-1
+            guard k > 0 else { return sr[0] }
+            let t = (f-Sim.freqs[k-1])/(Sim.freqs[k]-Sim.freqs[k-1])
+            return sr[k-1]*(1-t) + sr[k]*t
+        }
+        let low = frequencies.indices.map { i -> Cx in let f = frequencies[i]; var r = subGain(f); if cut { r = r * Audio.filter(x.slope, high: false, x.fc, f) }; if p.subModel == nil { r = r * Reach.gain(p.woofer, p.box, f) }; let k: Double = pow(10, x.gain / 20) * (x.invert ? -1 : 1), a: Double = -2 * Double.pi * f * x.delay / 1000; return r * Cx(k * cos(a), k * sin(a)) }
         for n in p.subs.indices where !add(g.spread(p.subs[n].x, p.subs[n].y, p.base(.sub(n)) + p.subLook.h / 2000), low) { return nil }
         // Anche l'equalizzatore, se è acceso: la mappa mostra quello che senti davvero.
-        if p.eqOn, !p.eq.isEmpty { let k = Sim.freqs.map { f in Float(p.eq.reduce(1.0) { $0 * Audio.bell($1, f) }) }; for c in rec.indices { for f in 0..<Sim.nf { re[c * Sim.nf + f] *= k[f]; im[c * Sim.nf + f] *= k[f] } } }
-        return Tones(slice: s, re: re, im: im)
+        if p.eqOn, !p.eq.isEmpty { let k = frequencies.map { f in Float(p.eq.reduce(1.0) { $0 * Audio.bell($1, f) }) }; for c in rec.indices { for f in 0..<count { re[c * count + f] *= k[f]; im[c * count + f] *= k[f] } } }
+        return Tones(slice: s, re: re, im: im, bins: count)
     }
     /// Quanto resta una nota bassa prima di sparire, in secondi per 60 dB.
     static func decay(_ p: Project) -> [(hz: Double, s: Double)] {
