@@ -9,9 +9,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: |
-          git ls-files App/Logic App/UI '*.html' '.github/workflows/*' | grep -E 'swift$|html$|yml$'
-          git grep -nE 'func (remember|forget)|onOpenURL|Wave.decay|func importProject|struct Store|class Store|struct Take|func optimize' -- 'App/*.swift' 'Tests/main.swift' | cut -c1-160 || true
       - run: swift test -c release --package-path sandbox_chatgpt/core_modules
   regression:
     runs-on: ubuntu-latest
@@ -24,6 +21,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: bash Strumenti/prova-linux.sh Tests/Acustica.swift
+      - run: |
+          (echo "@testable import Sala"; cat App/Misure/RoomBridge.swift) > /tmp/bridge.swift
+          swiftc -typecheck -I /tmp/sala-prova -import-objc-header App/Native/engine.h sandbox_chatgpt/core_modules/RoomImportValidator.swift /tmp/bridge.swift
       - run: |
           O=/tmp/sala-prova
           (echo "@testable import Sala"; cat Tests/Misure.swift) > "$O/m/main.swift"

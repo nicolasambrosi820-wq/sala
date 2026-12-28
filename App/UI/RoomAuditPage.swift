@@ -39,6 +39,7 @@ struct RoomAuditPage: View {
     var body: some View {
         NavigationStack {
             List {
+                NavigationLink("Misure sul campo") { TrialPage() }
                 NavigationLink(L("Rilievo e microfono")) { SurveyPage(survey:p.survey ?? RoomSurvey()) }
                 if p.survey?.mismatch(room) == true { Text(L("Le diagonali non tornano. Controlla i vertici prima della posa.")).foregroundStyle(.orange) }
                 conditions
