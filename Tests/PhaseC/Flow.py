@@ -8,5 +8,6 @@ assert 'RoomImportValidator.validate(data)' in form and 'RoomBridge.convert' in 
 assert 'draft.source ?? data' in form and 'model.pick(amp)' in form
 assert 'RoomDraftC.incomplete(raw)' in store and 'RoomFilesC.save(draft)' in store
 assert 'try preserveC()' in store and 'options:.withoutOverwriting' in store
-assert 'RoomFilesC.saveLimits' in rooms
+assert 'store.updateLimitsC' in rooms
 print("PASS C: routes, review, recovery, preferences")
+assert 'candidatesC?.filter' in store and 'guard self.allowedC(f.project)' in store

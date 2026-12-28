@@ -150,11 +150,15 @@ extension Setup118 {
     }
 }
 extension TrialRow {
-    func actions118(_ rows:[TrialRow]) -> [String] {
+    func actions118(_ rows:[TrialRow],stationary:String? = nil,treatment:Bool = true) -> [String] {
         guard usable118 else { return [] }
         var result = [String]()
         let report = suggestions(rows)
-        if let a = report?.actions.first { result.append(a) }
+        if let a = report?.actions.first {
+            if let stationary, (report?.actions.count ?? 0) > 1 {
+                result.append(stationary)
+            } else { result.append(a) }
+        }
         else if !rows.contains(where:{ $0.usable118 && $0.point.role == .verifica_oos }) {
             result.append("Completa la scansione per verificare il modello lontano dalla posizione di partenza.")
         }
@@ -175,10 +179,10 @@ extension TrialRow {
             result.append("Prova una coperta dietro la testa e ripeti al centro. Se l’eco cala, hai individuato una superficie da trattare.")
         }
         if let report {
-            if report.actions.count > 1 { result.append(report.actions[1]) }
+            if treatment && report.actions.count > 1 { result.append(report.actions[1]) }
             if let power = report.details.requestedPowerFactor,power > 1 {
                 let limited = (report.details.availablePowerFactor ?? 0) < power*pow(10,0.3)
-                result.append(limited ? "Non aumentare i bassi nel buco. Il margine è insufficiente o ignoto." : "Non amplificare il buco. Spostare la cassa può ridurre la cancellazione.")
+                result.append(limited ? "Non aumentare i bassi nel buco. Il margine è insufficiente o ignoto." : "Non amplificare il buco. Verifica prima la causa della cancellazione.")
             } else if report.actions.count == 3 { result.append("Solo se il picco rimane, riduci quella frequenza con l’equalizzatore.") }
         }
         if result.count < 3 && channel.source != nil {

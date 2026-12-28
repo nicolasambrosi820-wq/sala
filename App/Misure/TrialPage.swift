@@ -540,12 +540,13 @@ struct TrialPage: View {
             else if worse { Text("La correzione peggiora almeno un punto di controllo. Verifica le distanze e riprova.") }
             else if checks.isEmpty { Text("Completa i punti di controllo per confrontare previsione e misura.") }
             else { Text("Non ci sono ancora prove sufficienti per cambiare il modello. Resta attiva la stanza originale.") }
-            if book.active.contains(where:{ $0.anomaly118 }) { Text("Alcune frequenze o riflessioni non tornano. Controlla le quote e riprova con la cassa spostata di 30 cm.").foregroundStyle(Theme.near) }
+            if book.active.contains(where:{ $0.anomaly118 }) { Text((store.limitsC?.speakersCM ?? 30) < 30 ? LocalizedStringKey("Controlla le quote e ripeti la misura senza muovere le casse.") : LocalizedStringKey("Alcune frequenze o riflessioni non tornano. Controlla le quote e riprova con la cassa spostata di 30 cm.")).foregroundStyle(Theme.near) }
             if row.phone { Text("Sotto 60 Hz il microfono dell’iPhone è poco affidabile. Questa parte è esclusa.").font(.callout).foregroundStyle(Theme.near) }
         }.surface119()
     }
     private func advice(_ row:TrialRow) -> some View {
-        let list = row.actions118(book.active)
+        let list = row.actions118(book.active, stationary:(store.limitsC?.speakersCM ?? 30) < 30 ? String(localized:"Lascia ferme le casse. Confronta i due canali dallo stesso punto.") : nil,
+                                  treatment:store.limitsC.map { $0.panels != .none } ?? true)
         return VStack(alignment:.leading,spacing:14) {
             Text("Cosa fare adesso").font(.headline)
             ForEach(list.indices,id:\.self) { i in

@@ -43,7 +43,7 @@ struct RoomLibraryB: View {
                             .navigationTitle("Vincoli")
                             .toolbar {
                                 Button("Salva") {
-                                    do { try RoomFilesC.saveLimits(limits,id:rooms.currentID); dismiss() }
+                                    do { try store.updateLimitsC(limits); dismiss() }
                                     catch { errorText = error.localizedDescription }
                                 }
                             }

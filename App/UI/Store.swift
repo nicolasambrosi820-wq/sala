@@ -227,6 +227,7 @@ struct Favorite: Codable, Identifiable {
     }
 
     private func load() {
+        limitsC = RoomFilesC.limits(current)
         let s = (try? Data(contentsOf: Self.file(current))).flatMap(Self.read); project = s?.project ?? .start; takes = s?.takes ?? s?.measured.map { [Take(ear: project.ear, z: project.earZ, data: $0)] } ?? []; for i in takes.indices {
             if takes[i].acquisitionID == nil { takes[i].acquisitionID = UUID() }
             if takes[i].role == nil { takes[i].role = .taratura }
@@ -284,7 +285,7 @@ struct Favorite: Codable, Identifiable {
         let previous = current
         add(Saved(name: free(name + L(" copia")), project: project, reference: reference))
         if current != previous, let limits = RoomFilesC.limits(previous) {
-            do { try RoomFilesC.saveLimits(limits, id:current) } catch { problem = error.localizedDescription }
+            do { try updateLimitsC(limits) } catch { problem = error.localizedDescription }
         }
     }
     func rename(_ n: String) { let t = n.trimmingCharacters(in: .whitespacesAndNewlines); guard !t.isEmpty, let k = entries.firstIndex(where: { $0.id == current }) else { return }; entries[k].name = t; save() }
@@ -446,7 +447,29 @@ struct Favorite: Codable, Identifiable {
     func place() { let sub = shop == .sub; edit { p in if p.car != nil { if sub { p.car?.sub = true; p.subModel = nil } else { p.car?.frontW = p.mainWoofer; p.car?.front = p.mainWoofer.name }; return }; if sub { p.subModel = nil; p.subFinish = .legno; if p.subs.isEmpty { p.subs.append(Sub(x: p.room.bounds.x1, y: p.room.bounds.y0)) } } else { p.speaker = p.mainLook; p.speakerFinish = .legno; p.speakerZ = p.mainLook.form == "f" ? 0 : max(0.5, p.speakerZ) }; p.tidy() } }
     /// Segna un passo della guida come fatto, senza entrare in Annulla.
     func mark(_ id: String) { guard !project.done.contains(id) else { return }; project.done.append(id); save() }
-    private(set) var fixes: [Project.Fix]?
+    private var candidatesC: [Project.Fix]?
+    private(set) var limitsC: RoomLimitsC?
+    func updateLimitsC(_ limits: RoomLimitsC) throws {
+        try RoomFilesC.saveLimits(limits,id:current)
+        limitsC = limits
+        chosen = nil
+        trail = nil
+    }
+    private func allowedC(_ other: Project) -> Bool {
+        guard let limitsC else { return true }
+        let p = project
+        guard p.speakers.count == other.speakers.count, p.subs.count == other.subs.count else { return false }
+        if limitsC.panels == .none && other.room.panels != p.room.panels { return false }
+        let main = zip(p.speakers,other.speakers).map { hypot($0.x - $1.x,$0.y - $1.y) }.max() ?? 0
+        let bass = zip(p.subs,other.subs).map { hypot($0.x - $1.x,$0.y - $1.y) }.max() ?? 0
+        let listener = hypot(p.ear.x - other.ear.x,p.ear.y - other.ear.y)
+        return limitsC.allows(speakers:hypot(main,p.speakerZ - other.speakerZ),
+                              seat:hypot(listener,p.earZ - other.earZ),sub:bass)
+    }
+    private(set) var fixes: [Project.Fix]? {
+        get { candidatesC?.filter { allowedC($0.project) } }
+        set { candidatesC = newValue }
+    }
     private(set) var fixing = false
     /// Richiude la proposta e torna al problema.
     func dropFixes() { fixes = nil; note = nil }
@@ -470,7 +493,7 @@ struct Favorite: Codable, Identifiable {
     /// Il voto prima dell'ultima mossa accettata.
     private(set) var before: Int?
     /// Il rimedio che rende di più per la fatica che chiede, se la differenza si sente.
-    var best: Project.Fix? { guard let f = fixes, let c = curve else { return nil }; if let k = chosen, let q = f.first(where: { $0.id == k }) { return q }; return project.choose(f, now: Score(project, c)) }
+    var best: Project.Fix? { guard let f = fixes, !f.isEmpty, let c = curve else { return nil }; if let k = chosen, let q = f.first(where: { $0.id == k }) { return q }; return project.choose(f, now: Score(project, c)) }
     /// "Non posso": la mossa va via e si cerca la successiva. Per il sub si prova prima un altro punto.
     func cannot(_ f: Project.Fix) {
         edit("nonposso") { p in
@@ -521,6 +544,7 @@ struct Favorite: Codable, Identifiable {
         guard let s = solution, !placing else { return }; placing = true; spot = nil; let p = project, old = curve?.flat ?? 0
         DispatchQueue.global(qos: .userInitiated).async { let f = p.bestSpeakers(s); DispatchQueue.main.async {
             self.placing = false; guard self.project == p, let f else { return }
+            guard self.allowedC(f.project) else { self.spot = String(localized:"La posizione proposta supera i tuoi limiti. Nessuna modifica applicata."); return }
             if f.project.speakers == p.speakers { self.spot = p.support(.speaker(0)) != nil ? L("Su questo mobile sono già nel posto migliore.") : L("Sono già nel posto migliore di questa stanza."); return }
             withAnimation { self.selected = nil; self.use(f); self.spot = nil }; self.note = L("Scarto da \(num(old)) a \(num(f.flat)) dB.")
         } }
@@ -575,7 +599,7 @@ struct Favorite: Codable, Identifiable {
     /// Una mossa scelta a mano dalla pagina del voto: si mostra al posto della migliore.
     private(set) var chosen: String?
     /// Dalla pagina del voto: porta quella mossa nella scheda Suono, con i suoi passi e le frecce.
-    func pick(_ f: Project.Fix) { chosen = f.id; go(.better); trail = Store.trail(project, f.project) }
+    func pick(_ f: Project.Fix) { guard allowedC(f.project) else { return }; chosen = f.id; go(.better); trail = Store.trail(project, f.project) }
     /// La porta o la finestra che stai modificando: toccando un muro ci va sopra.
     @ObservationIgnored var hang: UUID?
     // Azioni
@@ -603,7 +627,7 @@ struct Favorite: Codable, Identifiable {
         edit { p in p.apply(f); p.tidy(); if let s, p.subs.count > had { for k in had..<p.subs.count { p = p.optimized(s, moving: k) } } }
     }
     /// Usa un rimedio e dice cosa è cambiato.
-    func use(_ f: Project.Fix) { did = f.act.isEmpty ? f.name : f.act; let old = curve?.flat ?? f.flat, was = project; before = score?.total; defer { trail = Store.trail(was, f.project) }; edit { p in p = f.project; p.done = was.done; p.phaseSub = was.phaseSub; p.phaseMain = was.phaseMain; p.stepSub = was.stepSub; p.stepMain = was.stepMain; p.sizeSub = was.sizeSub; p.sizeMain = was.sizeMain; p.plan = f.project.steps(from: was) }; note = L("\(f.name): fatto. Scarto da \(num(old)) a \(num(f.flat)) dB.") }
+    func use(_ f: Project.Fix) { guard allowedC(f.project) else { note = String(localized:"Questa proposta supera i limiti della stanza."); return }; did = f.act.isEmpty ? f.name : f.act; let old = curve?.flat ?? f.flat, was = project; before = score?.total; defer { trail = Store.trail(was, f.project) }; edit { p in p = f.project; p.done = was.done; p.phaseSub = was.phaseSub; p.phaseMain = was.phaseMain; p.stepSub = was.stepSub; p.stepMain = was.stepMain; p.sizeSub = was.sizeSub; p.sizeMain = was.sizeMain; p.plan = f.project.steps(from: was) }; note = L("\(f.name): fatto. Scarto da \(num(old)) a \(num(f.flat)) dB.") }
     func align() { guard let s = solution else { return }; let f = project.aligned(s); edit { $0.filter = f } }
     func correct() -> Bool {
         guard let s = solution else { return false }; var p = project; p.eqOn = false
