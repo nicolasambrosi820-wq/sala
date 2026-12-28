@@ -65,13 +65,13 @@ enum Wave {
     }
     /// Quanto resta una nota bassa prima di sparire, in secondi per 60 dB.
     static func decay(_ p: Project) -> [(hz: Double, s: Double)] {
-        let g = Sim.grid(p.room); guard g.cells.count > 20 else { return [] }; let src = sources(p, g), rec = [Int32(g.near(p.ear.x, p.ear.y, p.earZ))]
+        let g = Sim.grid(p.room); guard g.cells.count > 20 else { return [] }; let src = sources(p, g); guard let rec = ContinuousEar(g,p) else { return [] }
         let every = max(1, Int(0.0009 / g.dt))
         var previous = [Int:Double](), stable = [Int:Double]()
         for duration in [1.0, 2.0, 4.0, 7.0, 10.0] {
             let frames = Int(duration / (g.dt * Double(every)))
             var out = [Float](repeating: 0, count: frames)
-            let dt = movie(g, src, rec, every: every, frames: frames, &out)
+            let dt = rec.trace(g,src,every:every,into:&out)
             guard dt > 0 else { return [] }
             for hz in [40,63,125] where stable[hz] == nil {
                 let f = Double(hz)

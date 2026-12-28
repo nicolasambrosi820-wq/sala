@@ -83,18 +83,7 @@ enum TrialAnalysis {
         guard spectrum.count > 25 else { throw TrialError("Banda calibrata insufficiente") }
         r.levels = spectrum.map { $0.db }
         r.firstHz = spectrum.first?.hz; r.stepHz = spectrum[1].hz-spectrum[0].hz
-        var ranked = [(Double,Double)]()
-        let radius = max(3,Int(3/(r.stepHz ?? 0.2)))
-        if spectrum.count > 2*radius {
-            for i in radius..<(spectrum.count-radius) {
-                let b = spectrum[i]
-                let local = spectrum[(i-radius)...(i+radius)]
-                if local.allSatisfy({ $0.db <= b.db }), b.db-max(local.first!.db,local.last!.db) > 1.5 {
-                    ranked.append((b.hz,b.db))
-                }
-            }
-        }
-        r.peaks = ranked.sorted { $0.1 > $1.1 }.prefix(15).map { $0.0 }
+        r.peaks = ModalPeaks.detect(r.levels,first:spectrum[0].hz,step:spectrum[1].hz-spectrum[0].hz)
         if let n = r.channel.source {
             r.expectedMS = Wave.echoes(project).filter { $0.speaker == n && $0.ms >= 0.7 && $0.ms < 80 }
                 .sorted { $0.db > $1.db }.prefix(6).map { $0.ms }

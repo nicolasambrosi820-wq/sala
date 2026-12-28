@@ -42,6 +42,7 @@ struct TrialRow: Codable, Identifiable {
     var summaries = [String]()
     var t20: Double?
     var bassT20: Double?
+    var micOffsetZ: Double?
     var modalRatios: [String:Double]?
     var check: LFCheck?
     var ready = false
@@ -109,7 +110,7 @@ struct LFOverlay: Codable, Equatable {
                 for r in train {
                     let peaks = r.peaks.filter { abs($0/m.hz-1) <= tol && (!r.phone || $0 >= 60) }
                     guard peaks.count == 1, let f = peaks.first, let db = r.sample(f) else { break }
-                    let position = [p.ear.x+r.point.x-b.x0,p.ear.y+r.point.y-b.y0,p.earZ][axis]
+                    let position = [p.ear.x+r.point.x-b.x0,p.ear.y+r.point.y-b.y0,p.earZ+(r.micOffsetZ ?? 0)][axis]
                     let gain = abs(cos(Double.pi*Double(m.order[axis])*position/lengths[axis]))
                     guard gain > 0.1 else { break }
                     residual.append(db-20*log10(gain))
@@ -163,8 +164,8 @@ struct LFOverlay: Codable, Equatable {
         guard g.cells.count > 20 else { return [:] }
         let count = Int(3/g.dt)
         var ref = [Float](repeating:0,count:count)
-        let mic = Int32(g.near(p.ear.x,p.ear.y,p.earZ))
-        let dt = Wave.movie(g,[LFCheck.source(p,n,g)],[mic],every:1,frames:count,&ref)
+        guard let mic = ContinuousEar(g,p) else { return [:] }
+        let dt = mic.trace(g,[LFCheck.source(p,n,g)],every:1,into:&ref)
         guard dt > 0 else { return [:] }
         var result = [String:Double]()
         for m in isolated {
@@ -215,10 +216,10 @@ struct LFCheck: Codable {
     static func priorDecay(_ p:Project,_ n:Int) -> Double? {
         let g = Sim.grid(p.room)
         guard g.cells.count > 20 else { return nil }
-        let rec = Int32(g.near(p.ear.x,p.ear.y,p.earZ))
+        guard let rec = ContinuousEar(g,p) else { return nil }
         let count = Int(3/g.dt)
         var v = [Float](repeating:0,count:count)
-        let dt = Wave.movie(g,[source(p,n,g)],[rec],every:1,frames:count,&v)
+        let dt = rec.trace(g,[source(p,n,g)],every:1,into:&v)
         return dt > 0 ? decay(v.map(Double.init),dt) : nil
     }
     static func decay(_ samples:[Double],_ dt:Double,hz:Double = 125,q:Double = 1.41) -> Double? {
@@ -239,8 +240,8 @@ struct LFCheck: Codable {
     static func response(_ p:Project,_ n:Int,_ hz:[Double],_ o:LFOverlay?) -> [Double]? {
         let g = Sim.grid(p.room,overlay:o)
         guard g.cells.count > 20 else { return nil }
-        let rec = Sim.Ear(g.near(p.ear.x,p.ear.y,p.earZ))
-        guard let out = Sim.run(g,from:source(p,n,g),to:[rec],frequencies:hz) else { return nil }
+        guard let rec = ContinuousEar(g,p) else { return nil }
+        guard let out = rec.response(g,source(p,n,g),hz) else { return nil }
         var values = [Double]()
         for i in hz.indices {
             let amp = hypot(Double(out.re[i]),Double(out.im[i]))
