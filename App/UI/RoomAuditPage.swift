@@ -51,7 +51,7 @@ struct RoomAuditPage: View {
                 modal
                 reverb
                 panels
-                NavigationLink("JCA · JCAL") { PorousPage(c:room.soundSpeed) }
+                NavigationLink("Modello materiali porosi") { PorousPage(c:room.soundSpeed) }
                 NavigationLink(L("Trattamenti su misura")) { ResonatorPage(lab:ResonatorLab(c:room.soundSpeed)) }
                 if ready { ShareLink(item: report) { Label(L("Esporta il riepilogo"),systemImage:"square.and.arrow.up") } }
             }
@@ -218,20 +218,38 @@ struct RoomAuditPage: View {
     }
     private var reverb: some View {
         Section {
-            ForEach(Bands.hz.indices,id:\.self) { i in
-                LabeledContent("\(Int(Bands.hz[i])) Hz",value:time(room.echo(i))+" / "+time(room.eyring(i)))
-            }
+            Grid(alignment:.trailing,horizontalSpacing:12,verticalSpacing:9) {
+                GridRow {
+                    Text("Banda")
+                    Text("Con mobili")
+                    Text("Stanza vuota")
+                }.font(.subheadline.bold())
+                ForEach(Bands.hz.indices,id:\.self) { i in
+                    GridRow {
+                        Text("\(Int(Bands.hz[i])) Hz")
+                        Text(time(room.echo(i)))
+                        Text(time(room.eyring(i)))
+                    }.monospacedDigit()
+                }
+            }.font(.callout)
             Text(L("Sabine con arredi / Eyring per il solo involucro. A 125 Hz la prima cifra è una stima dei bassi.")).font(.footnote)
             Stepper(L("Obiettivo a 500 Hz") + "  " + time(target),value:$target,in:0.2...1.2,step:0.05)
             LabeledContent(L("Assorbimento aggiuntivo stimato"),value:num(max(0,0.161*room.volume*(1/target-1/max(room.reverb,0.01))))+" m²")
             Text(L("Area equivalente, non superficie di pannelli. Conferma con una misura prima e dopo.")).font(.footnote)
         } header: { Text(L("Stima per banda")) }
     }
+    private func panelPosition(_ q:AcousticPanel) -> String {
+        guard q.kind.corner, room.poly.indices.contains(q.wall) else { return "Parete \(q.wall+1)" }
+        let c = room.poly[q.wall], b = room.bounds
+        let front = (c.y-(b.y0+b.y1)/2)*Setup118.direction(p) > 0
+        let label = (front ? "Angolo anteriore" : "Angolo posteriore") + (c.x < (b.x0+b.x1)/2 ? " sinistro" : " destro")
+        return room.poly.count == 4 ? label : label+" · vertice \(q.wall+1)"
+    }
     private var panels: some View {
         Section {
             if room.panels.isEmpty { Text(L("Aggiungi un pannello alla stanza per impostarne i dati.")) }
             ForEach(room.panels) { q in
-                NavigationLink(q.name + " · " + L("Parete") + " \(q.wall+1)") { PanelAuditEditor(panel:q) }
+                NavigationLink(q.name + " · " + panelPosition(q)) { PanelAuditEditor(panel:q) }
             }
         } header: { Text(L("Dati dei pannelli")) }
     }
@@ -297,3 +315,4 @@ private struct PanelAuditEditor: View {
         }
     }
 }
+

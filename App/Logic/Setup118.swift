@@ -110,3 +110,80 @@ extension TrialRow {
         return Advice118.report(evidence,check:check)
     }
 }
+
+
+extension Setup118 {
+    func notes118() -> [String] {
+        var lines = [speaker,onkyo ? "Onkyo TX-SR608" : "Amplificatore non documentato"]
+        func add(_ label:String,_ fact:Fact118<Double>) {
+            let value = fact.value.map { String(format:"%g",$0) } ?? "—"
+            lines.append(label+" "+value+" · "+fact.origin.rawValue+" · "+(fact.source ?? "dato assente"))
+        }
+        if bw {
+            add("Sensibilità (dB)",Drive118.sensitivity)
+            add("Nominale (Ω)",Drive118.nominal)
+            add("Minimo (Ω)",Drive118.minimum)
+            lines.append("EPDR sconosciuta. Manca la curva di fase.")
+        }
+        if onkyo {
+            add("Potenza continua 8 Ω (W)",Drive118.continuous8)
+            add("Potenza continua 4 Ω (W)",Drive118.continuous4)
+            add("Potenza dinamica 4 Ω (W)",Drive118.dynamic4)
+            add("Fattore di smorzamento",Drive118.damping)
+        }
+        for kind in [Driver118.Kind.woofer,.tweeter,.reflex] {
+            let item = driver(kind)
+            if item.z.value != nil { add(kind.rawValue+" (m)",item.z) }
+        }
+        if let m = margin,let c = cable,let i = load {
+            lines.append("Stima per una cassa in campo libero. Riferimento FTC da scheda, nessuna misura assoluta.")
+            lines.append(String(format:"%.2f m · %.1f dB medi + %.1f dB di cresta · limite teorico %.1f dB · margine %.1f dB",distance,average,crest,m.spl,m.headroom))
+            lines.append(String(format:"Rame %.2f m × %.2f mm² · %.3f Ω · DF %.1f · %.2f dB nominali",meters,section,c.ohm,c.df,c.db))
+            lines.append(String(format:"Richiesta al minimo a tensione piena %.1f A RMS / %.1f A di picco. Erogazione non verificata.",i.rms,i.peak))
+        } else { lines.append("Margine non stimabile con questo canale o profilo.") }
+        if let s = Drive118.split(hz:60,crossover:cutoff) {
+            lines.append(String(format:"Filtro ideale a %.0f Hz · a 60 Hz escursione residua %.0f%% e potenza %.0f%%",cutoff,s.excursion*100,s.powerFraction*100))
+        }
+        return lines
+    }
+}
+extension TrialRow {
+    func actions118(_ rows:[TrialRow]) -> [String] {
+        guard usable118 else { return [] }
+        var result = [String]()
+        let report = suggestions(rows)
+        if let a = report?.actions.first { result.append(a) }
+        else { result.append("Ripeti al centro allo stesso volume per controllare che il risultato sia stabile.") }
+        if let config = setup118 {
+            if let cable = config.cable,cable.db < -1 { result.append("Verifica lunghezza e sezione dei cavi per ridurre la perdita di livello.") }
+            if let m = config.margin,m.headroom < 3 {
+                result.append("Abbassa il volume. Il margine stimato per i picchi è ridotto.")
+            }
+            if let i = config.load,let watts = Drive118.dynamic4.value,i.rms > sqrt(watts/4),report?.details.requestedPowerFactor ?? 0 > 1 {
+                result.append("Evita di alzare i bassi. La corrente disponibile sul carico minimo non è confermata.")
+            }
+            if let split = Drive118.split(hz:60,crossover:config.cutoff),split.powerFraction < 0.5 {
+                result.append("Confronta le casse da sole e con il sub per controllare il passaggio dei bassi.")
+            }
+        }
+        if let report {
+            if report.actions.count > 1 { result.append(report.actions[1]) }
+            if let power = report.details.requestedPowerFactor,power > 1 {
+                let limited = (report.details.availablePowerFactor ?? 0) < power*pow(10,0.3)
+                result.append(limited ? "Non aumentare i bassi nel buco. Il margine è insufficiente o ignoto." : "Non amplificare il buco. Spostare la cassa può ridurre la cancellazione.")
+            } else if report.actions.count == 3 { result.append("Solo se il picco rimane, riduci quella frequenza con l’equalizzatore.") }
+        }
+        if result.count > 5 { return Array(result.prefix(3))+Array(result.suffix(2)) }
+        return result
+    }
+}
+
+extension TrialRow {
+    var anomaly118: Bool {
+        guard usable118,point.role == .verifica_oos else { return false }
+        let timing = FieldTrial.match(expectedMS,arrivals,time:true)
+        if timing.contains(where:{ abs($0.reference-$0.observed) > 0.5 }) { return true }
+        if let c = check,let stats = ModalMetrics(c).post { return stats.maximum > 4 }
+        return FieldTrial.match(predicted,peaks).contains { $0.percent > 4 }
+    }
+}
