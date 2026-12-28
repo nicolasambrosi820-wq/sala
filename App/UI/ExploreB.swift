@@ -24,6 +24,7 @@ private struct SectionB: Identifiable {
 struct ExploreB: View {
     @Environment(Store.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @State private var searching = false
     @State private var query = ""
     @State private var audit = false
     @State private var confirmCar = false
@@ -43,7 +44,6 @@ struct ExploreB: View {
                 ToolB(String(localized: "Video da condividere"), .panel(.clip))
             ]),
             SectionB(title: String(localized: "Visita"), icon: "building.columns", tools: [
-                ToolB(String(localized: "Visita una sala"), .panel(.explore)),
                 ToolB(String(localized: "Sala delle valvole"), .visit(.valvole)),
                 ToolB(String(localized: "Salotto anni 70"), .visit(.settanta)),
                 ToolB(String(localized: "Essenziale"), .visit(.essenziale)),
@@ -89,16 +89,11 @@ struct ExploreB: View {
     var body: some View {
         NavigationStack {
             List {
-                if query.isEmpty {
+                if !searching && query.isEmpty {
                     ForEach(groups) { group in
                         NavigationLink {
                             List { rows(group.tools) }.navigationTitle(group.title)
                         } label: { Label(group.title, systemImage: group.icon) }
-                    }
-                    Section {
-                        NavigationLink {
-                            List { grouped }.navigationTitle("Tutti gli strumenti")
-                        } label: { Label("Tutti gli strumenti", systemImage: "square.grid.2x2") }
                     }
                 } else { grouped }
             }
@@ -107,7 +102,7 @@ struct ExploreB: View {
                     ContentUnavailableView.search(text: query)
                 }
             }
-            .searchable(text: $query, prompt: "Cerca in Sala")
+            .searchable(text: $query, isPresented: $searching, placement: .navigationBarDrawer(displayMode: .always), prompt: "Tutti gli strumenti")
             .navigationTitle("Esplora")
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Chiudi") { dismiss() } } }
         }

@@ -13,7 +13,9 @@ assert len(tools) == menu.count("ToolB(")
 expected = {"Cinema personale": ".visit(.cinema)", "Auto": ".car",
             "Materiali porosi": ".porous", "Rilievo e microfono": ".survey",
             "Ascolta prima e dopo": ".panel(.listen)", "Verifica acustica": ".audit",
-            "Misura la stanza": ".panel(.measure)", "Visita una sala": ".panel(.explore)"}
+            "Misura la stanza": ".panel(.measure)"}
+assert "Visita una sala" not in menu and "Le mie stanze" not in menu
+assert "if !searching && query.isEmpty" in menu and "isPresented: $searching" in menu
 for name, route in expected.items():
     assert tools[name] == route, name
 for route in tools.values():
