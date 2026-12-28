@@ -179,6 +179,53 @@ struct Favorite: Codable, Identifiable {
         }
         project.tidy(); solve()
     }
+    private func preserveC() throws {
+        let original = Self.file(current)
+        guard !demo, !current.isEmpty, !visiting, FileManager.default.fileExists(atPath:original.path) else { return }
+        let backup = try RoomFilesC.folder("Originali119").appendingPathComponent(current)
+        if !FileManager.default.fileExists(atPath:backup.path) {
+            let bytes = try Data(contentsOf:original)
+            guard Self.read(bytes) != nil else { throw CocoaError(.fileReadCorruptFile) }
+            try bytes.write(to:backup,options:.atomic)
+        }
+    }
+
+    func recoverC() throws {
+        try preserveC()
+        let bytes = try Data(contentsOf:RoomFilesC.folder("Originali119").appendingPathComponent(current))
+        guard var original = try JSONSerialization.jsonObject(with:bytes) as? [String:Any],
+              original["project"] is [String:Any], let saved = Self.read(bytes),
+              Room.valid(saved.project.room.poly) else { throw CocoaError(.fileReadCorruptFile) }
+        let title = free((saved.name ?? name) + String(localized:" recuperata"))
+        original["name"] = title
+        let restored = try JSONSerialization.data(withJSONObject:original)
+        let id = UUID().uuidString
+        try restored.write(to:Self.file(id),options:.withoutOverwriting)
+        entries.append(Entry(id:id,name:title,car:saved.project.car != nil))
+        show(id)
+    }
+
+    func finishC(_ draft: RoomDraftC, model: Project) throws {
+        guard Room.valid(model.room.poly), model.speakers.count == 2 else { throw CocoaError(.fileReadCorruptFile) }
+        let title = free(draft.name.trimmingCharacters(in:.whitespacesAndNewlines))
+        let id = UUID().uuidString
+        let bytes = try JSONEncoder().encode(Saved(name:title,project:model))
+        try RoomFilesC.saveLimits(draft.limits,id:id)
+        try bytes.write(to:Self.file(id),options:.withoutOverwriting)
+        let placeholder = project.ask == 0 && !FileManager.default.fileExists(atPath:Self.file(current).path) && !demo
+        entries.append(Entry(id:id,name:title))
+        if placeholder {
+            saveTask?.cancel()
+            saveTask = nil
+            let oldID = current
+            entries.removeAll { $0.id == oldID }
+            current = ""
+        }
+        show(id)
+        draftC = nil
+        do { try RoomFilesC.remove(draft) } catch { problem = error.localizedDescription }
+    }
+
     private func load() {
         let s = (try? Data(contentsOf: Self.file(current))).flatMap(Self.read); project = s?.project ?? .start; takes = s?.takes ?? s?.measured.map { [Take(ear: project.ear, z: project.earZ, data: $0)] } ?? []; for i in takes.indices {
             if takes[i].acquisitionID == nil { takes[i].acquisitionID = UUID() }
@@ -232,19 +279,34 @@ struct Favorite: Codable, Identifiable {
     func style(_ f: (inout Project) -> Void) { var p = project; f(&p); guard p != project else { return }; project = p; save() }
     func open(_ s: Famous) { add(Saved(name: free(s.name), project: s.project)) }
     func newCar() { var p = Project(); p.car = Car(); p.box = Build.sized(p.box, litres: 30); p.box.back = .vaschetta; p.box.watt = 300; panel = nil; add(Saved(name: free(L("La mia auto")), project: p)) }
-    func duplicate() { flush(); add(Saved(name: free(name + L(" copia")), project: project, reference: reference, takes: takes, diary: diary)) }
+    func duplicate() {
+        flush()
+        let previous = current
+        add(Saved(name: free(name + L(" copia")), project: project, reference: reference))
+        if current != previous, let limits = RoomFilesC.limits(previous) {
+            do { try RoomFilesC.saveLimits(limits, id:current) } catch { problem = error.localizedDescription }
+        }
+    }
     func rename(_ n: String) { let t = n.trimmingCharacters(in: .whitespacesAndNewlines); guard !t.isEmpty, let k = entries.firstIndex(where: { $0.id == current }) else { return }; entries[k].name = t; save() }
     /// Riparte da zero: via progetti, preferiti e scelte. I modelli 3D già scaricati restano, non sono dati tuoi.
     func wipe() {
+        for name in ["BozzeC", "Originali119", "VincoliC"] {
+            if let folder = try? RoomFilesC.folder(name) { try? FileManager.default.removeItem(at:folder) }
+        }
         saveTask?.cancel(); saveTask = nil; for e in entries { try? FileManager.default.removeItem(at: Self.file(e.id)) }; saved = []; for k in ["preferiti", "progetto", "esperto", "benvenuto", "piedi", "taratura", "microfono", "cartella", "cartellaNome", "cartellaData", "cartellaBasi"] { UserDefaults.standard.removeObject(forKey: k) }; expert = false; Notebook.shared.wipe()
         let id = UUID().uuidString; entries = [Entry(id: id, name: L("La mia stanza"))]; show(id); project = .fresh; save(); fresh += 1
     }
-    func deleteCurrent(to back: String? = nil) { guard entries.count > 1 else { return }; saveTask?.cancel(); saveTask = nil; let id = current; entries.removeAll { $0.id == id }; current = ""; show(entries.first { $0.id == back }?.id ?? entries[0].id); try? FileManager.default.removeItem(at: Self.file(id)) }
+    func deleteCurrent(to back: String? = nil) { guard entries.count > 1 else { return }; saveTask?.cancel(); saveTask = nil; let id = current; entries.removeAll { $0.id == id }; current = ""; show(entries.first { $0.id == back }?.id ?? entries[0].id); try? FileManager.default.removeItem(at: Self.file(id))
+        for name in ["Originali119", "VincoliC"] {
+            if let folder = try? RoomFilesC.folder(name) { try? FileManager.default.removeItem(at:folder.appendingPathComponent(id)) }
+        }
+    }
     /// File da mandare a un amico.
     func export() -> URL? {
         let safe = name.map { $0.isLetter || $0.isNumber || $0 == " " ? $0 : "-" }, u = URL.temporaryDirectory.appending(path: String(safe) + ".sala")
         guard let d = try? JSONEncoder().encode(Saved(name: name, project: project, reference: reference, takes: takes, diary: diary, pieces: Cotta.pieces(project.room))) else { return nil }; do { try d.write(to: u, options: .atomic); return u } catch { return nil }
     }
+    var draftC: RoomDraftC?
     var problem: String?
     private(set) var opening = false
     /// Un file grande si legge senza fermare lo schermo.
@@ -255,6 +317,18 @@ struct Favorite: Codable, Identifiable {
             let raw = d.flatMap { $0.count < 60_000_000 ? $0 : nil }
             let json = raw.flatMap { try? JSONSerialization.jsonObject(with:$0) as? [String:Any] }
             let external = json?["project"] == nil && (json?["polygon"] != nil || u.pathExtension.lowercased() == "json")
+            if external, let raw, RoomDraftC.incomplete(raw) {
+                let draft = RoomDraftC(name:u.deletingPathExtension().lastPathComponent, source:raw)
+                DispatchQueue.main.async {
+                    self.opening = false
+                    self.panel = nil
+                    do {
+                        try RoomFilesC.save(draft)
+                        self.draftC = draft
+                    } catch { self.problem = error.localizedDescription }
+                }
+                return
+            }
             let report = external ? raw.map { RoomImportValidator.validate($0) } : nil
             let s: Saved? = raw.flatMap { data in
                 guard let report else { return Self.read(data) }
@@ -478,7 +552,10 @@ struct Favorite: Codable, Identifiable {
         }
     }
     func save() { saveTask?.cancel(); guard !demo, !current.isEmpty else { return }; let w = DispatchWorkItem { [weak self] in self?.write() }; saveTask = w; DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: w) }
-    private func write() { saveTask = nil; let s = Saved(name: name, project: project, reference: reference, takes: takes, diary: diary), u = Self.file(current); DispatchQueue.global(qos: .utility).sync { let e = JSONEncoder(); e.outputFormatting = .sortedKeys; if let d = try? e.encode(s) { try? d.write(to: u, options: .atomic) } } }
+    private func write() {
+        saveTask = nil
+        do { try preserveC() } catch { problem = error.localizedDescription; return }
+         let s = Saved(name: name, project: project, reference: reference, takes: takes, diary: diary), u = Self.file(current); DispatchQueue.global(qos: .utility).sync { let e = JSONEncoder(); e.outputFormatting = .sortedKeys; if let d = try? e.encode(s) { try? d.write(to: u, options: .atomic) } } }
     /// Prima di cambiare progetto o uscire dall'app: niente modifiche perse.
     func flush() { if saveTask != nil { saveTask?.cancel(); write() } }
 
