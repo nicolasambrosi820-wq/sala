@@ -27,18 +27,25 @@ enum Sight3D {
         } }
         return Surf.bitmap(px, W, H).map { UIImage(cgImage: $0) } ?? UIImage()
     }()
-    /// Mappa: azzurro sparisce, bianco giusto, corallo rimbomba.
-    private static let traffic: UIImage = {
-        let f = UIGraphicsImageRendererFormat.plain(); f.scale = 1; f.opaque = false
-        return UIGraphicsImageRenderer(size: CGSize(width: 256, height: 4), format: f).image { x in
-            for i in 0..<256 { let v = Double(i) / 127.5 - 1; func mix(_ a: SIMD3<Double>, _ b: SIMD3<Double>, _ t: Double) -> SIMD3<Double> { a + (b - a) * max(0, min(1, t)) }
-                let blue = SIMD3<Double>(0.27, 0.55, 1), green = SIMD3<Double>(0.97, 0.98, 1), red = SIMD3<Double>(1, 0.45, 0.28), c = v < 0 ? mix(green, blue, (-v - 0.12) / 0.6) : mix(green, red, (v - 0.12) / 0.6)
-                UIColor(red: CGFloat(c.x), green: CGFloat(c.y), blue: CGFloat(c.z), alpha: CGFloat(0.3 + 0.5 * min(1, abs(v) * 1.4))).setFill(); x.fill(CGRect(x: Double(i), y: 0, width: 1, height: 4)) }
+    // La seconda UV di Mesh.floor coincide con i limiti interni, anche nelle piante concave.
+    static func map(_ m: NoteMap, _ to: Pt?, _ project: Project) -> SCNNode {
+        let n = SCNNode(), mat = film()
+        guard let image = m.image(project.room) else { return n }
+        mat.diffuse.contents = image
+        mat.diffuse.mappingChannel = 1
+        mat.diffuse.wrapS = .clamp
+        mat.diffuse.wrapT = .clamp
+        let g = SCNNode(geometry:Mesh.floor(project.room.poly, y:m.slice.z, mat, scale:1))
+        g.renderingOrder = 30; g.castsShadow = false; n.addChildNode(g)
+        // Il centro è un campione esatto, anche se il minimo è più stretto di un pixel.
+        if let db = m.at(project.ear), db.isFinite {
+            let pin = SCNMaterial()
+            pin.lightingModel = .constant
+            let state = NoteMap.state(db)
+            pin.diffuse.contents = state == .good ? UIColor.white : state == .gone ? UIColor.systemBlue : UIColor.systemRed
+            let dot = SCNNode(Mesh.lathe([(0.068,0),(0.001,0)],pin),project.ear.x,m.slice.z + 0.005,project.ear.y)
+            dot.castsShadow = false; dot.renderingOrder = 39; n.addChildNode(dot)
         }
-    }()
-    static func map(_ m: NoteMap, _ to: Pt?) -> SCNNode {
-        let n = SCNNode(), sh = Sheet(m.slice), mid = m.db.isEmpty ? 0 : m.db.sorted()[m.db.count / 2] * 0.65; sh.mat.diffuse.contents = traffic // come sul pavimento: se la nota è forte ovunque si vede dove lo è di più, non un telo tutto rosso
-        let g = SCNNode(sh.geometry(0.12) { Float(max(-1, min(1, (m.db[$0] - mid) / 10))) }); g.renderingOrder = 30; g.castsShadow = false; n.addChildNode(g)
         // Dove spostarsi: un cerchio bianco che pulsa.
         if let to { let k = SCNMaterial(); k.lightingModel = .constant; k.diffuse.contents = UIColor(hex: 0xFFFFFF); k.isDoubleSided = true; k.writesToDepthBuffer = false; let q = SCNNode(Mesh.lathe([(0.17, 0), (0.12, 0)], k), to.x, m.slice.z + 0.1, to.y); q.renderingOrder = 40; q.castsShadow = false; q.runAction(.repeatForever(.customAction(duration: 1.4) { node, t in let s = Float(1 + 0.18 * sin(Double(t) / 1.4 * 2 * .pi)); node.scale = SCNVector3(s, 1, s) })); n.addChildNode(q) }
         return n
@@ -48,7 +55,8 @@ enum Sight3D {
     /// Telo che ondeggia all'altezza delle orecchie.
     private final class Sheet {
         let s: Slice, k = 2, mat = film(), W: Int, H: Int; private var pick: [(Int32, Int32, Int32, Int32, Float, Float)] = [], spot: [SIMD2<Float>] = [], near: [SIMD4<Int32>] = []; let element: SCNGeometryElement
-        init(_ s: Slice) {
+        private var maskUV: SCNGeometrySource?
+        init(_ s: Slice, room:Room) {
             self.s = s; W = (s.nx - 1) * k + 1; H = (s.ny - 1) * k + 1; var id = [Int32](repeating: -1, count: W * H)
             for j in 0..<H { for i in 0..<W {
                 let a = min(s.nx - 2, i / k), b = min(s.ny - 2, j / k), u = Float(i - a * k) / Float(k), v = Float(j - b * k) / Float(k), q = [s.map[b * s.nx + a], s.map[b * s.nx + a + 1], s.map[(b + 1) * s.nx + a], s.map[(b + 1) * s.nx + a + 1]]
@@ -57,6 +65,23 @@ enum Sight3D {
             } }
             var idx: [Int32] = []; for j in 0..<(H - 1) { for i in 0..<(W - 1) { let a = id[j * W + i], b = id[j * W + i + 1], c = id[(j + 1) * W + i], d = id[(j + 1) * W + i + 1]; if a >= 0, b >= 0, c >= 0, d >= 0 { idx += [a, c, b, b, c, d] } } }
             element = SCNGeometryElement(indices: idx, primitiveType: .triangles)
+            // Una sola maschera per tutta l'animazione. Il canale 0 resta libero per luce e pressione.
+            let dx = max(0.001,s.sx * Double(s.nx)), dy = max(0.001,s.sy * Double(s.ny))
+            func uv(_ x:Double,_ y:Double) -> CGPoint { CGPoint(x:(x-s.x0)/dx,y:(y-s.y0)/dy) }
+            maskUV = SCNGeometrySource(textureCoordinates:spot.map { uv(Double($0.x),Double($0.y)) })
+            let format = UIGraphicsImageRendererFormat.plain()
+            format.scale = 1; format.opaque = false
+            mat.transparent.mappingChannel = 1
+            mat.transparencyMode = .aOne
+            mat.transparency = 0.56
+            mat.transparent.contents = UIGraphicsImageRenderer(size:CGSize(width:1024,height:1024),format:format).image { _ in
+                let path = UIBezierPath()
+                for (i,p) in room.poly.enumerated() {
+                    let v = uv(p.x,p.y), q = CGPoint(x:v.x*1024,y:v.y*1024)
+                    if i == 0 { path.move(to:q) } else { path.addLine(to:q) }
+                }
+                path.close(); UIColor.white.setFill(); path.fill()
+            }
             // I quattro vicini di ogni cella danno la pendenza, e quindi la luce. Contro un muro il vicino è la cella stessa.
             near = [SIMD4<Int32>](repeating: SIMD4(0, 0, 0, 0), count: s.count)
             for b in 0..<s.ny { for a in 0..<s.nx { let m = s.map[b * s.nx + a]; guard m >= 0 else { continue }; func at(_ x: Int, _ y: Int) -> Int32 { guard x >= 0, y >= 0, x < s.nx, y < s.ny else { return m }; let q = s.map[y * s.nx + x]; return q >= 0 ? q : m }; near[Int(m)] = SIMD4(at(a - 1, b), at(a + 1, b), at(a, b - 1), at(a, b + 1)) } }
@@ -66,16 +91,16 @@ enum Sight3D {
             var c = [Float](repeating: 0, count: s.count), l = c; for i in 0..<s.count { c[i] = max(-1, min(1, value(i))) }; for i in 0..<s.count { let q = near[i]; l[i] = (c[Int(q.y)] - c[Int(q.x)]) * 0.8 + (c[Int(q.w)] - c[Int(q.z)]) * 0.6 }
             var p: [SCNVector3] = [], uv: [CGPoint] = []; p.reserveCapacity(pick.count); uv.reserveCapacity(pick.count); let y = Float(s.z)
             for (n, q) in pick.enumerated() { let c0: Float = c[Int(q.0)], c1: Float = c[Int(q.1)], c2: Float = c[Int(q.2)], c3: Float = c[Int(q.3)], top: Float = c0 + (c1 - c0) * q.4, low: Float = c2 + (c3 - c2) * q.4, v: Float = top + (low - top) * q.5; p.append(SCNVector3(spot[n].x, y + v * lift, spot[n].y)); let l0: Float = l[Int(q.0)], l1: Float = l[Int(q.1)], l2: Float = l[Int(q.2)], l3: Float = l[Int(q.3)], lt: Float = l0 + (l1 - l0) * q.4, lb: Float = l2 + (l3 - l2) * q.4, lit: Float = max(-1, min(1, (lt + (lb - lt) * q.5) * 0.7)); uv.append(CGPoint(x: Double(v) * 0.496 + 0.5, y: Double(lit) * 0.47 + 0.5)) }
-            let g = SCNGeometry(sources: [SCNGeometrySource(vertices: p), SCNGeometrySource(textureCoordinates: uv)], elements: [element]); g.materials = [mat]; return g
+            let g = SCNGeometry(sources: [SCNGeometrySource(vertices: p), SCNGeometrySource(textureCoordinates: uv)] + [maskUV].compactMap { $0 }, elements: [element]); g.materials = [mat]; return g
         }
     }
-    static func wave(_ w: Pulse) -> SCNNode {
-        let n = SCNNode(), sh = Sheet(w.slice), all = w.peak.max() ?? 1, c = w.slice.count, long = 6.0
+    static func wave(_ w: Pulse, room:Room) -> SCNNode {
+        let n = SCNNode(), sh = Sheet(w.slice,room:room), all = w.peak.max() ?? 1, c = w.slice.count, long = 6.0
         // Il volume segue l'onda che si spegne: i rimbalzi restano visibili anche alla fine.
         n.runAction(.repeatForever(.customAction(duration: long) { node, t in
             // Tra un istante calcolato e il prossimo si sfuma: il movimento è continuo anche a sessanta fotogrammi.
             let x = Double(t) / long * Double(max(1, w.frames - 1)), f = min(max(0, w.frames - 2), Int(x)), g = min(w.frames - 1, f + 1), k = Float(min(1, max(0, x - Double(f)))), top = w.peak[f] + (w.peak[g] - w.peak[f]) * k
-            let gain: Float = 1 / max(1e-12, max(top * 0.55, all * 0.012)), o = f * c, e = g * c; node.geometry = sh.geometry(0.22) { let a = w.data[o + $0]; return (a + (w.data[e + $0] - a) * k) * gain }
+            let gain: Float = 1 / max(1e-12, max(top * 0.55, all * 0.012)), o = f * c, e = g * c; node.geometry = sh.geometry(0.115) { let a = w.data[o + $0]; return (a + (w.data[e + $0] - a) * k) * gain }
         }))
         n.renderingOrder = 30; n.castsShadow = false; return n
     }
@@ -106,7 +131,7 @@ enum Sight3D {
                 for j in 0...V { let r: Double = long * Double(j) / Double(V); pts.append(SCNVector3(s.x + ux * r, y, s.y + uy * r)); uv.append(CGPoint(x: loud, y: r / far)) }
             }
             for i in 0..<Int32(U) { for j in 0..<Int32(V) { let a = i * Int32(V + 1) + j, b = a + 1, c = a + Int32(V + 1), d = c + 1; idx += [a, c, b, b, c, d] } }
-            let g = SCNGeometry(sources: [SCNGeometrySource(vertices: pts), SCNGeometrySource(textureCoordinates: uv)], elements: [SCNGeometryElement(indices: idx, primitiveType: .triangles)]); g.materials = [m]
+            let g = SCNGeometry(sources: [SCNGeometrySource(vertices: pts), SCNGeometrySource(textureCoordinates: uv)] + [maskUV].compactMap { $0 }, elements: [SCNGeometryElement(indices: idx, primitiveType: .triangles)]); g.materials = [m]
             let q = SCNNode(geometry: g); q.castsShadow = false; q.renderingOrder = 30; all.addChildNode(q)
         }
         all.runAction(.repeatForever(.customAction(duration: 1.1) { _, t in m.diffuse.contentsTransform = SCNMatrix4MakeTranslation(0, Float(-0.25 * Double(t) / 1.1), 0) }))
@@ -147,12 +172,15 @@ struct SoundPage: View {
     // Bassi
     @ViewBuilder private var note: some View {
         @Bindable var st = store
-        if let t = store.sight?.tones { let n = NoteMap(t, store.tone, from: store.project.ear), v = n.at(store.project.ear) ?? 0, s = NoteMap.state(v), go = store.project.fixSeat(n)
-            Section { verdict(s == .good ? "checkmark.circle.fill" : "exclamationmark.circle.fill", s == .good ? .green : s == .boom ? .red : .blue, s == .good ? L("Dove sei, i \(num(store.tone, 0)) Hz si sentono bene") : s == .boom ? L("Dove sei, i \(num(store.tone, 0)) Hz rimbombano") : L("Dove sei, i \(num(store.tone, 0)) Hz spariscono"), go?.say ?? (s == .good ? L("Non serve spostarsi per questa nota.") : L("Nei dintorni non migliora: serve un sub o spostare le casse."))) }
+        if let t = store.sight?.tones { let n = NoteMap(t, store.tone, from: store.project.ear)
+            if let v = n.at(store.project.ear), v.isFinite {
+                let s = NoteMap.state(v), go = store.project.fixSeat(n), hz = IT119.frequency(Int(store.tone.rounded()))
+            Section { verdict(s == .good ? "checkmark.circle.fill" : "exclamationmark.circle.fill", s == .good ? .green : s == .boom ? .red : .blue, s == .good ? L("Dove sei, \(hz) si sentono bene") : s == .boom ? L("Dove sei, \(hz) rimbombano") : L("Dove sei, \(hz) spariscono"), go?.say ?? (s == .good ? L("Non serve spostarsi per questa nota.") : L("Nei dintorni non migliora: serve un sub o spostare le casse."))) }
+            } else { Section { Text("Punto di ascolto fuori dalla mappa. Controlla la seduta.") } }
         }
         Section { SliderRow(label: L("Nota"), text: "\(num(store.tone, 0)) Hz", value: $st.tone, range: 20...200, step: 1); worst; legend; Asked(SightMode.nota.info) }
     }
-    private var legend: some View { HStack(spacing: 16) { dot(.blue, L("Sparisce")); dot(Color(uiColor: Theme.pair(0xE9EDF2, 0xF3F5F8)), L("Giusto")); dot(.red, L("Rimbomba")) }.font(.subheadline) }
+    private var legend: some View { HStack(spacing: 9) { dot(.blue, L("Sparisce")); dot(Color(uiColor: Theme.pair(0xE9EDF2, 0xF3F5F8)), L("Giusto")); dot(.red, L("Rimbomba")) }.font(.footnote.weight(.medium)) }
     private func dot(_ c: Color, _ t: String) -> some View { HStack(spacing: 6) { Circle().fill(c).stroke(Theme.edge, lineWidth: 0.5).frame(width: 10, height: 10); Text(t) } }
     @ViewBuilder private var worst: some View {
         if let c = store.curve { let s = Sound(c.sum); if s.peak != nil || s.dip != nil { HStack(spacing: 10) { if let q = s.peak { Button(L("Rimbombo, \(num(q.f, 0)) Hz")) { store.tone = q.f.rounded() } }; if let q = s.dip { Button(L("Buco, \(num(q.f, 0)) Hz")) { store.tone = q.f.rounded() } } }.buttonStyle(.bordered).font(.subheadline) } }
