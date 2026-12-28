@@ -1,0 +1,106 @@
+name: Sala 117 macos-26-intel
+on:
+  push:
+    branches: [ci/117-runners-60026a9e]
+permissions: { contents: read, actions: read }
+jobs:
+  archive:
+    runs-on: macos-26-intel
+    timeout-minutes: 50
+    steps:
+      - name: Attendi esclusiva prima del checkout
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          for i in {1..120}; do
+            peers=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$GITHUB_SHA&event=push" | jq -c --argjson paths '[".github/workflows/ipa117-macos-15-intel.yml",".github/workflows/ipa117-macos-26-intel.yml",".github/workflows/ipa117-macos-15.yml",".github/workflows/ipa117-macos-26.yml"]' '[.workflow_runs[] | select(.path as $p | $paths | index($p))]')
+            if jq -e --argjson me "$GITHUB_RUN_ID" 'length==4 and ([.[] | select(.id==$me and .status=="in_progress")]|length)==1 and ([.[]|select(.id!=$me and .status=="completed" and .conclusion!="success")]|length)==3' <<< "$peers"; then
+              echo "Esclusiva confermata per $GITHUB_RUN_ID"
+              exit 0
+            fi
+            sleep 3
+          done
+          exit 1
+      - uses: actions/checkout@v4
+        with:
+          ref: 60026a9e60fa59154585f568750536dd891deaa3
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "60026a9e60fa59154585f568750536dd891deaa3"
+      - name: Xcode e test Swift
+        run: |
+          set -eo pipefail
+          x=$(ls -d /Applications/Xcode_2[67]*.app | sort -V | tail -1)
+          sudo xcode-select -s "$x"
+          xcodebuild -version
+          swift test -c release --package-path sandbox_chatgpt/core_modules
+      - name: Genera progetto
+        run: |
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 10 -o /tmp/xg.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.44.1/xcodegen.zip
+          unzip -q /tmp/xg.zip -d /tmp/xg
+          /tmp/xg/xcodegen/bin/xcodegen generate
+          echo "BUILD=117" >> "$GITHUB_ENV"
+      - name: Archivio iOS
+        run: |
+          set -eo pipefail
+          xcodebuild archive -project Sala.xcodeproj -scheme Sala -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Sala.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CURRENT_PROJECT_VERSION="$BUILD" \
+            > "$RUNNER_TEMP/build.log" 2>&1 || { grep -E "error:|Misure/.*warning:" "$RUNNER_TEMP/build.log" | sort -u | head -100; tail -10 "$RUNNER_TEMP/build.log"; exit 1; }
+          mkdir Payload
+          cp -R "$RUNNER_TEMP/Sala.xcarchive/Products/Applications/Sala.app" Payload/
+          plutil -p Payload/Sala.app/Info.plist | grep -E "BundleIdentifier|BundleVersion|ShortVersion"
+          zip -qry "$RUNNER_TEMP/Sala.ipa" Payload
+          unzip -tq "$RUNNER_TEMP/Sala.ipa"
+      - name: Cifra con la password esistente
+        env:
+          IPA_PASSWORD: ${{ secrets.IPA_PASSWORD }}
+        run: node Strumenti/chiudi.js "$RUNNER_TEMP/Sala.ipa" "$RUNNER_TEMP/chiusa" "$BUILD"
+      - run: python3 Strumenti/pacchetto-misure.py "$RUNNER_TEMP/chiusa"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sala-Misure-15.10-${{ env.BUILD }}
+          path: Sala-Misure.html
+          if-no-files-found: error
+          retention-days: 14
+  safari:
+    needs: archive
+    runs-on: ubuntu-latest
+    permissions: { contents: write, actions: read }
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Sala-Misure-15.10-117
+      - name: Prepara i soli blocchi cifrati
+        run: |
+          set -eu
+          mkdir encrypted
+          python3 - <<'PY'
+          import base64, json, re, zipfile, pathlib, hashlib
+          html = pathlib.Path('Sala-Misure.html').read_bytes()
+          assert b'Build 117' in html
+          data = base64.b64decode(re.search(rb"const bytes = '([A-Za-z0-9+/=]+)'", html)[1], validate=True)
+          assert data.startswith(b'SALA1') and 40000000 < len(data) < 51000000
+          root = pathlib.Path('encrypted')
+          parts = []
+          for i in range(0,len(data),8000000):
+              parts.append('Sala.chiusa.' + str(len(parts)))
+              (root / parts[-1]).write_bytes(data[i:i+8000000])
+          meta = dict(build=117, peso=len(data), parti=parts, sha256=hashlib.sha256(data).hexdigest())
+          (root / 'info.json').write_text(json.dumps(meta))
+          print(meta)
+          PY
+      - name: Pubblica solo i blocchi cifrati su ipa-misure-117
+        working-directory: encrypted
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          git init -q -b ipa-misure-117
+          git add info.json Sala.chiusa.*
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Sala Misure 117 · dati cifrati per Safari'
+          gh auth setup-git
+          git push "https://github.com/$GITHUB_REPOSITORY.git" HEAD:refs/heads/ipa-misure-117
+          git rev-parse HEAD
+
