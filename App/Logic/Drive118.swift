@@ -58,3 +58,15 @@ enum Drive118 {
         return (hp,1-hp,hp*hp)
     }
 }
+
+extension Drive118 {
+    /// Linear RMS pressures at the seat. Correlation includes source and path phase.
+    /// Returns nil for exact cancellation (no finite level in dB).
+    static func combinedDB(left:Double,right:Double,correlation:Double) -> Double? {
+        guard left.isFinite,right.isFinite,(-1.0...1.0).contains(correlation) else { return nil }
+        let reference=max(left,right)
+        let relative=pow(10,(min(left,right)-reference)/20)
+        let power=1+relative*relative+2*correlation*relative
+        return power>0 ? reference+10*log10(power) : nil
+    }
+}

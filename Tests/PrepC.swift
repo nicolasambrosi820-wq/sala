@@ -16,3 +16,17 @@ do {
     let restored=try JSONDecoder().decode(TrialRow.self,from:JSONEncoder().encode(trial))
     expect118(restored.amplifierMode == .pureAudio && restored.id==trial.id,"C mode UUID")
 }
+do {
+    let mono=Drive118.combinedDB(left:80,right:80,correlation:1)!
+    let stereo=Drive118.combinedDB(left:80,right:80,correlation:0)!
+    print("PAIR",mono,stereo)
+    expect118(abs(mono-86.0206)<0.0001,"C coherent mono")
+    expect118(abs(stereo-83.0103)<0.0001,"C uncorrelated stereo")
+    expect118(Drive118.combinedDB(left:80,right:80,correlation:-1)==nil,"C cancellation")
+    expect118(Drive118.combinedDB(left:80,right:80,correlation:1.1)==nil,"C invalid correlation")
+    var take=Take(ear:p.ear,z:p.earZ,data:[1,2])
+    take.amplifierMode = .dynamicEQ
+    let disk=try JSONEncoder().encode(take)
+    let restored=try JSONDecoder().decode(Take.self,from:disk)
+    expect118(restored.amplifierMode == .dynamicEQ && restored.acquisitionID==take.acquisitionID,"C take mode")
+}
