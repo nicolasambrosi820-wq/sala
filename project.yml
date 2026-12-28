@@ -6,14 +6,20 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "15.9"
+    MARKETING_VERSION: "15.10"
     CURRENT_PROJECT_VERSION: "1"
     OTHER_SWIFT_FLAGS: "$(inherited) -Xfrontend -solver-expression-time-threshold=600"
 targets:
   Sala:
     type: application
     platform: iOS
-    sources: [App]
+    sources:
+      - App
+      - sandbox_chatgpt/core_modules/SweepDSP.swift
+      - sandbox_chatgpt/core_modules/KnockClassifier.swift
+      - sandbox_chatgpt/core_modules/CalibrationParser.swift
+      - sandbox_chatgpt/core_modules/RoomImportValidator.swift
+
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.nicolasambrosi.sala
@@ -33,9 +39,9 @@ targets:
         UILaunchScreen: { UIColorName: Sfondo }
         CADisableMinimumFrameDurationOnPhone: true
         ITSAppUsesNonExemptEncryption: false
-        NSMicrophoneUsageDescription: Used only when you start a measurement or make the meters follow your music. Nothing is recorded.
+        NSMicrophoneUsageDescription: Sala salva localmente le registrazioni delle misure avviate da te e usa il microfono per i livelli.
         NSCameraUsageDescription: Used when you scan your room, see on your floor where the speakers go, or photograph your gear and records. Nothing is sent.
-        NSMotionUsageDescription: Used only in the sofa view, so you can look around by moving your phone.
+        NSMotionUsageDescription: Sala usa i sensori per orientamento, inclinometro e prova del colpetto.
         LSSupportsOpeningDocumentsInPlace: true
         UTExportedTypeDeclarations:
           - UTTypeIdentifier: com.nicolasambrosi.sala.progetto

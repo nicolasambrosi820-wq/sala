@@ -420,6 +420,7 @@ struct Sub: Codable, Equatable { var x: Double; var y: Double; var turns = 0
     /// Girato da te: resta com'è. Altrimenti il woofer guarda sempre la stanza.
     var hand: Bool? }
 struct Project: Codable, Equatable {
+    var measurementSource: Data?
     var survey: RoomSurvey?
     var room = Room()
     var speaker: SpeakerModel = Catalog.base[0] { didSet { guard speaker.id != oldValue.id else { return }; if let v = speaker.db { sens = v }; if let o = speaker.ohm { amp.ohm = o < 5 ? 4 : o < 7 ? 6 : 8; if let m = amp.model { amp.watt = m.watt(amp.ohm) } } } }

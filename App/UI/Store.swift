@@ -252,14 +252,34 @@ struct Favorite: Codable, Identifiable {
         guard !opening else { return }; opening = true
         DispatchQueue.global(qos: .userInitiated).async {
             let ok = u.startAccessingSecurityScopedResource(); let d = try? Data(contentsOf: u); if ok { u.stopAccessingSecurityScopedResource() }
-            let s = d.flatMap { $0.count < 60_000_000 ? Self.read($0) : nil }
+            let raw = d.flatMap { $0.count < 60_000_000 ? $0 : nil }
+            let json = raw.flatMap { try? JSONSerialization.jsonObject(with:$0) as? [String:Any] }
+            let external = json?["project"] == nil && (json?["polygon"] != nil || u.pathExtension.lowercased() == "json")
+            let report = external ? raw.map { RoomImportValidator.validate($0) } : nil
+            let s: Saved? = raw.flatMap { data in
+                guard let report else { return Self.read(data) }
+                guard let room = report.room, let model = RoomBridge.convert(room,raw:data) else { return nil }
+                return Saved(name:u.deletingPathExtension().lastPathComponent,project:model)
+            }
             DispatchQueue.main.async {
                 self.opening = false
                 guard let s, Room.valid(s.project.room.poly) else {
                     // Prima si chiude il pannello: un avviso sopra un pannello aperto non compare.
-                    let wait = self.panel == nil ? 0.0 : 0.6; self.panel = nil; DispatchQueue.main.asyncAfter(deadline: .now() + wait) { self.problem = L("Questo file non è un progetto di Sala.") }; return
+                    let wait = self.panel == nil ? 0.0 : 0.6; self.panel = nil; DispatchQueue.main.asyncAfter(deadline: .now() + wait) { self.problem = report.map { r in
+                        let errors = r.errors.isEmpty ? ["Verifica coppia L/R, altezza 1–10 m e geometria compatibile con Sala."] : r.errors
+                        return (["Importazione bloccata"] + errors + r.warnings.map { "🟡 " + $0 }).joined(separator:"\n")
+                    } ?? L("Questo file non è un progetto di Sala.") }; return
                 }
                 var q = s; if let m = s.pieces { Cotta.keep(m); q.pieces = nil }; q.name = self.free(s.name ?? L("Progetto ricevuto")); self.panel = nil; self.add(q)
+                if let report {
+                    var warnings = report.warnings
+                    if report.room?.speakers.contains(where: { $0.role == .surround }) == true {
+                        warnings.append("Surround conservati nel JSON, simulazione stereo.")
+                    }
+                    warnings.append("Verifica quote, centri, aperture e arredi importati. I tipi di arredo ignoti sono blocchi rigidi.")
+                    let message = warnings.map { "🟡 " + $0 }.joined(separator:"\n")
+                    DispatchQueue.main.asyncAfter(deadline:.now()+0.6) { self.problem = message }
+                }
             }
         }
     }
