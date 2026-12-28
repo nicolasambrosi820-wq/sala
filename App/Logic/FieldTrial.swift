@@ -30,6 +30,8 @@ struct TrialRow: Codable, Identifiable {
     let moved: Bool
     let phone: Bool
     var rate: Double
+    var precise = true, external = false, rew = false
+    var angle = 0
     var firstHz, stepHz: Double?
     var unstable = false
     var source = ""

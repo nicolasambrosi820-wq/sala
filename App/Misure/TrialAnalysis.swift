@@ -23,6 +23,7 @@ enum TrialAnalysis {
     }
     static func analyze(_ row: TrialRow, url: URL, rew: Bool, external: Bool, cal: String?, angle: Int, project: Project) throws -> TrialRow {
         var r = row
+        if rew, let db = r.snr, db < 25 { r.error = "SNR REW insufficiente" }
         let file = try AVAudioFile(forReading:url,commonFormat:.pcmFormatFloat32,interleaved:false)
         let fmt = file.processingFormat, rate = fmt.sampleRate
         guard (32000...96000).contains(rate), file.length > Int64(rate*0.25), file.length <= Int64(rate*90),
