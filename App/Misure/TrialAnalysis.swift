@@ -140,6 +140,7 @@ enum TrialAnalysis {
             }
         } else { r.summaries.append("Decadimento non misurabile"); r.unstable = true }
         r.ready = true
+        r.modalRatios = LFOverlay.contrasts(project,r,v,rate:rate)
         return r
     }
 }

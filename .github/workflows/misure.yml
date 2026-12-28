@@ -26,6 +26,6 @@ jobs:
           swiftc -typecheck -I /tmp/sala-prova -import-objc-header App/Native/engine.h sandbox_chatgpt/core_modules/RoomImportValidator.swift /tmp/bridge.swift
       - run: |
           O=/tmp/sala-prova
-          (echo "@testable import Sala"; cat Tests/Misure.swift) > "$O/m/main.swift"
+          (echo "@testable import Sala"; cat sandbox_chatgpt/core_modules/SweepDSP.swift; echo; cat Tests/Misure.swift) > "$O/m/main.swift"
           swiftc -O -I "$O" -import-objc-header App/Native/engine.h "$O/m/main.swift" "$O/libSala.a" "$O/engine.o" -o "$O/trial"
-          "$O/trial"
+          stdbuf -oL "$O/trial"

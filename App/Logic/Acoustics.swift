@@ -133,7 +133,8 @@ enum Sim {
                         for w in r.poly.indices { let e = segment(fx, fy, r.poly[w], r.poly[r.next(w)]); if e < best - 1e-9 { best = e; be = wall[w]; if !pads.isEmpty { let t = along(p.0, p.1, r.poly[w], r.poly[r.next(w)]); for q in pads where q.0 == w && t >= q.1 && t <= q.2 && p.2 >= q.3 && p.2 <= q.4 { be = q.5 } }; let n = lean[w]; be *= abs(s < 2 ? n.y : n.x) } }
                     }
                 }
-                l += L * be * (overlay?.loss ?? 1) / 2
+                let factor = t >= 0 || be >= 1 ? 1.0 : (overlay?.loss ?? 1)*(overlay?.groups[s/2] ?? 1)
+                l += L * max(0,be*factor) / 2
             }
             // Dentro l'imbottitura l'aria sfrega nei pori: resistenza diviso densità, per la parte di cella che occupa.
             for (t, v) in foams { let f = t.share(p.0, p.1, p.2, g.sx, g.sy, g.sz); if f > 0 { l += f * v / Thing.air * dt / 2 } }

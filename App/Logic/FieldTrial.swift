@@ -42,6 +42,7 @@ struct TrialRow: Codable, Identifiable {
     var summaries = [String]()
     var t20: Double?
     var bassT20: Double?
+    var modalRatios: [String:Double]?
     var check: LFCheck?
     var ready = false
     var reliable: Bool { ready && error == nil && (snr ?? 0) >= 25 }
@@ -78,7 +79,8 @@ struct LFOverlay: Codable, Equatable {
     var ids = [UUID]()
     var stretch = [1.0,1.0,1.0]
     var loss = 1.0
-    var changed: Bool { loss != 1 || stretch.contains { $0 != 1 } }
+    var groups = [1.0,1.0,1.0]
+    var changed: Bool { loss != 1 || groups.contains { $0 != 1 } || stretch.contains { $0 != 1 } }
 
     static func fit(_ p:Project,_ rows:[TrialRow], priorT:Double?) -> LFOverlay {
         var o = LFOverlay()
@@ -96,7 +98,9 @@ struct LFOverlay: Codable, Equatable {
         let b = p.room.bounds
         let lengths = [b.x1-b.x0,b.y1-b.y0,p.room.ceiling.high]
         let modes = RoomAudit.modes(p,limit:210)
+        var losses = [Int:Double]()
         for axis in 0..<3 {
+            var axisLoss = [Double]()
             var ratios = [Double]()
             for m in modes where m.dimensions == 1 && m.order[axis] > 0 && m.hz <= 200 {
                 let tol = min(0.025,0.08/lengths[axis])
@@ -114,14 +118,64 @@ struct LFOverlay: Codable, Equatable {
                 guard matched.count == train.count, residual.max()! - residual.min()! <= 4,
                       matched.max()! - matched.min()! < 0.006 else { continue }
                 ratios.append(FieldTrial.median(matched)!)
+                let key = modeKey(m)
+                let factors = train.compactMap { r -> Double? in
+                    guard !r.unstable, (r.snr ?? 0) >= 40 else { return nil }
+                    return r.modalRatios?[key]
+                }
+                if factors.count == train.count, factors.max()! - factors.min()! <= 0.15,
+                   let ratio = FieldTrial.median(factors), (0.6...1.6).contains(ratio) {
+                    axisLoss.append(ratio)
+                }
             }
+            if let ratio = FieldTrial.median(axisLoss) { losses[axis] = ratio }
             guard ratios.count >= 2, ratios.max()! - ratios.min()! < 0.008,
                   let ratio = FieldTrial.median(ratios) else { continue }
             let limit = min(0.025,0.08/lengths[axis])
             o.stretch[axis] = min(1+limit,max(1-limit,ratio))
             o.ids = train.map { $0.id }
         }
+        // Un solo contrasto regolarizzato per coppia. Nessun aggiornamento da un asse isolato.
+        if losses.count >= 2, let center = FieldTrial.median(Array(losses.values)) {
+            for (axis,factor) in losses {
+                o.groups[axis] = min(1.08,max(0.92,pow(factor/center,0.2)))
+            }
+            o.ids = train.map { $0.id }
+        }
         return o
+    }
+
+    static func modeKey(_ m:RoomAudit.Mode) -> String {
+        m.order.map { String($0) }.joined(separator:"-")
+    }
+
+    // Stesso filtro sul decadimento registrato e sulla risposta numerica locale.
+    static func contrasts(_ p:Project,_ r:TrialRow,_ v:[Double],rate:Double) -> [String:Double] {
+        guard let n = r.channel.source, p.speakers.indices.contains(n), r.trains,
+              !r.unstable, (r.snr ?? 0) >= 40 else { return [:] }
+        let modes = RoomAudit.modes(p,limit:210)
+        let isolated = modes.filter { m in
+            m.dimensions == 1 && m.hz <= 200 && m.hz >= (r.phone ? 60 : 20) &&
+            !modes.contains { $0.order != m.order && abs($0.hz-m.hz) < 9 }
+        }
+        guard !isolated.isEmpty else { return [:] }
+        let g = Sim.grid(p.room)
+        guard g.cells.count > 20 else { return [:] }
+        let count = Int(3/g.dt)
+        var ref = [Float](repeating:0,count:count)
+        let mic = Int32(g.near(p.ear.x,p.ear.y,p.earZ))
+        let dt = Wave.movie(g,[LFCheck.source(p,n,g)],[mic],every:1,frames:count,&ref)
+        guard dt > 0 else { return [:] }
+        var result = [String:Double]()
+        for m in isolated {
+            let peaks = r.peaks.filter { abs($0-m.hz) < min(3,m.hz*0.025) }
+            guard peaks.count == 1, let f = peaks.first,
+                  let a = LFCheck.decay(ref.map(Double.init),dt,hz:m.hz,q:m.hz/5),
+                  let b = LFCheck.decay(Array(v.prefix(Int(3*rate))),1/rate,hz:f,q:f/5),
+                  min(a,b) > 0.8 else { continue }
+            result[modeKey(m)] = a/b
+        }
+        return result
     }
 }
 
@@ -167,9 +221,9 @@ struct LFCheck: Codable {
         let dt = Wave.movie(g,[source(p,n,g)],[rec],every:1,frames:count,&v)
         return dt > 0 ? decay(v.map(Double.init),dt) : nil
     }
-    static func decay(_ samples:[Double],_ dt:Double) -> Double? {
+    static func decay(_ samples:[Double],_ dt:Double,hz:Double = 125,q:Double = 1.41) -> Double? {
         var v = samples
-        let w = 2*Double.pi*125*dt, a = sin(w)/2.82
+        let w = 2*Double.pi*hz*dt, a = sin(w)/(2*q)
         for _ in 0..<2 {
             var x1 = 0.0, x2 = 0.0, y1 = 0.0, y2 = 0.0
             for i in v.indices {
@@ -178,7 +232,7 @@ struct LFCheck: Codable {
                 x2=x1; x1=x; y2=y1; y1=y; v[i]=y
             }
         }
-        let fit = DecayAudit.fit(v.map { $0*$0 },dt:dt,hz:125)
+        let fit = DecayAudit.fit(v.map { $0*$0 },dt:dt,hz:Int(hz.rounded()))
         guard !fit.split, let t = fit.t20, t > 0, t < Double(v.count)*dt*1.4 else { return nil }
         return t
     }

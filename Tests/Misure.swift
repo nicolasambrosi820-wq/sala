@@ -31,7 +31,7 @@ func synthetic(_ i:Int) -> (Project,TrialRow) {
     q.ear.x += r.point.x; q.ear.y += r.point.y
     if r.moved { q.speakers[0].y += 0.30 }
     r.firstHz = 20; r.stepHz = 0.25
-    r.levels = LFCheck.response(q,0,freqs,truth)!
+    r.levels = try! SweepDSP.scan(LFCheck.response(q,0,freqs,truth)!)
     r.peaks = []
     for j in 1..<(freqs.count-1) where r.levels[j] > max(r.levels[j-1],r.levels[j+1]) { r.peaks.append(freqs[j]) }
     return (q,r)
@@ -63,3 +63,36 @@ precondition(p == original && Wave.echoes(p).map { $0.ms } == hf && !hf.isEmpty)
 precondition(FieldTrial.wall(p.room,index:2,light:true,confirmed:false) == p.room)
 precondition(FieldTrial.wall(p.room,index:2,light:true,confirmed:true).walls == [.muro,.muro,.gesso,.muro])
 print("OK FDTD 117")
+
+// Log sweep aligned to the FFT bins of the synthetic room. Recover the
+// transfer function by complex spectral division, without injected peak labels.
+extension SweepDSP {
+    static func scan(_ db:[Double]) throws -> [Double] {
+        let probe = try make(rate:8192,low:10,high:3200,seconds:2,tail:1)
+        let size = 32768
+        var a = probe.sweep + Array(repeating:0.0,count:size-probe.sweep.count)
+        var b = [Double](repeating:0,count:size)
+        fft(&a,&b,inverse:false)
+        let excitation = (80...800).map { hypot(a[$0],b[$0]) }
+        for i in 80...800 {
+            let gain = pow(10.0,db[i-80]/20.0)
+            a[i] *= gain; b[i] *= gain
+            a[size-i] = a[i]; b[size-i] = -b[i]
+        }
+        fft(&a,&b,inverse:true)
+        b = [Double](repeating:0,count:size)
+        fft(&a,&b,inverse:false)
+        return (80...800).map { i in 20*log10(hypot(a[i],b[i])/excitation[i-80]) }
+    }
+}
+precondition(fit.stretch[1] == 1 && fit.stretch[2] == 1)
+var grouped = samples
+for i in grouped.indices {
+    grouped[i].snr = 45
+    grouped[i].modalRatios = ["1-0-0":1.25,"2-0-0":1.25]
+}
+precondition(LFOverlay.fit(p,grouped,priorT:0.72).groups == [1,1,1])
+let legacy = try JSONEncoder().encode(training[0])
+let decoded = try JSONDecoder().decode(TrialRow.self,from:legacy)
+precondition(decoded.id == training[0].id && decoded.check == nil)
+print("OK sweep, fallback e UUID")

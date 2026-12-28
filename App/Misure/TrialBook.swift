@@ -173,7 +173,10 @@ import SwiftUI
                     lines.append(v == 1 ? axis+" invariato · modi insufficienti, ambigui o già coerenti" : String(format:"✅ POST %@ %+.2f%%",axis,100*(v-1)))
                 }
                 lines.append(c.candidate.loss == 1 ? "Perdite invariate · T20 insufficiente o già coerente" : String(format:"✅ POST perdite globali %+.1f%%",100*(c.candidate.loss-1)))
-                lines.append("Perdite per asse invariate · decadimenti modali non separati")
+                for i in 0..<3 {
+                    let factor = c.candidate.groups[i], axis = ["X","Y","Z"][i]
+                    lines.append(factor == 1 ? "Coppia "+axis+" · solo fattore globale, contrasto non identificato" : String(format:"✅ POST coppia %@ %+.1f%% rispetto al globale",axis,100*(factor-1)))
+                }
             } else { lines.append("⚠ FDTD non disponibile. Serve una nuova verifica L o R con segnale valido.") }
             let times = FieldTrial.match(r.expectedMS,r.arrivals,time:true)
             let worst = times.map { abs($0.reference-$0.observed) }.max()
