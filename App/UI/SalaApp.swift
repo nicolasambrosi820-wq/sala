@@ -337,6 +337,7 @@ struct HomeView: View {
                 store.tone = 87
                 store.panel = .sound
             case "119-start", "119-room", "119-measure", "119-results":
+                if CommandLine.arguments[k+1] == "119-measure" { store.edit { $0.room.airCelsius = 20 } }
                 store.panel = .measure
             #endif
             case "room": store.panel = .room

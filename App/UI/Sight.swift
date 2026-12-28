@@ -56,7 +56,7 @@ enum Sight3D {
     private final class Sheet {
         let s: Slice, k = 2, mat = film(), W: Int, H: Int; private var pick: [(Int32, Int32, Int32, Int32, Float, Float)] = [], spot: [SIMD2<Float>] = [], near: [SIMD4<Int32>] = []; let element: SCNGeometryElement
         private var maskUV: SCNGeometrySource?
-        init(_ s: Slice, room:Room) {
+        init(_ s: Slice, room:Room?) {
             self.s = s; W = (s.nx - 1) * k + 1; H = (s.ny - 1) * k + 1; var id = [Int32](repeating: -1, count: W * H)
             for j in 0..<H { for i in 0..<W {
                 let a = min(s.nx - 2, i / k), b = min(s.ny - 2, j / k), u = Float(i - a * k) / Float(k), v = Float(j - b * k) / Float(k), q = [s.map[b * s.nx + a], s.map[b * s.nx + a + 1], s.map[(b + 1) * s.nx + a], s.map[(b + 1) * s.nx + a + 1]]
@@ -65,22 +65,24 @@ enum Sight3D {
             } }
             var idx: [Int32] = []; for j in 0..<(H - 1) { for i in 0..<(W - 1) { let a = id[j * W + i], b = id[j * W + i + 1], c = id[(j + 1) * W + i], d = id[(j + 1) * W + i + 1]; if a >= 0, b >= 0, c >= 0, d >= 0 { idx += [a, c, b, b, c, d] } } }
             element = SCNGeometryElement(indices: idx, primitiveType: .triangles)
-            // Una sola maschera per tutta l'animazione. Il canale 0 resta libero per luce e pressione.
-            let dx = max(0.001,s.sx * Double(s.nx)), dy = max(0.001,s.sy * Double(s.ny))
-            func uv(_ x:Double,_ y:Double) -> CGPoint { CGPoint(x:(x-s.x0)/dx,y:(y-s.y0)/dy) }
-            maskUV = SCNGeometrySource(textureCoordinates:spot.map { uv(Double($0.x),Double($0.y)) })
-            let format = UIGraphicsImageRendererFormat.plain()
-            format.scale = 1; format.opaque = false
-            mat.transparent.mappingChannel = 1
-            mat.transparencyMode = .aOne
-            mat.transparency = 0.56
-            mat.transparent.contents = UIGraphicsImageRenderer(size:CGSize(width:1024,height:1024),format:format).image { _ in
-                let path = UIBezierPath()
-                for (i,p) in room.poly.enumerated() {
-                    let v = uv(p.x,p.y), q = CGPoint(x:v.x*1024,y:v.y*1024)
-                    if i == 0 { path.move(to:q) } else { path.addLine(to:q) }
+            if let room {
+                // Una sola maschera per tutta l'animazione. Il canale 0 resta libero per luce e pressione.
+                let dx = max(0.001,s.sx * Double(s.nx)), dy = max(0.001,s.sy * Double(s.ny))
+                func uv(_ x:Double,_ y:Double) -> CGPoint { CGPoint(x:(x-s.x0)/dx,y:(y-s.y0)/dy) }
+                maskUV = SCNGeometrySource(textureCoordinates:spot.map { uv(Double($0.x),Double($0.y)) })
+                let format = UIGraphicsImageRendererFormat.plain()
+                format.scale = 1; format.opaque = false
+                mat.transparent.mappingChannel = 1
+                mat.transparencyMode = .aOne
+                mat.transparency = 0.56
+                mat.transparent.contents = UIGraphicsImageRenderer(size:CGSize(width:1024,height:1024),format:format).image { _ in
+                    let path = UIBezierPath()
+                    for (i,p) in room.poly.enumerated() {
+                        let v = uv(p.x,p.y), q = CGPoint(x:v.x*1024,y:v.y*1024)
+                        if i == 0 { path.move(to:q) } else { path.addLine(to:q) }
+                    }
+                    path.close(); UIColor.white.setFill(); path.fill()
                 }
-                path.close(); UIColor.white.setFill(); path.fill()
             }
             // I quattro vicini di ogni cella danno la pendenza, e quindi la luce. Contro un muro il vicino è la cella stessa.
             near = [SIMD4<Int32>](repeating: SIMD4(0, 0, 0, 0), count: s.count)
@@ -94,13 +96,13 @@ enum Sight3D {
             let g = SCNGeometry(sources: [SCNGeometrySource(vertices: p), SCNGeometrySource(textureCoordinates: uv)] + [maskUV].compactMap { $0 }, elements: [element]); g.materials = [mat]; return g
         }
     }
-    static func wave(_ w: Pulse, room:Room) -> SCNNode {
+    static func wave(_ w: Pulse, room:Room? = nil) -> SCNNode {
         let n = SCNNode(), sh = Sheet(w.slice,room:room), all = w.peak.max() ?? 1, c = w.slice.count, long = 6.0
         // Il volume segue l'onda che si spegne: i rimbalzi restano visibili anche alla fine.
         n.runAction(.repeatForever(.customAction(duration: long) { node, t in
             // Tra un istante calcolato e il prossimo si sfuma: il movimento è continuo anche a sessanta fotogrammi.
             let x = Double(t) / long * Double(max(1, w.frames - 1)), f = min(max(0, w.frames - 2), Int(x)), g = min(w.frames - 1, f + 1), k = Float(min(1, max(0, x - Double(f)))), top = w.peak[f] + (w.peak[g] - w.peak[f]) * k
-            let gain: Float = 1 / max(1e-12, max(top * 0.55, all * 0.012)), o = f * c, e = g * c; node.geometry = sh.geometry(0.115) { let a = w.data[o + $0]; return (a + (w.data[e + $0] - a) * k) * gain }
+            let gain: Float = 1 / max(1e-12, max(top * 0.55, all * 0.012)), o = f * c, e = g * c; node.geometry = sh.geometry(room == nil ? 0.22 : 0.115) { let a = w.data[o + $0]; return (a + (w.data[e + $0] - a) * k) * gain }
         }))
         n.renderingOrder = 30; n.castsShadow = false; return n
     }
@@ -131,7 +133,7 @@ enum Sight3D {
                 for j in 0...V { let r: Double = long * Double(j) / Double(V); pts.append(SCNVector3(s.x + ux * r, y, s.y + uy * r)); uv.append(CGPoint(x: loud, y: r / far)) }
             }
             for i in 0..<Int32(U) { for j in 0..<Int32(V) { let a = i * Int32(V + 1) + j, b = a + 1, c = a + Int32(V + 1), d = c + 1; idx += [a, c, b, b, c, d] } }
-            let g = SCNGeometry(sources: [SCNGeometrySource(vertices: pts), SCNGeometrySource(textureCoordinates: uv)] + [maskUV].compactMap { $0 }, elements: [SCNGeometryElement(indices: idx, primitiveType: .triangles)]); g.materials = [m]
+            let g = SCNGeometry(sources: [SCNGeometrySource(vertices: pts), SCNGeometrySource(textureCoordinates: uv)], elements: [SCNGeometryElement(indices: idx, primitiveType: .triangles)]); g.materials = [m]
             let q = SCNNode(geometry: g); q.castsShadow = false; q.renderingOrder = 30; all.addChildNode(q)
         }
         all.runAction(.repeatForever(.customAction(duration: 1.1) { _, t in m.diffuse.contentsTransform = SCNMatrix4MakeTranslation(0, Float(-0.25 * Double(t) / 1.1), 0) }))
