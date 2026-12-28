@@ -2,7 +2,7 @@ name: Sala 120 · macos-15
 on:
   push:
     branches: [feat/fase-c-stanza]
-    paths: ['.github/workflows/fase-c-mac.yml']
+    paths: ['.github/workflows/fase-c-mac-macos-15.yml']
 permissions:
   contents: read
   actions: write
