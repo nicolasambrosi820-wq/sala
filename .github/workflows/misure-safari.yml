@@ -1,0 +1,48 @@
+name: Pubblica Misure 116 cifrata
+on:
+  push:
+    branches: [feat/misure-telefono]
+    paths: ['.github/workflows/misure-safari.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Recupera l'artefatto verificato con il digest della build 116
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18021936085/zip" > build.zip
+          echo "167792c93b380f3628bb8f19e39674552ca58d5005456588dfbf4ac425c88e67  build.zip" | sha256sum -c -
+          mkdir encrypted
+          python3 - <<'PY'
+          import base64, json, re, zipfile, pathlib, hashlib
+          html = zipfile.ZipFile('build.zip').read('Sala-Misure.html')
+          assert b'Build 116' in html
+          data = base64.b64decode(re.search(rb"const bytes = '([A-Za-z0-9+/=]+)'", html)[1], validate=True)
+          assert data.startswith(b'SALA1') and 40000000 < len(data) < 51000000
+          root = pathlib.Path('encrypted')
+          parts = []
+          for i in range(0,len(data),8000000):
+              parts.append('Sala.chiusa.' + str(len(parts)))
+              (root / parts[-1]).write_bytes(data[i:i+8000000])
+          meta = dict(build=116, peso=len(data), parti=parts, sha256=hashlib.sha256(data).hexdigest())
+          (root / 'info.json').write_text(json.dumps(meta))
+          print(meta)
+          PY
+      - name: Pubblica solo i blocchi cifrati su ipa-misure-116
+        working-directory: encrypted
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          git init -q -b ipa-misure-116
+          git add info.json Sala.chiusa.*
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Sala Misure 116 · dati cifrati per Safari'
+          gh auth setup-git
+          git push "https://github.com/$GITHUB_REPOSITORY.git" HEAD:refs/heads/ipa-misure-116
+          git rev-parse HEAD
