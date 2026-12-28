@@ -1,0 +1,51 @@
+name: Sala 118 coordinamento
+on:
+  push:
+    branches: [feat/118-ui]
+    paths: ['.github/workflows/first118.yml']
+permissions: { actions: write, contents: read }
+jobs:
+  select:
+    runs-on: ubuntu-latest
+    timeout-minutes: 23
+    steps:
+      - name: Annulla gli altri tre appena viene assegnato un Mac
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import os, subprocess, json, time, concurrent.futures
+          base = 'repos/'+os.environ['GITHUB_REPOSITORY']+'/actions/runs'
+          paths = [".github/workflows/ipa118-macos-15-intel.yml",".github/workflows/ipa118-macos-26-intel.yml",".github/workflows/ipa118-macos-15.yml",".github/workflows/ipa118-macos-26.yml"]
+          def get(url):
+              return json.loads(subprocess.check_output(['gh','api',url]))
+          def running(r):
+              if r['status'] != 'in_progress': return []
+              return [(j['started_at'],r['id']) for j in get(base+'/'+str(r['id'])+'/jobs')['jobs']
+                      if j['name']=='archive' and j['status']=='in_progress' and j['runner_id'] and j['started_at']]
+          def stop(r):
+              if r['id']==winner or r['status']=='completed': return
+              url=base+'/'+str(r['id'])
+              for i in range(4):
+                  if subprocess.call(['gh','api','-X','POST',url+'/cancel'])==0: return
+                  if get(url)['status']=='completed': return
+                  time.sleep(2)
+              raise RuntimeError(url)
+          with concurrent.futures.ThreadPoolExecutor(4) as pool:
+              while True:
+                  try:
+                      runs=[r for r in get(base+'?head_sha='+os.environ['GITHUB_SHA']+'&event=push')['workflow_runs']
+                            if r['path'] in paths and r['head_branch']=='feat/118-ui' and r['run_attempt']==1]
+                      if sorted(r['path'] for r in runs)==sorted(paths):
+                          if all(r['status']=='completed' for r in runs): raise RuntimeError('No Mac')
+                          active=sum(pool.map(running,runs),[])
+                          if active:
+                              winner=min(active)[1]
+                              print('Winner',winner,flush=True)
+                              break
+                  except subprocess.CalledProcessError:
+                      time.sleep(3)
+                  time.sleep(2)
+              list(pool.map(stop,runs))
+          PY
+
