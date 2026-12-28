@@ -23,7 +23,7 @@ struct ProjectFile: Transferable {
         #else
         HomeView()
         #endif
-    }.environment(store).onOpenURL { store.receive($0) }.tint(Theme.touch).dynamicTypeSize(...DynamicTypeSize.accessibility1).environment(\.locale, Lingua.locale) } }
+    }.environment(store).onOpenURL { store.roomActions.receive($0) }.tint(Theme.touch).dynamicTypeSize(...DynamicTypeSize.accessibility1).environment(\.locale, Lingua.locale) } }
 }
 
 /// Solo per le foto di prova: il simulatore non si gira, quindi si gira l'app.
@@ -42,7 +42,7 @@ struct HomeView: View {
     @Environment(\.scenePhase) private var phase
     /// Solo per le foto di prova: la relazione come immagine.
     @State private var paper: UIImage?
-    private var panel: Panel? { store.panel }
+    private var panel: Panel? { store.routes.current }
     /// Ultimo pannello aperto: mentre si chiude non deve cambiare contenuto.
     @State private var shown = Panel.room
     @State private var cardHeight = 360.0
@@ -168,7 +168,7 @@ struct HomeView: View {
     }
     private func unveil(_ id: String) { guard lit != id, id == store.current else { return }; Mark.note("velo"); withAnimation(.easeOut(duration: 0.4)) { lit = id }; Calm.free(); Calm.hold(0.8) }
     private func begin() { let s = start; start = nil; switch s { case .room: store.ask(0); case .photo: store.photo = true; case .build: store.openShop(.sub); case .car: store.newCar(); case .example: store.example(); case nil: break } }
-    private func close() { store.panel = nil; store.back = nil; store.clearHeat() }
+    private func close() { store.routes.close() }
 
     private var bar: some View {
         HStack(spacing: 10) {
@@ -199,8 +199,8 @@ struct HomeView: View {
                     }
                 }
                 Section {
-                    Button(L("Condividi e gestisci"), systemImage: "square.and.arrow.up") { store.back = nil; store.panel = .manage }
-                    Button(L("Impostazioni"), systemImage: "gearshape") { store.back = nil; store.panel = .settings }
+                    Button(L("Condividi e gestisci"), systemImage: "square.and.arrow.up") { store.routes.show(.manage) }
+                    Button(L("Impostazioni"), systemImage: "gearshape") { store.routes.show(.settings) }
                 }
             } label: { disc("slider.horizontal.3") }.buttonStyle(.plain).accessibilityLabel(Text(L("Vista e impostazioni"))).accessibilityValue(Text(store.undoStack.isEmpty ? "" : L("Modificata")))
         }
@@ -209,10 +209,10 @@ struct HomeView: View {
     private var projects: some View {
         let r = store.project.room.bounds
         return Menu {
-            Section { ForEach(store.entries) { e in Button(e.name, systemImage: e.id == store.current ? "checkmark" : e.car ? "car" : "cube") { withAnimation { store.openProject(e.id) } } } }
+            Section { ForEach(store.roomActions.entries) { e in Button(e.name, systemImage: e.id == store.roomActions.currentID ? "checkmark" : e.car ? "car" : "cube") { withAnimation { store.roomActions.select(e.id) } } } }
             Section {
                 Menu {
-                    Button(L("Nuova stanza"), systemImage: "plus") { withAnimation { store.newProject() } }
+                    Button(L("Nuova stanza"), systemImage: "plus") { withAnimation { store.roomActions.create() } }
                     Button(L("Nuova stanza da una foto"), systemImage: "photo") { store.photoNew = true; store.photo = true }
                     Button(L("Nuova auto"), systemImage: "car") { withAnimation { store.newCar() } }
                     Menu { Section(L("Misure stimate da foto e articoli")) { ForEach(Famous.allCases) { q in Button(q.name, systemImage: q.icon) { withAnimation { store.open(q) } } } } } label: { Label(L("Entra in uno studio famoso"), systemImage: "music.mic") }
@@ -297,7 +297,7 @@ struct HomeView: View {
         } foot: {
             HStack(spacing: 10) {
                 BigButton(title: asking ? L("Fatto") : L("Fine")) { withAnimation(.sala) { if asking { store.selected = nil } else { store.selected = nil; store.arranging = false; store.top = false; store.panel = nil; store.mark("posto") } } }
-                RoundKey(icon: "plus", name: L("Aggiungi un mobile")) { store.back = nil; store.panel = .things }
+                RoundKey(icon: "plus", name: L("Aggiungi un mobile")) { store.routes.show(.things) }
             }
         }
     }
@@ -312,7 +312,7 @@ struct HomeView: View {
     }
     private func tab(_ t: String, _ icon: String, _ p: Tab) -> some View {
         let on = store.tab == p
-        return Button { withAnimation(.sala) { store.go(p) } } label: { VStack(spacing: 4) { Image(systemName: icon).font(.title3.weight(on ? .semibold : .regular)).frame(height: 24); Text(t).font(.caption.weight(on ? .semibold : .medium)) }.foregroundStyle(on ? (Theme.fresh ? Theme.blue : Theme.ink) : Theme.soft).frame(maxWidth: .infinity, minHeight: 48).contentShape(.rect) }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
+        return Button { withAnimation(.sala) { store.routes.select(p) } } label: { VStack(spacing: 4) { Image(systemName: icon).font(.title3.weight(on ? .semibold : .regular)).frame(height: 24); Text(t).font(.caption.weight(on ? .semibold : .medium)) }.foregroundStyle(on ? (Theme.fresh ? Theme.blue : Theme.ink) : Theme.soft).frame(maxWidth: .infinity, minHeight: 48).contentShape(.rect) }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
     }
     private func name(_ i: Item) -> String { switch i { case .amp: store.project.amp.model?.label ?? L("Ampli"); case .speaker: store.project.speaker.label; case .sub(let n): store.project.subs.count > 1 ? L("Sub \(n + 1)") : store.project.subModel?.label ?? L("Il tuo sub"); case .furniture(let id): store.project.room.furniture.first { $0.id == id }?.kind.name ?? ""; case .extra(let c): Channel(rawValue: c)?.name ?? ""; case .ear: L("Dove ti siedi") } }
     /// Distanza dai due muri più vicini: è quello che serve per metterla giù davvero.

@@ -48,7 +48,7 @@ struct PanelView: View {
                 }
             }
             .navigationTitle(title).cleanBar119()
-            .toolbar { if let b = store.back, b != panel { ToolbarItem(placement: .topBarLeading) { Button(L("Indietro"), systemImage: "chevron.left") { store.back = nil; store.panel = b } } }; ToolbarItem(placement: .topBarTrailing) { Button(L("Chiudi"), systemImage: "xmark", action: close) } }
+            .toolbar { if let b = store.routes.previous, b != panel { ToolbarItem(placement: .topBarLeading) { Button(L("Indietro"), systemImage: "chevron.left") { store.routes.show(b) } } }; ToolbarItem(placement: .topBarTrailing) { Button(L("Chiudi"), systemImage: "xmark", action: close) } }
         }
         .id(panel)
     }

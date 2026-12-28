@@ -22,7 +22,9 @@ assert 'if !r.peaks.isEmpty' in s and 'r.rate > 0' in s
 assert 'Picchi Hz ·' not in s and '0 Hz · fuori banda' not in s
 assert 'if failed {' in s and 'action("Ripeti")' in s and 'stage = 2' in s
 assert 'isOn:$book.readyToRecord' in s and 'book.mode == nil' in s
-assert all(x in s for x in ['book.busy','audio.running','book.moved','book.preferences.diagonal','book.external','book.phone','book.precise'])
+adapter = ui("SalaAdapters")
+assert all(x in adapter for x in ["book.busy", "audio.running", "recording || analyzing"])
+assert all(x in s for x in ['measurement.frozen','measurement.recording','measurement.analyzing','book.moved','book.preferences.diagonal','book.external','book.phone','book.precise'])
 def lum(rgb):
     return sum(k*((x/12.92) if x<=.04045 else ((x+.055)/1.055)**2.4) for x,k in zip(rgb,[.2126,.7152,.0722]))
 rgb=lambda v:tuple(int(v[i:i+2],16)/255 for i in (0,2,4))

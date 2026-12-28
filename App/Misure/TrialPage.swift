@@ -12,7 +12,10 @@ struct TrialPage: View {
     @State private var seat = ""
     @State private var calculating = false
     private var p: Project { store.project }
-    private var frozen: Bool { audio.running || book.busy }
+    private var measurement: SalaMeasurement {
+        SalaMeasurement(book: book, audio: audio, motion: motion)
+    }
+    private var frozen: Bool { measurement.frozen }
     private var fileTypes: [UTType] {
         switch kind {
         case "wav": return [.wav]
@@ -25,8 +28,8 @@ struct TrialPage: View {
         do {
             let u = try result.get()
             switch kind {
-            case "room": store.receive(u)
-            case "wav": book.begin(p,audio:audio,wav:u)
+            case "room": store.roomActions.receive(u)
+            case "wav": measurement.importImpulse(u, project: p)
             default: try book.importCalibration(u)
             }
         } catch { book.message = error.localizedDescription }
@@ -109,16 +112,14 @@ struct TrialPage: View {
         .onChange(of:p) { _,model in
             if !frozen { book.reset(); book.preferences.forward = Setup118.direction(model); seat = "" }
         }
-        .onDisappear { motion.stop(); audio.stop("Misura interrotta") }
+        .onDisappear { measurement.leave("Misura interrotta") }
         .onChange(of:stage) { _,_ in motion.stop(); book.readyToRecord = false; details = false }
         .onChange(of:book.step) { _,_ in book.readyToRecord = false; retry = false }
         .onChange(of:book.rows.first?.id) { _,_ in retry = false }
     }
     private func restore() {
         loaded = true
-        book.reset(); book.mode = nil; book.preferences = Setup118(); book.cal = nil
-        book.setup(store.current)
-        book.preferences.forward = Setup118.direction(p)
+        measurement.restore(projectID: store.roomActions.currentID, project: p)
     }
     @ViewBuilder private var footer:some View {
         switch stage {
@@ -389,15 +390,15 @@ struct TrialPage: View {
         ProgressView(value:Double(min(total,book.step+1)),total:Double(total))
         if frozen {
             VStack(spacing:18) {
-                if book.busy {
+                if measurement.analyzing {
                     ProgressView().controlSize(.large)
                     Text("Analizzo la misura…").font(.title2.bold())
-                } else if audio.state.hasPrefix("Inizio tra") {
+                } else if measurement.status.hasPrefix("Inizio tra") {
                     Text("Si parte tra").font(.title2)
-                    Text(String(audio.state.filter { $0.isNumber })).font(.system(size:94,weight:.bold,design:.rounded))
+                    Text(String(measurement.status.filter { $0.isNumber })).font(.system(size:94,weight:.bold,design:.rounded))
                 } else {
                     Image(systemName:"waveform").font(.system(size:46))
-                    Text(audio.state).font(.largeTitle.bold()).multilineTextAlignment(.center)
+                    Text(measurement.status).font(.largeTitle.bold()).multilineTextAlignment(.center)
                     Text("Resta fermo fino alla fine.")
                 }
             }.foregroundStyle(Theme.blue).padding(.vertical,54).frame(maxWidth:.infinity)
@@ -465,9 +466,9 @@ struct TrialPage: View {
         }.surface119()
     }
     @ViewBuilder private var controls:some View {
-        if audio.running {
-            Button("Interrompi",role:.destructive) { audio.stop("Misura interrotta") }.frame(minHeight:50)
-        } else if book.busy { EmptyView() }
+        if measurement.recording {
+            Button("Interrompi",role:.destructive) { measurement.interrupt("Misura interrotta") }.frame(minHeight:50)
+        } else if measurement.analyzing { EmptyView() }
         else if done {
             VStack(spacing:10) {
                 Label("Valida · salvata",systemImage:"checkmark.circle.fill").foregroundStyle(Theme.blue)
@@ -493,7 +494,7 @@ struct TrialPage: View {
                     Button("Importa risposta WAV") { pick("wav") }.disabled(!book.readyToRecord)
                     Text("Per il file indica il rapporto segnale/rumore nelle impostazioni. Per registrare carica la calibrazione in Ingresso.").font(.footnote)
                 } else {
-                    action(last == nil || retry ? "Avvia misura" : "Ripeti") { motion.stop(); book.begin(p,audio:audio) }
+                    action(last == nil || retry ? "Avvia misura" : "Ripeti") { measurement.start(p) }
                         .disabled(!book.readyToRecord)
                 }
             }

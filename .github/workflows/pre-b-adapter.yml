@@ -1,0 +1,24 @@
+name: Pre-B adapter (Linux)
+on:
+  push:
+    branches: [feat/pre-b-adapter-119]
+permissions:
+  contents: read
+jobs:
+  adapter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Parse UI and check existing screen contracts
+        run: |
+          swiftc -frontend -parse App/UI/*.swift App/Misure/*.swift
+          python3 Tests/layout118.py
+      - name: Run facade with isolated test doubles
+        run: |
+          swiftc -swift-version 5 -parse-as-library App/UI/SalaAdapters.swift Tests/PreB/AdapterChecks.swift -o "$RUNNER_TEMP/adapter"
+          "$RUNNER_TEMP/adapter"
+      - name: Core tests
+        run: swift test --package-path sandbox_chatgpt/core_modules

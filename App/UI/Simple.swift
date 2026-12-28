@@ -5,7 +5,7 @@ import SwiftUI
 
 extension Store {
     /// Apre una pagina da "Altro": da lì si torna indietro invece di ricominciare.
-    func open(_ p: Panel) { back = panel; panel = p }
+    func open(_ p: Panel) { routes.show(p, keepingOrigin: true) }
     var moving: Bool { project.plan.contains { !$0.done } }
 }
 /// Il tondo accanto al pulsante pieno: indietro a sinistra, altro a destra.
@@ -27,7 +27,7 @@ struct Actions: View {
             if let back { RoundKey(icon: "chevron.left", name: L("Indietro"), action: back) }
             BigButton(title: title, icon: icon, busy: busy) { withAnimation { action() } }
             if let trash { RoundKey(icon: "trash", name: L("Togli"), action: trash) }
-            if more { RoundKey(icon: "square.grid.2x2", name: L("Altro")) { store.back = nil; store.panel = .more } }
+            if more { RoundKey(icon: "square.grid.2x2", name: L("Altro")) { store.routes.show(.more) } }
         }
     }
 }
@@ -73,7 +73,7 @@ struct SoundCard: View {
             let q = store.best, ready = store.fixes != nil, s = store.sound(c), bad = q?.id == "assetto" || store.project.wrong == .covered ? store.project.wrong : nil, steps = q.map { $0.project.steps(from: store.project) } ?? []
             Card {
                 HStack(spacing: 14) {
-                    if let v = store.score { Button { store.back = nil; store.panel = .score } label: { Ring(value: v.total).contentShape(.circle) }.buttonStyle(.plain).accessibilityHint(Text(L("Il voto"))) }
+                    if let v = store.score { Button { store.routes.show(.score) } label: { Ring(value: v.total).contentShape(.circle) }.buttonStyle(.plain).accessibilityHint(Text(L("Il voto"))) }
                     VStack(alignment: .leading, spacing: 5) {
                         Text(bad?.title ?? (store.expert ? s.title : s.plain)).font(.title3.weight(.bold)).foregroundStyle(Theme.ink).lineLimit(2).minimumScaleFactor(0.8)
                         if let g = store.gained { Text(g).font(.subheadline.weight(.medium)).foregroundStyle(Theme.good).lineLimit(2) }
@@ -95,7 +95,7 @@ struct SoundCard: View {
                 if let q { Actions(title: q.buy ? L("Provalo nella stanza") : L("Fatto"), icon: q.buy ? nil : "checkmark") { store.finish(q) }.transition(.swap) }
                 else if !ready { Actions(title: L("Un attimo"), busy: true) {}.transition(.swap) }
                 else if store.refused { Actions(title: L("Rivedi le mosse")) { store.reconsider() } }
-                else if store.measured == nil { Actions(title: L("Misura la stanza"), icon: "mic.fill") { store.back = nil; store.panel = .measure } }
+                else if store.measured == nil { Actions(title: L("Misura la stanza"), icon: "mic.fill") { store.routes.show(.measure) } }
                 else { Actions(title: L("Prova altri posti per le casse"), busy: store.placing) { store.bestPlace() } }
             }.sensoryFeedback(.success, trigger: store.gained) { _, n in n != nil }
         } else { VStack(spacing: Theme.gap) { ProgressView(); Text(L("Calcolo come suonano i bassi dove ti siedi.")).font(.subheadline).foregroundStyle(Theme.soft).multilineTextAlignment(.center) }.frame(maxWidth: .infinity, minHeight: 150).padding(Theme.rim) }
@@ -197,7 +197,7 @@ struct RoomCard: View {
             Actions(title: L("Sposta le cose"), icon: "hand.draw", more: false) { store.selected = nil; store.arranging = true; store.top = true }
         }
     }
-    private func go(_ p: Panel) { store.back = nil; store.panel = p }
+    private func go(_ p: Panel) { store.routes.show(p) }
 }
 /// Mobili: si tocca e compare nella stanza, pronto da trascinare.
 struct ThingsPage: View {
@@ -261,7 +261,7 @@ struct ItemCard: View {
             }
             if case .speaker = item, let t = p.steep > 9 ? L("Tweeter \(num(abs(p.lift) * 100, 0)) cm \(p.lift > 0 ? L("sopra") : L("sotto")) le orecchie") : p.airNeed.back - p.airAround.back > 0.06 ? L("Meglio almeno \(Int((p.airNeed.back * 20).rounded()) * 5) cm: più profondità e voci più pulite.") : nil { Text(t).font(.subheadline).foregroundStyle(Theme.near).fixedSize(horizontal: false, vertical: true) }
         } foot: {
-            Actions(title: L("Cambia modello"), trash: gone) { store.back = nil; store.panel = model }
+            Actions(title: L("Cambia modello"), trash: gone) { store.routes.show(model) }
         }
     }
     /// Il sub, l'ampli e il surround si possono togliere da qui; le due casse no, senza non c'è niente da ascoltare.

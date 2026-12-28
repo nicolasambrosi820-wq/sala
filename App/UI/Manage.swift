@@ -53,17 +53,17 @@ struct ManagePage: View {
             Section {
                 if store.project.car == nil { ShareImage(); NavigationLink { ClipPage() } label: { row(L("Video da condividere"), "film") }; ReportButton() }
                 ShareLink(item: ProjectFile(), preview: SharePreview(store.name)) { row(L("Condividi il progetto"), "shippingbox") }.buttonStyle(.plain)
-                Button { save(); store.duplicate() } label: { row(L("Duplica"), "plus.square.on.square") }.buttonStyle(.plain)
+                Button { save(); store.roomActions.duplicate() } label: { row(L("Duplica"), "plus.square.on.square") }.buttonStyle(.plain)
             }
             Section { Button { importing = true } label: { HStack { row(L("Apri un file"), "folder"); if importing || store.opening { ProgressView() } } }.buttonStyle(.plain).disabled(importing || store.opening) } footer: { Text(L("Un progetto di Sala che ti hanno mandato.")).font(.footnote).foregroundStyle(Theme.soft) }
-            if store.entries.count > 1 { Section { Button(L("Elimina questo progetto"), role: .destructive) { deleting = true } } }
+            if store.roomActions.canDelete { Section { Button(L("Elimina questo progetto"), role: .destructive) { deleting = true } } }
         }
-        .onAppear { title = store.name; mine = store.current }.onDisappear { save() }
-        .fileImporter(isPresented: $importing, allowedContentTypes: [.sala, .json]) { r in if case .success(let u) = r { store.receive(u) } }
-        .alert(L("Eliminare \(store.name)?"), isPresented: $deleting) { Button(L("Annulla"), role: .cancel) {}; Button(L("Elimina"), role: .destructive) { withAnimation { store.deleteCurrent() } } } message: { Text(L("Non si può recuperare.")) }
+        .onAppear { title = store.name; mine = store.roomActions.currentID }.onDisappear { save() }
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.sala, .json]) { r in if case .success(let u) = r { store.roomActions.receive(u) } }
+        .alert(L("Eliminare \(store.name)?"), isPresented: $deleting) { Button(L("Annulla"), role: .cancel) {}; Button(L("Elimina"), role: .destructive) { withAnimation { store.roomActions.deleteCurrent() } } } message: { Text(L("Non si può recuperare.")) }
     }
     /// Il nome va al progetto della pagina, non a quello che si apre dopo.
-    private func save() { if store.current == mine, title != store.name { store.rename(title) } }
+    private func save() { store.roomActions.rename(title, for: mine) }
     private func row(_ t: String, _ icon: String) -> some View { HStack(spacing: 13) { Image(systemName: icon).frame(width: 28); Text(t); Spacer(minLength: 0) }.foregroundStyle(Theme.ink).contentShape(.rect) }
 }
 /// Le scelte che valgono per tutta l'app.
