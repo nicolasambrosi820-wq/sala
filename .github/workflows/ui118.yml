@@ -2,6 +2,7 @@ name: Sala 118 UI Linux
 on:
   push:
     branches: [feat/118-ui]
+    paths-ignore: [".github/workflows/ipa118-*.yml", ".github/workflows/first118.yml"]
 permissions: { contents: read }
 jobs:
   verify:
@@ -21,6 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: python3 Tests/layout118.py
       - run: swiftc -frontend -parse App/UI/*.swift App/Misure/*.swift
       - run: bash Strumenti/prova-linux.sh
   acoustic:

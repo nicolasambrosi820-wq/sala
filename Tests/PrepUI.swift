@@ -21,3 +21,31 @@ do {
     }
     print("UI118 11 checks passed")
 }
+do {
+    var config = Setup118()
+    config.onkyo = true
+    config.speaker = "B&W 685 S2"
+    config.distance = 3; config.volume = 45; config.cutoff = 80
+    let list = config.points(true)
+    let id = UUID()
+    func observation(_ i:Int) -> TrialRow {
+        var r = TrialRow(session:id,point:list[i],channel:.left,moved:false,phone:true,rate:48000)
+        r.setup118 = config; r.amplifierMode = .direct
+        r.ready = true; r.snr = 38; r.firstHz = 60; r.stepHz = 1
+        r.t20 = 0.42; r.levels = Array(repeating:0,count:141); r.levels[30] = -12
+        return r
+    }
+    let a = observation(0), b = observation(1)
+    let items = a.actions118([a,b])
+    expect118((3...5).contains(items.count) && items.first!.contains("Sposta") && items.last!.contains("buco"),"118 priorities")
+    expect118(a.suggestions([a,b])!.details.requestedPowerFactor! > 15,"118 power")
+    expect118(config.margin != nil && config.load != nil && config.cable != nil,"118 profile")
+    expect118(config.driver(.reflex).z.value == nil,"118 no invented height")
+    var bad = a; bad.error = "SNR sotto 25 dB."
+    expect118(!bad.failure118.contains("SNR") && bad.actions118([bad]).isEmpty,"118 invalid")
+    var test = observation(3); test.arrivals = [3.7]; test.expectedMS = [3.0]
+    expect118(test.anomaly118,"118 reflection")
+    let probe118 = try SweepDSP.make(rate:48000,low:20,high:20000,seconds:5,tail:3)
+    let first118 = probe118.playback.firstIndex { abs($0)>1e-8 }!
+    expect118(abs(1+Double(first118)/48000-1.15)<0.001 && probe118.sweep.count == 240000,"118 HDMI")
+}

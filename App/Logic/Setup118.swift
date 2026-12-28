@@ -82,6 +82,8 @@ extension TrialRow {
     var usable118: Bool { reliable && !levels.isEmpty && rate > 0 }
     var failure118: String {
         if let e = error {
+            if e.contains("SNR") { return "Il rumore copre il suono. Chiudi le finestre e riprova." }
+            if e.contains("Fondo scala") { return "Il file è troppo forte. Esportalo di nuovo senza aumentare il volume." }
             if e.hasPrefix("DSP") {
                 if e.lowercased().contains("clip") { return "Volume troppo alto. Abbassalo e riprova." }
                 return "Non ho riconosciuto il suono di prova. Controlla il volume e l’avvio del file esterno."
@@ -100,7 +102,7 @@ extension TrialRow {
         let hz = start+Double(index)*stride, diff = base.levels[index]-middle
         guard abs(diff) >= 5 else { return nil }
         let repeated = rows.contains { row in
-            guard row.point.name != "P0",let other = row.sample(hz),let center = FieldTrial.median(row.levels) else { return false }
+            guard row.point.role != .ripetibilita,row.point.name != "P0",let other = row.sample(hz),let center = FieldTrial.median(row.levels) else { return false }
             return diff < 0 ? other-center <= -4 : other-center >= 4
         }
         var transition: Double?
@@ -153,6 +155,9 @@ extension TrialRow {
         var result = [String]()
         let report = suggestions(rows)
         if let a = report?.actions.first { result.append(a) }
+        else if !rows.contains(where:{ $0.usable118 && $0.point.role == .verifica_oos }) {
+            result.append("Completa la scansione per verificare il modello lontano dalla posizione di partenza.")
+        }
         else { result.append("Ripeti al centro allo stesso volume per controllare che il risultato sia stabile.") }
         if let config = setup118 {
             if let cable = config.cable,cable.db < -1 { result.append("Verifica lunghezza e sezione dei cavi per ridurre la perdita di livello.") }
@@ -166,6 +171,9 @@ extension TrialRow {
                 result.append("Confronta le casse da sole e con il sub per controllare il passaggio dei bassi.")
             }
         }
+        if arrivals.contains(where: { $0 > 0.5 && $0 < 5 }) && report == nil {
+            result.append("Prova una coperta dietro la testa e ripeti al centro. Se l’eco cala, hai individuato una superficie da trattare.")
+        }
         if let report {
             if report.actions.count > 1 { result.append(report.actions[1]) }
             if let power = report.details.requestedPowerFactor,power > 1 {
@@ -173,6 +181,10 @@ extension TrialRow {
                 result.append(limited ? "Non aumentare i bassi nel buco. Il margine è insufficiente o ignoto." : "Non amplificare il buco. Spostare la cassa può ridurre la cancellazione.")
             } else if report.actions.count == 3 { result.append("Solo se il picco rimane, riduci quella frequenza con l’equalizzatore.") }
         }
+        if result.count < 3 && channel.source != nil {
+            result.append("Confronta sinistra e destra separatamente per capire se il problema riguarda una sola cassa.")
+        }
+        if result.count < 3 { result.insert("Controlla porte e tende. Mantieni la stessa posizione per rendere confrontabili le prove.",at:1) }
         if result.count > 5 { return Array(result.prefix(3))+Array(result.suffix(2)) }
         return result
     }

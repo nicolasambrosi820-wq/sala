@@ -16,7 +16,7 @@ struct TrialPage: View {
     private var fileTypes: [UTType] {
         switch kind {
         case "wav": return [.wav]
-        case "room": return [.json]
+        case "room": return [.json,UTType(filenameExtension:"sala") ?? .data]
         default: return [.plainText,UTType(filenameExtension:"cal") ?? .data]
         }
     }
@@ -79,7 +79,7 @@ struct TrialPage: View {
                     case 2: measure
                     default: results
                     }
-                    if !frozen && !book.message.isEmpty && stage != 3 && (last?.error == nil || retry) {
+                    if !frozen && !book.message.isEmpty && stage != 3 && last == nil {
                         Text(book.message).font(.callout)
                     }
                 }.frame(maxWidth:.infinity,alignment:.leading).padding(18)
@@ -162,13 +162,13 @@ struct TrialPage: View {
         }
         VStack(alignment:.leading,spacing:12) {
             Text("Impianto").font(.title3.bold())
-            if p.speaker.name == "685 S2" { Text("B&W DM685 S2").font(.caption).foregroundStyle(petrol118) }
+            
             NavigationLink {
                 CatalogView(title:"Casse",list:Catalog.speakers,current:p.speaker) { model in
                     store.edit { $0.speaker = model; $0.tidy() }
                     book.preferences.woofer = 0; book.preferences.tweeter = 0; book.preferences.port = 0
                 }
-            } label: { LabeledContent("Casse",value:p.speaker.brand+" "+p.speaker.name) }
+            } label: { LabeledContent("Casse",value:p.speaker.name == "685 S2" ? "B&W DM685 S2" : p.speaker.brand+" "+p.speaker.name) }
             LabeledContent("Amplificatore") {
                 Picker("Amplificatore",selection:setting(\.onkyo)) {
                     Text("Altro").tag(false); Text("Onkyo TX-SR608").tag(true)
@@ -359,6 +359,7 @@ struct TrialPage: View {
             }.surface118()
             if !done {
                 if let r = last,!r.usable118 && !retry { Text(r.failure118).foregroundStyle(warn118) }
+                if let r = last,!book.message.isEmpty && r.error != book.message && book.message != "Acquisizione salvata" && book.message != "Misura non valida, riprova." { Text(book.message).foregroundStyle(warn118) }
                 Text("Bluetooth spento · ampli acceso · silenzio").font(.callout)
                 Text(book.external ? "Avvia il file solo quando richiesto." : "3 s per allontanarti, 5 s di silenzio, poi il suono.").font(.footnote)
             }
@@ -432,7 +433,7 @@ struct TrialPage: View {
                 Toggle("Ho controllato posizione, uscita e volume",isOn:$book.readyToRecord).font(.callout)
                 if !book.phone && book.cal == nil {
                     Button("Importa risposta WAV") { pick("wav") }.disabled(!book.readyToRecord)
-                    Text("Per registrare carica la calibrazione in Ingresso.").font(.footnote)
+                    Text("Per il file indica il rapporto segnale/rumore nelle impostazioni. Per registrare carica la calibrazione in Ingresso.").font(.footnote)
                 } else {
                     action(last == nil || retry ? "Avvia misura" : "Ripeti") { motion.stop(); book.begin(p,audio:audio) }
                         .disabled(!book.readyToRecord)
@@ -602,7 +603,7 @@ private struct LFPlot: View {
     @State private var cursor = 100.0
     var body: some View {
         VStack(alignment:.leading) {
-            Text("Misurata verde · originale grigio · calibrata nero").font(.caption)
+            Text("Misurata verde · originale grigia · calibrata nera tratteggiata").font(.caption)
             Canvas { context,size in
                 let w = size.width, h = size.height
                 if phone {

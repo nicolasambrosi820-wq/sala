@@ -147,8 +147,11 @@ private final class InputSink {
                             self.state = external ? "Avvia ora il file esterno" : "Suono di prova"
                             if let buffer { player.scheduleBuffer(buffer); player.play() }
                         }
-                        if started && !external && Double(count-writer.floorSamples)/rate >= Double(probe.playback.count)/rate-3 {
+                        if started && !external && Double(count-writer.floorSamples)/rate >= Double(probe.start+probe.sweep.count)/rate {
                             self.state = "Ascolto la coda"
+                        }
+                        if started && external && count-writer.floorSamples >= Int(6*rate) {
+                            self.state = "Ascolto il file e la coda"
                         }
                         if Double(count) >= limit*rate { self.stop(nil) }
                     }
@@ -217,3 +220,4 @@ private final class InputSink {
         }
     }
 }
+
