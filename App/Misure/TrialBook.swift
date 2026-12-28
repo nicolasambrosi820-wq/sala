@@ -165,6 +165,18 @@ import SwiftUI
         if let a = base, let b = rep, let t = a.t20, let u = b.t20, t > 0 {
             lines.append(String(format:"Scarto T20 replica P0 %.1f%%",100*abs(u/t-1)))
         }
+        for f in [25.0,31.5,40,50,63,80,100,125,160] {
+            guard let db = r.bandLevel(f) else {
+                lines.append(String(format:"%.1f Hz · fuori banda / non verificabile",f)); continue
+            }
+            var marker = "🟡"
+            if !r.reliable { marker = "🔴" }
+            else if let a = base, let b = rep, let m = a.bandLevel(f), let n = b.bandLevel(f),
+                    abs(m-n) <= 1.5, min(a.snr ?? 0,b.snr ?? 0) >= 30 { marker = "🟢" }
+            let change = base?.bandLevel(f).map { String(format:" · Δ P0 %+.1f dB",db-$0) } ?? ""
+            lines.append(String(format:"%@ %.1f Hz · %.1f dB rel.",marker,f,db)+change)
+        }
+        lines.append("Verde = ripetibile a P0 con SNR globale sufficiente, non accuratezza assoluta.")
         if r.arrivals.contains(where:{ $0 < 5 }) { lines.append("A/B · prova una coperta dietro la testa e ripeti P0.") }
         return lines
     }
@@ -176,5 +188,16 @@ import SwiftUI
             return "🟡 Decadimento da verificare"
         }
         return "🟢 T20 ripetibile a P0"
+    }
+}
+
+extension TrialRow {
+    func bandLevel(_ hz: Double) -> Double? {
+        guard let start = firstHz, let step = stepHz, step > 0, !levels.isEmpty else { return nil }
+        let factor = pow(2.0,1.0/6.0)
+        let a = Int(ceil((hz/factor-start)/step)), b = Int(floor((hz*factor-start)/step))
+        guard a >= 0, b < levels.count, b >= a else { return nil }
+        let power = levels[a...b].reduce(0.0) { $0 + pow(10,$1/10) }
+        return 10*log10(max(1e-20,power/Double(b-a+1)))
     }
 }

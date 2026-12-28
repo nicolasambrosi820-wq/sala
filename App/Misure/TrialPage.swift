@@ -46,15 +46,21 @@ struct TrialPage: View {
         .onAppear { book.setup(store.current) }
         .onDisappear { motion.stop(); audio.stop("Misura interrotta") }
         .onChange(of:book.step) { _,_ in book.readyToRecord = false }
-        .onChange(of:book.channel) { _,_ in book.step = 0; book.signal = nil; book.readyToRecord = false }
-        .onChange(of:book.precise) { _,_ in book.reset() }
-        .onChange(of:book.phone) { _,_ in book.reset() }
-        .onChange(of:book.external) { _,_ in book.reset() }
-        .onChange(of:book.angle) { _,_ in book.cal = nil; book.reset() }
+        .onChange(of:book.rows.first?.id) { _,_ in closed = false }
+    }
+    private func option<T: Equatable>(_ key: ReferenceWritableKeyPath<TrialBook,T>) -> Binding<T> {
+        Binding(get: { book[keyPath:key] }, set: { v in
+            guard v != book[keyPath:key] else { return }
+            book[keyPath:key] = v
+            if (key as AnyKeyPath) == \TrialBook.angle { book.cal = nil }
+            if (key as AnyKeyPath) == \TrialBook.channel {
+                book.step = 0; book.signal = nil; book.readyToRecord = false
+            } else { book.reset() }
+        })
     }
     private var profile: some View {
         Section("Ingresso") {
-            Picker("Profilo",selection:$book.phone) {
+            Picker("Profilo",selection:option(\.phone)) {
                 Text("Solo Smartphone").tag(true)
                 Text("USB / XLR calibrato").tag(false)
             }
@@ -64,7 +70,7 @@ struct TrialPage: View {
                     Text("Usa un microfono USB calibrato con adattatore compatibile oppure un’interfaccia XLR.")
                 }
             } else {
-                Picker("Incidenza del file",selection:$book.angle) {
+                Picker("Incidenza del file",selection:option(\.angle)) {
                     Text("0°").tag(0); Text("90°").tag(90)
                 }.pickerStyle(.segmented)
                 Button(book.cal == nil ? "Carica .txt o .cal" : "Sostituisci calibrazione") { pick("cal") }
@@ -86,6 +92,12 @@ struct TrialPage: View {
             if p.speakers.count >= 2 {
                 let l = p.speakers[0], r = p.speakers[1]
                 Text(String(format:"Triangolo in pianta · L–R %.2f m · L–P0 %.2f m · R–P0 %.2f m",hypot(l.x-r.x,l.y-r.y),hypot(l.x-p.ear.x,l.y-p.ear.y),hypot(r.x-p.ear.x,r.y-p.ear.y)))
+            }
+            if p.room.openings.contains(where: { $0.curtain != nil }) {
+                Text("Prova A/B se senti riflessioni dal vetro. Ripeti P0 con tende aperte e chiuse in due serie distinte.")
+            }
+            if p.subs.contains(where: { sub in p.room.poly.contains { hypot($0.x-sub.x,$0.y-sub.y) < 0.5 } }) {
+                Text("Sub vicino a un angolo. Se i bassi rimbombano, confronta P0 dopo uno spostamento di 30 cm in una nuova serie.")
             }
             Text("Prendi le quote dal centro acustico, non dal bordo del mobile.").font(.footnote)
         }
@@ -116,16 +128,16 @@ struct TrialPage: View {
     }
     private var sequence: some View {
         Section("Serie") {
-            Picker("Percorso",selection:$book.precise) {
+            Picker("Percorso",selection:option(\.precise)) {
                 Text("Rapida · 2+1").tag(false); Text("Precisa · 3+2 e replica").tag(true)
             }
-            Picker("Segnale",selection:$book.channel) {
+            Picker("Segnale",selection:option(\.channel)) {
                 ForEach(TrialChannel.allCases,id:\.self) { c in Text(c.rawValue).tag(c) }
             }
             if [.all,.sub,.pair].contains(book.channel) {
                 Text("Uscita stereo identica sui due canali. Seleziona sub e crossover sull’impianto. Un sub isolato può tagliare i chirp. Usa REW se mancano.").foregroundStyle(.orange)
             } else { Text("Escludi sub e altri canali durante le prime misure.") }
-            Toggle("Ascolta sweep esterno",isOn:$book.external)
+            Toggle("Ascolta sweep esterno",isOn:option(\.external))
             if book.external {
                 Button("Prepara WAV sincronizzato a 48 kHz") {
                     do { book.signal = try TrialAnalysis.exportSignal(channel:book.channel) }

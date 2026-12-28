@@ -1,0 +1,14 @@
+name: Controlli finali misure
+on:
+  push:
+    branches: [feat/misure-telefono]
+    paths: ['.github/workflows/misure-lint.yml','App/Misure/*.swift']
+permissions: { contents: read }
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: swiftc -frontend -parse App/Misure/*.swift App/UI/*.swift
+      - run: python3 Strumenti/testi.py
+      - run: swift test -c release --package-path sandbox_chatgpt/core_modules
