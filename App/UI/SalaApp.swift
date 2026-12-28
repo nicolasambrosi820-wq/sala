@@ -15,7 +15,15 @@ struct ProjectFile: Transferable {
 
 @main struct SalaApp: App {
     @State private var store = Store.shared
-    var body: some Scene { WindowGroup { Turned { HomeView() }.environment(store).onOpenURL { store.receive($0) }.tint(Theme.touch).dynamicTypeSize(...DynamicTypeSize.accessibility1).environment(\.locale, Lingua.locale) } }
+    var body: some Scene { WindowGroup { Turned {
+        #if targetEnvironment(simulator)
+        if CommandLine.arguments.contains("119-audit") { RoomAuditPage() }
+        else if CommandLine.arguments.contains("119-survey") { NavigationStack { SurveyPage(survey:RoomSurvey()) } }
+        else { HomeView() }
+        #else
+        HomeView()
+        #endif
+    }.environment(store).onOpenURL { store.receive($0) }.tint(Theme.touch).dynamicTypeSize(...DynamicTypeSize.accessibility1).environment(\.locale, Lingua.locale) } }
 }
 
 /// Solo per le foto di prova: il simulatore non si gira, quindi si gira l'app.
@@ -126,7 +134,7 @@ struct HomeView: View {
     }
     /// Con il pannello aperto restano solo i nomi: la curva è già lì.
     /// Gli elenchi con le foto si aprono grandi.
-    private var tall: Bool { switch panel ?? shown { case .pickSpeaker, .pickSub, .pickAmp, .pickSurround, .records: true; default: false } }
+    private var tall: Bool { switch panel ?? shown { case .more, .measure, .pickSpeaker, .pickSub, .pickAmp, .pickSurround, .records: true; default: false } }
     /// Su iPad in verticale il pannello sta in basso, largo quanto lo schermo: di fianco lasciava la stanza piccola in mezzo al vuoto.
     /// Quanto della stanza è coperto in basso.
     private var covered: Double {
@@ -194,7 +202,7 @@ struct HomeView: View {
                     Button(L("Condividi e gestisci"), systemImage: "square.and.arrow.up") { store.back = nil; store.panel = .manage }
                     Button(L("Impostazioni"), systemImage: "gearshape") { store.back = nil; store.panel = .settings }
                 }
-            } label: { disc("ellipsis") }.buttonStyle(.plain).accessibilityLabel(Text(L("Vista e impostazioni"))).accessibilityValue(Text(store.undoStack.isEmpty ? "" : L("Modificata")))
+            } label: { disc("slider.horizontal.3") }.buttonStyle(.plain).accessibilityLabel(Text(L("Vista e impostazioni"))).accessibilityValue(Text(store.undoStack.isEmpty ? "" : L("Modificata")))
         }
     }
     /// Il nome della stanza, grande. Toccalo per passare a un'altra.
@@ -321,6 +329,16 @@ struct HomeView: View {
         guard let k = CommandLine.arguments.firstIndex(of: "-shot"), CommandLine.arguments.count > k + 1 else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
             switch CommandLine.arguments[k + 1] {
+            #if targetEnvironment(simulator)
+            case "119-more": store.panel = .more
+            case "119-wave", "119-bass", "119-voice", "119-echo":
+                let scene = CommandLine.arguments[k + 1]
+                store.sightMode = scene == "119-wave" ? .colpo : scene == "119-bass" ? .nota : scene == "119-voice" ? .alti : .rimbalzi
+                store.tone = 87
+                store.panel = .sound
+            case "119-start", "119-room", "119-measure", "119-results":
+                store.panel = .measure
+            #endif
             case "room": store.panel = .room
             case "system": store.edit { $0.apply(.s714) }; store.panel = .format
             case "atmos": store.use(.s724)

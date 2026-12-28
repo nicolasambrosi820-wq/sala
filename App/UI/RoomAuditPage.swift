@@ -15,7 +15,7 @@ struct RoomAuditPage: View {
     @State private var ready = false
     private var p: Project { store.project }
     private var room: Room { p.room }
-    private func num(_ x: Double) -> String { String(format:"%.2f",x) }
+    private func num(_ x: Double) -> String { IT119.format("%.2f",x) }
     private func time(_ x: Double?) -> String { x.map { num($0) + " s" } ?? "—" }
     private func cm(_ x: Double) -> String { String(Int((x*100).rounded())) }
     private var report: String {
@@ -39,24 +39,32 @@ struct RoomAuditPage: View {
     var body: some View {
         NavigationStack {
             List {
-                NavigationLink("Misure sul campo") { TrialPage() }
-                NavigationLink(L("Rilievo e microfono")) { SurveyPage(survey:p.survey ?? RoomSurvey()) }
-                if p.survey?.mismatch(room) == true { Text(L("Le diagonali non tornano. Controlla i vertici prima della posa.")).foregroundStyle(.orange) }
                 conditions
+                Section("Prima di registrare") {
+                    NavigationLink(L("Rilievo e microfono")) { SurveyPage(survey:p.survey ?? RoomSurvey()) }
+                    if p.survey?.mismatch(room) == true { Text("Ricontrolla le diagonali della stanza.").foregroundStyle(Theme.near) }
+                    NavigationLink("Misura singola e confronto rapido") { MeasurePanel() }
+                }
                 measurements
                 verification
-                uniformity
-                placement
-                diagnostics
-                modal
-                reverb
+                Section("Approfondisci") {
+                    NavigationLink("Seduta e prime riflessioni") {
+                        List { uniformity; placement; diagnostics }.navigationTitle("Ascolto").cleanBar119()
+                    }
+                    NavigationLink("Frequenze e riverbero") {
+                        List { modal; reverb }.navigationTitle("Risposta della stanza").cleanBar119()
+                    }
+                }
                 panels
-                NavigationLink("Modello materiali porosi") { PorousPage(c:room.soundSpeed) }
-                NavigationLink(L("Trattamenti su misura")) { ResonatorPage(lab:ResonatorLab(c:room.soundSpeed)) }
+                Section("Progetta un trattamento") {
+                    NavigationLink("Modello materiali porosi") { PorousPage(c:room.soundSpeed) }
+                    NavigationLink(L("Trattamenti su misura")) { ResonatorPage(lab:ResonatorLab(c:room.soundSpeed)) }
+                }
                 if ready { ShareLink(item: report) { Label(L("Esporta il riepilogo"),systemImage:"square.and.arrow.up") } }
             }
             .navigationTitle(L("Verifica acustica"))
-            .navigationBarTitleDisplayMode(.inline)
+            .cleanBar119().monospacedDigit()
+            .safeAreaInset(edge:.bottom,spacing:0) { NavigationLink("Misure sul campo") { TrialPage() }.buttonStyle(Primary119()).fixedBar119() }
             .toolbar { Button(L("Fine")) { dismiss() } }
         }
         .onAppear { if let survey = p.survey { tolerance = Int((survey.tolerance*100).rounded()) } }
@@ -75,21 +83,21 @@ struct RoomAuditPage: View {
     private struct AuditKey: Equatable { let project: Project; let radius, tolerance: Int }
     private var conditions: some View {
         Section {
-            Stepper(L("Temperatura") + "  \(Int(room.airCelsius ?? 20)) °C",value:Binding(get:{ Int(room.airCelsius ?? 20) },set:{ v in store.edit("temperature") { $0.room.airCelsius = Double(v) } }),in:0...40)
-            LabeledContent(L("Velocità del suono"),value:num(room.soundSpeed)+" m/s")
+            Temperature119()
+            LabeledContent("Velocità del suono",value:IT119.format("%.0f m/s",room.soundSpeed))
             Stepper(L("Persone") + "  \(room.occupants)",value:Binding(get:{room.occupants},set:{ v in store.edit("listeners") { $0.room.listeners = v } }),in:0...20)
-            Text(L("Le persone incidono sul riverbero da 250 Hz. La temperatura modifica le onde e i ritardi.")).font(.footnote)
         } header: { Text(L("Condizioni della stanza")) }
     }
     private var measurements: some View {
         Section {
             if let d = store.measured, let c = store.curve, let v = RoomAudit.deviation(d,c.sum) {
-                LabeledContent(L("Errore RMS"),value:num(v)+" dB")
+                LabeledContent(L("Scarto medio quadratico"),value:num(v)+" dB")
                 Text(L("20–200 Hz, livelli allineati. La misura vicina può essere stata usata per la taratura.")).font(.footnote)
             }
             if let t = store.takes.last(where: { abs($0.z-p.earZ) < 0.05 && hypot($0.ear.x-p.ear.x,$0.ear.y-p.ear.y) < 0.05 && $0.holds(p) }), let d = t.decay {
                 Text(L("Ultima misura in questo punto") + " · \(Int(d.rate)) Hz")
                 if let info = d.detail { NavigationLink(L("Analisi dell’impulso")) { ImpulsePage(detail:info) } }
+                DisclosureGroup("Tempi per frequenza") {
                 ForEach(d.results,id:\.hz) { row in
                     VStack(alignment:.leading) {
                         Text("\(row.hz) Hz").bold()
@@ -98,12 +106,13 @@ struct RoomAuditPage: View {
                     }
                 }
                 Text(L("Stime dal picco più forte. Il trattino indica segnale o linearità insufficienti.")).font(.footnote)
-            } else { Text(L("Fai una nuova misura singola per vedere EDT, T20 e T30.")) }
+                }
+            } else { Text("Una misura singola mostra quanto dura il suono dopo che le casse si fermano.").foregroundStyle(Theme.soft) }
         } header: { Text(L("Riscontro col microfono")) }
     }
     private var verification: some View {
         Section {
-            Text(L("L’ultima seduta resta fuori dalla taratura di prova. Usa misure nuove distanti almeno 35 cm, con lo stesso impianto e senza EQ.")).font(.footnote)
+            Text(L("Teniamo da parte l’ultimo punto per verificare la previsione. Per questa prova rapida usa due sedute distanti almeno 35 cm, senza equalizzazione.")).font(.footnote)
             if !p.eqOn, RoomAudit.split(p,store.takes) != nil {
                 if checking { ProgressView() }
                 else {
@@ -121,13 +130,13 @@ struct RoomAuditPage: View {
                     }
                 }
                 if let c = comparison {
-                    LabeledContent("RMS (20–200 Hz)",value:num(c.before)+" → "+num(c.after)+" dB")
+                    LabeledContent("Scarto (20–200 Hz)",value:num(c.before)+" → "+num(c.after)+" dB")
                     Text("N = \(c.trainingCount) · (x, y) "+num(c.at.x)+" / "+num(c.at.y)+" m")
                     Text(L("Più basso è meglio. Questa prova non cambia la stanza.")).font(.footnote)
                 }
                 if failed { Text(L("Verifica non disponibile")) }
             } else { Text(L("Servono almeno due misure compatibili.")) }
-        } header: { Text(L("Verifica indipendente")) }
+        } header: { Text(L("Prova su un altro punto")) }
     }
     private var uniformity: some View {
         Section {
@@ -271,7 +280,7 @@ private struct PanelAuditEditor: View {
             let stack: [LayerAudit.Layer] = [.facing(resistance),.fibre(panel.depth,panel.resistivity ?? 10000),.air(panel.kind.corner ? 0 : panel.gap ?? 0)]
             ForEach(Bands.hz,id:\.self) { f in
                 if let v = LayerAudit.solve(stack,frequency:f,speed:store.project.room.soundSpeed,angle:angle) {
-                    LabeledContent("\(Int(f)) Hz",value:String(format:"α %.2f · Z/Z₀ %.2f %+.2fj",v.alpha,v.impedance.re,v.impedance.im))
+                    LabeledContent("\(Int(f)) Hz",value:IT119.format("α %.2f · Z/Z₀ %.2f %+.2fj",v.alpha,v.impedance.re,v.impedance.im))
                 } else { LabeledContent("\(Int(f)) Hz",value:"—") }
             }
             Text(L("Anteprima a fondo rigido. Angolo e tessuto valgono solo qui. Il trattino indica un risultato fuori modello.")).font(.footnote)
@@ -282,8 +291,8 @@ private struct PanelAuditEditor: View {
             if panel.kind.wool {
                 Section {
                     Stepper("\(Int(panel.resistivity ?? 10000)) Pa·s/m²",value:Binding(get:{panel.resistivity ?? 10000},set:{panel.resistivity = $0}),in:2000...50000,step:500)
-                    LabeledContent(L("Resistenza specifica"),value:String(format:"%.0f Pa·s/m",(panel.resistivity ?? 10000)*panel.depth))
-                    LabeledContent("λ/4",value:String(format:"%.0f Hz",store.project.room.soundSpeed/(4*max(0.001,panel.depth+(panel.kind.corner ? 0 : panel.gap ?? 0)))))
+                    LabeledContent(L("Resistenza specifica"),value:IT119.format("%.0f Pa·s/m",(panel.resistivity ?? 10000)*panel.depth))
+                    LabeledContent("λ/4",value:IT119.format("%.0f Hz",store.project.room.soundSpeed/(4*max(0.001,panel.depth+(panel.kind.corner ? 0 : panel.gap ?? 0)))))
                 } header: { Text(L("Resistività al flusso")) }
             }
             if panel.kind.wool { layers }
@@ -292,7 +301,7 @@ private struct PanelAuditEditor: View {
                 if custom {
                     TextField(L("Fonte e montaggio di prova"),text:$source)
                     ForEach(Bands.hz.indices,id:\.self) { i in
-                        Stepper("\(Int(Bands.hz[i])) Hz · "+String(format:"%.2f",bands[i]),value:$bands[i],in:0...1,step:0.01)
+                        Stepper("\(Int(Bands.hz[i])) Hz · "+IT119.format("%.2f",bands[i]),value:$bands[i],in:0...1,step:0.01)
                     }
                     Text(L("Solo valori energetici tra 0 e 1. Sotto 125 Hz resta il modello del materiale.")).font(.footnote)
                 }
@@ -316,3 +325,24 @@ private struct PanelAuditEditor: View {
     }
 }
 
+
+struct Temperature119: View {
+    @Environment(Store.self) private var store
+    private var room: Room { store.project.room }
+    var body: some View {
+        VStack(alignment:.leading,spacing:6) {
+            Stepper(value:Binding(get:{ room.temperature119 },set:{ value in
+                store.edit("temperature") { $0.room.airCelsius = value }
+            }),in:0...40,step:0.5) {
+                VStack(alignment:.leading,spacing:3) {
+                    Text("Temperatura")
+                    Text(room.temperatureLabel119).foregroundStyle(Theme.soft).monospacedDigit()
+                }
+            }
+            if room.airCelsius == nil {
+                Button("Conferma 20 °C") { store.edit { $0.room.airCelsius = 20 } }
+                    .buttonStyle(.borderless).frame(minHeight:44)
+            }
+        }
+    }
+}

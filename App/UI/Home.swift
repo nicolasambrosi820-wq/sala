@@ -9,11 +9,17 @@ struct BigButton: View {
     var title: String, icon: String? = nil, main = true, busy = false
     let action: () -> Void
     var body: some View {
-        Button(action: action) {
-            HStack(spacing: 8) { if busy { ProgressView().tint(main ? Theme.onInk : Theme.ink) } else if let icon { Image(systemName: icon) }; Text(title).lineLimit(1).minimumScaleFactor(0.75) }
-                .font(.body.weight(.semibold)).foregroundStyle(main ? Theme.onInk : Theme.ink).padding(.horizontal, 12).frame(maxWidth: .infinity, minHeight: size == .compact ? 48 : 54)
-                .key(main).contentShape(.rect)
-        }.buttonStyle(.plain).disabled(busy)
+        let label = HStack(spacing:8) {
+            if busy { ProgressView().tint(Theme.onInk) }
+            else if let icon { Image(systemName:icon) }
+            Text(title)
+        }
+        if main { Button(action:action) { label }.buttonStyle(Primary119()).disabled(busy) }
+        else {
+            Button(action:action) { label.font(Theme.primaryFont).foregroundStyle(Theme.ink)
+                .frame(maxWidth:.infinity,minHeight:Theme.primaryHeight).key(false) }
+                .buttonStyle(.plain).disabled(busy)
+        }
     }
 }
 /// Riga che porta a una pagina: icona sottile, nome e cosa c'è adesso.

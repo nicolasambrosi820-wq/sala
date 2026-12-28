@@ -12,7 +12,7 @@ struct PanelView: View {
                 case .room: if auto { CarPanel() } else { RoomPanel() }
                 case .system: CarSystemPanel()
                 case .improve: if auto { CarAdvice() } else { ImprovePanel() }
-                case .measure: MeasurePanel()
+                case .measure: TrialPage()
                 case .trust: TodoPage { store.panel = nil }
                 case .todo: TodoPage(close: close)
                 case .story: DiaryPage()
@@ -47,12 +47,12 @@ struct PanelView: View {
                 case .sound: SoundPage()
                 }
             }
-            .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(title).cleanBar119()
             .toolbar { if let b = store.back, b != panel { ToolbarItem(placement: .topBarLeading) { Button(L("Indietro"), systemImage: "chevron.left") { store.back = nil; store.panel = b } } }; ToolbarItem(placement: .topBarTrailing) { Button(L("Chiudi"), systemImage: "xmark", action: close) } }
         }
         .id(panel)
     }
-    private var title: String { switch panel { case .today: L("Oggi"); case .quiz: L("Indovina il disco"); case .recap: L("Il tuo mese"); case .recipes: L("Costruiscili da te"); case .clip: L("Video da condividere"); case .spot: ""; case .piece(let k): k.name; case .decks: L("Giradischi"); case .units(let g): g.name; case .cabinet: L("Mobile"); case .shelf: L("Cosa ci metti qui?"); case .records: L("Collezione"); case .mood: L("Serata"); case .dream: L("Impianto dei sogni"); case .explore: L("Esplora"); case .pad: L("Pannello"); case .room: auto ? L("Auto") : L("Stanza"); case .system: L("Casse e ampli"); case .improve: auto ? L("Consigli") : L("Correggi"); case .measure: L("Misura"); case .trust: L("Cose da fare"); case .todo: L("Cose da fare"); case .score: L("Il voto"); case .speakers: L("Casse"); case .sub: L("Sub"); case .amp: L("Amplificatore"); case .format: "Surround"; case .pickSpeaker: L("Le tue casse"); case .pickSub: L("Il tuo sub"); case .pickSurround: L("Surround"); case .pickAmp: L("Il tuo ampli"); case .templates: L("Progetti pronti"); case .step(let c): switch c { case .proposte: L("Proposte"); case .tipi: L("Confronta i tipi"); case .cono: L("Altoparlante"); case .cassa: L("Cassa"); case .incrocio: L("Crossover"); case .tagli: L("Tagli e fori"); case .suono: L("Come suona"); case .camera: L("Camera anecoica") }; case .wall(let i): L("Parete \(i + 1)"); case .furniture: L("Mobile"); case .listen: L("Prima e dopo"); case .sound: L("Onde in 3D"); case .manage: L("Gestisci"); case .settings: L("Impostazioni"); case .story: L("Storia della stanza"); case .more: L("Altro"); case .gear: L("Impianto"); case .doors: L("Porte e finestre"); case .things: L("Mobili") } }
+    private var title: String { switch panel { case .today: L("Oggi"); case .quiz: L("Indovina il disco"); case .recap: L("Il tuo mese"); case .recipes: L("Costruiscili da te"); case .clip: L("Video da condividere"); case .spot: ""; case .piece(let k): k.name; case .decks: L("Giradischi"); case .units(let g): g.name; case .cabinet: L("Mobile"); case .shelf: L("Cosa ci metti qui?"); case .records: L("Collezione"); case .mood: L("Serata"); case .dream: L("Impianto dei sogni"); case .explore: L("Esplora"); case .pad: L("Pannello"); case .room: auto ? L("Auto") : L("Stanza"); case .system: L("Casse e ampli"); case .improve: auto ? L("Consigli") : L("Correggi"); case .measure: L("Misure sul campo"); case .trust: L("Cose da fare"); case .todo: L("Cose da fare"); case .score: L("Il voto"); case .speakers: L("Casse"); case .sub: L("Sub"); case .amp: L("Amplificatore"); case .format: "Surround"; case .pickSpeaker: L("Le tue casse"); case .pickSub: L("Il tuo sub"); case .pickSurround: L("Surround"); case .pickAmp: L("Il tuo ampli"); case .templates: L("Progetti pronti"); case .step(let c): switch c { case .proposte: L("Proposte"); case .tipi: L("Confronta i tipi"); case .cono: L("Altoparlante"); case .cassa: L("Cassa"); case .incrocio: L("Crossover"); case .tagli: L("Tagli e fori"); case .suono: L("Come suona"); case .camera: L("Camera anecoica") }; case .wall(let i): L("Parete \(i + 1)"); case .furniture: L("Mobile"); case .listen: L("Prima e dopo"); case .sound: L("Onde in 3D"); case .manage: L("Gestisci"); case .settings: L("Impostazioni"); case .story: L("Storia della stanza"); case .more: L("Altro"); case .gear: L("Impianto"); case .doors: L("Porte e finestre"); case .things: L("Mobili") } }
 }
 
 /// Riga con icona, titolo e riassunto: è il mattone di tutti i pannelli.
@@ -71,7 +71,7 @@ struct IconRow: View {
 struct Page<C: View>: View {
     var title: String
     @ViewBuilder var content: () -> C
-    var body: some View { PanelForm(content: content).navigationTitle(title).navigationBarTitleDisplayMode(.inline) }
+    var body: some View { PanelForm(content: content).navigationTitle(title).cleanBar119() }
 }
 /// Il tecnico sta qui dentro, chiuso finché non lo apri.
 struct Details<C: View>: View {
@@ -85,8 +85,8 @@ struct MainButton: View {
     var busy = false
     let action: () -> Void
     var body: some View {
-        Button(action: action) { HStack(spacing: 9) { if busy { ProgressView().tint(Theme.onInk) } else { Image(systemName: icon) }; Text(title) }.font(.body.weight(.semibold)).foregroundStyle(Theme.onInk).frame(maxWidth: .infinity, minHeight: 50).key(true).contentShape(.rect) }
-            .buttonStyle(.plain).disabled(busy).opacity(busy ? 0.6 : 1).listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)).listRowBackground(Color.clear).listRowSeparator(.hidden)
+        BigButton(title:title, icon:icon, busy:busy, action:action)
+            .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)).listRowBackground(Color.clear).listRowSeparator(.hidden)
     }
 }
 
@@ -587,7 +587,7 @@ struct AmpCatalog: View {
         Button { chosen = m.id; Rete.shared.want(Cotta.slug(m.full)) } label: {
             VStack(spacing: 4) {
                 Group { if let i = Portrait.photo(m.full) { Image(uiImage: i).resizable().scaledToFit() } else { Image(systemName: "amplifier").font(.system(size: 40)).foregroundStyle(Theme.soft) } }.frame(height: 100).accessibilityHidden(true)
-                HStack(spacing: 7) { if on { Circle().fill(Theme.touch).frame(width: 9, height: 9) }; Text(Ld(m.name)).font(.callout.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.7) }
+                Text(Ld(m.name)).font(.callout.weight(.semibold)).foregroundStyle(Theme.ink).multilineTextAlignment(.center)
                 Text(Ld(m.brand)).font(.footnote).foregroundStyle(Theme.soft)
                 if Self.rough.contains(Cotta.slug(m.full)) { Text(L("Forma indicativa")).font(.footnote).foregroundStyle(Theme.soft) }
                 HStack(spacing: 4) { Text("\(m.channels) × \(num(m.w8, 0)) W"); if m.seen { Image(systemName: "checkmark.seal").accessibilityLabel(Text(L("Dati controllati"))) } }.font(.footnote).foregroundStyle(Theme.soft)
@@ -639,24 +639,37 @@ struct CatalogView: View {
                         .onAppear { if let b = brand { q.scrollTo(b, anchor: .center) } }
                 }
                 if query.isEmpty, brand == nil, let r = role { mine(r) }
-                if shown.isEmpty { Text(L("Non c'è. Scegline una simile, poi correggi le misure nella sua pagina.")).foregroundStyle(Theme.soft) }
+                if title == L("Le tue casse") || title == "Casse" {
+                    NavigationLink { FreeSize(sub:false) } label: {
+                        Label("Altro modello · Inserimento manuale",systemImage:"ruler").font(.callout.weight(.semibold)).frame(minHeight:44)
+                    }
+                }
+                if shown.isEmpty { Text("Nessun modello trovato. Prova a cambiare ricerca.").foregroundStyle(Theme.soft) }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 16)], spacing: 26) { ForEach(shown) { m in cell(m, m.id == on) } }
-                Text(L("Il segno indica le misure ricontrollate sulla scheda. Le immagini sono disegni, non foto del prodotto.")).font(.footnote).foregroundStyle(Theme.soft)
+                if let selected = list.first(where: { $0.id == on }) {
+                    DisclosureGroup("Dettagli · " + selected.label) {
+                        Text(selected.seen == true ? "Misure verificate sulla scheda tecnica." : "Dimensioni da controllare sulla scheda tecnica.").font(.callout)
+                    }
+                }
                 Shelf()
             }.padding(.horizontal, 24).padding(.top, 8).padding(.bottom, 20)
         }
-        .onAppear { store.panelNeed = 0 }.background(Theme.form).navigationTitle(title).navigationBarTitleDisplayMode(.inline)
+        .onAppear { store.panelNeed = 0 }.background(Theme.form).navigationTitle(title).cleanBar119()
         .safeAreaInset(edge: .bottom, spacing: 0) { if let m = list.first(where: { $0.id == on }) { VStack(spacing: 0) { Theme.line.frame(height: 1); BigButton(title: role == .sub ? L("È questo") : L("Sono queste")) { pick(m); dismiss() }.padding(.horizontal, 24).padding(.vertical, 12) }.background(Theme.form) } }
     }
     private func cell(_ m: SpeakerModel, _ on: Bool) -> some View {
         Button { chosen = m.id; Rete.shared.want(Cotta.slug(m)) } label: {
             VStack(spacing: 4) {
                 Portrait(m: m).frame(height: 150)
-                HStack(spacing: 7) { if on { Circle().fill(Theme.touch).frame(width: 9, height: 9) }; Text(Ld(m.name)).font(.callout.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.7) }
+                Text(Ld(m.name)).font(.callout.weight(.semibold)).foregroundStyle(Theme.ink).multilineTextAlignment(.center)
                 Text(Ld(m.brand)).font(.footnote).foregroundStyle(Theme.soft)
-                HStack(spacing: 4) { Text(Units.turn("\(num(m.h / 10, 0)) × \(num(m.w / 10, 0)) × \(num(m.d / 10, 0)) cm")); if m.seen == true { Image(systemName: "checkmark.seal").accessibilityLabel(Text(L("Misure controllate"))) } }.font(.footnote).foregroundStyle(Theme.soft)
-            }.frame(maxWidth: .infinity).contentShape(.rect)
-        }.buttonStyle(.plain)
+                HStack(spacing: 4) { Text(Units.turn("\(num(m.h / 10, 0)) × \(num(m.w / 10, 0)) × \(num(m.d / 10, 0)) cm")) }.font(.footnote).foregroundStyle(Theme.soft)
+            }.padding(.vertical,12).frame(maxWidth:.infinity)
+                .background(on ? Theme.blue.opacity(0.09) : Theme.cell,in:RoundedRectangle(cornerRadius:Theme.cardRadius))
+                .overlay { RoundedRectangle(cornerRadius:Theme.cardRadius).strokeBorder(on ? Theme.blue : Theme.line,lineWidth:on ? 2 : 1) }
+                .overlay(alignment:.topTrailing) { if on { Image(systemName:"checkmark.circle.fill").foregroundStyle(Theme.blue).padding(10) } }
+                .contentShape(.rect)
+        }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
     }
     private func chip(_ t: String, _ b: String?) -> some View {
         let on = brand == b
@@ -732,7 +745,7 @@ struct FreeSize: View {
         .navigationTitle(L("Dimensioni libere")).navigationBarTitleDisplayMode(.inline)
     }
     private func row(_ t: String, _ k: WritableKeyPath<SpeakerModel, Double>, _ r: ClosedRange<Double>) -> some View { NumberRow(label: t, unit: "cm", value: Binding(get: { store.project.speaker[keyPath: k] / 10 }, set: { v in store.edit(k) { $0.speaker = custom($0.speaker); $0.speaker[keyPath: k] = min(r.upperBound, max(r.lowerBound, v * 10)); $0.tidy() } }), digits: 1, range: r.lowerBound / 10...r.upperBound / 10) }
-    private func custom(_ m: SpeakerModel) -> SpeakerModel { var q = m; q.brand = ""; q.name = L("Su misura"); return q }
+    private func custom(_ m: SpeakerModel) -> SpeakerModel { var q = m; q.brand = ""; q.seen = false; q.name = L("Su misura"); return q }
 }
 
 struct SubPage: View {

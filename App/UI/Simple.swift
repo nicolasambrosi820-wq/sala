@@ -27,7 +27,7 @@ struct Actions: View {
             if let back { RoundKey(icon: "chevron.left", name: L("Indietro"), action: back) }
             BigButton(title: title, icon: icon, busy: busy) { withAnimation { action() } }
             if let trash { RoundKey(icon: "trash", name: L("Togli"), action: trash) }
-            if more { RoundKey(icon: "ellipsis", name: L("Altro")) { store.back = nil; store.panel = .more } }
+            if more { RoundKey(icon: "square.grid.2x2", name: L("Altro")) { store.back = nil; store.panel = .more } }
         }
     }
 }
@@ -74,10 +74,10 @@ struct SoundCard: View {
             Card {
                 HStack(spacing: 14) {
                     if let v = store.score { Button { store.back = nil; store.panel = .score } label: { Ring(value: v.total).contentShape(.circle) }.buttonStyle(.plain).accessibilityHint(Text(L("Il voto"))) }
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: 5) {
                         Text(bad?.title ?? (store.expert ? s.title : s.plain)).font(.title3.weight(.bold)).foregroundStyle(Theme.ink).lineLimit(2).minimumScaleFactor(0.8)
                         if let g = store.gained { Text(g).font(.subheadline.weight(.medium)).foregroundStyle(Theme.good).lineLimit(2) }
-                        else if store.sample { Button { store.panel = .pickSpeaker } label: { Text(L("Casse d'esempio. Scegli le tue")).font(.subheadline.weight(.medium)).foregroundStyle(Theme.blue).lineLimit(1).minimumScaleFactor(0.8).frame(minHeight: 28).contentShape(.rect) }.buttonStyle(.plain) }
+                        else if store.sample { Button { store.panel = .pickSpeaker } label: { Text(L("Casse d'esempio. Scegli le tue")).font(.subheadline.weight(.medium)).foregroundStyle(Theme.blue).multilineTextAlignment(.leading).frame(minHeight: 36).contentShape(.rect) }.buttonStyle(.plain) }
                         else { Text(bad?.say ?? (store.expert ? s.meaning : store.cause(q, s))).font(.subheadline).foregroundStyle(Theme.soft).lineLimit(type.isAccessibilitySize ? 5 : 2) }
                     }
                     Spacer(minLength: 0)
@@ -138,7 +138,7 @@ struct Todos: View {
 }
 extension Store {
     /// Le casse sono ancora quelle di partenza: il risultato c'è, ma non è il tuo.
-    var sample: Bool { !project.done.contains("casse") && project.speaker.id == Project.start.speaker.id }
+    var sample: Bool { project.sample119 }
     func sound(_ c: Curve) -> Sound { var s = Sound(c.sum); if project.speaker.form == "f", project.subs.isEmpty { s.enough = 45 }; return s }
     /// La mossa in una frase.
     func move(_ q: Project.Fix) -> String { let m = q.id == "insieme" ? project.moves(to: q.project) : [], t = m.count > 1 ? m[0].0 : q.act.isEmpty ? q.name : q.act; return t.hasSuffix(".") ? String(t.dropLast()) : t }
@@ -293,6 +293,7 @@ struct MorePage: View {
                 }
             } else { sound }
         }
+        .safeAreaPadding(.bottom,16)
         .sheet(isPresented: $audit) { RoomAuditPage().environment(store) }
     }
     private var item: Item? { switch store.selected { case .speaker, .sub, .extra: store.tab == .build ? nil : store.selected; default: nil } }
@@ -317,12 +318,15 @@ struct MorePage: View {
                 MoreRow(title: L("Non posso farla"), detail: L("Ne cerco un'altra"), icon: "hand.thumbsdown") { close(); withAnimation { store.cannot(q) } }
             } header: { Text(L("Perché questa mossa")) }
         }
-        Section {
+        Section("Misure e stanza") {
+            MoreRow(title: L("Misura la stanza"), detail: L("Guida con microfono in 3 o 6 passaggi"), icon: "mic") { store.open(.measure) }
+            MoreRow(title: L("Verifica acustica"), detail: L("Confronta le misure e scegli i pannelli"), icon: "waveform.path.ecg") { audit = true }
+            NavigationLink { SurveyPage(survey:p.survey ?? RoomSurvey()) } label: { IconRow(title:"Rilievo e microfono",detail:"Diagonali e supporto",icon:"ruler") }
+        }
+        Section("Ascolta e confronta") {
+            MoreRow(title: L("Vedi il suono"), detail: L("Onde, bassi, voci e rimbalzi"), icon: "dot.radiowaves.left.and.right") { store.open(.sound) }
             MoreRow(title: L("Ascolta prima e dopo"), detail: L("Con un brano tuo, in cuffia"), icon: "headphones") { store.open(.listen) }
-            MoreRow(title: L("Verifica acustica"), detail: L("Modi, pannelli e misure"), icon: "waveform.path.ecg") { audit = true }
-            MoreRow(title: L("Misura la stanza"), detail: store.measured == nil ? L("Col microfono, 10 secondi") : L("Fatta in questo punto."), icon: "mic") { store.open(.measure) }
             NavigationLink { BuyPage() } label: { IconRow(title: L("Prima di comprare"), detail: L("Prova tappeti, tende, casse e ampli"), icon: "cart") }
-            MoreRow(title: L("Guarda le onde"), detail: L("Il suono che si muove nella stanza"), icon: "dot.radiowaves.left.and.right") { store.open(.sound) }
             if p.places.count > 1 { NavigationLink { Page(title: L("Per tutto il divano")) { Section { SofaSection(close: close) } } } label: { IconRow(title: L("Per tutto il divano"), detail: L("Come suona a chi ti sta accanto"), icon: "person.3") } }
         }
         Section {
