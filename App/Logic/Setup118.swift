@@ -118,7 +118,7 @@ extension Setup118 {
     func notes118() -> [String] {
         var lines = [speaker,onkyo ? "Onkyo TX-SR608" : "Amplificatore non documentato"]
         func add(_ label:String,_ fact:Fact118<Double>) {
-            let value = fact.value.map { String(format:"%g",$0) } ?? "—"
+            let value = fact.value.map { IT119.format("%g",$0) } ?? "—"
             lines.append(label+" "+value+" · "+fact.origin.rawValue+" · "+(fact.source ?? "dato assente"))
         }
         if bw {
@@ -139,12 +139,12 @@ extension Setup118 {
         }
         if let m = margin,let c = cable,let i = load {
             lines.append("Stima per una cassa in campo libero. Riferimento FTC da scheda, nessuna misura assoluta.")
-            lines.append(String(format:"%.2f m · %.1f dB medi + %.1f dB di cresta · limite teorico %.1f dB · margine %.1f dB",distance,average,crest,m.spl,m.headroom))
-            lines.append(String(format:"Rame %.2f m × %.2f mm² · %.3f Ω · DF %.1f · %.2f dB nominali",meters,section,c.ohm,c.df,c.db))
-            lines.append(String(format:"Richiesta al minimo a tensione piena %.1f A RMS / %.1f A di picco. Erogazione non verificata.",i.rms,i.peak))
+            lines.append(IT119.format("%.2f m · %.1f dB medi + %.1f dB di cresta · limite teorico %.1f dB · margine %.1f dB",distance,average,crest,m.spl,m.headroom))
+            lines.append(IT119.format("Rame %.2f m × %.2f mm² · %.3f Ω · DF %.1f · %.2f dB nominali",meters,section,c.ohm,c.df,c.db))
+            lines.append(IT119.format("Richiesta al minimo a tensione piena %.1f A RMS / %.1f A di picco. Erogazione non verificata.",i.rms,i.peak))
         } else { lines.append("Margine non stimabile con questo canale o profilo.") }
         if let s = Drive118.split(hz:60,crossover:cutoff) {
-            lines.append(String(format:"Filtro ideale a %.0f Hz · a 60 Hz escursione residua %.0f%% e potenza %.0f%%",cutoff,s.excursion*100,s.powerFraction*100))
+            lines.append(IT119.format("Filtro ideale a %.0f Hz · a 60 Hz escursione residua %.0f%% e potenza %.0f%%",cutoff,s.excursion*100,s.powerFraction*100))
         }
         return lines
     }

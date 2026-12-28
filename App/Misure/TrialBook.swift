@@ -183,42 +183,42 @@ import SwiftUI
             let stats = ModalMetrics(c)
             lines.append("Modi abbinati " + String(stats.count) + " su " + String(stats.total))
             if let a = stats.pre, let b = stats.post {
-                lines.append(String(format:"Mediana PRE %.2f%% → POST %.2f%% · massimo %.2f%% → %.2f%%",a.median,b.median,a.maximum,b.maximum))
+                lines.append(IT119.format("Mediana PRE %.2f%% → POST %.2f%% · massimo %.2f%% → %.2f%%",a.median,b.median,a.maximum,b.maximum))
             } else { lines.append("Scarto modale non stimabile") }
         }
         for pair in FieldTrial.match(r.predicted,r.peaks) {
-            lines.append(String(format:"Modo teorico %.2f Hz · misurato %.2f Hz · %.2f%%",pair.reference,pair.observed,pair.percent))
+            lines.append(IT119.format("Modo teorico %.2f Hz · misurato %.2f Hz · %.2f%%",pair.reference,pair.observed,pair.percent))
         }
         if r.point.role == .verifica_oos && r.ready {
             if let c = r.check {
-                lines.append(String(format:"FDTD · errore medio relativo PRE %.2f → POST %.2f dB",c.error(c.pre),c.error(c.post)))
+                lines.append(IT119.format("FDTD · errore medio relativo PRE %.2f → POST %.2f dB",c.error(c.pre),c.error(c.post)))
                 if c.worse { lines.append("⚠ Non migliorativa / possibile overfitting. Mantieni il modello originale.") }
                 for i in 0..<3 {
                     let axis = ["X","Y","Z"][i], v = c.candidate.stretch[i]
-                    lines.append(v == 1 ? axis+" invariato · modi insufficienti, ambigui o già coerenti" : String(format:"✅ POST %@ %+.2f%%",axis,100*(v-1)))
+                    lines.append(v == 1 ? axis+" invariato · modi insufficienti, ambigui o già coerenti" : IT119.format("✅ POST %@ %+.2f%%",axis,100*(v-1)))
                 }
-                lines.append(c.candidate.loss == 1 ? "Perdite invariate · T20 insufficiente o già coerente" : String(format:"✅ POST perdite globali %+.1f%%",100*(c.candidate.loss-1)))
+                lines.append(c.candidate.loss == 1 ? "Perdite invariate · T20 insufficiente o già coerente" : IT119.format("✅ POST perdite globali %+.1f%%",100*(c.candidate.loss-1)))
                 for i in 0..<3 {
                     let factor = c.candidate.groups[i], axis = ["X","Y","Z"][i]
-                    lines.append(factor == 1 ? "Coppia "+axis+" · solo fattore globale, contrasto non identificato" : String(format:"✅ POST coppia %@ %+.1f%% rispetto al globale",axis,100*(factor-1)))
+                    lines.append(factor == 1 ? "Coppia "+axis+" · solo fattore globale, contrasto non identificato" : IT119.format("✅ POST coppia %@ %+.1f%% rispetto al globale",axis,100*(factor-1)))
                 }
             } else { lines.append("⚠ FDTD non disponibile. Serve una nuova verifica L o R con segnale valido.") }
             let times = FieldTrial.match(r.expectedMS,r.arrivals,time:true)
             let worst = times.map { abs($0.reference-$0.observed) }.max()
-            if let worst { lines.append(String(format:"Arrivi geometrici · massimo %.2f ms",worst)) }
+            if let worst { lines.append(IT119.format("Arrivi geometrici · massimo %.2f ms",worst)) }
             let modes = FieldTrial.match(r.predicted,r.peaks)
             if (worst ?? 0) > 0.5 || modes.contains(where: { $0.percent > 4 }) {
                 lines.append("⚠ Controlla porte e quote. Sposta la cassa di 30 cm e ripeti senza ritarare.")
             }
             if times.count < r.expectedMS.count || modes.count < r.predicted.count { lines.append("⚠ Eventi non abbinati") }
         }
-        if let db = r.snr { lines.append(String(format:"SNR %.1f dB",db)) }
-        if let ppm = r.ppm { lines.append(String(format:"Deriva %+.1f ppm",ppm)) }
-        if let t = r.directSeconds { lines.append(String(format:"Diretto %.4f s",t)) }
+        if let db = r.snr { lines.append(IT119.format("SNR %.1f dB",db)) }
+        if let ppm = r.ppm { lines.append(IT119.format("Deriva %+.1f ppm",ppm)) }
+        if let t = r.directSeconds { lines.append(IT119.format("Diretto %.4f s",t)) }
         let base = same.first { $0.trains && $0.point.name == "P0" }
         let rep = same.first { $0.reliable && $0.point.role == .ripetibilita }
         if let a = base, let b = rep, let t = a.t20, let u = b.t20, t > 0 {
-            lines.append(String(format:"Scarto T20 replica P0 %.1f%%",100*abs(u/t-1)))
+            lines.append(IT119.format("Scarto T20 replica P0 %.1f%%",100*abs(u/t-1)))
         }
         for f in [25.0,31.5,40,50,63,80,100,125,160] {
             guard let db = r.bandLevel(f) else {
@@ -228,8 +228,8 @@ import SwiftUI
             if !r.reliable { marker = "🔴" }
             else if let a = base, let b = rep, let m = a.bandLevel(f), let n = b.bandLevel(f),
                     abs(m-n) <= 1.5, min(a.snr ?? 0,b.snr ?? 0) >= 30 { marker = "🟢" }
-            let change = base?.bandLevel(f).map { String(format:" · Δ P0 %+.1f dB",db-$0) } ?? ""
-            lines.append(String(format:"%@ %.1f Hz · %.1f dB rel.",marker,f,db)+change)
+            let change = base?.bandLevel(f).map { IT119.format(" · Δ P0 %+.1f dB",db-$0) } ?? ""
+            lines.append(IT119.format("%@ %.1f Hz · %.1f dB rel.",marker,f,db)+change)
         }
         lines.append("Verde = ripetibile a P0 con SNR globale sufficiente, non accuratezza assoluta.")
         if r.arrivals.contains(where:{ $0 < 5 }) { lines.append("A/B · prova una coperta dietro la testa e ripeti P0.") }
