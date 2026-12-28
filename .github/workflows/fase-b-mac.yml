@@ -1,15 +1,39 @@
-name: Fase B + Pre-B (Xcode)
+name: Fase B · macos-26
 on:
   push:
     branches: [feat/fase-b-ui]
     paths: ['.github/workflows/fase-b-mac.yml']
 permissions:
   contents: read
+  actions: write
 jobs:
   simulator:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 30
     steps:
+      - name: Reserve the only Xcode build
+        id: race
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          endpoint="repos/$GITHUB_REPOSITORY/actions/runs"
+          for i in {1..60}; do
+            peers=$(gh api "$endpoint?head_sha=$GITHUB_SHA&event=push" --jq '[.workflow_runs[] | select(.path | test("^.github/workflows/fase-b-mac(-[a-z0-9]+)*[.]yml$"))]')
+            if [ "$(jq length <<< "$peers")" != 4 ]; then sleep 3; continue; fi
+            winner=$(jq -r '[.[] | select(.status=="in_progress")] | min_by(.run_started_at,.id) | .id' <<< "$peers")
+            if [ "$winner" != "$GITHUB_RUN_ID" ]; then sleep 3; continue; fi
+            if jq -e --arg me "$GITHUB_RUN_ID" 'all(.[]; (.id|tostring)==$me or (.status=="completed" and (.conclusion=="cancelled" or .conclusion=="failure")))' <<< "$peers" >/dev/null; then
+              echo "Exclusive runner $RUNNER_NAME · $GITHUB_RUN_ID"
+              exit 0
+            fi
+            for other in $(jq -r --arg me "$GITHUB_RUN_ID" '.[] | select((.id|tostring)!=$me and .status!="completed") | .id' <<< "$peers"); do
+              gh api -X POST "$endpoint/$other/cancel" --silent || true
+            done
+            sleep 5
+          done
+          echo "No exclusive slot, refusing to build"
+          exit 1
       - uses: actions/checkout@v4
         with:
           persist-credentials: false

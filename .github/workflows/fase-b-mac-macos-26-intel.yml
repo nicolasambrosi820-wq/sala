@@ -1,0 +1,78 @@
+name: Fase B · macos-26-intel
+on:
+  push:
+    branches: [feat/fase-b-ui]
+    paths: ['.github/workflows/fase-b-mac.yml']
+permissions:
+  contents: read
+  actions: write
+jobs:
+  simulator:
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    steps:
+      - name: Reserve the only Xcode build
+        id: race
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          endpoint="repos/$GITHUB_REPOSITORY/actions/runs"
+          for i in {1..60}; do
+            peers=$(gh api "$endpoint?head_sha=$GITHUB_SHA&event=push" --jq '[.workflow_runs[] | select(.path | test("^.github/workflows/fase-b-mac(-[a-z0-9]+)*[.]yml$"))]')
+            if [ "$(jq length <<< "$peers")" != 4 ]; then sleep 3; continue; fi
+            winner=$(jq -r '[.[] | select(.status=="in_progress")] | min_by(.run_started_at,.id) | .id' <<< "$peers")
+            if [ "$winner" != "$GITHUB_RUN_ID" ]; then sleep 3; continue; fi
+            if jq -e --arg me "$GITHUB_RUN_ID" 'all(.[]; (.id|tostring)==$me or (.status=="completed" and (.conclusion=="cancelled" or .conclusion=="failure")))' <<< "$peers" >/dev/null; then
+              echo "Exclusive runner $RUNNER_NAME · $GITHUB_RUN_ID"
+              exit 0
+            fi
+            for other in $(jq -r --arg me "$GITHUB_RUN_ID" '.[] | select((.id|tostring)!=$me and .status!="completed") | .id' <<< "$peers"); do
+              gh api -X POST "$endpoint/$other/cancel" --silent || true
+            done
+            sleep 5
+          done
+          echo "No exclusive slot, refusing to build"
+          exit 1
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Xcode and project
+        run: |
+          set -eo pipefail
+          x=$(ls -d /Applications/Xcode_2[67]*.app | sort -V | tail -1)
+          sudo xcode-select -s "$x"
+          xcodebuild -version
+          curl -fsSL --retry 4 --retry-all-errors --retry-delay 5 -o /tmp/xg.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.44.1/xcodegen.zip
+          unzip -q /tmp/xg.zip -d /tmp/xg
+          /tmp/xg/xcodegen/bin/xcodegen generate
+      - name: Single unsigned simulator build
+        run: |
+          set -eu
+          xcodebuild build -project Sala.xcodeproj -scheme Sala -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/B" \
+            CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES ARCHS="$(uname -m)" \
+            > "$RUNNER_TEMP/build.log" 2>&1 || {
+              grep -E 'error:' "$RUNNER_TEMP/build.log" | head -50
+              tail -10 "$RUNNER_TEMP/build.log"
+              exit 1
+            }
+          tail -4 "$RUNNER_TEMP/build.log"
+      - name: Launch existing binary on iOS Simulator
+        timeout-minutes: 8
+        run: |
+          set -eo pipefail
+          runtime=$(xcrun simctl list runtimes available -j | python3 -c 'import json,sys; print(sorted(r["identifier"] for r in json.load(sys.stdin)["runtimes"] if ".iOS-" in r["identifier"] and int(r["version"].split(".")[0])>=26)[-1])')
+          d=$(xcrun simctl create SalaB com.apple.CoreSimulator.SimDeviceType.iPhone-16e "$runtime")
+          xcrun simctl bootstatus "$d" -b
+          xcrun simctl install "$d" "$RUNNER_TEMP/B/Build/Products/Debug-iphonesimulator/Sala.app"
+          result=$(xcrun simctl launch "$d" com.nicolasambrosi.sala.misure -demo)
+          echo "$result"
+          sleep 12
+          ps -p "${result##* }" -o pid,comm
+          xcrun simctl io "$d" screenshot "$RUNNER_TEMP/home.png"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SalaB-Home
+          path: ${{ runner.temp }}/home.png
+          retention-days: 7
