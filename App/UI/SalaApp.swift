@@ -62,7 +62,52 @@ struct HomeView: View {
     @State private var start: WelcomeView.Start?
     private var compact: Bool { width == .compact }
     /// iPad in orizzontale: la stanza a sinistra, tutto il resto in una colonna a destra.
-    private var wide: Bool { !compact && lying }
+    private var wide: Bool { !compact && lying && !landingB }
+    @State private var sheetB: HomeSheetB?
+    @State private var pendingB: DestinationB?
+    @State private var classicB = false
+    @State private var dockB: CGFloat = 172
+
+    private var landingB: Bool {
+        store.tab == .better && !classicB && !auto && !asking && !store.arranging &&
+        !store.visiting && !store.dreaming && !racking && !store.seat && store.selected == nil &&
+        store.sight == nil && store.film.show == nil
+    }
+
+    private func returnB() {
+        classicB = false
+        store.routes.close()
+        store.routes.select(.better)
+        store.top = false
+        store.see(false)
+        store.film.stop()
+    }
+
+    private func routeB() {
+        guard let next = pendingB else { return }
+        pendingB = nil
+        switch next {
+        case .panel(let p): store.routes.show(p)
+        case .evening: store.startEvening()
+        case .visit(let room): store.visit(room)
+        case .classic: classicB = true
+        case .edit: store.routes.select(.room)
+        case .speakersDIY: store.openShop(.casse)
+        case .subDIY: store.openShop(.sub)
+        case .car: store.newCar()
+        case .audit, .porous: break // Presented within ExploreB.
+        }
+    }
+
+    @ViewBuilder private func presentB(_ sheet: HomeSheetB) -> some View {
+        switch sheet {
+        case .rooms: RoomLibraryB()
+        case .explore: ExploreB { destination in
+            pendingB = destination
+            sheetB = nil
+        }
+        }
+    }
     private var column: Double { 430 }
     private var building: Bool { store.tab == .build }
     private var auto: Bool { store.project.car != nil }
@@ -94,7 +139,12 @@ struct HomeView: View {
                 if focus != nil || panel != nil { LinearGradient(colors: [Theme.back, Theme.back.opacity(0.92), Theme.back.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: panel == nil ? (Theme.fresh ? 56 : 74) : 132).frame(maxHeight: .infinity, alignment: .top).padding(.trailing, wide ? column : 0).ignoresSafeArea().allowsHitTesting(false).transition(.opacity) }
                 VStack(spacing: 0) {
                     bar; if !Rete.shared.going.isEmpty, !building { HStack(spacing: 9) { ProgressView().controlSize(.small); Text(L("Scarico il modello 3D")).font(.footnote.weight(.semibold)) }.foregroundStyle(Theme.ink).padding(.horizontal, 14).frame(height: 36).background(Theme.form, in: .capsule).padding(.top, 6).transition(.opacity) }; Spacer(minLength: 0)
-                    if !wide, panel == nil { Group { if Theme.fresh { glass } else { controls } }.transition(.move(edge: .bottom).combined(with: .opacity)) }
+                    if !wide, panel == nil { Group {
+                        if landingB {
+                            HomeDockB(explore: { sheetB = .explore })
+                                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { dockB = $0 }
+                        } else if Theme.fresh { glass } else { controls }
+                    }.transition(.move(edge: .bottom).combined(with: .opacity)) }
                 }
                 .padding(.trailing, wide ? column : 0).opacity(bare || store.evening ? 0 : 1).allowsHitTesting(!store.evening)
                 if wide, !store.evening { rail.frame(width: column).frame(maxWidth: .infinity, alignment: .trailing).transition(.opacity) }
@@ -119,7 +169,10 @@ struct HomeView: View {
         .onChange(of: panel) { _, n in Calm.hold(0.5); if let n { need = 0; store.panelNeed = 0; shown = n; settle(true) } }
         .onChange(of: store.panelNeed) { _, n in need = n; settle(false) }.onChange(of: high) { _, _ in settle(false) }
         .onChange(of: store.fresh) { _, _ in Task { try? await Task.sleep(for: .milliseconds(700)); welcome = true } }
-        .onChange(of: phase) { _, n in if n != .active { store.flush() }; if n != .inactive { Folder.shared.run() } }
+        .onChange(of: phase) { _, n in if n == .background && !auto && !asking && !store.visiting && !store.arranging && !racking && !store.evening && !building {
+            if panel == .score || (panel == nil && classicB) { returnB() }
+        }
+        if n != .active { store.flush() }; if n != .inactive { Folder.shared.run() } }
         .alert(L("Non riesco ad aprirlo"), isPresented: Binding(get: { store.problem != nil }, set: { if !$0 { store.problem = nil } })) { Button("Ok") {} } message: { Text(store.problem ?? "") }
         .fullScreenCover(isPresented: Binding(get: { store.photo }, set: { store.photo = $0; if !$0 { store.photoNew = false } })) { PhotoRoomView().environment(store) }
         .fullScreenCover(isPresented: Binding(get: { store.scan }, set: { store.scan = $0 })) { ScanView().environment(store) }
@@ -130,6 +183,12 @@ struct HomeView: View {
         .overlay { if store.evening { EveningVeil().transition(.opacity) } }.preferredColorScheme(night ? .dark : nil)
         .overlay(alignment: .top) { if CommandLine.arguments.contains("scatti") { Hitches() } }
         .overlay { if let paper { Image(uiImage: paper).resizable().scaledToFit().frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.gray) } }
+        .sheet(item: $sheetB, onDismiss: routeB) { sheet in presentB(sheet).environment(store) }
+        .onChange(of: wide) { _, value in store.wide = value }
+        .onChange(of: store.current) { _, _ in classicB = false }
+        .onChange(of: store.visiting) { was, now in
+            if was && !now && !auto { returnB() }
+        }
         .onAppear(perform: shot)
     }
     /// Con il pannello aperto restano solo i nomi: la curva è già lì.
@@ -139,6 +198,7 @@ struct HomeView: View {
     /// Quanto della stanza è coperto in basso.
     private var covered: Double {
         if bare || store.evening { return 0 }
+        if landingB && panel == nil { return Double(dockB) + 12 }
         if wide { return 28 }; if floats { return dock + 24 }; if compact, panel != nil { return lowest + 20 }; if !showsCard { return 96 }
         if focus != nil, !compact { return 300 }; if store.arranging, !asking || store.selected != nil { return 250 }
         if steady { return fold && folds ? 146 : max(framed + 24, cardHeight + 34) }; return cardHeight + 42
@@ -172,8 +232,13 @@ struct HomeView: View {
 
     private var bar: some View {
         HStack(spacing: 10) {
-            if racking { round(L("Torna alla stanza"), "chevron.left") { withAnimation(.sala) { store.closeRack() } } } else if focus != nil, panel == nil { round(L("Torna alla stanza"), "chevron.left") { withAnimation(.sala) { store.selected = nil } } } else if building { VStack(alignment: .leading, spacing: 1) { Text(store.shop == .sub ? L("Il tuo sub") : (store.project.style ?? .scaffale).yours).font(.title.weight(.bold)).tracking(-0.5).foregroundStyle(Theme.ink); Text(L("\(num(store.shopBox.litres, 0)) litri, \(store.shopBox.wood == .betulla ? L("betulla") : store.shopBox.wood.name.lowercased()) \(num(store.shopBox.t * 10, 0)) mm")).font(.footnote).lineLimit(1).foregroundStyle(Theme.soft) }.transition(.identity) } else { projects.transition(.identity).opacity(store.seat && compact ? 0 : 1).allowsHitTesting(!(store.seat && compact)) }
+            if landingB {
+                RoomTitleB { sheetB = .rooms }
+            } else if racking { round(L("Torna alla stanza"), "chevron.left") { withAnimation(.sala) { store.closeRack() } } } else if focus != nil, panel == nil { round(L("Torna alla stanza"), "chevron.left") { withAnimation(.sala) { store.selected = nil } } } else if building { VStack(alignment: .leading, spacing: 1) { Text(store.shop == .sub ? L("Il tuo sub") : (store.project.style ?? .scaffale).yours).font(.title.weight(.bold)).tracking(-0.5).foregroundStyle(Theme.ink); Text(L("\(num(store.shopBox.litres, 0)) litri, \(store.shopBox.wood == .betulla ? L("betulla") : store.shopBox.wood.name.lowercased()) \(num(store.shopBox.t * 10, 0)) mm")).font(.footnote).lineLimit(1).foregroundStyle(Theme.soft) }.transition(.identity) } else { projects.transition(.identity).opacity(store.seat && compact ? 0 : 1).allowsHitTesting(!(store.seat && compact)) }
             Spacer(minLength: 0)
+            if !landingB && plain && !auto && !store.seat && focus == nil && panel == nil && !store.dreaming {
+                round(String(localized: "Torna alla stanza"), "house") { returnB() }
+            }
             if !store.undoStack.isEmpty, store.arranging, focus == nil { round(L("Annulla l'ultima modifica"), "arrow.uturn.backward") { withAnimation { store.undo() } }.transition(.opacity).sensoryFeedback(.impact(weight: .light), trigger: store.undoStack.count) }
             if building { if !store.board { Button { store.open.toggle() } label: { named(store.open ? "cube.fill" : "square.3.layers.3d", store.open ? L("Rimonta") : L("Smonta")) }.buttonStyle(.plain).sensoryFeedback(.impact(weight: .medium), trigger: store.open) } }
             if store.seat { round(L("Esci dal divano"), "xmark") { store.sit(false) } } else if asking { if panel == nil { if store.canLeave { round(L("Chiudi"), "xmark") { withAnimation { store.leave() } } } else if store.project.ask == 0 { round(L("Costruisci"), "wrench.and.screwdriver") { withAnimation { store.go(.build) } } } } } else if focus == nil, !store.arranging, !racking, !store.visiting { if store.project.other != nil, !building { Button { withAnimation(.sala) { store.dream(!store.dreaming) } } label: { named(store.dreaming ? "house" : "sparkles", store.dreaming ? L("Il tuo") : L("Sogni")) }.buttonStyle(.plain) }; menu }
@@ -195,7 +260,7 @@ struct HomeView: View {
                         Button(L("In 3D"), systemImage: store.top ? "cube" : "checkmark") { withAnimation { store.top = false } }
                         Button(L("Dall'alto"), systemImage: store.top ? "checkmark" : "square.dashed") { store.panel = nil; withAnimation { store.top = true } }
                         Button(L("Dal divano"), systemImage: "sofa") { store.panel = nil; store.sit(true) }
-                        if compact { Button(fold ? L("Mostra la scheda") : L("Solo la stanza"), systemImage: fold ? "rectangle.bottomthird.inset.filled" : "arrow.up.left.and.arrow.down.right") { withAnimation(.sala) { fold.toggle() } } }
+                        if compact && !landingB { Button(fold ? L("Mostra la scheda") : L("Solo la stanza"), systemImage: fold ? "rectangle.bottomthird.inset.filled" : "arrow.up.left.and.arrow.down.right") { withAnimation(.sala) { fold.toggle() } } }
                     }
                 }
                 Section {
@@ -209,6 +274,7 @@ struct HomeView: View {
     private var projects: some View {
         let r = store.project.room.bounds
         return Menu {
+            Button("Le mie stanze", systemImage: "square.stack") { sheetB = .rooms }
             Section { ForEach(store.roomActions.entries) { e in Button(e.name, systemImage: e.id == store.roomActions.currentID ? "checkmark" : e.car ? "car" : "cube") { withAnimation { store.roomActions.select(e.id) } } } }
             Section {
                 Menu {
