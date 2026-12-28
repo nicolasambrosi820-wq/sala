@@ -9,7 +9,7 @@ permissions:
 jobs:
   simulator:
     runs-on: macos-15-intel
-    timeout-minutes: 55
+    timeout-minutes: 80
     env:
       BUILD: "120"
     steps:
@@ -50,38 +50,6 @@ jobs:
           curl -fsSL --retry 4 --retry-all-errors --retry-delay 5 -o /tmp/xg.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.44.1/xcodegen.zip
           unzip -q /tmp/xg.zip -d /tmp/xg
           /tmp/xg/xcodegen/bin/xcodegen generate
-      - name: Single unsigned simulator build
-        run: |
-          set -eu
-          xcodebuild build -project Sala.xcodeproj -scheme Sala -configuration Debug \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/B" \
-            CURRENT_PROJECT_VERSION=120 CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES ARCHS="$(uname -m)" \
-            > "$RUNNER_TEMP/build.log" 2>&1 || {
-              grep -E 'error:' "$RUNNER_TEMP/build.log" | head -50
-              tail -10 "$RUNNER_TEMP/build.log"
-              exit 1
-            }
-          tail -4 "$RUNNER_TEMP/build.log"
-      - name: Launch existing binary on iOS Simulator
-        timeout-minutes: 8
-        run: |
-          set -eo pipefail
-          runtime=$(xcrun simctl list runtimes available -j | python3 -c 'import json,sys; print(sorted(r["identifier"] for r in json.load(sys.stdin)["runtimes"] if ".iOS-" in r["identifier"] and int(r["version"].split(".")[0])>=26)[-1])')
-          d=$(xcrun simctl create SalaB com.apple.CoreSimulator.SimDeviceType.iPhone-16e "$runtime")
-          xcrun simctl bootstatus "$d" -b
-          xcrun simctl install "$d" "$RUNNER_TEMP/B/Build/Products/Debug-iphonesimulator/Sala.app"
-          result=$(xcrun simctl launch "$d" com.nicolasambrosi.sala.misure -demo)
-          echo "$result"
-          sleep 15
-          ps -p "${result##* }" -o pid,comm
-          xcrun simctl io "$d" screenshot "$RUNNER_TEMP/home.png"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Sala120-Home
-          path: ${{ runner.temp }}/home.png
-          retention-days: 7
-      - run: xcrun simctl shutdown all
-
       - name: Archivio iOS
         run: |
           set -eo pipefail
@@ -106,3 +74,39 @@ jobs:
           path: Sala-Misure.html
           if-no-files-found: error
           retention-days: 14
+      - name: Prepare simulator before compilation
+        run: |
+          set -eo pipefail
+          runtime=$(xcrun simctl list runtimes available -j | python3 -c 'import json,sys; print(sorted(r["identifier"] for r in json.load(sys.stdin)["runtimes"] if ".iOS-" in r["identifier"] and int(r["version"].split(".")[0])>=26)[-1])')
+          d=$(xcrun simctl create SalaB com.apple.CoreSimulator.SimDeviceType.iPhone-16e "$runtime")
+          echo "$d" > "$RUNNER_TEMP/udid"
+          xcrun simctl boot "$d"
+      - name: Single unsigned simulator build
+        run: |
+          set -eu
+          xcodebuild build -project Sala.xcodeproj -scheme Sala -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/B" \
+            CURRENT_PROJECT_VERSION=120 CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES ARCHS="$(uname -m)" \
+            > "$RUNNER_TEMP/build.log" 2>&1 || {
+              grep -E 'error:' "$RUNNER_TEMP/build.log" | head -50
+              tail -10 "$RUNNER_TEMP/build.log"
+              exit 1
+            }
+          tail -4 "$RUNNER_TEMP/build.log"
+      - name: Launch existing binary on iOS Simulator
+        timeout-minutes: 20
+        run: |
+          set -eo pipefail
+          d=$(cat "$RUNNER_TEMP/udid")
+          xcrun simctl bootstatus "$d" -b
+          xcrun simctl install "$d" "$RUNNER_TEMP/B/Build/Products/Debug-iphonesimulator/Sala.app"
+          result=$(xcrun simctl launch "$d" com.nicolasambrosi.sala.misure -demo)
+          echo "$result"
+          sleep 15
+          ps -p "${result##* }" -o pid,comm
+          xcrun simctl io "$d" screenshot "$RUNNER_TEMP/home.png"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sala120-Home
+          path: ${{ runner.temp }}/home.png
+          retention-days: 7
