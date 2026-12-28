@@ -31,23 +31,77 @@ struct TrialPage: View {
             }
         } catch { book.message = error.localizedDescription }
     }
+    @State private var stage = 0
+    @State private var settingsOpen = true
+    @State private var extras = false
+    private var titles: [String] { ["Ingresso","Stanza","Misura","Risultati"] }
+    @State private var retry = false
+    private var done: Bool {
+        !retry && book.active.first(where:{ $0.point.name == book.point.name })?.reliable == true
+    }
+    private var guidance: String {
+        if book.moved { return "Torna al centro. Sposta solo la cassa di 30 cm verso +Y sulla pianta." }
+        if book.point.x != 0 { return book.point.x < 0 ? "35 cm a sinistra di P0 sulla pianta." : "35 cm a destra di P0 sulla pianta." }
+        if book.point.y != 0 { return book.point.y > 0 ? "Da P0 spostati di 40 cm verso +Y sulla pianta." : "Da P0 spostati di 40 cm verso −Y sulla pianta." }
+        return book.step == 0 ? "Metti il microfono dove si trova la tua testa quando ascolti." : "Ripeti al centro, alla stessa altezza e allo stesso volume."
+    }
+    private func action(_ label:String,_ icon:String,_ run:@escaping () -> Void) -> some View {
+        Button(action:run) {
+            Label(label,systemImage:icon).frame(maxWidth:.infinity).padding(.vertical,5)
+        }.buttonStyle(.borderedProminent).controlSize(.large)
+    }
+    private var header: some View {
+        VStack(alignment:.leading,spacing:12) {
+            Picker("Fase",selection:$stage) {
+                ForEach(titles.indices,id:\.self) { i in Text(titles[i]).tag(i) }
+            }.pickerStyle(.segmented).disabled(frozen)
+            if stage == 2 {
+                let total = book.plan.count-1
+                Text(book.moved ? "Prova extra · facoltativa" : "Posizione \(book.step+1) di \(total) · \(book.channel.rawValue)")
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                ProgressView(value:Double(min(total,book.step+1)),total:Double(total)).tint(.teal)
+                Text(book.point.name).font(.title.bold())
+                Text(guidance).font(.headline)
+                if !frozen && !book.moved {
+                    SeatGuide(steps:Array(book.plan.dropLast().prefix(book.precise ? 5 : 3)),current:book.point)
+                }
+                Text("Usa un supporto stabile all’altezza delle orecchie. Misura ogni spostamento dal centro P0.").font(.callout)
+            } else {
+                Text(["Come registri?","Prepara la stanza","","Le tue misure"][stage]).font(.title2.bold())
+                Text(["Per iniziare basta l’iPhone. Scegli USB se hai un microfono esterno o un file REW.","Controlla le quote e lascia la stanza come durante l’ascolto.","","Apri una misura per vedere la curva e la qualità. Il confronto compare sui punti di verifica L o R."][stage]).foregroundStyle(.secondary)
+            }
+        }.padding(.vertical,6)
+    }
     var body: some View {
         Form {
-            profile.disabled(frozen)
-            checks.disabled(frozen)
-            tools.disabled(frozen)
-            sequence.disabled(frozen)
-            record
-            if !book.message.isEmpty { Text(book.message).font(.callout).foregroundStyle(.secondary) }
-            history
+            header
+            if stage == 0 {
+                profile
+                action("Controlla la stanza","arrow.right") { stage = 1 }
+            } else if stage == 1 {
+                checks
+                Toggle("Strumenti facoltativi",isOn:$extras)
+                if extras { tools }
+                action("Prepara la misura","mic") { stage = 2 }
+            } else if stage == 2 {
+                if !frozen { sequence }
+                record
+            } else {
+                if book.rows.isEmpty { Text("Nessuna registrazione. Inizia da P0.") }
+                action("Torna alla misura","mic") { stage = 2 }
+                history
+            }
+            if !book.message.isEmpty && stage != 3 { Text(book.message).font(.callout).foregroundStyle(.secondary) }
         }
+        .tint(.teal)
+        .onChange(of:stage) { _,_ in motion.stop(); book.readyToRecord = false }
         .navigationTitle("Misure sul campo")
         .navigationBarTitleDisplayMode(.inline)
         .fileImporter(isPresented:$importing,allowedContentTypes:fileTypes,onCompletion:load)
         .onAppear { book.setup(store.current) }
         .onDisappear { motion.stop(); audio.stop("Misura interrotta") }
-        .onChange(of:book.step) { _,_ in book.readyToRecord = false }
-        .onChange(of:book.rows.first?.id) { _,_ in closed = false }
+        .onChange(of:book.step) { _,_ in book.readyToRecord = false; retry = false }
+        .onChange(of:book.rows.first?.id) { _,_ in closed = false; retry = false }
     }
     private func option<T: Equatable>(_ key: ReferenceWritableKeyPath<TrialBook,T>) -> Binding<T> {
         Binding(get: { book[keyPath:key] }, set: { v in
@@ -65,6 +119,7 @@ struct TrialPage: View {
                 Text("Solo Smartphone").tag(true)
                 Text("USB / XLR calibrato").tag(false)
             }
+            .pickerStyle(.inline)
             if book.phone {
                 Text("Triangolo stereo, riflessioni e confronti relativi. Sotto 60 Hz i bassi sono esclusi. Nessun SPL assoluto.")
                 DisclosureGroup("Fase fine o EQ sotto 60 Hz") {
@@ -146,6 +201,8 @@ struct TrialPage: View {
     }
     private var sequence: some View {
         Section("Serie") {
+            DisclosureGroup("Impostazioni · \(book.precise ? "Precisa" : "Rapida") · \(book.channel.rawValue)",isExpanded:$settingsOpen) {
+                Text("Inizia dalla cassa sinistra. Ripeti la serie con la destra, poi prova il sub.").font(.callout)
             Picker("Percorso",selection:option(\.precise)) {
                 Text("Rapida · 2+1").tag(false); Text("Precisa · 3+2 e replica").tag(true)
             }
@@ -164,27 +221,58 @@ struct TrialPage: View {
                 if let url = book.signal { ShareLink(item:url) }
                 Text("Trasferisci il WAV sull’impianto. Avvialo entro 6 s dal messaggio dopo il silenzio.").font(.footnote)
             }
-            Picker("Posizione",selection:$book.step) {
+                Button("Nuova serie · conserva lo storico") { book.reset() }
+            }
+            Picker("Cambia punto",selection:$book.step) {
                 ForEach(book.plan.indices,id:\.self) { i in Text(book.plan[i].name).tag(i) }
             }
-            Text(book.point.role.rawValue).font(.caption.monospaced())
+            Text(book.point.role == .taratura ? "Taratura · adatta il modello" : (book.point.role == .ripetibilita ? "Ripetizione · controlla la stabilità" : "Verifica · il modello resta bloccato")).font(.callout)
             Text(String(format:"Microfono X %.2f · Y %.2f · Z %.2f m",p.ear.x+book.point.x,p.ear.y+book.point.y,p.earZ)).monospacedDigit()
-            if book.moved { Text("Sposta solo la cassa selezionata di +30 cm lungo Y. Mantieni P0 e il modello originali.") }
+
             if let issue = book.orderingProblem { Text(issue).foregroundStyle(.orange) }
-            Text(book.approved(p) == nil ? "Seduta · modello originale fino a miglioramento verificato" : "Seduta · taratura FDTD attiva")
+            if book.locked {
+                Text(book.approved(p) == nil ? "Seduta · modello originale fino a miglioramento verificato" : "Seduta · taratura FDTD attiva")
+            }
             if book.locked { Text("Taratura congelata · verifica indipendente") }
-            Button("Nuova serie · conserva lo storico") { book.reset() }
-            Toggle("Confermo punto, routing e volume prudente",isOn:$book.readyToRecord)
+            if book.external && !done {
+                Text("Prepara il WAV sul lettore. Premi Play solo quando compare il messaggio.").foregroundStyle(.orange)
+            }
+            if !done {
+                Toggle("Posizione, uscita e volume controllati",isOn:$book.readyToRecord)
+            }
         }
     }
     private var record: some View {
         Section("Acquisizione") {
             if audio.running {
-                Text(audio.state)
+                Text(audio.state).font(.title2.bold()).monospacedDigit().foregroundStyle(.teal)
                 Button("Interrompi",role:.destructive) { audio.stop("Interrotto manualmente") }
             } else if book.busy { ProgressView("Analisi della risposta…") }
-            else {
-                Button("Misura · 5 s di silenzio e sweep") {
+            else if done {
+                Label("Misura salvata",systemImage:"checkmark.circle.fill").foregroundStyle(.green)
+                if book.active.first(where:{ $0.point == book.point })?.check?.worse == true {
+                    Text("⚠ Taratura non migliorativa. Controlla il risultato prima di continuare.").foregroundStyle(.orange)
+                }
+                if book.step < book.plan.count-2 {
+                    action("Vai a "+book.plan[book.step+1].name,"arrow.right") { book.step += 1; settingsOpen = false }
+                } else {
+                    action("Vedi risultati","chart.xyaxis.line") { stage = 3 }
+                    if !book.moved && book.channel.source != nil {
+                        Button("Prova extra · sposta la cassa") { book.step += 1 }
+                    }
+                    if book.channel == .left {
+                        Button("Passa alla cassa destra") {
+                            book.channel = .right; book.step = 0; book.signal = nil
+                            book.readyToRecord = false; settingsOpen = true
+                        }
+                    }
+                }
+                if !(book.locked && book.point.role == .taratura) {
+                    Button("Ripeti questo punto") { retry = true; book.readyToRecord = false }
+                }
+            } else {
+                Text("3 s per allontanarti, poi 5 s di silenzio. Resta fermo fino alla fine.")
+                action("Avvia misura","waveform") {
                     motion.stop(); book.begin(p,audio:audio)
                 }.disabled(!book.readyToRecord || book.orderingProblem != nil)
                 if !book.phone {
@@ -266,5 +354,35 @@ private struct LFPlot: View {
                 Text(String(format:"%.0f Hz · %.1f / %.1f / %.1f dB",cursor,data.measured[i],data.pre[i],data.post[i])).font(.caption.monospacedDigit())
             } else { Text("Fuori banda affidabile") }
         }
+    }
+}
+
+private struct SeatGuide: View {
+    let steps: [TrialPoint]
+    let current: TrialPoint
+
+    var body: some View {
+        GeometryReader { geo in
+            let mid = geo.size.width/2
+            let dx = min(mid-28,CGFloat(90))
+            ZStack {
+                Rectangle().fill(Color.secondary.opacity(0.25)).frame(width:2*dx,height:1).position(x:mid,y:72)
+                Rectangle().fill(Color.secondary.opacity(0.25)).frame(width:1,height:100).position(x:mid,y:72)
+                ForEach(steps.indices,id:\.self) { i in
+                    let point = steps[i]
+                    let selected = point.x == current.x && point.y == current.y
+                    Text(point.name)
+                        .font(.subheadline.bold())
+                        .frame(width:42,height:42)
+                        .background(selected ? Color.teal : Color(uiColor:.secondarySystemGroupedBackground),in:Circle())
+                        .foregroundStyle(selected ? Color.white : Color.primary)
+                        .overlay(Circle().stroke(Color.teal.opacity(0.45)))
+                        .position(x:mid+dx*CGFloat(point.x/0.35),y:72+CGFloat(point.y*125))
+                }
+            }
+        }
+        .frame(height:144)
+        .background(Color.teal.opacity(0.06),in:RoundedRectangle(cornerRadius:18))
+        .accessibilityHidden(true)
     }
 }

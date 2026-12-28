@@ -8,6 +8,7 @@ enum TrialAnalysis {
     static func exportSignal(rate: Double = 48000, channel: TrialChannel) throws -> URL {
         let p = try probe(rate)
         let playback = Array(repeating:0.0,count:Int(rate)) + p.playback
+        guard let onset = playback.firstIndex(where:{ abs($0) > 1e-8 }), (1.0...1.5).contains(Double(onset)/rate) else { throw TrialError("Silenzio HDMI fuori intervallo") }
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("Sala-\(channel.rawValue)-48000.wav")
         guard let format = AVAudioFormat(standardFormatWithSampleRate:rate,channels:2),
               let b = AVAudioPCMBuffer(pcmFormat:format,frameCapacity:AVAudioFrameCount(playback.count)),
