@@ -18,7 +18,11 @@ import SwiftUI
     @Published var rewSNR = ""
     @Published var readyToRecord = false
     private var directory: URL?
-    var plan: [TrialPoint] { TrialPoint.plan(precise:precise) }
+    @Published var preferences = Setup118()
+    @Published var mode: AmpMode118?
+    var plan: [TrialPoint] { preferences.points(precise) }
+    var dz: Double { preferences.dz(point) }
+    func metadata(_ r:TrialRow) -> URL? { directory?.appendingPathComponent(r.id.uuidString+".json") }
     var point: TrialPoint { plan[min(step,plan.count-1)] }
     var moved: Bool { step == plan.count-1 }
     var active: [TrialRow] { rows.filter { $0.session == session && $0.channel == channel && $0.phone == phone } }
@@ -32,7 +36,7 @@ import SwiftUI
     var completedTraining: Bool { Set(active.filter { $0.trains }.map { $0.point.name }).count >= (precise ? 3 : 2) }
     var orderingProblem: String? {
         if locked && point.role == .taratura { return "Taratura congelata. Avvia una nuova serie per modificarla." }
-        if point.role == .verifica_oos && !completedTraining { return "Completa prima tutti i punti di taratura con SNR sufficiente." }
+        if point.role == .verifica_oos && !completedTraining { return "Completa prima tutti i punti di taratura con un segnale chiaro." }
         return nil
     }
     func reset() { session = UUID(); step = 0; readyToRecord = false; signal = nil; message = "" }
@@ -58,7 +62,14 @@ import SwiftUI
                     cal = try? String(contentsOf:path,encoding:.utf8)
                 }
                 external = last.external
-                step = plan.firstIndex(of:last.point) ?? 0
+                mode = last.amplifierMode
+                if let setup = last.setup118, mode != nil {
+                    preferences = setup
+                    if last.point.name != "P4", let prior = active.first(where:{ $0.point.name == "P4" }) {
+                        preferences.diagonal = prior.setup118?.diagonal ?? false
+                    }
+                    step = plan.firstIndex(of:last.point) ?? 0
+                } else { reset() }
             }
         } catch { message = error.localizedDescription }
     }
@@ -72,7 +83,8 @@ import SwiftUI
     }
     func configure(_ project: Project) throws -> Project {
         var p = project
-        p.ear.x += point.x; p.ear.y += point.y
+        p.ear.x += point.x; p.ear.y += point.y; p.earZ += dz
+        guard p.earZ > 0, p.earZ < p.room.height(p.ear.x,p.ear.y) else { throw TrialError("Quota fuori stanza. Usa la scansione in piano.") }
         if moved {
             guard let n = channel.source, p.speakers.indices.contains(n) else { throw TrialError("Prova 30 cm solo per L o R.") }
             p.speakers[n].y += 0.30
@@ -92,18 +104,20 @@ import SwiftUI
     func begin(_ project: Project, audio: PhoneAudio, wav: URL? = nil) {
         guard !busy && !audio.running else { return }
         do {
+            guard let mode else { throw TrialError("Scegli la modalità dell’amplificatore in Ingresso.") }
             if let orderingProblem { throw TrialError(orderingProblem) }
             guard readyToRecord else { throw TrialError("Conferma posizione, ingresso e canale.") }
             if !phone && cal == nil && wav == nil { throw TrialError("Importa la calibrazione del microfono.") }
             let p = try configure(project)
             var r = TrialRow(session:session,point:point,channel:channel,moved:moved,phone:phone,rate:0)
+            r.amplifierMode = mode; r.micOffsetZ = dz; r.setup118 = preferences.snapshot(p,channel)
             r.precise = precise; r.angle = angle; r.external = external; r.rew = wav != nil
             let model = JSONEncoder(); model.outputFormatting = [.sortedKeys]
             let snapshot = try model.encode(project)
             guard let out = raw(r) else { throw TrialError("Archivio non disponibile") }
             if let previous = active.first, let path = raw(previous) {
                 let old = try Data(contentsOf:path.deletingPathExtension().appendingPathExtension("model"))
-                if old != snapshot || previous.rew != r.rew { throw TrialError("Progetto o sorgente cambiati. Avvia una nuova serie.") }
+                if old != snapshot || previous.amplifierMode != mode || previous.rew != r.rew { throw TrialError("Progetto o sorgente cambiati. Avvia una nuova serie.") }
             }
             try snapshot.write(to:out.deletingPathExtension().appendingPathExtension("model"),options:.atomic)
             if let cal, !phone { try cal.write(to:out.deletingPathExtension().appendingPathExtension("cal"),atomically:true,encoding:.utf8) }
@@ -157,13 +171,24 @@ import SwiftUI
             busy = false
             do {
                 try persist(processed)
-                message = processed.error ?? (processed.reliable ? "Acquisizione salvata" : "Qualità insufficiente o SNR ignoto.")
+                message = processed.error ?? (processed.reliable ? "Acquisizione salvata" : "Misura non valida, riprova.")
             } catch { message = "Errore salvataggio: "+error.localizedDescription }
         }
     }
     func result(_ r: TrialRow) -> [String] {
         let same = rows.filter { $0.session == r.session && $0.channel == r.channel && $0.phone == r.phone }
+        guard r.usable118 else { return [r.failure118] }
         var lines = r.summaries
+        if let c = r.check {
+            let stats = ModalMetrics(c)
+            lines.append("Modi abbinati " + String(stats.count) + " su " + String(stats.total))
+            if let a = stats.pre, let b = stats.post {
+                lines.append(String(format:"Mediana PRE %.2f%% → POST %.2f%% · massimo %.2f%% → %.2f%%",a.median,b.median,a.maximum,b.maximum))
+            } else { lines.append("Scarto modale non stimabile") }
+        }
+        for pair in FieldTrial.match(r.predicted,r.peaks) {
+            lines.append(String(format:"Modo teorico %.2f Hz · misurato %.2f Hz · %.2f%%",pair.reference,pair.observed,pair.percent))
+        }
         if r.point.role == .verifica_oos && r.ready {
             if let c = r.check {
                 lines.append(String(format:"FDTD · errore medio relativo PRE %.2f → POST %.2f dB",c.error(c.pre),c.error(c.post)))
@@ -197,7 +222,7 @@ import SwiftUI
         }
         for f in [25.0,31.5,40,50,63,80,100,125,160] {
             guard let db = r.bandLevel(f) else {
-                lines.append(String(format:"%.1f Hz · fuori banda / non verificabile",f)); continue
+                continue
             }
             var marker = "🟡"
             if !r.reliable { marker = "🔴" }
@@ -211,7 +236,7 @@ import SwiftUI
         return lines
     }
     func grade(_ r: TrialRow) -> String {
-        guard r.reliable else { return "🔴 Scarta o verifica SNR" }
+        guard r.reliable else { return "Misura non valida, riprova" }
         let same = rows.filter { $0.session == r.session && $0.channel == r.channel && $0.reliable }
         guard !r.unstable, (r.snr ?? 0) >= 35, let a = same.first(where:{ $0.point.name == "P0" })?.t20,
               let b = same.first(where:{ $0.point.role == .ripetibilita })?.t20, abs(a-b) <= 0.1*a else {

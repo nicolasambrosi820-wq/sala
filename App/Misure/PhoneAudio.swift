@@ -139,13 +139,16 @@ private final class InputSink {
                 timer = Timer.scheduledTimer(withTimeInterval:0.15,repeats:true) { [weak self] _ in
                     MainActor.assumeIsolated {
                         guard let self, self.request == key else { return }
-                        let (count,level,err) = writer.status()
+                        let (count,_,err) = writer.status()
                         if let err { self.stop(err); return }
                         if Date().timeIntervalSince(startTime) > limit+3 { self.stop("Flusso audio fermo"); return }
                         if !started && count >= writer.floorSamples {
                             started = true
-                            self.state = String(format:"Fondo %.1f dBFS · ",level) + (external ? "Avvia ora il file esterno" : "Sweep e coda…")
+                            self.state = external ? "Avvia ora il file esterno" : "Suono di prova"
                             if let buffer { player.scheduleBuffer(buffer); player.play() }
+                        }
+                        if started && !external && Double(count-writer.floorSamples)/rate >= Double(probe.playback.count)/rate-3 {
+                            self.state = "Ascolto la coda"
                         }
                         if Double(count) >= limit*rate { self.stop(nil) }
                     }

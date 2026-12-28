@@ -43,6 +43,7 @@ struct TrialRow: Codable, Identifiable {
     var t20: Double?
     var bassT20: Double?
     var micOffsetZ: Double?
+    var setup118: Setup118?
     var amplifierMode: AmpMode118?
     var modalRatios: [String:Double]?
     var check: LFCheck?
