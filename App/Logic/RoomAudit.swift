@@ -253,7 +253,7 @@ extension RoomAudit {
                 && $0.data.allSatisfy({ $0.isFinite }) && p.room.contains($0.ear.x,$0.ear.y)
         }
         guard let last = valid.last(where: { $0.role == .verifica_oos }) ?? valid.last(where: { $0.trains }) else { return nil }
-        let training = valid.filter { $0.trains && $0.acquisitionID != last.acquisitionID && hypot($0.ear.x-last.ear.x,$0.ear.y-last.ear.y) >= 0.35 }
+        let training = valid.filter { $0.trains && hypot($0.ear.x-last.ear.x,$0.ear.y-last.ear.y) >= 0.35 }
         guard !training.isEmpty else { return nil }
         return (Array(training.suffix(3)),last)
     }

@@ -17,10 +17,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: swiftc -frontend -parse App/UI/*.swift
+      - run: swiftc -frontend -parse App/UI/*.swift App/Misure/*.swift
       - run: bash Strumenti/prova-linux.sh
   acoustic:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - run: bash Strumenti/prova-linux.sh Tests/Acustica.swift
+      - run: |
+          O=/tmp/sala-prova
+          (echo "@testable import Sala"; cat Tests/Misure.swift) > "$O/m/main.swift"
+          swiftc -O -I "$O" -import-objc-header App/Native/engine.h "$O/m/main.swift" "$O/libSala.a" "$O/engine.o" -o "$O/trial"
+          "$O/trial"
