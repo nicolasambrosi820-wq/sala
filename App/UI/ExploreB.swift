@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum DestinationB {
-    case panel(Panel), visit(Ready), evening, classic, edit, speakersDIY, subDIY, car, audit, porous
+    case panel(Panel), visit(Ready), evening, classic, edit, speakersDIY, subDIY, car, audit, porous, survey
 }
 
 private struct ToolB: Identifiable {
@@ -33,6 +33,7 @@ struct ExploreB: View {
         [
             SectionB(title: String(localized: "Ascolta"), icon: "headphones", tools: [
                 ToolB(String(localized: "Comincia la serata"), .evening),
+                ToolB(String(localized: "Ascolta prima e dopo"), .panel(.listen)),
                 ToolB(String(localized: "Dischi"), .panel(.records)),
                 ToolB(String(localized: "Atmosfera"), .panel(.mood)),
                 ToolB(String(localized: "Impianto e rack"), .panel(.gear)),
@@ -52,7 +53,7 @@ struct ExploreB: View {
             SectionB(title: String(localized: "Migliora"), icon: "slider.horizontal.3", tools: [
                 ToolB(String(localized: "Misura la stanza"), .panel(.measure)),
                 ToolB(String(localized: "Verifica acustica"), .audit),
-                ToolB(String(localized: "Rilievo e microfono"), .panel(.listen)),
+                ToolB(String(localized: "Rilievo e microfono"), .survey),
                 ToolB(String(localized: "Vedi il suono"), .panel(.sound)),
                 ToolB(String(localized: "Punteggio"), .panel(.score)),
                 ToolB(String(localized: "Consigli"), .panel(.improve)),
@@ -69,6 +70,9 @@ struct ExploreB: View {
                 ToolB(String(localized: "Modifica la stanza"), .edit),
                 ToolB(String(localized: "Auto"), .car),
                 ToolB(String(localized: "Suono e strumenti classici"), .classic),
+                ToolB(String(localized: "Prima di comprare"), .panel(.spot(.buy))),
+                ToolB(String(localized: "Materiali delle pareti"), .panel(.spot(.materials))),
+                ToolB(String(localized: "Pannelli acustici"), .panel(.spot(.pads))),
                 ToolB(String(localized: "Altri strumenti"), .panel(.more)),
                 ToolB(String(localized: "Gestisci progetto"), .panel(.manage)),
                 ToolB(String(localized: "Impostazioni"), .panel(.settings))
@@ -132,6 +136,8 @@ struct ExploreB: View {
     private func rows(_ tools: [ToolB]) -> some View {
         ForEach(tools) { tool in
             switch tool.route {
+            case .survey:
+                NavigationLink(tool.title) { SurveyPage(survey: store.project.survey ?? RoomSurvey()) }
             case .porous:
                 NavigationLink(tool.title) { PorousPage(c: store.project.room.soundSpeed) }
             case .audit: Button(tool.title) { audit = true }

@@ -95,7 +95,7 @@ struct HomeView: View {
         case .speakersDIY: store.openShop(.casse)
         case .subDIY: store.openShop(.sub)
         case .car: store.newCar()
-        case .audit, .porous: break // Presented within ExploreB.
+        case .audit, .porous, .survey: break // Presented within ExploreB.
         }
     }
 
