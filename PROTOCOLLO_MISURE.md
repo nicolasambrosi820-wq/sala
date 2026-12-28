@@ -1,4 +1,4 @@
-# Sala Misure 15.10 · B&W DM685 S2
+# Sala Misure 15.10 · B&W DM685 S2 · Onkyo TX-SR608
 
 1. Apri **Suono → … → Verifica acustica → Misure sul campo**. Se serve, importa la stanza .sala o JSON. Copia la geometria del progetto 115 prima di passare all'app di prova. Registra altezza, diagonali, temperatura, porte e tende. Verifica le coordinate del centro acustico di ogni DM685 S2, altezza del tweeter e punto P0. Annota l'orientamento prima di spostare qualunque cosa.
 2. Spegni sub, surround, soundbar e correzioni automatiche. Seleziona un'uscita stereo esterna e volume iniziale basso. Il telefono va immobile su supporto, ingresso 1. Se usi USB/XLR carica il file 0° o 90° coerente con la posa e verifica il segno delle correzioni. Su iPhone 12 verifica adattatore Lightning e alimentazione. Non assegnare dB SPL assoluti senza riferimento. In modalità telefono ignora sotto 60 Hz.

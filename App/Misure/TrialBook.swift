@@ -22,7 +22,12 @@ import SwiftUI
     var point: TrialPoint { plan[min(step,plan.count-1)] }
     var moved: Bool { step == plan.count-1 }
     var active: [TrialRow] { rows.filter { $0.session == session && $0.channel == channel && $0.phone == phone } }
-    var scale: Double? { FieldTrial.scale(active) }
+    func approved(_ p:Project) -> LFOverlay? {
+        guard let r = active.first, let url = raw(r),
+              let data = try? Data(contentsOf:url.deletingPathExtension().appendingPathExtension("model")),
+              let prior = try? JSONDecoder().decode(Project.self,from:data), prior == p else { return nil }
+        return LFCheck.active(active,precise:precise)
+    }
     var locked: Bool { active.contains { $0.point.role == .verifica_oos && $0.ready } }
     var completedTraining: Bool { Set(active.filter { $0.trains }.map { $0.point.name }).count >= (precise ? 3 : 2) }
     var orderingProblem: String? {
@@ -114,7 +119,7 @@ import SwiftUI
                     r.rate = try AVAudioFile(forReading:out).processingFormat.sampleRate
                     if let db = Double(rewSNR.replacingOccurrences(of:",",with:".")), (0...160).contains(db) { r.snr = db }
                     r.error = nil
-                    analyze(r,out,p)
+                    analyze(r,out,p,project)
                 } catch { r.error = error.localizedDescription; try persist(r); throw error }
             } else {
                 audio.start(url:out,usb:!phone,external:external,channel:channel,ready:{ rate,source in
@@ -123,17 +128,24 @@ import SwiftUI
                     r.error = reason
                     if let reason {
                         do { try self.persist(r); self.message = reason } catch { self.message = error.localizedDescription }
-                    } else { self.analyze(r,out,p) }
+                    } else { self.analyze(r,out,p,project) }
                 })
             }
         } catch { message = error.localizedDescription }
     }
-    private func analyze(_ row: TrialRow,_ url: URL,_ project: Project) {
+    private func analyze(_ row: TrialRow,_ url: URL,_ project: Project,_ original: Project) {
         busy = true
-        let text = cal
+        let text = cal, training = active.filter { $0.trains }
         Task {
             let processed = await Task.detached(priority:.userInitiated) { () -> TrialRow in
-                do { return try TrialAnalysis.analyze(row,url:url,rew:row.rew,external:row.external,cal:text,angle:row.angle,project:project) }
+                do { var value = try TrialAnalysis.analyze(row,url:url,rew:row.rew,external:row.external,cal:text,angle:row.angle,project:project)
+                    if value.reliable, value.point.role == .verifica_oos, let n = row.channel.source, original.speakers.indices.contains(n) {
+                        let prior = training.contains { $0.bassT20 != nil } ? LFCheck.priorDecay(original,n) : nil
+                        let candidate = LFOverlay.fit(original,training,priorT:prior)
+                        value.check = LFCheck.run(project,value,candidate)
+                    }
+                    return value
+                }
                 catch {
                     var r = row
                     if let e = error as? SweepDSP.Failure {
@@ -153,9 +165,24 @@ import SwiftUI
         let same = rows.filter { $0.session == r.session && $0.channel == r.channel && $0.phone == r.phone }
         var lines = r.summaries
         if r.point.role == .verifica_oos && r.ready {
-            if let k = FieldTrial.scale(same), r.reliable {
-                lines = FieldTrial.compare(r,scale:k)+lines
-            } else { lines.insert("⚠ OOS non verificabile. Servono SNR e modi abbinati sufficienti.",at:0) }
+            if let c = r.check {
+                lines.append(String(format:"FDTD · errore medio relativo PRE %.2f → POST %.2f dB",c.error(c.pre),c.error(c.post)))
+                if c.worse { lines.append("⚠ Non migliorativa / possibile overfitting. Mantieni il modello originale.") }
+                for i in 0..<3 {
+                    let axis = ["X","Y","Z"][i], v = c.candidate.stretch[i]
+                    lines.append(v == 1 ? axis+" invariato · modi insufficienti, ambigui o già coerenti" : String(format:"✅ POST %@ %+.2f%%",axis,100*(v-1)))
+                }
+                lines.append(c.candidate.loss == 1 ? "Perdite invariate · T20 insufficiente o già coerente" : String(format:"✅ POST perdite globali %+.1f%%",100*(c.candidate.loss-1)))
+                lines.append("Perdite per asse invariate · decadimenti modali non separati")
+            } else { lines.append("⚠ FDTD non disponibile. Serve una nuova verifica L o R con segnale valido.") }
+            let times = FieldTrial.match(r.expectedMS,r.arrivals,time:true)
+            let worst = times.map { abs($0.reference-$0.observed) }.max()
+            if let worst { lines.append(String(format:"Arrivi geometrici · massimo %.2f ms",worst)) }
+            let modes = FieldTrial.match(r.predicted,r.peaks)
+            if (worst ?? 0) > 0.5 || modes.contains(where: { $0.percent > 4 }) {
+                lines.append("⚠ Controlla porte e quote. Sposta la cassa di 30 cm e ripeti senza ritarare.")
+            }
+            if times.count < r.expectedMS.count || modes.count < r.predicted.count { lines.append("⚠ Eventi non abbinati") }
         }
         if let db = r.snr { lines.append(String(format:"SNR %.1f dB",db)) }
         if let ppm = r.ppm { lines.append(String(format:"Deriva %+.1f ppm",ppm)) }

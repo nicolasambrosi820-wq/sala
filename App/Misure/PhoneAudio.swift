@@ -66,6 +66,11 @@ private final class InputSink {
             let allowed = await AVAudioApplication.requestRecordPermission()
             guard request == key else { return }
             guard allowed else { stop("Accesso al microfono negato"); return }
+            for i in (1...3).reversed() {
+                state = "Inizio tra \(i) s"
+                try? await Task.sleep(nanoseconds:1_000_000_000)
+                guard request == key else { return }
+            }
             do {
                 old = (session.category,session.mode,session.categoryOptions)
                 try session.setCategory(.playAndRecord,mode:.measurement,options:[.allowBluetoothA2DP,.allowAirPlay])
@@ -172,6 +177,7 @@ private final class InputSink {
 @MainActor final class PhoneMotion: ObservableObject {
     private let motion = CMMotionManager()
     @Published var message = ""
+    @Published var proposal: (Int, Mat, Bool)?
     func stop() { motion.stopDeviceMotionUpdates(); motion.stopAccelerometerUpdates() }
     func orient() {
         stop()
@@ -187,7 +193,8 @@ private final class InputSink {
             Task { @MainActor in self?.message = label }
         }
     }
-    func knock() {
+    func knock(_ wall:Int,_ material:Mat) {
+        proposal = nil
         stop()
         guard motion.isAccelerometerAvailable else { message = "Accelerometro non disponibile"; return }
         message = "Fermo 0,3 s, poi 3 colpi distanziati"
@@ -201,7 +208,9 @@ private final class InputSink {
             guard elapsed >= 3 else { return }
             let result = KnockClassifier.classify(samples,rate:Double(samples.count-1)/elapsed)
             let text = String(format:"%@ · indice %.2f · Nyquist %.1f Hz",result.label.rawValue,result.confidence,result.nyquistHz)
-            Task { @MainActor in self?.stop(); self?.message = text }
+            Task { @MainActor in self?.stop(); self?.message = text
+                let light = result.label == .probabile_cava_leggera
+                if (light && (material == .muro || material == .mattone)) || (result.label == .probabile_rigida && material == .gesso) { self?.proposal = (wall,material,light) } }
         }
     }
 }

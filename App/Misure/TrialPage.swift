@@ -8,6 +8,7 @@ struct TrialPage: View {
     @StateObject private var motion = PhoneMotion()
     @State private var importing = false
     @State private var kind = "room"
+    @State private var wall = 0
     @State private var seat = ""
     @State private var calculating = false
     private var p: Project { store.project }
@@ -106,7 +107,24 @@ struct TrialPage: View {
         Section("Strumenti") {
             Text("Azzera sul riferimento frontale. Tieni il telefono lontano dai magneti delle casse.").font(.footnote)
             Button("Azzera toe-in e inclinometro") { motion.orient() }
-            Button("Colpetto · indizio sulla parete") { motion.knock() }
+            Picker("Parete",selection:$wall) {
+                ForEach(p.room.walls.indices,id:\.self) { i in
+                    Text("Parete \(i+1) · \(p.room.walls[i].name)").tag(i)
+                }
+            }
+            if p.room.walls.indices.contains(wall) {
+                Button("Colpetto · 3 s") { motion.knock(wall,p.room.walls[wall]) }
+                if let (index,old,light) = motion.proposal, index == wall, old == p.room.walls[index] {
+                    Text("Indizio in conflitto con \(old.name). Conferma solo se conosci la struttura. Si avvierà una nuova serie.")
+                    Button("Confermo parete \(index+1) · \(light ? Mat.gesso.name : Mat.muro.name)") {
+                        store.edit { q in q.room = FieldTrial.wall(q.room,index:index,light:light,confirmed:true) }
+                        motion.proposal = nil
+                        seat = ""
+                        book.reset()
+                    }
+                    Button("Mantieni materiale") { motion.proposal = nil }
+                }
+            }
             Text("Appoggia il dorso al muro. Il colpetto non determina l’assorbimento.").font(.footnote)
             if !motion.message.isEmpty {
                 Text(motion.message).monospacedDigit()
@@ -114,9 +132,9 @@ struct TrialPage: View {
             }
             Button(calculating ? "Ricerca…" : "Cerca seduta entro 60 cm") {
                 calculating = true
-                let model = p
+                let model = p, overlay = book.approved(p)
                 Task {
-                    let result = await Task.detached { SeatField.shared.best(model) }.value
+                    let result = await Task.detached { SeatField.shared.best(model,overlay:overlay) }.value
                     calculating = false
                     if let r = result {
                         seat = String(format:"X %.2f · Y %.2f m · %d frequenze · dispersione ridotta di %.2f dB. Verifica gli ingombri.",r.position.x,r.position.y,r.bins,r.improvement)
@@ -144,7 +162,7 @@ struct TrialPage: View {
                     catch { book.message = error.localizedDescription }
                 }
                 if let url = book.signal { ShareLink(item:url) }
-                Text("Trasferisci il WAV sull’impianto. Avvialo entro 7 s dal messaggio dopo il silenzio.").font(.footnote)
+                Text("Trasferisci il WAV sull’impianto. Avvialo entro 6 s dal messaggio dopo il silenzio.").font(.footnote)
             }
             Picker("Posizione",selection:$book.step) {
                 ForEach(book.plan.indices,id:\.self) { i in Text(book.plan[i].name).tag(i) }
@@ -153,7 +171,7 @@ struct TrialPage: View {
             Text(String(format:"Microfono X %.2f · Y %.2f · Z %.2f m",p.ear.x+book.point.x,p.ear.y+book.point.y,p.earZ)).monospacedDigit()
             if book.moved { Text("Sposta solo la cassa selezionata di +30 cm lungo Y. Mantieni P0 e il modello originali.") }
             if let issue = book.orderingProblem { Text(issue).foregroundStyle(.orange) }
-            if let k = book.scale { Text(String(format:"Velocità efficace ×%.5f · limite ±1%%",k)) }
+            Text(book.approved(p) == nil ? "Seduta · modello originale fino a miglioramento verificato" : "Seduta · taratura FDTD attiva")
             if book.locked { Text("Taratura congelata · verifica indipendente") }
             Button("Nuova serie · conserva lo storico") { book.reset() }
             Toggle("Confermo punto, routing e volume prudente",isOn:$book.readyToRecord)
@@ -188,6 +206,7 @@ struct TrialPage: View {
                     Text(r.source+" · \(Int(r.rate)) Hz")
                     Text(r.phone ? "Sotto 60 Hz escluso" : "Controlla i limiti di calibrazione del microfono")
                     Text("Picchi Hz · "+r.peaks.map { String(format:"%.1f",$0) }.joined(separator:"  "))
+                    if let check = r.check { LFPlot(data:check,phone:r.phone) }
                     let lines = book.result(r)
                     ForEach(lines.indices,id:\.self) { index in
                         Text(lines[index]).foregroundStyle(lines[index].hasPrefix("⚠") ? Color.orange : Color.primary)
@@ -207,4 +226,45 @@ struct TrialPage: View {
     }
     @State private var expanded = Set<UUID>()
     @State private var closed = false
+}
+
+private struct LFPlot: View {
+    let data: LFCheck
+    let phone: Bool
+    @State private var cursor = 100.0
+    var body: some View {
+        VStack(alignment:.leading) {
+            Text("Misura blu · PRE grigio · POST arancio").font(.caption)
+            Canvas { context,size in
+                let w = size.width, h = size.height
+                if phone {
+                    let rect = CGRect(x:0,y:0,width:w*CGFloat(log10(3.0)),height:h)
+                    context.fill(Path(rect),with:.color(.gray.opacity(0.18)))
+                }
+                for k in 0...4 {
+                    let y = h*CGFloat(k)/4
+                    context.fill(Path(CGRect(x:0,y:y,width:w,height:1)),with:.color(.secondary.opacity(0.25)))
+                }
+                let colors: [Color] = [.gray,.orange,.blue]
+                for (j,values) in [data.pre,data.post,data.measured].enumerated() {
+                    var path = Path()
+                    for i in data.hz.indices {
+                        let x = w*CGFloat(log10(data.hz[i]/20))
+                        let y = h*CGFloat(0.5-values[i]/60)
+                        let pt = CGPoint(x:x,y:y)
+                        if i == 0 { path.move(to:pt) } else { path.addLine(to:pt) }
+                    }
+                    context.stroke(path,with:.color(colors[j]),lineWidth:1.6)
+                }
+                let x = w*CGFloat(log10(cursor/20))
+                context.fill(Path(CGRect(x:x,y:0,width:1,height:h)),with:.color(.primary))
+            }.frame(height:155).clipped()
+            HStack { Text("20 Hz"); Spacer(); Text("63"); Spacer(); Text("200 Hz") }
+            Text("Scala log · ±30 dB relativi").font(.caption)
+            Slider(value:$cursor,in:20...200,step:1)
+            if let i = data.hz.firstIndex(of:cursor) {
+                Text(String(format:"%.0f Hz · %.1f / %.1f / %.1f dB",cursor,data.measured[i],data.pre[i],data.post[i])).font(.caption.monospacedDigit())
+            } else { Text("Fuori banda affidabile") }
+        }
+    }
 }

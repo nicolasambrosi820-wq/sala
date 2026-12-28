@@ -7,13 +7,14 @@ enum TrialAnalysis {
     }
     static func exportSignal(rate: Double = 48000, channel: TrialChannel) throws -> URL {
         let p = try probe(rate)
+        let playback = Array(repeating:0.0,count:Int(rate)) + p.playback
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("Sala-\(channel.rawValue)-48000.wav")
         guard let format = AVAudioFormat(standardFormatWithSampleRate:rate,channels:2),
-              let b = AVAudioPCMBuffer(pcmFormat:format,frameCapacity:AVAudioFrameCount(p.playback.count)),
+              let b = AVAudioPCMBuffer(pcmFormat:format,frameCapacity:AVAudioFrameCount(playback.count)),
               let ptr = b.floatChannelData else { throw TrialError("Formato audio non disponibile") }
         b.frameLength = b.frameCapacity
-        for i in p.playback.indices {
-            let v = Float(0.35*p.playback[i])
+        for i in playback.indices {
+            let v = Float(0.35*playback[i])
             ptr[0][i] = channel == .right ? 0 : v
             ptr[1][i] = channel == .left ? 0 : v
         }
@@ -129,6 +130,7 @@ enum TrialAnalysis {
         if modes.isEmpty { r.summaries.append("Modi analitici non verificabili in questa geometria o banda.") }
         if let d = try? SweepDSP.decay(v,rate:rate) {
             r.t20 = d.rt20?.seconds
+            if d.rt20 != nil, (r.snr ?? 0) >= 35 { r.bassT20 = LFCheck.decay(v,1/rate) }
             for (name,fit) in [("EDT",d.edt),("T20",d.rt20),("T30",d.rt30)] {
                 guard let f = fit else { r.summaries.append(name+" inaffidabile · estendi la coda"); continue }
                 let span = (f.range.upperBound-f.range.lowerBound)/f.seconds
