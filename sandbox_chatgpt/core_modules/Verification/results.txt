@@ -1,0 +1,45 @@
+Sync 100.000000 ms, correlation 0.88152901, direct 0.999557385
+Echo 5.000000 ms, error 0 samples, -6.032385 dB, error -0.011785 dB, close=False
+Echo 12.000000 ms, error 0 samples, -10.379913 dB, error +0.077662 dB, close=True
+Echo 12.500000 ms, error 0 samples, -13.112616 dB, error +0.038930 dB, close=True
+Clock +300 ppm -> 304.232804 ppm, latency 99.996032 ms, corr 0.870592
+SNR 39.999565684 dB, clipping True
+RT=0.6, duration=1.2, cutoff=0.800, EDT/T20/T30 ['0.600000326 [0.600000287,0.600000355]', '0.600003756 [0.600003250,0.600004015]', '0.600016960 [0.600014526,0.600017874]']
+RT=1.2, duration=2.4, cutoff=1.600, EDT/T20/T30 ['1.200000650 [1.200000571,1.200000708]', '1.200007503 [1.200006493,1.200008021]', '1.200033884 [1.200029023,1.200035710]']
+RT=6.8, duration=8, cutoff=7.240, EDT/T20/T30 ['6.799992994 [6.799992310,6.799993941]', '6.799888546 [6.799880398,6.799905690]', '6.799352684 [6.799316340,6.799460595]']
+RT=6.8, duration=2, cutoff=1.550, EDT/T20/T30 ['nil', 'nil', 'nil']
+T20 jackknife approx 95%: 0.828514520 .. 0.855801426 s
+Gaussian tail RT 0.85 s, cutoff 1.0 EDT/T20/T30 [0.85303075, 0.84215797, 0.8540761]
+Interpolation at 1000 Hz [1.0, 180.0] dB / degrees
+Calibration rejected 8 / 8 invalid inputs
+01_quasi_quadrata.json errors [] warnings ['modes', 'sub']
+02_obliqua.json errors [] warnings []
+03_aperta.json errors ['open'] warnings []
+04_incrocio.json errors ['cross'] warnings []
+05_incompleta.json errors ['p0', 'speaker', 'unit'] warnings ['curtain', 'diagonals', 'door', 'height', 'modes', 'square', 'state', 'sub']
+Knock 0.01 [40, 110, 180] 1 probabile_rigida 0.790 3 accepted 0 rejected 0.0097980
+Knock 0.2 [40, 110, 180] 1 probabile_cava_leggera 0.790 3 accepted 0 rejected 0.1999900
+Knock 0.08 [40, 110] 1 inconcludente 0.000 2 accepted 0 rejected 0.0799750
+Knock 0.01 [40, 60, 180] 1 inconcludente 0.000 1 accepted 2 rejected 0.0097980
+Knock 0.01 [40, 110, 180] 2 inconcludente 0.000 0 accepted 3 rejected -
+Knock 0.01 [] 1 inconcludente 0.000 0 accepted 0 rejected -
+Nyquist 100 Hz -> 50 Hz, 70 Hz aliases to 30 Hz
+SNR 25.0000, drift 0 -> 0.000000 ppm, delay 100.000000 ms, sync 0.87872, total candidates 3
+  unresolved near direct (samples) []
+  5.000000 ms / -6.026735 dB / delta -0.006135 dB / close=False
+  12.000000 ms / -10.386231 dB / delta +0.071344 dB / close=True
+  12.500000 ms / -13.115364 dB / delta +0.036182 dB / close=True
+SNR 27.0000, drift 300 -> 304.232804 ppm, delay 99.996032 ms, sync 0.78368, total candidates 4
+  unresolved near direct (samples) [8]
+  5.000000 ms / -5.892439 dB / delta +0.128161 dB / close=False
+  12.000000 ms / -10.172350 dB / delta +0.285225 dB / close=True
+  12.500000 ms / -12.894924 dB / delta +0.256623 dB / close=True
+SNR 30.0000, drift -300 -> -304.232804 ppm, delay 100.003968 ms, sync 0.78644, total candidates 4
+  unresolved near direct (samples) [8]
+  5.000000 ms / -5.899286 dB / delta +0.121314 dB / close=False
+  12.000000 ms / -10.165181 dB / delta +0.292394 dB / close=True
+  12.500000 ms / -12.931390 dB / delta +0.220156 dB / close=True
+EDT residual rho1=0.989183, rhoBlock=0.000446, warning=True
+T20 residual rho1=0.995721, rhoBlock=0.051774, warning=True
+T30 residual rho1=0.997417, rhoBlock=0.194289, warning=True
+PASS 75/75
