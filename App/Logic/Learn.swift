@@ -5,6 +5,7 @@ enum CaptureRole: String, Codable { case taratura, ripetibilita, verifica_oos }
 struct Take: Codable, Equatable { var ear: Pt; var z: Double; var data: [Double]; var spots: [Pt]?; var decay: DecayAudit?; var setup: MeasurementSetup?; var timestamp: Date?
     var acquisitionID: UUID? = UUID()
     var role: CaptureRole? = .taratura
+    var amplifierMode: AmpMode118?
     var trains: Bool { (role ?? .taratura) == .taratura }
 }
 
