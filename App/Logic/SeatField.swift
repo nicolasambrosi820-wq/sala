@@ -3,7 +3,7 @@ import Foundation
 /// Campo diretto delle casse su tutto il piano. Cambiare x/y della testa non cambia le sorgenti.
 final class SeatField {
     private let lock = NSLock()
-    private var cache: (Project,Tones,[Double])?
+    private var cache: (Project,Tones,[Double],LFOverlay?)?
     static let shared = SeatField()
 
     static func refine(_ levels: [Double]) -> [Double] {
@@ -20,20 +20,20 @@ final class SeatField {
         return grid.sorted()
     }
 
-    private func field(_ p: Project) -> (Tones,[Double])? {
+    private func field(_ p: Project,_ overlay: LFOverlay?) -> (Tones,[Double])? {
         var key = p
         key.ear = Pt(x:0,y:0)
         lock.lock(); defer { lock.unlock() }
-        if let (k,t,f) = cache, k == key { return (t,f) }
-        guard let coarse = Wave.tones(p) else { return nil }
+        if let (k,t,f,o) = cache, k == key, o == overlay { return (t,f) }
+        guard let coarse = Wave.tones(p,overlay:overlay) else { return nil }
         let grid = Self.refine(Sim.freqs.indices.compactMap { coarse.db(p.ear,$0) })
-        guard let t = grid.count == Sim.nf ? coarse : Wave.tones(p,frequencies:grid) else { return nil }
-        cache = (key,t,grid)
+        guard let t = grid.count == Sim.nf ? coarse : Wave.tones(p,frequencies:grid,overlay:overlay) else { return nil }
+        cache = (key,t,grid,overlay)
         return (t,grid)
     }
 
-    func best(_ p: Project) -> (position: Pt, bins: Int, improvement: Double)? {
-        guard let (t,grid) = field(p) else { return nil }
+    func best(_ p: Project,overlay: LFOverlay? = nil) -> (position: Pt, bins: Int, improvement: Double)? {
+        guard let (t,grid) = field(p,overlay) else { return nil }
         func cost(_ pt: Pt) -> Double? {
             guard p.room.contains(pt.x,pt.y) else { return nil }
             let levels = grid.indices.compactMap { t.db(pt,$0) }

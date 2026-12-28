@@ -41,6 +41,8 @@ struct TrialRow: Codable, Identifiable {
     var predicted = [Double](), expectedMS = [Double]()
     var summaries = [String]()
     var t20: Double?
+    var bassT20: Double?
+    var check: LFCheck?
     var ready = false
     var reliable: Bool { ready && error == nil && (snr ?? 0) >= 25 }
     var trains: Bool { reliable && !moved && point.role == .taratura }
@@ -64,36 +66,139 @@ enum FieldTrial {
         let v = xs.sorted()
         return v.isEmpty ? nil : (v[(v.count-1)/2]+v[v.count/2])/2
     }
-    /// Un solo parametro globale di velocità efficace. Una voce per posizione.
-    static func scale(_ rows: [TrialRow]) -> Double? {
-        var byPoint = [String:Double]()
-        for r in rows.sorted(by: { $0.date > $1.date }) where r.trains && byPoint[r.point.name] == nil {
-            let pairs = match(r.predicted,r.peaks).filter { $0.percent <= 5 }
-            guard pairs.count >= 2 else { continue }
-            byPoint[r.point.name] = median(pairs.map { $0.observed/$0.reference })
-        }
-        guard byPoint.count >= 2, let k = median(Array(byPoint.values)) else { return nil }
-        return min(1.01,max(0.99,k))
+    static func wall(_ room:Room, index:Int, light:Bool, confirmed:Bool) -> Room {
+        var copy = room
+        guard confirmed, copy.walls.indices.contains(index) else { return copy }
+        copy.walls[index] = light ? .gesso : .muro
+        return copy
     }
-    static func compare(_ row: TrialRow, scale k: Double) -> [String] {
-        var lines = [String]()
-        let modes = match(row.predicted,row.peaks)
-        let times = match(row.expectedMS,row.arrivals,time:true)
-        func summary(_ name: String,_ unit: String,_ pre: [Double],_ post: [Double],_ limit: Double) {
-            guard let a = median(pre), let b = median(post), let worst = post.max() else {
-                lines.append("\(name) · nessun confronto valido"); return
+}
+
+struct LFOverlay: Codable, Equatable {
+    var ids = [UUID]()
+    var stretch = [1.0,1.0,1.0]
+    var loss = 1.0
+    var changed: Bool { loss != 1 || stretch.contains { $0 != 1 } }
+
+    static func fit(_ p:Project,_ rows:[TrialRow], priorT:Double?) -> LFOverlay {
+        var o = LFOverlay()
+        var train = [TrialRow]()
+        for r in rows.sorted(by: { $0.date > $1.date }) where r.trains && ["P0","P1","P2"].contains(r.point.name) {
+            if let a = train.first, a.session != r.session || a.channel != r.channel || a.phone != r.phone { continue }
+            if !train.contains(where: { $0.point.name == r.point.name }) { train.append(r) }
+        }
+        guard train.count >= 2 else { return o }
+        if let r = train.first(where: { $0.point.name == "P0" }), let t = r.bassT20, !r.unstable,
+           (r.snr ?? 0) >= 35, let priorT, priorT > 0, t > 0, (0.5...2).contains(priorT/t) {
+            o.loss = min(1.3,max(0.75,sqrt(priorT/t)))
+            o.ids = [r.id]
+        }
+        let b = p.room.bounds
+        let lengths = [b.x1-b.x0,b.y1-b.y0,p.room.ceiling.high]
+        let modes = RoomAudit.modes(p,limit:210)
+        for axis in 0..<3 {
+            var ratios = [Double]()
+            for m in modes where m.dimensions == 1 && m.order[axis] > 0 && m.hz <= 200 {
+                let tol = min(0.025,0.08/lengths[axis])
+                guard !modes.contains(where: { $0.order != m.order && abs($0.hz-m.hz) < max(2,2*tol*m.hz) }) else { continue }
+                var matched = [Double](), residual = [Double]()
+                for r in train {
+                    let peaks = r.peaks.filter { abs($0/m.hz-1) <= tol && (!r.phone || $0 >= 60) }
+                    guard peaks.count == 1, let f = peaks.first, let db = r.sample(f) else { break }
+                    let position = [p.ear.x+r.point.x-b.x0,p.ear.y+r.point.y-b.y0,p.earZ][axis]
+                    let gain = abs(cos(Double.pi*Double(m.order[axis])*position/lengths[axis]))
+                    guard gain > 0.1 else { break }
+                    residual.append(db-20*log10(gain))
+                    matched.append(m.hz/f)
+                }
+                guard matched.count == train.count, residual.max()! - residual.min()! <= 4,
+                      matched.max()! - matched.min()! < 0.006 else { continue }
+                ratios.append(FieldTrial.median(matched)!)
             }
-            lines.append(String(format:"%@ · mediana PRE %.2f → POST %.2f %@ · max %.2f %@",name,a,b,unit,worst,unit))
-            if worst > limit {
-                lines.append("⚠ Scarto \(name). Controlla porta, pareti leggere e arredi. Sposta la cassa di 30 cm a microfono fermo e ripeti senza ritarare.")
+            guard ratios.count >= 2, ratios.max()! - ratios.min()! < 0.008,
+                  let ratio = FieldTrial.median(ratios) else { continue }
+            let limit = min(0.025,0.08/lengths[axis])
+            o.stretch[axis] = min(1+limit,max(1-limit,ratio))
+            o.ids = train.map { $0.id }
+        }
+        return o
+    }
+}
+
+extension TrialRow {
+    func sample(_ f:Double) -> Double? {
+        guard let start = firstHz, let step = stepHz, step > 0, !levels.isEmpty else { return nil }
+        let x = ((f-start)/step).rounded()
+        guard x >= 0, x < Double(levels.count), levels[Int(x)].isFinite else { return nil }
+        return levels[Int(x)]
+    }
+}
+
+struct LFCheck: Codable {
+    let candidate: LFOverlay
+    let hz, measured, pre, post: [Double]
+    static func center(_ x:[Double]) -> [Double] {
+        let mean = x.reduce(0,+)/Double(max(1,x.count))
+        return x.map { $0-mean }
+    }
+    func error(_ x:[Double]) -> Double {
+        zip(measured,x).reduce(0.0) { $0+abs($1.0-$1.1) }/Double(max(1,hz.count))
+    }
+    var worse: Bool { error(post) > error(pre)+0.15 }
+    static func active(_ rows:[TrialRow], precise:Bool) -> LFOverlay? {
+        let tests = rows.filter { $0.reliable && $0.point.role == .verifica_oos }
+        guard let o = tests.first?.check?.candidate, o.changed else { return nil }
+        let required = precise ? ["P3","P4"] : ["P2"]
+        guard required.allSatisfy({ name in tests.contains { !$0.moved && $0.point.name == name } }),
+              tests.allSatisfy({ $0.check?.candidate == o && $0.check?.worse == false }) else { return nil }
+        let gain = tests.compactMap { $0.check }.map { $0.error($0.pre)-$0.error($0.post) }
+        return gain.reduce(0,+) > 0.02*Double(gain.count) ? o : nil
+    }
+    static func source(_ p:Project,_ n:Int,_ g:Sim.Grid) -> [(Int32,Float)] {
+        let s = p.speakers[n]
+        return g.spread(s.x,s.y,p.base(.speaker(n))+p.speaker.h*0.0006)
+    }
+    static func priorDecay(_ p:Project,_ n:Int) -> Double? {
+        let g = Sim.grid(p.room)
+        guard g.cells.count > 20 else { return nil }
+        let rec = Int32(g.near(p.ear.x,p.ear.y,p.earZ))
+        let count = Int(3/g.dt)
+        var v = [Float](repeating:0,count:count)
+        let dt = Wave.movie(g,[source(p,n,g)],[rec],every:1,frames:count,&v)
+        return dt > 0 ? decay(v.map(Double.init),dt) : nil
+    }
+    static func decay(_ samples:[Double],_ dt:Double) -> Double? {
+        var v = samples
+        let w = 2*Double.pi*125*dt, a = sin(w)/2.82
+        for _ in 0..<2 {
+            var x1 = 0.0, x2 = 0.0, y1 = 0.0, y2 = 0.0
+            for i in v.indices {
+                let x = v[i]
+                let y = (a*(x-x2)+2*cos(w)*y1-(1-a)*y2)/(1+a)
+                x2=x1; x1=x; y2=y1; y1=y; v[i]=y
             }
         }
-        summary("Modi","%",modes.map { $0.percent },modes.map { 100*abs($0.reference*k-$0.observed)/$0.observed },4)
-        summary("Arrivi","ms",times.map { abs($0.reference-$0.observed) },times.map { abs($0.reference/k-$0.observed) },0.5)
-        lines.append("Abbinati \(modes.count)/\(row.predicted.count) modi, \(times.count)/\(row.expectedMS.count) arrivi. Picchi senza coppia \(row.peaks.count-modes.count).")
-        if modes.count < row.predicted.count || times.count < row.expectedMS.count {
-            lines.append("⚠ Eventi mancanti. Verifica rumore, geometria e posizione. Usa la misura locale.")
+        let fit = DecayAudit.fit(v.map { $0*$0 },dt:dt,hz:125)
+        guard !fit.split, let t = fit.t20, t > 0, t < Double(v.count)*dt*1.4 else { return nil }
+        return t
+    }
+    static func response(_ p:Project,_ n:Int,_ hz:[Double],_ o:LFOverlay?) -> [Double]? {
+        let g = Sim.grid(p.room,overlay:o)
+        guard g.cells.count > 20 else { return nil }
+        let rec = Sim.Ear(g.near(p.ear.x,p.ear.y,p.earZ))
+        guard let out = Sim.run(g,from:source(p,n,g),to:[rec],frequencies:hz) else { return nil }
+        var values = [Double]()
+        for i in hz.indices {
+            let amp = hypot(Double(out.re[i]),Double(out.im[i]))
+            guard amp.isFinite else { return nil }
+            values.append(20*log10(max(1e-12,amp)))
         }
-        return lines
+        return center(values)
+    }
+    static func run(_ p:Project,_ r:TrialRow,_ o:LFOverlay) -> LFCheck? {
+        guard let n = r.channel.source, p.speakers.indices.contains(n) else { return nil }
+        let f = (20...200).map { Double($0) }.filter { (!r.phone || $0 >= 60) && r.sample($0) != nil }
+        guard f.count >= 30, let a = response(p,n,f,nil), let b = response(p,n,f,o) else { return nil }
+        return LFCheck(candidate:o,hz:f,measured:center(f.compactMap { r.sample($0) }),pre:a,post:b)
     }
 }

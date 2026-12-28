@@ -70,8 +70,8 @@ enum Sim {
         }
         // The C integrator uses c=343. Scale all three spatial steps together
         // to preserve the Courant number at the physical propagation time.
-        var speed = 343.0
-        var sides: [Double] { let k = 343 / speed; return [sx * k, sy * k, sz * k] }
+        var speed = 343.0, stretch = [1.0,1.0,1.0]
+        var sides: [Double] { let k = 343 / speed; return [sx * k * stretch[0], sy * k * stretch[1], sz * k * stretch[2]] }
         var dt: Double { sala_dt(sides) }
         private func link(_ m: Int, _ s: Int) -> Int? { let o = nb[m * 6 + s]; return Int(o) < cells.count ? Int(o) : nil }
         private func offset(_ m: Int, _ x: Double, _ y: Double, _ z: Double) -> (Double, Double, Double) { let q = cells[m], X = nx + 2, Y = ny + 2, p = pos(q % X, (q / X) % Y, q / (X * Y)); return ((x - p.0) / sx, (y - p.1) / sy, (z - p.2) / sz) }
@@ -89,7 +89,7 @@ enum Sim {
     }
     /// Un punto d'ascolto: quattro celle e i loro pesi.
     struct Ear { var c: [Int32], w: [Float]; init(_ v: [(Int, Double)]) { c = v.map { Int32($0.0) }; w = v.map { Float($0.1) } }; init(_ m: Int) { c = [Int32](repeating: Int32(m), count: 4); w = [1, 0, 0, 0] } }
-    static func grid(_ r: Room, fine: Double = 1) -> Grid {
+    static func grid(_ r: Room, fine: Double = 1, overlay: LFOverlay? = nil) -> Grid {
         let b = r.bounds, H = r.ceiling.kind == .flat ? r.ceiling.high : max(r.ceiling.high, r.ceiling.low), W = b.x1 - b.x0, D = b.y1 - b.y0
         // Ogni asse ha il suo passo: la stanza è lunga esattamente quanto quella vera.
         let dx = max(0.125, cbrt(W * D * H / 45000)) / fine
@@ -107,6 +107,7 @@ enum Sim {
             if let t = shells.firstIndex(where: { $0.holds(p.0, p.1, p.2) }) { shut[g.id(i, j, k)] = Int32(t); continue }
             g.index[g.id(i, j, k)] = Int32(g.cells.count); g.cells.append(g.id(i, j, k))
         } } }
+        if let o = overlay { g.stretch = o.stretch }
         let M = g.cells.count, dt = g.dt, lam = g.sides.map { 343 * dt / $0 }, step = [1, -1, X, -X, X * Y, -X * Y]
         func soak(_ m: Mat) -> Double { admittance(m.soaked(r.damp)) }
         let skins = shells.map { t -> Double in if case .shell(let a) = t.stuff { admittance(a) } else { 0.03 } }, rugs = r.furniture.contains { $0.kind == .tappeto }
@@ -132,7 +133,7 @@ enum Sim {
                         for w in r.poly.indices { let e = segment(fx, fy, r.poly[w], r.poly[r.next(w)]); if e < best - 1e-9 { best = e; be = wall[w]; if !pads.isEmpty { let t = along(p.0, p.1, r.poly[w], r.poly[r.next(w)]); for q in pads where q.0 == w && t >= q.1 && t <= q.2 && p.2 >= q.3 && p.2 <= q.4 { be = q.5 } }; let n = lean[w]; be *= abs(s < 2 ? n.y : n.x) } }
                     }
                 }
-                l += L * be / 2
+                l += L * be * (overlay?.loss ?? 1) / 2
             }
             // Dentro l'imbottitura l'aria sfrega nei pori: resistenza diviso densità, per la parte di cella che occupa.
             for (t, v) in foams { let f = t.share(p.0, p.1, p.2, g.sx, g.sy, g.sz); if f > 0 { l += f * v / Thing.air * dt / 2 } }

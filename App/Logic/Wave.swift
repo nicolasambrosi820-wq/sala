@@ -41,9 +41,9 @@ enum Wave {
         return Pulse(slice: s, frames: frames, dt: dt, data: out, peak: peak)
     }
     /// Casse e sub insieme, col crossover e i livelli impostati.
-    static func tones(_ p: Project, frequencies: [Double] = Sim.freqs) -> Tones? {
+    static func tones(_ p: Project, frequencies: [Double] = Sim.freqs, overlay: LFOverlay? = nil) -> Tones? {
         let count = frequencies.count
-        let g = Sim.grid(p.room); guard g.cells.count > 20 else { return nil }; let (s, rec) = slice(g, p.earZ); guard !rec.isEmpty else { return nil }; var re = [Float](repeating: 0, count: rec.count * count), im = re
+        let g = Sim.grid(p.room,overlay:overlay); guard g.cells.count > 20 else { return nil }; let (s, rec) = slice(g, p.earZ); guard !rec.isEmpty else { return nil }; var re = [Float](repeating: 0, count: rec.count * count), im = re
         func add(_ src: [(Int32, Float)], _ gain: [Cx]) -> Bool {
             guard let r = Sim.run(g, from: src, to: rec, frequencies: frequencies) else { return false }
             for c in rec.indices { for f in 0..<count { let o = c * count + f, a = Double(r.re[o]), b = Double(r.im[o]), q = gain[f]; re[o] += Float(a * q.re - b * q.im); im[o] += Float(a * q.im + b * q.re) } }; return true
