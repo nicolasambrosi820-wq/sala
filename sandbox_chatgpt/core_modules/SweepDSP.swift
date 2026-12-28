@@ -322,3 +322,31 @@ public enum SweepDSP {
                      edt: fit(0,10), rt20: fit(5,25), rt30: fit(5,35))
     }
 }
+
+extension SweepDSP {
+    /// Spettro relativo, su griglia FFT densa. Conserva i bin originali per il fit locale.
+    public static func bass(_ ir: [Double], rate: Double, profile: Profile,
+                            correction: ((Double) -> Double?)? = nil) throws -> [(hz:Double,db:Double)] {
+        guard rate >= 8000, rate <= 192000, ir.count >= Int(rate*0.25) else { throw Failure.invalidInput }
+        let length = min(ir.count,Int(rate*4))
+        var n = 1
+        while n < Int(rate*4) { n *= 2 }
+        var a = Array(ir.prefix(length)) + [Double](repeating:0,count:n-length)
+        let fade = min(length/4,Int(rate*0.05))
+        for i in 0..<fade { a[length-1-i] *= 0.5-0.5*cos(.pi*Double(i)/Double(fade)) }
+        var b = [Double](repeating:0,count:n)
+        fft(&a,&b,inverse:false)
+        var out = [(Double,Double)]()
+        for i in 1...Int(200*Double(n)/rate) {
+            let f = rate*Double(i)/Double(n)
+            if f < 20 || profile.masked(hz:f) { continue }
+            var value = 20*log10(max(1e-12,hypot(a[i],b[i])))
+            if let correction {
+                guard let db = correction(f) else { continue }
+                value += db
+            }
+            out.append((f,value))
+        }
+        return out
+    }
+}

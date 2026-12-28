@@ -29,7 +29,9 @@ struct TrialRow: Codable, Identifiable {
     let channel: TrialChannel
     let moved: Bool
     let phone: Bool
-    let rate: Double
+    var rate: Double
+    var firstHz, stepHz: Double?
+    var unstable = false
     var source = ""
     var error: String?
     var snr, ppm, latency, directSeconds: Double?
