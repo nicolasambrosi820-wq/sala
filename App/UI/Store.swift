@@ -193,14 +193,22 @@ struct Favorite: Codable, Identifiable {
     func recoverC() throws {
         try preserveC()
         let bytes = try Data(contentsOf:RoomFilesC.folder("Originali119").appendingPathComponent(current))
-        guard var original = try JSONSerialization.jsonObject(with:bytes) as? [String:Any],
+        try openCopyC(bytes, id:UUID().uuidString)
+    }
+
+    func projectBytesC() throws -> Data {
+        try JSONEncoder().encode(Saved(name:name,project:project,reference:reference,takes:takes,diary:diary,pieces:Cotta.pieces(project.room)))
+    }
+
+    func openCopyC(_ bytes:Data, id:String) throws {
+        guard UUID(uuidString:id) != nil, var original = try JSONSerialization.jsonObject(with:bytes) as? [String:Any],
               original["project"] is [String:Any], let saved = Self.read(bytes),
               Room.valid(saved.project.room.poly) else { throw CocoaError(.fileReadCorruptFile) }
         let title = free((saved.name ?? name) + String(localized:" recuperata"))
         original["name"] = title
         let restored = try JSONSerialization.data(withJSONObject:original)
-        let id = UUID().uuidString
         try restored.write(to:Self.file(id),options:.withoutOverwriting)
+        if let m = saved.pieces { Cotta.keep(m) }
         entries.append(Entry(id:id,name:title,car:saved.project.car != nil))
         show(id)
     }

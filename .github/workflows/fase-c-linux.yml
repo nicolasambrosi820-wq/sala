@@ -27,5 +27,9 @@ jobs:
         run: |
           swiftc -swift-version 5 -parse-as-library App/UI/RoomDraftC.swift sandbox_chatgpt/core_modules/RoomImportValidator.swift Tests/PhaseC/Checks.swift -o "$RUNNER_TEMP/checks"
           "$RUNNER_TEMP/checks"
+      - name: Archive transport
+        run: |
+          swiftc -swift-version 5 -parse-as-library App/UI/RoomDraftC.swift App/UI/RoomArchiveC.swift Tests/PhaseC/Archive.swift -o "$RUNNER_TEMP/archive"
+          "$RUNNER_TEMP/archive"
       - name: Core tests
         run: swift test --package-path sandbox_chatgpt/core_modules

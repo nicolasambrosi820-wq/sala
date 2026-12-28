@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct RoomLibraryB: View {
     @Environment(Store.self) private var store
@@ -13,6 +14,38 @@ struct RoomLibraryB: View {
     @State private var errorText = ""
     @State private var recover = false
     @State private var limits = RoomLimitsC()
+    @State private var choosing = false
+    @State private var restoring = false
+    @State private var busy = false
+    @State private var receipt = ""
+
+    @MainActor private func transfer(_ folder: URL) async {
+        let scoped = folder.startAccessingSecurityScopedResource()
+        defer { if scoped { folder.stopAccessingSecurityScopedResource() }; busy = false }
+        do {
+            if restoring {
+                let id = UUID().uuidString
+                let bytes = try await Task.detached(priority:.utility) {
+                    try RoomArchiveC.stage(folder,id:id)
+                }.value
+                do { try store.openCopyC(bytes,id:id) }
+                catch {
+                    if let dir = try? RoomArchiveC.measurements(id) { try? FileManager.default.removeItem(at:dir) }
+                    if let prefs = try? RoomFilesC.limitsURL(id) { try? FileManager.default.removeItem(at:prefs) }
+                    throw error
+                }
+                dismiss()
+            } else {
+                let bytes = try store.projectBytesC()
+                let id = store.current
+                let result = try await Task.detached(priority:.utility) {
+                    try RoomArchiveC.export(id,bytes:bytes,to:folder)
+                }.value
+                receipt = result.lastPathComponent
+            }
+        } catch { errorText = error.localizedDescription }
+    }
+
     var body: some View {
         let rooms = store.roomActions
         NavigationStack {
@@ -63,6 +96,13 @@ struct RoomLibraryB: View {
                         deleting = true
                     }.disabled(!rooms.canDelete)
                 } header: { Text(store.name) }
+                Section {
+                    Button("Esporta in una cartella") { restoring = false; choosing = true }
+                    Button("Ripristina come nuova stanza") { restoring = true; choosing = true }
+                    if busy { ProgressView() }
+                    if !receipt.isEmpty { Label(receipt,systemImage:"checkmark.circle") }
+                } header: { Text("Stanza e registrazioni") }
+                  footer: { Text("Scegli una cartella privata. Per ripristinare, seleziona la cartella Sala creata durante l’esportazione.") }
                 if !drafts.isEmpty {
                     Section("Bozze") {
                         ForEach(drafts) { item in
@@ -79,6 +119,17 @@ struct RoomLibraryB: View {
                     }
                 }
             }
+            .disabled(busy)
+            .interactiveDismissDisabled(busy)
+            .fileImporter(isPresented:$choosing, allowedContentTypes:[.folder]) { result in
+                switch result {
+                case .success(let folder):
+                    busy = true
+                    receipt = ""
+                    Task { await transfer(folder) }
+                case .failure(let error): errorText = error.localizedDescription
+                }
+            }
             .task {
                 do { drafts = try RoomFilesC.drafts() } catch { errorText = error.localizedDescription }
                 limits = RoomFilesC.limits(rooms.currentID) ?? RoomLimitsC()
@@ -92,7 +143,7 @@ struct RoomLibraryB: View {
                 Button("OK") { errorText = "" }
             } message: { Text(errorText) }
             .navigationTitle("Le mie stanze")
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fine") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fine") { dismiss() }.disabled(busy) } }
             .alert("Rinomina", isPresented: $editing) {
                 TextField("Nome", text: $draft)
                 Button("Salva") { rooms.rename(draft, for: target) }
