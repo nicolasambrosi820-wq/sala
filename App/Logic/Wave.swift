@@ -5,13 +5,13 @@ struct Slice { var nx: Int, ny: Int, sx: Double, sy: Double, x0: Double, y0: Dou
 /// Il colpo che parte dalle casse e rimbalza: una pressione per cella e per istante.
 struct Pulse { var slice: Slice; var frames: Int; var dt: Double; var data: [Float]; var peak: [Float] }
 /// Una nota tenuta: ampiezza e fase in ogni punto, per tutte le frequenze.
-struct Tones { var slice: Slice; var re: [Float]; var im: [Float]
+struct Tones { var slice: Slice; var re: [Float]; var im: [Float]; var bins = Sim.nf
     /// Pressione in un punto qualsiasi, mescolando i quattro quadretti intorno. Dove c'è un muro vale il quadretto in cui sei.
     func db(_ p: Pt, _ f: Int) -> Double? {
         func cell(_ i: Int, _ j: Int) -> Int? { guard i >= 0, j >= 0, i < slice.nx, j < slice.ny else { return nil }; let c = Int(slice.map[j * slice.nx + i]); return c < 0 ? nil : c }
         let x = (p.x - slice.x0) / slice.sx, y = (p.y - slice.y0) / slice.sy; guard x >= 0, y >= 0, let own = cell(Int(x), Int(y)) else { return nil }
         let i = Int((x - 0.5).rounded(.down)), j = Int((y - 0.5).rounded(.down)), u = x - 0.5 - Double(i), v = y - 0.5 - Double(j); var a = 0.0, b = 0.0
-        for (di, dj, g) in [(0, 0, (1 - u) * (1 - v)), (1, 0, u * (1 - v)), (0, 1, (1 - u) * v), (1, 1, u * v)] { let o = (cell(i + di, j + dj) ?? own) * Sim.nf + f; a += g * Double(re[o]); b += g * Double(im[o]) }
+        for (di, dj, g) in [(0, 0, (1 - u) * (1 - v)), (1, 0, u * (1 - v)), (0, 1, (1 - u) * v), (1, 1, u * v)] { let o = (cell(i + di, j + dj) ?? own) * bins + f; a += g * Double(re[o]); b += g * Double(im[o]) }
         return 10 * log10(max(1e-20, a * a + b * b))
     }
 }
@@ -41,36 +41,56 @@ enum Wave {
         return Pulse(slice: s, frames: frames, dt: dt, data: out, peak: peak)
     }
     /// Casse e sub insieme, col crossover e i livelli impostati.
-    static func tones(_ p: Project) -> Tones? {
-        let g = Sim.grid(p.room); guard g.cells.count > 20 else { return nil }; let (s, rec) = slice(g, p.earZ); guard !rec.isEmpty else { return nil }; var re = [Float](repeating: 0, count: rec.count * Sim.nf), im = re
+    static func tones(_ p: Project, frequencies: [Double] = Sim.freqs, overlay: LFOverlay? = nil) -> Tones? {
+        let count = frequencies.count
+        let g = Sim.grid(p.room,overlay:overlay); guard g.cells.count > 20 else { return nil }; let (s, rec) = slice(g, p.earZ); guard !rec.isEmpty else { return nil }; var re = [Float](repeating: 0, count: rec.count * count), im = re
         func add(_ src: [(Int32, Float)], _ gain: [Cx]) -> Bool {
-            guard let r = Sim.run(g, from: src, to: rec) else { return false }
-            for c in rec.indices { for f in 0..<Sim.nf { let o = c * Sim.nf + f, a = Double(r.re[o]), b = Double(r.im[o]), q = gain[f]; re[o] += Float(a * q.re - b * q.im); im[o] += Float(a * q.im + b * q.re) } }; return true
+            guard let r = Sim.run(g, from: src, to: rec, frequencies: frequencies) else { return false }
+            for c in rec.indices { for f in 0..<count { let o = c * count + f, a = Double(r.re[o]), b = Double(r.im[o]), q = gain[f]; re[o] += Float(a * q.re - b * q.im); im[o] += Float(a * q.im + b * q.re) } }; return true
         }
         let cut = p.filter.on && !p.subs.isEmpty, x = p.filter, sr = p.subResponse()
-        let main = Sim.freqs.map { f -> Cx in let r = Audio.rolloff(p.speaker, f, p.low) * 0.5.squareRoot(); return cut ? r * Audio.filter(x.slope, high: true, x.fc, f) : r }
+        let main = frequencies.map { f -> Cx in let r = Audio.rolloff(p.speaker, f, p.low) * 0.5.squareRoot(); return cut ? r * Audio.filter(x.slope, high: true, x.fc, f) : r }
         for q in sources(p, g) where !add(q, main) { return nil }
-        let low = Sim.freqs.indices.map { i -> Cx in let f = Sim.freqs[i]; var r = sr[i]; if cut { r = r * Audio.filter(x.slope, high: false, x.fc, f) }; if p.subModel == nil { r = r * Reach.gain(p.woofer, p.box, f) }; let k: Double = pow(10, x.gain / 20) * (x.invert ? -1 : 1), a: Double = -2 * Double.pi * f * x.delay / 1000; return r * Cx(k * cos(a), k * sin(a)) }
+        func subGain(_ f: Double) -> Cx {
+            let k = Sim.freqs.firstIndex { $0 >= f } ?? Sim.nf-1
+            guard k > 0 else { return sr[0] }
+            let t = (f-Sim.freqs[k-1])/(Sim.freqs[k]-Sim.freqs[k-1])
+            return sr[k-1]*(1-t) + sr[k]*t
+        }
+        let low = frequencies.indices.map { i -> Cx in let f = frequencies[i]; var r = subGain(f); if cut { r = r * Audio.filter(x.slope, high: false, x.fc, f) }; if p.subModel == nil { r = r * Reach.gain(p.woofer, p.box, f) }; let k: Double = pow(10, x.gain / 20) * (x.invert ? -1 : 1), a: Double = -2 * Double.pi * f * x.delay / 1000; return r * Cx(k * cos(a), k * sin(a)) }
         for n in p.subs.indices where !add(g.spread(p.subs[n].x, p.subs[n].y, p.base(.sub(n)) + p.subLook.h / 2000), low) { return nil }
         // Anche l'equalizzatore, se è acceso: la mappa mostra quello che senti davvero.
-        if p.eqOn, !p.eq.isEmpty { let k = Sim.freqs.map { f in Float(p.eq.reduce(1.0) { $0 * Audio.bell($1, f) }) }; for c in rec.indices { for f in 0..<Sim.nf { re[c * Sim.nf + f] *= k[f]; im[c * Sim.nf + f] *= k[f] } } }
-        return Tones(slice: s, re: re, im: im)
+        if p.eqOn, !p.eq.isEmpty { let k = frequencies.map { f in Float(p.eq.reduce(1.0) { $0 * Audio.bell($1, f) }) }; for c in rec.indices { for f in 0..<count { re[c * count + f] *= k[f]; im[c * count + f] *= k[f] } } }
+        return Tones(slice: s, re: re, im: im, bins: count)
     }
     /// Quanto resta una nota bassa prima di sparire, in secondi per 60 dB.
     static func decay(_ p: Project) -> [(hz: Double, s: Double)] {
-        let g = Sim.grid(p.room); guard g.cells.count > 20 else { return [] }; let src = sources(p, g), rec = [Int32(g.near(p.ear.x, p.ear.y, p.earZ))]
-        let step = g.dt, every = max(1, Int(0.0009 / step)), frames = Int(2.0 / (step * Double(every))); var out = [Float](repeating: 0, count: frames)
-        let dt = movie(g, src, rec, every: every, frames: frames, &out); guard dt > 0 else { return [] }
-        return [40.0, 63, 125].map { f in
-            // Passa banda da un'ottava, due volte, poi energia che resta.
-            var v = out.map(Double.init); for _ in 0..<2 { let w = 2 * Double.pi * f * dt, al = sin(w) / (2 * 1.41), a0 = 1 + al, b0 = al / a0, a1 = -2 * cos(w) / a0, a2 = (1 - al) / a0; var x1 = 0.0, x2 = 0.0, y1 = 0.0, y2 = 0.0; for i in v.indices { let x = v[i], y = b0 * x - b0 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = y; v[i] = y } }
-            var e = [Double](repeating: 0, count: v.count + 1); for i in v.indices.reversed() { e[i] = e[i + 1] + v[i] * v[i] }; let top = max(1e-30, e[0]); func at(_ d: Double) -> Double { Double(e.firstIndex { 10 * log10(max(1e-30, $0) / top) < d } ?? v.count) * dt }
-            return (f, max(0.05, (at(-25) - at(-5)) * 3))
+        let g = Sim.grid(p.room); guard g.cells.count > 20 else { return [] }; let src = sources(p, g); guard let rec = ContinuousEar(g,p) else { return [] }
+        let every = max(1, Int(0.0009 / g.dt))
+        var previous = [Int:Double](), stable = [Int:Double]()
+        for duration in [1.0, 2.0, 4.0, 7.0, 10.0] {
+            let frames = Int(duration / (g.dt * Double(every)))
+            var out = [Float](repeating: 0, count: frames)
+            let dt = rec.trace(g,src,every:every,into:&out)
+            guard dt > 0 else { return [] }
+            for hz in [40,63,125] where stable[hz] == nil {
+                let f = Double(hz)
+                var v = out.map(Double.init); for _ in 0..<2 { let w = 2 * Double.pi * f * dt, al = sin(w) / (2 * 1.41), a0 = 1 + al, b0 = al / a0, a1 = -2 * cos(w) / a0, a2 = (1 - al) / a0; var x1 = 0.0, x2 = 0.0, y1 = 0.0, y2 = 0.0; for i in v.indices { let x = v[i], y = b0 * x - b0 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = y; v[i] = y } }
+                let fit = DecayAudit.fit(v.map { $0*$0 }, dt: dt, hz: hz)
+                guard let estimate = fit.t20 ?? fit.t30, estimate < duration * 1.4 else {
+                    previous[hz] = nil; continue
+                }
+                if let old = previous[hz], abs(old-estimate) <= 0.035*estimate { stable[hz] = estimate }
+                previous[hz] = estimate
+            }
+            if stable.count == 3 { break }
         }
+        // L'assenza di una banda indica una coda insufficiente o non lineare.
+        return [40,63,125].compactMap { hz in stable[hz].map { (Double(hz),$0) } }
     }
     /// Primi rimbalzi su muri, pavimento e soffitto, con le sorgenti specchiate.
     static func echoes(_ p: Project) -> [Echo] {
-        let r = p.room, ear = SIMD3(p.ear.x, p.ear.y, p.earZ), pads = r.pads(\.hush) + r.veils; var o: [Echo] = []
+        let r = p.room, ear = SIMD3(p.ear.x, p.ear.y, p.earZ), pads = r.resolved(r.pads(\.hush), r.veils); var o: [Echo] = []
         func len(_ v: SIMD3<Double>) -> Double { (v * v).sum().squareRoot() }
         // Mobili come scatole: riflettono, assorbono e fanno ombra. Di tavoli e scrivanie conta solo il piano.
         struct Block { var k: FurnitureKind; var raked = false; var lo: SIMD3<Double>; var hi: SIMD3<Double> }
@@ -103,16 +123,16 @@ enum Wave {
             let s = SIMD3(p.speakers[n].x, p.speakers[n].y, p.base(.speaker(n)) + p.speaker.h / 1000 * 0.8), direct = len(s - ear); live = blocks.filter { !inside(s, $0) && !inside(ear, $0) }
             func push(_ name: String, _ hit: SIMD3<Double>, _ alpha: Double, _ wall: Int? = nil, _ along: Double = 0, calm: Bool = false) {
                 // Le casse mandano voci e alti in avanti: quello che va dietro o di lato parte già più debole.
-                let d = len(hit - s) + len(ear - hit), u = hit - s, w = ear - s, turn = (u * w).sum() / max(1e-6, len(u) * len(w)), aim = p.speaker.beam(turn); o.append(Echo(speaker: n, place: name, wall: wall, along: along, from: s, hit: hit, ms: (d - direct) / 343 * 1000, db: 20 * log10(direct / d) + 10 * log10(max(0.001, 1 - alpha)) + aim, calm: calm)) }
+                let d = len(hit - s) + len(ear - hit), u = hit - s, w = ear - s, turn = (u * w).sum() / max(1e-6, len(u) * len(w)), aim = p.speaker.beam(turn); o.append(Echo(speaker: n, place: name, wall: wall, along: along, from: s, hit: hit, ms: (d - direct) / r.soundSpeed * 1000, db: 20 * log10(direct / d) + 10 * log10(max(0.001, 1 - alpha)) + aim, calm: calm)) }
             for i in r.poly.indices {
                 let a = r.poly[i], b = r.poly[r.next(i)], l = r.length(i), nx = (b.y - a.y) / l, ny = -(b.x - a.x) / l, d = (s.x - a.x) * nx + (s.y - a.y) * ny, e = (ear.x - a.x) * nx + (ear.y - a.y) * ny
                 guard d * e > 0.0001 else { continue }; if p.flush == true, abs(d) < p.speaker.d / 1000 + 0.15 { continue } 
                 // La parete in cui sono incassate non fa rimbalzi.
                 let t = d / (d + e), hit = SIMD3(s.x + (ear.x - s.x) * t - 2 * d * nx * (1 - t), s.y + (ear.y - s.y) * t - 2 * d * ny * (1 - t), s.z + (ear.z - s.z) * t), v = Sim.along(hit.x, hit.y, a, b)
                 // La sorgente specchiata sta a -d: il punto sul muro è a distanza zero dalla parete.
-                guard v > -0.2, v < l + 0.2 else { continue }; let base = r.walls.indices.contains(i) ? r.walls[i] : .muro; if base == .aperto { continue }
+                guard v >= 0, v <= l, hit.z >= 0, hit.z <= r.height(hit.x, hit.y) else { continue }; let base = r.walls.indices.contains(i) ? r.walls[i] : .muro; if base == .aperto { continue }
                 let pull = SIMD3(hit.x + nx * 0.03 * (d > 0 ? 1 : -1), hit.y + ny * 0.03 * (d > 0 ? 1 : -1), hit.z), mine = pads.filter { $0.wall == i }
-                let g = seen(s, pull, SIMD3((b.x - a.x) / l, (b.y - a.y) / l, 0), SIMD3(0, 0, 1)) { q in guard q.z > 0, q.z < r.height(q.x, q.y) else { return 1 }; let v = Sim.along(q.x, q.y, a, b); return mine.reduce(base.mid) { v >= $1.s0 && v <= $1.s1 && q.z >= $1.z0 && q.z <= $1.z1 ? max($0, $1.a) : $0 } }
+                let g = seen(s, pull, SIMD3((b.x - a.x) / l, (b.y - a.y) / l, 0), SIMD3(0, 0, 1)) { q in guard q.z > 0, q.z < r.height(q.x, q.y) else { return 1 }; let v = Sim.along(q.x, q.y, a, b); return mine.reduce(base.mid) { v >= $1.s0 && v <= $1.s1 && q.z >= $1.z0 && q.z <= $1.z1 ? $1.a : $0 } }
                 guard g.part > 0.1 else { continue }; push(L("Parete \(i + 1)"), hit, g.alpha, i, min(l, max(0, v)), calm: g.alpha >= 0.5); o[o.count - 1].db += 20 * log10(g.part)
             }
             for b in live {

@@ -825,6 +825,12 @@ struct MeasurePanel: View {
     var body: some View {
         Page(title: L("Misura la stanza")) {
             if store.measured != nil { Section { CurveView(full: true) } }
+            // La prova rapida resta disponibile. Il confronto multipunto usa un archivio separato.
+            Section {
+                NavigationLink { TrialPage().navigationTitle("Misure sul campo").cleanBar119() } label: {
+                    IconRow(title: "Misure sul campo", detail: "Scansione guidata e importazione da REW", icon: "waveform")
+                }
+            }
             Section {
                 if case .running(let v) = meter.phase { VStack(alignment: .leading, spacing: 10) { Label(L("Ascolto la stanza, resta in silenzio"), systemImage: "waveform").symbolEffect(.variableColor.iterative); ProgressView(value: v) }.padding(.vertical, 4) }
                 else { NavigationLink { MeasureGuide() } label: { IconRow(title: store.measured == nil ? L("Misura passo passo") : L("Misura di nuovo"), detail: L("Tre misure, un minuto: ti dico quali note sono sicure"), icon: "mic.fill") }; Button(L("Una sola, veloce"), systemImage: "bolt") { meter.start(play: true) } }

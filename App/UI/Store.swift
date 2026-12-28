@@ -83,12 +83,13 @@ struct Favorite: Codable, Identifiable {
     /// Tutte le misure fatte in questa stanza, ognuna col suo punto.
     private(set) var takes: [Take] = []
     /// Quella fatta dove sei adesso. Altrove non vale: la curva cambia da un punto all'altro.
-    var measured: [Double]? { takes.last { hypot($0.ear.x - project.ear.x, $0.ear.y - project.ear.y) < 0.35 && $0.holds(project) }?.data }
+    var measured: [Double]? { takes.last {  $0.ear == project.ear && $0.holds(project) }?.data }
     /// La storia: ogni misura e ogni mossa fatta davvero.
     private(set) var diary: [Leaf] = []
     private func write(_ say: String, _ d: [Double]? = nil) { guard project.car == nil, let c = curve else { return }; diary.append(Leaf(date: .now, project, score: Score(project, c).total, flat: c.flat, data: d, say: say)); if diary.count > 60 { diary.removeFirst() } }
-    func forget() { let e = project.ear; takes.removeAll { hypot($0.ear.x - e.x, $0.ear.y - e.y) < 0.35 }; save() }
-    func remember(_ d: [Double]) { forget(); takes.append(Take(ear: project.ear, z: project.earZ, data: d, spots: project.speakers + project.subs.map { Pt(x: $0.x, y: $0.y) })); write("", d); if takes.count > 6 { takes.removeFirst() }; learned = nil; save() }
+    func forget() { let e = project.ear
+        if let i = takes.lastIndex(where: { $0.ear == e && $0.holds(project) }) { takes.remove(at:i); learned = nil; save() } }
+    func remember(_ d: [Double], decay: DecayAudit? = nil) { takes.append(Take(ear: project.ear, z: project.earZ, data: d, spots: project.speakers + project.subs.map { Pt(x: $0.x, y: $0.y) }, decay: decay, setup: MeasurementSetup(project), timestamp: Date())); write("", d); learned = nil; save() }
     // Il suono in 3D
     private(set) var sight: Sight?
     private(set) var sightBusy = false
@@ -136,7 +137,7 @@ struct Favorite: Codable, Identifiable {
     private(set) var learning: Double?
     private(set) var learned: String?
     func learn() {
-        let good = takes.filter { $0.holds(project) }; guard learning == nil, !good.isEmpty else { return }; learning = 0; learned = nil; let p = project, t = Array(good.suffix(3)), id = current
+        let good = takes.filter { $0.trains && $0.holds(project) }; guard learning == nil, !good.isEmpty else { return }; learning = 0; learned = nil; let p = project, t = Array(good.suffix(3)), id = current
         DispatchQueue.global(qos: .userInitiated).async {
             let r = Learn.fit(p, t) { v in DispatchQueue.main.async { if self.learning != nil { self.learning = v } } }
             DispatchQueue.main.async {
@@ -157,7 +158,7 @@ struct Favorite: Codable, Identifiable {
     @ObservationIgnored private var saveTask: DispatchWorkItem?
     @ObservationIgnored private let stop = UnsafeMutablePointer<Int32>.allocate(capacity: 1)
     private struct Saved: Codable { var name: String? = nil; var project: Project; var measured: [Double]? = nil; var reference: Project? = nil; var takes: [Take]? = nil; var diary: [Leaf]? = nil; var pieces: [String: Cotta.Piece]? = nil }
-    private struct Key: Equatable { var poly: [Pt]; var ceiling: Ceiling; var mats: [Mat]; var solid: [Furniture]; var pads: [AcousticPanel]; var ear: Pt; var z: [Double]; var holes: [Opening]; var damp: Double }
+    private struct Key: Equatable { var poly: [Pt]; var ceiling: Ceiling; var mats: [Mat]; var solid: [Furniture]; var pads: [AcousticPanel]; var ear: Pt; var z: [Double]; var holes: [Opening]; var damp: Double; var speed: Double }
     struct Entry: Identifiable, Equatable { var id: String; var name: String; var car = false }
     private static let folder = URL.documentsDirectory.appending(path: "progetti")
     private static func file(_ id: String) -> URL { folder.appending(path: id + ".json") }
@@ -179,7 +180,11 @@ struct Favorite: Codable, Identifiable {
         project.tidy(); solve()
     }
     private func load() {
-        let s = (try? Data(contentsOf: Self.file(current))).flatMap(Self.read); project = s?.project ?? .start; takes = s?.takes ?? s?.measured.map { [Take(ear: project.ear, z: project.earZ, data: $0)] } ?? []; diary = s?.diary ?? []; learned = nil; learning = nil; reference = s?.reference
+        let s = (try? Data(contentsOf: Self.file(current))).flatMap(Self.read); project = s?.project ?? .start; takes = s?.takes ?? s?.measured.map { [Take(ear: project.ear, z: project.earZ, data: $0)] } ?? []; for i in takes.indices {
+            if takes[i].acquisitionID == nil { takes[i].acquisitionID = UUID() }
+            if takes[i].role == nil { takes[i].role = .taratura }
+        }
+        diary = s?.diary ?? []; learned = nil; learning = nil; reference = s?.reference
         if !Room.valid(project.room.poly) { project.room = Room() }
     }
     private func show(_ id: String) {
@@ -247,14 +252,34 @@ struct Favorite: Codable, Identifiable {
         guard !opening else { return }; opening = true
         DispatchQueue.global(qos: .userInitiated).async {
             let ok = u.startAccessingSecurityScopedResource(); let d = try? Data(contentsOf: u); if ok { u.stopAccessingSecurityScopedResource() }
-            let s = d.flatMap { $0.count < 60_000_000 ? Self.read($0) : nil }
+            let raw = d.flatMap { $0.count < 60_000_000 ? $0 : nil }
+            let json = raw.flatMap { try? JSONSerialization.jsonObject(with:$0) as? [String:Any] }
+            let external = json?["project"] == nil && (json?["polygon"] != nil || u.pathExtension.lowercased() == "json")
+            let report = external ? raw.map { RoomImportValidator.validate($0) } : nil
+            let s: Saved? = raw.flatMap { data in
+                guard let report else { return Self.read(data) }
+                guard let room = report.room, let model = RoomBridge.convert(room,raw:data) else { return nil }
+                return Saved(name:u.deletingPathExtension().lastPathComponent,project:model)
+            }
             DispatchQueue.main.async {
                 self.opening = false
                 guard let s, Room.valid(s.project.room.poly) else {
                     // Prima si chiude il pannello: un avviso sopra un pannello aperto non compare.
-                    let wait = self.panel == nil ? 0.0 : 0.6; self.panel = nil; DispatchQueue.main.asyncAfter(deadline: .now() + wait) { self.problem = L("Questo file non è un progetto di Sala.") }; return
+                    let wait = self.panel == nil ? 0.0 : 0.6; self.panel = nil; DispatchQueue.main.asyncAfter(deadline: .now() + wait) { self.problem = report.map { r in
+                        let errors = r.errors.isEmpty ? ["Verifica coppia L/R, altezza 1–10 m e geometria compatibile con Sala."] : r.errors
+                        return (["Importazione bloccata"] + errors + r.warnings.map { "🟡 " + $0 }).joined(separator:"\n")
+                    } ?? L("Questo file non è un progetto di Sala.") }; return
                 }
                 var q = s; if let m = s.pieces { Cotta.keep(m); q.pieces = nil }; q.name = self.free(s.name ?? L("Progetto ricevuto")); self.panel = nil; self.add(q)
+                if let report {
+                    var warnings = report.warnings
+                    if report.room?.speakers.contains(where: { $0.role == .surround }) == true {
+                        warnings.append("Surround conservati nel JSON, simulazione stereo.")
+                    }
+                    warnings.append("Verifica quote, centri, aperture e arredi importati. I tipi di arredo ignoti sono blocchi rigidi.")
+                    let message = warnings.map { "🟡 " + $0 }.joined(separator:"\n")
+                    DispatchQueue.main.asyncAfter(deadline:.now()+0.6) { self.problem = message }
+                }
             }
         }
     }
@@ -406,7 +431,7 @@ struct Favorite: Codable, Identifiable {
     }
     /// La stanza è cambiata: la ricerca vecchia non serve più e non deve far aspettare quella nuova.
     private func halt() { hunt?.stop = true; hunt = nil; fixing = false }
-    private var key: Key { let p = project; return Key(poly: p.room.poly, ceiling: p.room.ceiling, mats: p.room.walls + [p.room.floor, p.room.top], solid: p.room.furniture.filter { !$0.things.isEmpty || $0.kind == .tappeto }.map { f in var f = f; f.color = nil; f.gear = nil; f.cabinet = nil; return f }, pads: p.room.panels, ear: p.ear, z: [p.earZ, p.speaker.h, p.subLook.h] + p.heights, holes: p.room.openings.map { o in var q = o; q.cloth = nil; return q }, damp: p.room.damp) }
+    private var key: Key { let p = project; return Key(poly: p.room.poly, ceiling: p.room.ceiling, mats: p.room.walls + [p.room.floor, p.room.top], solid: p.room.furniture.filter { !$0.things.isEmpty || $0.kind == .tappeto }.map { f in var f = f; f.color = nil; f.gear = nil; f.cabinet = nil; return f }, pads: p.room.panels, ear: p.ear, z: [p.earZ, p.speaker.h, p.subLook.h] + p.heights, holes: p.room.openings.map { o in var q = o; q.cloth = nil; return q }, damp: p.room.damp, speed: p.room.soundSpeed) }
 
     /// Unico punto da cui cambia il progetto: annulla, salvataggio e calcolo partono da qui.
     func edit(_ k: AnyHashable = UUID(), _ f: (inout Project) -> Void) {
@@ -554,8 +579,10 @@ struct Favorite: Codable, Identifiable {
             let w = Int(fs * 0.4); var mx: Float = 0, mn = Float.infinity, pk: Float = 0, i = w
             while i + w < r.count { var q: Float = 0; for k in i..<(i + w) { q += r[k] * r[k]; pk = max(pk, abs(r[k])) }; q = (q / Float(w)).squareRoot(); mx = max(mx, q); mn = min(mn, q); i += w }
             let bad = mx < mn * 4 || mx < 1e-5 ? L("Segnale troppo debole. Alza un po' il volume e riprova.") : pk > 0.98 ? L("Troppo forte: il microfono distorce. Abbassa il volume e riprova.") : nil
-            let raw = bad == nil ? Audio.analyse(r, x, fs) : [], c = raw.isEmpty ? raw : cal?.fix(raw) ?? raw
-            DispatchQueue.main.async { if let bad { self.phase = .failed(bad) } else { self.phase = .done; if let k = self.keep { k(c) } else { Store.shared.remember(c) } } }
+            var result: DecayAudit?
+            let raw = bad == nil ? Audio.analyse(r, x, fs, decay: { result = $0 }) : [], c = raw.isEmpty ? raw : cal?.fix(raw) ?? raw
+            let stats = result
+            DispatchQueue.main.async { if let bad { self.phase = .failed(bad) } else { self.phase = .done; if let k = self.keep { k(c) } else { Store.shared.remember(c, decay: stats) } } }
         }
     }
     private final class Tape { var data: [Float]; private(set) var count = 0; init(_ n: Int) { data = [Float](repeating: 0, count: n) }; func add(_ p: UnsafePointer<Float>, _ n: Int) -> Bool { for i in 0..<n where count < data.count { data[count] = p[i]; count += 1 }; return count >= data.count } }

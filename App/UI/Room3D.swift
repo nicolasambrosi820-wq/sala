@@ -636,8 +636,8 @@ final class RoomView: StageView {
         guard let s else { if sightNode != nil { sightNode?.removeAllActions(); sightNode?.removeFromParentNode(); sightNode = nil; sightStamp = -1; run() }; return }
         guard s.stamp != sightStamp else { return }; sightStamp = s.stamp; sightMode = s.mode; sightNode?.removeAllActions(); sightNode?.removeFromParentNode(); sightNode = nil; var n: SCNNode?
         switch s.mode {
-        case .colpo: n = s.pulse.map(Sight3D.wave)
-        case .nota: n = s.tones.map { let m = NoteMap($0, s.tone, from: p.ear); return Sight3D.map(m, p.fixSeat(m)?.to) }
+        case .colpo: n = s.pulse.map { Sight3D.wave($0,room:p.room) }
+        case .nota: n = s.tones.map { let m = NoteMap($0, s.tone, from: p.ear); return Sight3D.map(m, p.fixSeat(m)?.to, p) }
         case .alti: n = Sight3D.beams(p, s.tone)
         case .rimbalzi: n = Sight3D.rays(s.echoes, p)
         }

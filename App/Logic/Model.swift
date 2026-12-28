@@ -137,8 +137,8 @@ enum PanelKind: String, Codable, CaseIterable, Identifiable {
 }
 /// Lana minerale contro un muro rigido: formule di Miki, resistenza al flusso 10 kPa·s/m², suono che arriva da tutte le direzioni.
 enum Wool {
-    static func alpha(_ f: Double, _ d: Double, gap: Double = 0) -> Double {
-        let x: Double = f / 10000, a: Double = pow(x, -0.632), b: Double = pow(x, -0.618), z = Cx(1 + 0.070 * a, -0.107 * a), w: Double = 2 * Double.pi * f / 343 * d, k = Cx(w * (1 + 0.109 * b), -w * 0.160 * b)
+    static func alpha(_ f: Double, _ d: Double, gap: Double = 0, flow: Double = 10000) -> Double {
+        let x: Double = f / min(50000, max(2000, flow)), a: Double = pow(x, -0.632), b: Double = pow(x, -0.618), z = Cx(1 + 0.070 * a, -0.107 * a), w: Double = 2 * Double.pi * f / 343 * d, k = Cx(w * (1 + 0.109 * b), -w * 0.160 * b)
         // cotangente di un numero complesso
         let s2: Double = sin(2 * k.re), h2: Double = sinh(2 * k.im), q: Double = cosh(2 * k.im) - cos(2 * k.re), cot = Cx(s2 / q, -h2 / q); var zs = Cx(0, -1) * z * cot, o = 0.0
         // Staccato dal muro: dietro la lana c'è aria, che la fa lavorare più in basso.
@@ -156,6 +156,9 @@ struct AcousticPanel: Codable, Equatable, Identifiable {
     var gap: Double?
     /// Solo per il calcolo: assorbimento imposto in una banda.
     var force: Double?
+    var resistivity: Double?
+    var testedBands: [Double]?
+    var testMount: String?
     var size: (w: Double, h: Double, d: Double) { let k = kind.size, W = w ?? k.w; return (W, h ?? k.h, kind == .trappola ? W * 0.7 : kind == .tubo ? W : d ?? k.d) }
     /// Nell'angolo la lana è profonda in mezzo e sottile ai lati: conta quella media.
     var depth: Double { switch kind { case .trappola: size.d * 0.57; case .tubo: size.w * 0.6; default: size.d } }
@@ -163,16 +166,18 @@ struct AcousticPanel: Codable, Equatable, Identifiable {
     var measure: String { let c = { (x: Double) in Int((x * 100).rounded()) }; return "\(c(size.w)) × \(c(size.h)) cm" + ((gap ?? 0) > 0.004 ? L(", a \(c(gap ?? 0)) cm dal muro") : "") }
     var name: String { kind == .sottile || kind == .spesso ? L("Pannello \(Int((size.d * 100).rounded())) cm") : kind.name }
     func alpha(_ f: Double) -> Double {
+        if let v = testedBands, v.count == Bands.hz.count, v.allSatisfy({ $0.isFinite && $0 >= 0 && $0 <= 1 }),
+           let i = Bands.hz.firstIndex(where: { abs($0 - f) < 0.01 }) { return v[i] }
         switch kind {
         case .doghe: return f < 125 ? 0.03 : min(0.8, 0.03 + 0.38 * log2(f / 125))
         case .diffusore: return f < 250 ? 0.03 : 0.2
         case .accordato: let q: Double = log2(f / (hz ?? 60)) / 0.45; return 0.10 + 0.62 * exp(-q * q)
-        default: return Wool.alpha(f, depth, gap: kind.corner ? 0 : gap ?? 0)
+        default: return Wool.alpha(f, depth, gap: kind.corner ? 0 : gap ?? 0, flow: resistivity ?? 10000)
         }
     }
     /// Media tra 40 e 80 Hz e valore a 500 Hz. Un pannello piccolo assorbe più della sua superficie, per via dei bordi.
     var low: Double { force ?? [40.0, 50, 63, 80].map(alpha).reduce(0, +) / 4 }
-    var mid: Double { kind == .accordato ? 0.15 : kind.wool ? min(1, alpha(500) * 1.7) : alpha(500) }
+    var mid: Double { testedBands != nil ? alpha(500) : kind == .accordato ? 0.15 : kind.wool ? min(1, alpha(500) * 1.7) : alpha(500) }
     /// Quanto smorza un rimbalzo verso di te: il diffusore non assorbe ma lo sparpaglia.
     var hush: Double { kind == .diffusore ? 0.72 : mid }
 }
@@ -196,6 +201,13 @@ struct Room: Codable, Equatable {
     var floorColor: UInt32?
     /// Quanto assorbono i muri veri rispetto al manuale. Lo decide la misura.
     var damp = 1.0
+    var airCelsius: Double?
+    var listeners: Int?
+    var soundSpeed: Double {
+        guard let t = airCelsius, t.isFinite else { return 343 }
+        return 331.3 + 0.606 * min(40, max(0, t))
+    }
+    var occupants: Int { min(20, max(0, listeners ?? 1)) }
     /// Sai già di che cosa sono i muri: l'hai detto tu o l'ha detto la misura.
     var knock: Bool?
 
@@ -408,6 +420,8 @@ struct Sub: Codable, Equatable { var x: Double; var y: Double; var turns = 0
     /// Girato da te: resta com'è. Altrimenti il woofer guarda sempre la stanza.
     var hand: Bool? }
 struct Project: Codable, Equatable {
+    var measurementSource: Data?
+    var survey: RoomSurvey?
     var room = Room()
     var speaker: SpeakerModel = Catalog.base[0] { didSet { guard speaker.id != oldValue.id else { return }; if let v = speaker.db { sens = v }; if let o = speaker.ohm { amp.ohm = o < 5 ? 4 : o < 7 ? 6 : 8; if let m = amp.model { amp.watt = m.watt(amp.ohm) } } } }
     var speakerZ = 0.6

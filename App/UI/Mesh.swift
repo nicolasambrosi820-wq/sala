@@ -247,9 +247,16 @@ extension SCNNode {
 extension NoteMap {
     /// Corallo dove rimbomba, azzurro dove sparisce, bianco dove va bene. Si moltiplica col pavimento.
     func image(_ r: Room) -> CGImage? {
-        let N = 72, all = smooth(r.bounds, N), mid: Double = all.sorted()[all.count / 2] * 0.65, v = all.map { $0 - mid }; // Il colore dice dove è più forte o più piano: se la nota è alta ovunque il pavimento non diventa una macchia sola.
-        var px = [UInt8](repeating: 255, count: N * N * 4); let hot = SIMD3<Double>(1, 0.52, 0.36), cold = SIMD3<Double>(0.36, 0.63, 1)
-        for i in v.indices { let raw: Double = v[i] > 0 ? v[i] / 12 : v[i] / 15, t: Double = max(-1, min(1, raw)), a: Double = pow(abs(t), 1.5) * 0.62, m: Double = max(0, min(1, t * 3 + 0.5)), c: SIMD3<Double> = cold + (hot - cold) * m, one = SIMD3<Double>(1, 1, 1), q: SIMD3<Double> = one + (c - one) * a; px[i * 4] = UInt8(255 * q.x); px[i * 4 + 1] = UInt8(255 * q.y); px[i * 4 + 2] = UInt8(255 * q.z) }
+        let N = 120, b = r.bounds
+        var px = [UInt8](repeating: 255, count: N * N * 4)
+        for i in 0..<(N*N) {
+            let x = b.x0 + (Double(i % N) + 0.5) * (b.x1 - b.x0) / Double(N)
+            let y = b.y0 + (Double(i / N) + 0.5) * (b.y1 - b.y0) / Double(N)
+            guard let t = Self.tint119(at(Pt(x:x,y:y))) else { px[4*i+3] = 0; continue }
+            let color: SIMD3<Double> = t < 0 ? SIMD3(0.10,0.44,1) : SIMD3(1,0.32,0.18)
+            for k in 0...2 { px[4*i+k] = UInt8(255 * (1 - (1 - color[k]) * abs(t))) }
+            px[4*i+3] = UInt8(24 + abs(t) * 114)
+        }
         return Surf.bitmap(px, N, N)
     }
 }

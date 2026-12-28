@@ -68,7 +68,10 @@ enum Sim {
             for (m, q) in cells.enumerated() { let p = pos(q % X, (q / X) % Y, q / (X * Y)); let d = (p.0 - x) * (p.0 - x) + (p.1 - y) * (p.1 - y) + (p.2 - z) * (p.2 - z); if d < bd { bd = d; b = m } }
             return b
         }
-        var sides: [Double] { [sx, sy, sz] }
+        // The C integrator uses c=343. Scale all three spatial steps together
+        // to preserve the Courant number at the physical propagation time.
+        var speed = 343.0, stretch = [1.0,1.0,1.0]
+        var sides: [Double] { let k = 343 / speed; return [sx * k * stretch[0], sy * k * stretch[1], sz * k * stretch[2]] }
         var dt: Double { sala_dt(sides) }
         private func link(_ m: Int, _ s: Int) -> Int? { let o = nb[m * 6 + s]; return Int(o) < cells.count ? Int(o) : nil }
         private func offset(_ m: Int, _ x: Double, _ y: Double, _ z: Double) -> (Double, Double, Double) { let q = cells[m], X = nx + 2, Y = ny + 2, p = pos(q % X, (q / X) % Y, q / (X * Y)); return ((x - p.0) / sx, (y - p.1) / sy, (z - p.2) / sz) }
@@ -86,11 +89,11 @@ enum Sim {
     }
     /// Un punto d'ascolto: quattro celle e i loro pesi.
     struct Ear { var c: [Int32], w: [Float]; init(_ v: [(Int, Double)]) { c = v.map { Int32($0.0) }; w = v.map { Float($0.1) } }; init(_ m: Int) { c = [Int32](repeating: Int32(m), count: 4); w = [1, 0, 0, 0] } }
-    static func grid(_ r: Room, fine: Double = 1) -> Grid {
+    static func grid(_ r: Room, fine: Double = 1, overlay: LFOverlay? = nil) -> Grid {
         let b = r.bounds, H = r.ceiling.kind == .flat ? r.ceiling.high : max(r.ceiling.high, r.ceiling.low), W = b.x1 - b.x0, D = b.y1 - b.y0
         // Ogni asse ha il suo passo: la stanza è lunga esattamente quanto quella vera.
         let dx = max(0.125, cbrt(W * D * H / 45000)) / fine
-        var g = Grid(); g.nx = max(2, Int((W / dx).rounded())); g.ny = max(2, Int((D / dx).rounded())); g.nz = max(2, Int((H / dx).rounded())); g.x0 = b.x0; g.y0 = b.y0
+        var g = Grid(); g.speed = r.soundSpeed; g.nx = max(2, Int((W / dx).rounded())); g.ny = max(2, Int((D / dx).rounded())); g.nz = max(2, Int((H / dx).rounded())); g.x0 = b.x0; g.y0 = b.y0
         g.sx = W / Double(g.nx); g.sy = D / Double(g.ny); g.sz = H / Double(g.nz)
         let X = g.nx + 2, Y = g.ny + 2, Z = g.nz + 2
         // Ogni mobile al suo posto e col suo materiale: pannelli, imbottiture, piani.
@@ -104,10 +107,11 @@ enum Sim {
             if let t = shells.firstIndex(where: { $0.holds(p.0, p.1, p.2) }) { shut[g.id(i, j, k)] = Int32(t); continue }
             g.index[g.id(i, j, k)] = Int32(g.cells.count); g.cells.append(g.id(i, j, k))
         } } }
+        if let o = overlay { g.stretch = o.stretch }
         let M = g.cells.count, dt = g.dt, lam = g.sides.map { 343 * dt / $0 }, step = [1, -1, X, -X, X * Y, -X * Y]
         func soak(_ m: Mat) -> Double { admittance(m.soaked(r.damp)) }
         let skins = shells.map { t -> Double in if case .shell(let a) = t.stuff { admittance(a) } else { 0.03 } }, rugs = r.furniture.contains { $0.kind == .tappeto }
-        let wall = r.poly.indices.map { soak((r.walls.indices.contains($0) ? r.walls[$0] : .muro)) }, pads = (r.pads(\.low) + r.holes).map { ($0.wall, $0.s0, $0.s1, $0.z0, $0.z1, admittance($0.a)) }, bf = soak(r.floor), bc = soak(r.top)
+        let wall = r.poly.indices.map { soak((r.walls.indices.contains($0) ? r.walls[$0] : .muro)) }, pads = r.resolved(r.pads(\.low), r.holes).map { ($0.wall, $0.s0, $0.s1, $0.z0, $0.z1, admittance($0.a)) }, bf = soak(r.floor), bc = soak(r.top)
         // Un muro o un soffitto obliquo sulla griglia è una scaletta, più lunga del vero: ogni gradino conta per quanto guarda da quella parte.
         let lean = r.poly.indices.map { i -> Pt in let a = r.poly[i], b = r.poly[r.next(i)], q = max(1e-9, hypot(b.x - a.x, b.y - a.y)); return Pt(x: (b.x - a.x) / q, y: (b.y - a.y) / q) }, slopes = r.slopes
         func tilt(_ x: Double, _ y: Double) -> SIMD3<Double> { let v = slopes[min(slopes.count - 1, r.slope(at: x, y))], q = (v.x * v.x + v.y * v.y + 1).squareRoot(); return SIMD3(v.x / q, v.y / q, 1 / q) }
@@ -126,10 +130,11 @@ enum Sim {
                     if inside(c.0, c.1) { be = p.2 > r.height(c.0, c.1) ? bc * abs(s < 2 ? tilt(c.0, c.1).x : tilt(c.0, c.1).y) : 0.03 } else {
                         var best = Double.infinity
                         let fx = (p.0 + c.0) / 2, fy = (p.1 + c.1) / 2 // la parete che questa faccia tocca, non quella più vicina al centro: negli angoli cambia
-                        for w in r.poly.indices { let e = segment(fx, fy, r.poly[w], r.poly[r.next(w)]); if e < best - 1e-9 { best = e; be = wall[w]; if !pads.isEmpty { let t = along(p.0, p.1, r.poly[w], r.poly[r.next(w)]); for q in pads where q.0 == w && t >= q.1 && t <= q.2 && p.2 >= q.3 && p.2 <= q.4 { be = max(be, q.5) } }; let n = lean[w]; be *= abs(s < 2 ? n.y : n.x) } }
+                        for w in r.poly.indices { let e = segment(fx, fy, r.poly[w], r.poly[r.next(w)]); if e < best - 1e-9 { best = e; be = wall[w]; if !pads.isEmpty { let t = along(p.0, p.1, r.poly[w], r.poly[r.next(w)]); for q in pads where q.0 == w && t >= q.1 && t <= q.2 && p.2 >= q.3 && p.2 <= q.4 { be = q.5 } }; let n = lean[w]; be *= abs(s < 2 ? n.y : n.x) } }
                     }
                 }
-                l += L * be / 2
+                let factor = t >= 0 || be >= 1 ? 1.0 : (overlay?.loss ?? 1)*(overlay?.groups[s/2] ?? 1)
+                l += L * max(0,be*factor) / 2
             }
             // Dentro l'imbottitura l'aria sfrega nei pori: resistenza diviso densità, per la parte di cella che occupa.
             for (t, v) in foams { let f = t.share(p.0, p.1, p.2, g.sx, g.sy, g.sz); if f > 0 { l += f * v / Thing.air * dt / 2 } }
@@ -141,7 +146,9 @@ enum Sim {
     static func segment(_ x: Double, _ y: Double, _ a: Pt, _ b: Pt) -> Double {
         let dx = b.x - a.x, dy = b.y - a.y, l = max(1e-9, dx * dx + dy * dy), t = max(0, min(1, ((x - a.x) * dx + (y - a.y) * dy) / l)); return hypot(x - a.x - t * dx, y - a.y - t * dy)
     }
-    static func run(_ g: Grid, from src: [(Int32, Float)], to rec: [Ear], seconds: Double = 1.2, stop: UnsafePointer<Int32>? = nil) -> (re: [Float], im: [Float])? {
+    static func run(_ g: Grid, from src: [(Int32, Float)], to rec: [Ear], frequencies: [Double] = Sim.freqs, seconds: Double = 1.2, stop: UnsafePointer<Int32>? = nil) -> (re: [Float], im: [Float])? {
+        let freqs = frequencies, nf = frequencies.count
+        guard nf > 0 else { return nil }
         var re = [Float](repeating: 0, count: rec.count * nf), im = re
         let ok = sala_run(Int32(g.cells.count), g.nb, g.K, g.loss, g.sides, Int32(src.count), src.map(\.0), src.map(\.1), Int32(rec.count), rec.flatMap(\.c), rec.flatMap(\.w), Int32(nf), freqs, seconds, &re, &im, stop)
         return ok == 1 ? (re, im) : nil
@@ -298,7 +305,7 @@ static func panels(_ b: Box) -> [(String, Double, Double)] { Build.pieces(b).map
         let n = Int(fs * T), L = log(20000 / 15.0)
         return (0..<n).map { i in let t = Double(i) / fs, fade = min(1, t / 0.05, (T - t) / 0.02); return Float(0.5 * fade * sin(2 * .pi * 15 * T / L * (exp(t * L / T) - 1))) }
     }
-    static func analyse(_ rec: [Float], _ x: [Float], _ fs: Double) -> [Double] {
+    static func analyse(_ rec: [Float], _ x: [Float], _ fs: Double, decay: ((DecayAudit?) -> Void)? = nil) -> [Double] {
         var n = 1; while n < rec.count + x.count { n <<= 1 }
         var a = [Double](repeating: 0, count: n), b = a, c = a, d = a
         for i in rec.indices { a[i] = Double(rec[i]) }; for i in x.indices { c[i] = Double(x[i]) }
@@ -307,6 +314,7 @@ static func panels(_ b: Box) -> [(String, Double, Double)] { Build.pieces(b).map
         for i in 0..<n { let q = c[i] * c[i] + d[i] * d[i] + mx * 1e-6, r = (a[i] * c[i] + b[i] * d[i]) / q, m = (b[i] * c[i] - a[i] * d[i]) / q; a[i] = r; b[i] = m }
         sala_fft(&a, &b, Int32(n), 1)
         var pk = 0; for i in 0..<n where abs(a[i]) > abs(a[pk]) { pk = i }
+        decay?(DecayAudit.read(a, peak: pk, rate: fs))
         var N = 1; while Double(N) < fs * 0.7 { N <<= 1 }
         var r = [Double](repeating: 0, count: N), m = r; let pre = Int(fs * 0.005)
         for i in 0..<N { let u = Double(i) / Double(N), w = i < pre ? 0.5 - 0.5 * cos(.pi * Double(i) / Double(pre)) : u > 0.6 ? 0.5 + 0.5 * cos(.pi * (u - 0.6) / 0.4) : 1; r[i] = a[(pk - pre + i + n) % n] * w }
@@ -381,8 +389,8 @@ extension Project {
         var p = self; p.rests["sub\(n)"] = nil; if p.subs.isEmpty { p.subs.append(Sub(x: ear.x, y: room.bounds.y0)); p.tidy() }; let n = min(n, p.subs.count - 1)
         // Posti distinti, non dieci celle una accanto all'altra.
         var spots: [Pt] = []; for inv in [false, true] { var q = p; q.filter.invert = inv; for d in [0.0, 6, 12] { q.filter.delay = d; var k = 0; for g in q.scan(s, moving: n).1 where k < 5 && !spots.contains(where: { hypot($0.x - g.1.x, $0.y - g.1.y) < 0.4 }) { spots.append(g.1); k += 1 } } }
-        p = subs.isEmpty ? p : self; var best = p, bf = Double.infinity; best.filter = p.aligned(s); bf = best.curve(s).flat
-        for q in spots { var t = p; t.rests["sub\(n)"] = nil; t.move(.sub(n), to: q); t.filter = t.aligned(s); let far = subs.indices.contains(n) ? hypot(subs[n].x - q.x, subs[n].y - q.y) * 0.25 : 0, v = t.curve(s).flat + far; if v < bf - 0.05 { bf = v; best = t } }
+        p = subs.isEmpty ? p : self; var best = p, bf = Double.infinity; best.filter = p.aligned(s); bf = best.curve(s).placementCost
+        for q in spots { var t = p; t.rests["sub\(n)"] = nil; t.move(.sub(n), to: q); t.filter = t.aligned(s); let far = subs.indices.contains(n) ? hypot(subs[n].x - q.x, subs[n].y - q.y) * 0.25 : 0, v = t.curve(s).placementCost + far; if v < bf - 0.05 { bf = v; best = t } }
         return best
     }
     /// Davanti a una porta non si mette niente: deve potersi aprire.

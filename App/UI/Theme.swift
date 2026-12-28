@@ -51,3 +51,33 @@ extension AnyTransition {
     /// Una scheda al posto di un'altra: la vecchia esce subito, poi entra la nuova. Mai due testi uno sull'altro.
     static var swap: AnyTransition { .asymmetric(insertion: .opacity.animation(.smooth(duration: 0.24).delay(0.09)), removal: .opacity.animation(.easeOut(duration: 0.09))) }
 }
+
+extension Theme {
+    static let cardRadius: CGFloat = 20
+    static let primaryHeight: CGFloat = 54
+    static let primaryFont = Font.headline
+    static let elevation = Color.black.opacity(0.045)
+}
+struct Primary119: ButtonStyle {
+    @Environment(\.isEnabled) private var enabled
+    func makeBody(configuration:Configuration) -> some View {
+        configuration.label.font(Theme.primaryFont)
+            .multilineTextAlignment(.center).fixedSize(horizontal:false,vertical:true)
+            .foregroundStyle(enabled ? Theme.onInk : Theme.ink)
+            .padding(.horizontal,16).padding(.vertical,10)
+            .frame(maxWidth:.infinity,minHeight:Theme.primaryHeight,alignment:.center)
+            .background(enabled ? Theme.blue : Theme.quiet,in:Capsule())
+            .contentShape(Capsule()).opacity(configuration.isPressed ? 0.74 : 1)
+    }
+}
+extension View {
+    func cleanBar119() -> some View {
+        toolbarBackground(Theme.cell,for:.navigationBar)
+            .toolbarBackground(.visible,for:.navigationBar)
+            .navigationBarTitleDisplayMode(.inline).tint(Theme.blue)
+    }
+    func fixedBar119() -> some View {
+        padding(.horizontal,Theme.rim).padding(.vertical,10)
+            .background(Theme.cell).overlay(alignment:.top) { Divider() }
+    }
+}

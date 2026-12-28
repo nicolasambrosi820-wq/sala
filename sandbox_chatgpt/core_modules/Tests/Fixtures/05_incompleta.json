@@ -1,0 +1,135 @@
+{
+  "unit": "m",
+  "polygon": [
+    [
+      0,
+      0
+    ],
+    [
+      3.9,
+      0
+    ],
+    [
+      3.9,
+      4
+    ],
+    [
+      0,
+      4
+    ],
+    [
+      0,
+      0
+    ]
+  ],
+  "diagonals": [
+    4,
+    6
+  ],
+  "materials": [
+    "muratura",
+    "muratura",
+    "muratura",
+    "muratura"
+  ],
+  "openings": [
+    {
+      "kind": "finestra",
+      "wall": 0,
+      "width": 1,
+      "offset": 1
+    }
+  ],
+  "furniture": [
+    {
+      "name": "divano",
+      "center": [
+        2,
+        3,
+        0.4
+      ],
+      "size": [
+        1.8,
+        0.8,
+        0.8
+      ]
+    }
+  ],
+  "speakers": [
+    {
+      "role": "L",
+      "box": {
+        "name": "L",
+        "center": [
+          0.7,
+          0.6,
+          1
+        ],
+        "size": [
+          0.2,
+          0.3,
+          0.4
+        ]
+      },
+      "acousticCenter": [
+        -1,
+        0,
+        1
+      ]
+    },
+    {
+      "role": "R",
+      "box": {
+        "name": "R",
+        "center": [
+          3.2,
+          0.6,
+          1
+        ],
+        "size": [
+          0.2,
+          0.3,
+          0.4
+        ],
+        "unit": "cm"
+      },
+      "acousticCenter": [
+        3.2,
+        0.75,
+        1
+      ]
+    },
+    {
+      "role": "sub",
+      "box": {
+        "name": "sub",
+        "center": [
+          0.2,
+          0.2,
+          0.3
+        ],
+        "size": [
+          0.2,
+          0.3,
+          0.4
+        ]
+      },
+      "acousticCenter": [
+        0.2,
+        0.35,
+        0.3
+      ]
+    }
+  ],
+  "p0": [
+    0,
+    1
+  ],
+  "origins": {
+    "polygon": "misurato_metro",
+    "height": "misurato_sensore",
+    "furniture": "stimato_foto",
+    "materials": "tabella_default",
+    "speakers.2": "sconosciuto"
+  }
+}

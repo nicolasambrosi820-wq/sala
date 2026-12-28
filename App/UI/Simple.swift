@@ -138,7 +138,7 @@ struct Todos: View {
 }
 extension Store {
     /// Le casse sono ancora quelle di partenza: il risultato c'è, ma non è il tuo.
-    var sample: Bool { !project.done.contains("casse") && project.speaker.id == Project.start.speaker.id }
+    var sample: Bool { project.sample119 }
     func sound(_ c: Curve) -> Sound { var s = Sound(c.sum); if project.speaker.form == "f", project.subs.isEmpty { s.enough = 45 }; return s }
     /// La mossa in una frase.
     func move(_ q: Project.Fix) -> String { let m = q.id == "insieme" ? project.moves(to: q.project) : [], t = m.count > 1 ? m[0].0 : q.act.isEmpty ? q.name : q.act; return t.hasSuffix(".") ? String(t.dropLast()) : t }
@@ -280,6 +280,7 @@ struct ItemCard: View {
 // MARK: Altro
 /// Una pagina sola per tutto quello che non è la cosa da fare adesso. Cambia con dove sei.
 struct MorePage: View {
+    @State private var audit = false
     @Environment(Store.self) private var store
     let close: () -> Void
     var body: some View {
@@ -292,6 +293,7 @@ struct MorePage: View {
                 }
             } else { sound }
         }
+        .sheet(isPresented: $audit) { RoomAuditPage().environment(store) }
     }
     private var item: Item? { switch store.selected { case .speaker, .sub, .extra: store.tab == .build ? nil : store.selected; default: nil } }
 
@@ -318,6 +320,8 @@ struct MorePage: View {
         Section {
             MoreRow(title: L("Ascolta prima e dopo"), detail: L("Con un brano tuo, in cuffia"), icon: "headphones") { store.open(.listen) }
             MoreRow(title: L("Misura la stanza"), detail: store.measured == nil ? L("Col microfono, 10 secondi") : L("Fatta in questo punto."), icon: "mic") { store.open(.measure) }
+            MoreRow(title: "Verifica acustica", detail: "Modi, riflessioni e materiali", icon: "waveform.path.ecg") { audit = true }
+            NavigationLink { TrialPage().navigationTitle("Misure sul campo").cleanBar119() } label: { IconRow(title: "Misure sul campo", detail: "Microfono e confronto in più punti", icon: "mic.badge.plus") }
             NavigationLink { BuyPage() } label: { IconRow(title: L("Prima di comprare"), detail: L("Prova tappeti, tende, casse e ampli"), icon: "cart") }
             MoreRow(title: L("Guarda le onde"), detail: L("Il suono che si muove nella stanza"), icon: "dot.radiowaves.left.and.right") { store.open(.sound) }
             if p.places.count > 1 { NavigationLink { Page(title: L("Per tutto il divano")) { Section { SofaSection(close: close) } } } label: { IconRow(title: L("Per tutto il divano"), detail: L("Come suona a chi ti sta accanto"), icon: "person.3") } }
