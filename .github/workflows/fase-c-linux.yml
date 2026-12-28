@@ -18,6 +18,7 @@ jobs:
           swiftc -frontend -parse App/UI/*.swift App/Misure/*.swift
           python3 Tests/layout118.py
           python3 Tests/PhaseB.py
+          python3 Tests/PhaseC/Flow.py
       - name: Run facade with isolated test doubles
         run: |
           swiftc -swift-version 5 -parse-as-library App/UI/SalaAdapters.swift Tests/PreB/AdapterChecks.swift -o "$RUNNER_TEMP/adapter"

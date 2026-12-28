@@ -83,7 +83,13 @@ struct HomeView: View {
         store.film.stop()
     }
 
+    @State private var afterRoomsC: (() -> Void)?
     private func routeB() {
+        if let action = afterRoomsC {
+            afterRoomsC = nil
+            action()
+            return
+        }
         guard let next = pendingB else { return }
         pendingB = nil
         switch next {
@@ -101,7 +107,7 @@ struct HomeView: View {
 
     @ViewBuilder private func presentB(_ sheet: HomeSheetB) -> some View {
         switch sheet {
-        case .rooms: RoomLibraryB()
+        case .rooms: RoomLibraryB(afterDismiss: $afterRoomsC)
         case .explore: ExploreB { destination in
             pendingB = destination
             sheetB = nil
@@ -183,6 +189,9 @@ struct HomeView: View {
         .overlay { if store.evening { EveningVeil().transition(.opacity) } }.preferredColorScheme(night ? .dark : nil)
         .overlay(alignment: .top) { if CommandLine.arguments.contains("scatti") { Hitches() } }
         .overlay { if let paper { Image(uiImage: paper).resizable().scaledToFit().frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.gray) } }
+        .fullScreenCover(item: Binding(get: { store.draftC }, set: { store.draftC = $0 })) { draft in
+            RoomSetupC(draft:draft).environment(store)
+        }
         .sheet(item: $sheetB, onDismiss: routeB) { sheet in presentB(sheet).environment(store) }
         .onChange(of: wide) { _, value in store.wide = value }
         .onChange(of: store.current) { _, _ in classicB = false }
@@ -227,7 +236,7 @@ struct HomeView: View {
         Calm.hold(4); let p = store.project; await withTaskGroup(of: Void.self) { g in g.addTask { @MainActor in await Cotta.warm(p) }; g.addTask { try? await Task.sleep(for: .seconds(5)) }; await g.next(); g.cancelAll() }; guard !Task.isCancelled else { return }; staged = id; try? await Task.sleep(for: .seconds(8)); if !Task.isCancelled { unveil(id) }
     }
     private func unveil(_ id: String) { guard lit != id, id == store.current else { return }; Mark.note("velo"); withAnimation(.easeOut(duration: 0.4)) { lit = id }; Calm.free(); Calm.hold(0.8) }
-    private func begin() { let s = start; start = nil; switch s { case .room: store.ask(0); case .photo: store.photo = true; case .build: store.openShop(.sub); case .car: store.newCar(); case .example: store.example(); case nil: break } }
+    private func begin() { let s = start; start = nil; switch s { case .room: store.roomActions.create(RoomDraftC()); case .photo: store.photo = true; case .build: store.openShop(.sub); case .car: store.newCar(); case .example: store.example(); case nil: break } }
     private func close() { store.routes.close() }
 
     private var bar: some View {
@@ -278,7 +287,7 @@ struct HomeView: View {
             Section { ForEach(store.roomActions.entries) { e in Button(e.name, systemImage: e.id == store.roomActions.currentID ? "checkmark" : e.car ? "car" : "cube") { withAnimation { store.roomActions.select(e.id) } } } }
             Section {
                 Menu {
-                    Button(L("Nuova stanza"), systemImage: "plus") { withAnimation { store.roomActions.create() } }
+                    Button(L("Nuova stanza"), systemImage: "plus") { withAnimation { store.roomActions.create(RoomDraftC()) } }
                     Button(L("Nuova stanza da una foto"), systemImage: "photo") { store.photoNew = true; store.photo = true }
                     Button(L("Nuova auto"), systemImage: "car") { withAnimation { store.newCar() } }
                     Menu { Section(L("Misure stimate da foto e articoli")) { ForEach(Famous.allCases) { q in Button(q.name, systemImage: q.icon) { withAnimation { store.open(q) } } } } } label: { Label(L("Entra in uno studio famoso"), systemImage: "music.mic") }

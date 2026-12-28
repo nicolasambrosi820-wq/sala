@@ -8,13 +8,18 @@ struct RoomLibraryB: View {
     @State private var editing = false
     @State private var deleting = false
 
+    @State private var drafts: [RoomDraftC] = []
+    @Binding var afterDismiss: (() -> Void)?
+    @State private var errorText = ""
+    @State private var recover = false
+    @State private var limits = RoomLimitsC()
     var body: some View {
         let rooms = store.roomActions
         NavigationStack {
             List {
                 Section {
                     Button("Nuova stanza", systemImage: "plus") {
-                        rooms.create()
+                        afterDismiss = { rooms.create(RoomDraftC()) }
                         dismiss()
                     }
                     ForEach(rooms.entries) { entry in
@@ -33,6 +38,17 @@ struct RoomLibraryB: View {
                     }
                 }
                 Section {
+                    NavigationLink("Vincoli della stanza") {
+                        Form { LimitsFormC(value:$limits,sub:!store.project.subs.isEmpty) }
+                            .navigationTitle("Vincoli")
+                            .toolbar {
+                                Button("Salva") {
+                                    do { try RoomFilesC.saveLimits(limits,id:rooms.currentID); dismiss() }
+                                    catch { errorText = error.localizedDescription }
+                                }
+                            }
+                    }
+                    Button("Recupera versione originale") { recover = true }
                     Button("Rinomina", systemImage: "pencil") {
                         target = rooms.currentID
                         draft = store.name
@@ -47,7 +63,34 @@ struct RoomLibraryB: View {
                         deleting = true
                     }.disabled(!rooms.canDelete)
                 } header: { Text(store.name) }
+                if !drafts.isEmpty {
+                    Section("Bozze") {
+                        ForEach(drafts) { item in
+                            Button(item.name.isEmpty ? String(localized:"Senza nome") : item.name) {
+                                afterDismiss = { rooms.create(item) }
+                                dismiss()
+                            }.swipeActions {
+                                Button("Elimina",role:.destructive) {
+                                    do { try RoomFilesC.remove(item); drafts.removeAll { $0.id == item.id } }
+                                    catch { errorText = error.localizedDescription }
+                                }
+                            }
+                        }
+                    }
+                }
             }
+            .task {
+                do { drafts = try RoomFilesC.drafts() } catch { errorText = error.localizedDescription }
+                limits = RoomFilesC.limits(rooms.currentID) ?? RoomLimitsC()
+            }
+            .confirmationDialog("Aprire una copia della prima versione salvata? Le registrazioni restano nel progetto originale.",isPresented:$recover,titleVisibility:.visible) {
+                Button("Apri copia") {
+                    do { try store.recoverC(); dismiss() } catch { errorText = error.localizedDescription }
+                }
+            }
+            .alert("Operazione non riuscita",isPresented:Binding(get:{ !errorText.isEmpty },set:{ if !$0 { errorText = "" } })) {
+                Button("OK") { errorText = "" }
+            } message: { Text(errorText) }
             .navigationTitle("Le mie stanze")
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fine") { dismiss() } } }
             .alert("Rinomina", isPresented: $editing) {
