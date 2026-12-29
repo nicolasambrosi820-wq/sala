@@ -497,6 +497,35 @@ do {
     }
     let m: Double = off.reduce(0, +) / Double(off.count); check("nove stanze vere arredate: eco entro il 20% in media", m < 20, num1(m))
 }
+// I cavi attaccati a mano: ogni sbaglio ha il suo effetto, e solo quello.
+struct Sorte: RandomNumberGenerator { var n: UInt64; mutating func next() -> UInt64 { n &+= 0x9E3779B97F4A7C15; var z = n; z = (z ^ (z >> 30)) &* 0xBF58476D1CE4E5B9; z = (z ^ (z >> 27)) &* 0x94D049BB133111EB; return z ^ (z >> 31) } }
+do {
+    var p = Project.start; p.pick(Amps.all.first { $0.name == "MODEL 30" } ?? Amps.all[0]); p.bringDeck()
+    if let k = p.room.furniture.firstIndex(where: { $0.kind == .rack }) { p.room.furniture[k].change(.doppio); p.room.furniture[k].gear = [.corrente, .ampli, .cassette, .giradischi, .cd, .spettro, .vu, .tuner] }
+    if p.subs.isEmpty { p.subs = [Sub(x: 0.5, y: 0.5)] }; let f = p.room.furniture.first { $0.kind == .rack }!, good = p.wired(f), tips = p.tips(f)
+    check("spinotti: ognuno ha la sua presa", good.count == tips.count && Set(good.values).count == tips.count, [good.count, Set(good.values).count, tips.count])
+    check("spinotti: entrano tutti dove devono", tips.allSatisfy { t in good[t.id].map { p.fits(t, $0) && p.holes(f).contains($0) } ?? false })
+    check("spinotti: tutto giusto non dà difetti", p.faults(f, good).isEmpty, p.faults(f, good).map(\.id))
+    check("spinotti: la corrente non va in un ingresso", good["corrente.solo"]?.key == "ac", good["corrente.solo"] as Any)
+    func after(_ c: (inout [String: Foro]) -> Void) -> [Fault.Kind] { var o = good; c(&o); return p.faults(f, o).map(\.kind) }
+    func swap(_ o: inout [String: Foro], _ a: String, _ b: String) { let x = o[a]; o[a] = o[b]; o[b] = x }
+    func both(_ o: inout [String: Foro], _ a: String, _ b: String, _ q: [String]) { for k in q { swap(&o, a + "." + k, b + "." + k) } }
+    let rca = ["bianco", "rosso"], poli = ["piu", "meno"]
+    check("spinotti: una cassa al contrario", after { swap(&$0, "cassa0.piu", "cassa0.meno") } == [.fase]); check("spinotti: due al contrario vanno d'accordo", after { swap(&$0, "cassa0.piu", "cassa0.meno"); swap(&$0, "cassa1.piu", "cassa1.meno") } == [.faseDoppia])
+    check("spinotti: casse scambiate", after { both(&$0, "cassa0", "cassa1", poli) } == [.lati]); check("spinotti: fili mescolati", after { swap(&$0, "cassa0.meno", "cassa1.meno") } == [.ritorno, .ritorno])
+    check("spinotti: senza massa ronza", after { $0["massa.solo"] = nil } == [.ronzio]); check("spinotti: senza corrente", after { $0["corrente.solo"] = nil } == [.spento]); check("spinotti: sub staccato", after { $0["sub.solo"] = nil } == [.muto])
+    check("spinotti: giradischi e CD scambiati", after { both(&$0, "phono", "cd", rca) } == [.forte, .piano]); check("spinotti: due sorgenti di linea si scambiano senza danni", after { both(&$0, "cd", "tuner", rca) } == [])
+    check("spinotti: bianco e rosso scambiati", after { swap(&$0, "cd.bianco", "cd.rosso") } == [.lati]); check("spinotti: uno staccato", after { $0["cd.rosso"] = nil } == [.meta]); check("spinotti: su un'uscita non suona", after { for k in [Spinotto.Part.bianco, .rosso] { $0["cd." + k.rawValue] = Foro(gear: .ampli, key: "out", part: k) } } == [.uscita])
+    let g = (0..<40).compactMap { p.puzzle(f, $0) }; check("sfida cavi: c'è sempre un errore", g.count == 40 && g.allSatisfy { !p.faults(f, $0.placed).isEmpty }); check("sfida cavi: errori diversi", Set(g.flatMap { p.faults(f, $0.placed).map(\.kind) }).count >= 5); check("sfida cavi: si torna sempre a posto", p.puzzle(f, -7) != nil)
+    // Con qualunque combinazione di apparecchi ogni spinotto trova posto, e le prese non si toccano.
+    var bad: [String] = [], r = Sorte(n: 77); let pool: [Gear] = [.giradischi, .cd, .phono, .dac, .streamer, .tuner, .cassette, .bobine, .minidisc, .eq, .spettro, .vu, .cuffie, .corrente, .pre, .finale, .ampli]
+    for n in 0..<400 {
+        var q = p; let k = q.room.furniture.firstIndex { $0.kind == .rack }!, l = pool.shuffled(using: &r).prefix(8); q.room.furniture[k].gear = Array(l); let u = q.room.furniture[k], w = q.wired(u), t = q.tips(u)
+        if w.count != t.count || Set(w.values).count != t.count { bad.append("\(n) posti \(w.count)/\(t.count) \(l.map(\.rawValue))") }; if !q.faults(u, w).isEmpty { bad.append("\(n) difetti \(q.faults(u, w).map(\.id)) \(l.map(\.rawValue))") }
+        for g in l { let x = q.sockets(g).map(\.1.x).sorted(); if zip(x, x.dropFirst()).contains(where: { $1 - $0 < 0.0135 }) { bad.append("\(n) strette \(g.rawValue)") } }
+    }
+    check("spinotti: 400 impianti a caso, tutti collegabili", bad.isEmpty, bad.prefix(4))
+}
 // Taratura del microfono: i formati che si trovano in giro.
 do {
     let a = MicCal(name: "a", text: "\"Sens Factor =-1.2dB\"\n20.0\t-3.0\n50\t-1.0\n100\t0\n1000\t0\n20000\t2"), b = MicCal(name: "b", text: "* note\n20,-3\n50,-1\n100,0\n1000,0\n20000,2\n"), c = MicCal(name: "c", text: "20,0;-3,0\n50,0;-1,0\n100,0;0\n1000,0;0\n20000,0;2,0"), d = MicCal(name: "d", text: "20, -3, 0\n50, -1, 0\n100, 0, 0\n1000, 0, 0\n20000, 2, 0")

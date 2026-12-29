@@ -23,7 +23,7 @@ extension Project {
     func pluggable(_ f: Furniture) -> [Wire] { wires.filter { goal($0, f) != nil } }
     /// L'apparecchio e la presa dove va il capo libero.
     func goal(_ w: Wire, _ f: Furniture) -> (gear: Gear, key: String, end: Bool)? {
-        if case .gear(let q) = w.to, f.racks.contains(q) { return (q, w.kind == .massa ? "gnd" : w.id, true) }
+        if case .gear(let q) = w.to, f.racks.contains(q) { return (q, w.kind == .massa ? "gnd" : w.kind == .corrente ? "ac" : w.id, true) }
         if case .gear(let q) = w.from, f.racks.contains(q) { return (q, w.kind == .massa ? "gnd" : w.id == "sub" ? "sub" : w.kind == .casse ? w.id : w.kind == .corrente ? "ac" : "out", false) }
         return nil
     }
