@@ -18,7 +18,7 @@ run() { d=$1; n=$2; shift 2
     xcrun simctl spawn $d launchctl list | grep -q "$B" || echo "$n $s: app chiusa" >> shots/errori.txt
   done
   find ~/Library/Logs/DiagnosticReports -name 'Sala*.ips' -exec cp {} shots/ \; 2>/dev/null; xcrun simctl shutdown $d; }
-run $P iphone home "home -nuovo" "home -nuovo sera" strumenti soundbar materiali studio_cameretta
+run $P iphone home "home -nuovo" onda nota "nota sera" alti rimbalzi "onda sera" strumenti studio_cameretta
 xcrun simctl boot $P; xcrun simctl bootstatus $P -b > /dev/null; C=$(xcrun simctl get_app_container $P $B data); cp "$C/Documents/cartolina.png" shots/; xcrun simctl shutdown $P
 # La prima schermata, senza dati finti.
 xcrun simctl boot $P; xcrun simctl bootstatus $P -b > /dev/null; xcrun simctl uninstall $P $B; xcrun simctl install $P $APP; xcrun simctl launch $P $B; sleep 15; xcrun simctl io $P screenshot --type=jpeg shots/iphone-benvenuto.jpg; xcrun simctl shutdown $P

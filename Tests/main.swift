@@ -220,7 +220,7 @@ do {
     p.apply(.s714); p.tidy(); let at = Rig(p); var seen = Set<Int>(), behind = false; for i in 0..<72 { let g = at.gains(Double(i) * 5 - 180, 35); if let m = g.indices.max(by: { g[$0] < g[$1] }) { seen.insert(m) }; if at.heard(g, far: 2).y > 4.5 { behind = true } }; check("atmos: gira davvero intorno", behind && seen.count >= 4 && at.missing(.elicottero) == nil, seen.count)
     for s in FilmScene.allCases { let f = Foley.make(s, 8000); check("suono \(s.name)", f.main.count == Int(s.seconds * 8000) && f.main.allSatisfy { $0.isFinite && abs($0) <= 0.71 } && f.low.map(abs).max()! > 0.7) }
 }
-do { var c = Car(); let a = Cabin.pulse(c)!; c.sub = !c.sub; check("onda in auto", a.frames > 60 && a.peak.max()! > 0 && Cabin.pulse(c) != nil, a.frames) }
+do { var c = Car(); let a = Cabin.bubble(c)!; c.sub = !c.sub; check("onda in auto", a.back.count == 3 && a.ear > 0.3 && a.ear < a.long && Cabin.bubble(c) != nil, a.ear) }
 // Guida iniziale: un passo alla volta, chi ha già fatto non la rivede.
 do { var p = Project(); check("guida parte dalla stanza", p.nextStep(measured: false)?.id == "stanza"); p.room.poly[1].x = 5; check("guida poi casse", p.nextStep(measured: false)?.id == "casse"); p.done = ["casse", "posto", "consigli"]; check("guida poi misura", p.nextStep(measured: false)?.id == "misura" && p.nextStep(measured: true) == nil); p.car = Car(); check("niente guida in auto", p.nextStep(measured: false) == nil) }
 // Auto vere: tabella completa e abitacolo sensato.
@@ -757,5 +757,26 @@ do {
     var two = Project.start; two.tidy(); let tv = two.room.reverb
     for k in [FurnitureKind.batteria, .elettronica, .pianoforte, .coda, .tastiera, .chitarra, .combo] { var q = Project.start; q.room.poly = [Pt(x: 0, y: 0), Pt(x: 7, y: 0), Pt(x: 7, y: 8), Pt(x: 0, y: 8)]; q.tidy(); q.add(k); check("aggiungo \(k.name)", clean(q) && q.room.reverb.isFinite && Sim.solve(q) != nil, q.room.furniture.last!) }
     two.add(.pianoforte); check("il pianoforte toglie poco eco", two.room.reverb < tv && two.room.reverb > tv * 0.8, (tv, two.room.reverb))
+}
+// L'onda in tre dimensioni: la pelle sta dove dice il calcolo, gira intorno ai mobili e non esce dalla stanza.
+do {
+    var p = Project.start; p.resize(5.2, 4.1, 2.6); p.tidy(); let g = Sim.grid(p.room), c = SIMD3(2.6, 2.0, 1.3), X = g.nx + 2, Y = g.ny + 2, desk = Field3.Desk()
+    func at(_ q: Int) -> SIMD3<Double> { let v = g.pos(q % X, (q / X) % Y, q / (X * Y)); return SIMD3(v.0, v.1, v.2) }; func len(_ v: SIMD3<Double>) -> Double { (v * v).sum().squareRoot() }
+    var ball = Wave.frame(g, g.index.indices.map { Float(len(at($0) - c)) }); ball.index = ball.index.map { max(0, $0) }
+    for fine in [1, 2] {
+        let n = ball.skin(1, fine: fine, desk); func pt(_ k: Int32) -> SIMD3<Double> { let o = Int(k) * 6; return SIMD3(Double(desk.v[o]), Double(desk.v[o + 2]), Double(desk.v[o + 1])) }; func nr(_ k: Int32) -> SIMD3<Double> { let o = Int(k) * 6 + 3; return SIMD3(Double(desk.v[o]), Double(desk.v[o + 2]), Double(desk.v[o + 1])) }
+        let off = (0..<n.vertices).map { abs(len(pt(Int32($0)) - c) - 1) }.max() ?? 9; check("bolla \(fine): raggio giusto", n.vertices > 500 && off < 0.025, off)
+        var area = 0.0, right = 0, edges: [Int64: Int] = [:]
+        for k in stride(from: 0, to: n.indices, by: 3) { let i = [desk.t[k], desk.t[k + 1], desk.t[k + 2]], a = pt(i[0]), u = pt(i[1]) - a, v = pt(i[2]) - a, w = SIMD3(u.z * v.y - u.y * v.z, u.x * v.z - u.z * v.x, u.y * v.x - u.x * v.y); area += len(w) / 2; if (w * nr(i[0])).sum() > 0 { right += 1 }; for (a, b) in [(0, 1), (1, 2), (2, 0)] { edges[Int64(min(i[a], i[b])) << 32 | Int64(max(i[a], i[b])), default: 0] += 1 } }
+        check("bolla \(fine): superficie giusta", abs(area / (4 * Double.pi) - 1) < 0.03, area); check("bolla \(fine): normali e triangoli d'accordo", Double(right) > Double(n.indices / 3) * 0.99, "\(right) su \(n.indices / 3)"); check("bolla \(fine): chiusa", edges.values.allSatisfy { $0 == 2 })
+    }
+    var e = p; e.room.furniture = []; let h = Sim.grid(e.room), free = Wave.reach(h, [c]); check("onda: in aria libera è la distanza", h.cells.allSatisfy { q in let v = h.pos(q % (h.nx + 2), (q / (h.nx + 2)) % (h.ny + 2), q / ((h.nx + 2) * (h.ny + 2))); return abs(Double(free[q]) - len(SIMD3(v.0, v.1, v.2) - c)) < 0.001 })
+    var a = Furniture(kind: .armadio, x: 2.6, y: 2.0); a.w = 1.6; a.d = 0.6; a.h = 2.2; e.room.furniture = [a]; let k = Sim.grid(e.room), from = SIMD3(2.6, 0.8, 1.0), bent = Wave.reach(k, [from]); let back = k.cells[k.near(2.6, 2.9, 1.0)], bp = k.pos(back % (k.nx + 2), (back / (k.nx + 2)) % (k.ny + 2), back / ((k.nx + 2) * (k.ny + 2))), line = len(SIMD3(bp.0, bp.1, bp.2) - from); check("onda: gira intorno all'armadio", Double(bent[back]) > line + 0.1 && Double(bent[back]) < line + 1.2, "\(bent[back]) contro \(line)")
+    for shape in [nil, true] as [Bool?] { var q = p; if shape == true { q.room.poly = [Pt(x: 0, y: 0), Pt(x: 5.2, y: 0), Pt(x: 5.2, y: 4.1), Pt(x: 2.6, y: 4.1), Pt(x: 2.6, y: 2.6), Pt(x: 0, y: 2.6)]; q.tidy() }
+        guard let b = Wave.bubble(q) else { check("onda: si calcola", false); continue }; let n = b.near.skin(Float(b.long * 0.4), desk), all = (0..<n.vertices).allSatisfy { let o = $0 * 6, x = Double(desk.v[o]), z = Double(desk.v[o + 1]), y = Double(desk.v[o + 2]); return x > -0.01 && x < 5.21 && y > -0.01 && y < 4.11 && z > -0.01 && z < q.room.ceiling.high + 0.01 }
+        check("onda: resta nella stanza", n.vertices > 100 && all, n.vertices); check("onda: ti raggiunge prima della fine", b.ear > 0.3 && b.ear + 0.9 < b.long, b.ear); check("onda: al massimo tre rimbalzi", b.back.count <= 3 && b.back.allSatisfy { $0.db < 0.5 && $0.from >= 0 }, b.back.map(\.db)) }
+    let t = Wave.tones(p)!; for hz in [40.0, 63] { let m = NoteMap(t, hz, from: p.ear), f = Wave.cloud(p, hz, zero: m.zero)!, up: Double = p.earZ / g.sz + 0.5, z = Int(up), k = Float(up - Double(z)); var s = 0.0, n = 0.0; for j in 2..<g.ny { for i in 2..<g.nx { let q = g.id(i, j, z), o = g.pos(i, j, z); if g.index[q] >= 0, let v = m.at(Pt(x: o.0, y: o.1)), v > -8 { s += abs(v - Double(f.v[q] * (1 - k) + f.v[g.id(i, j, z + 1)] * k)); n += 1 } } }; check("bassi in 3D come la mappa a \(hz)", s / n < 1, s / n) }
+    let d = p.drivers(0); check("altoparlanti sul frontale", !d.isEmpty && d.allSatisfy { hypot($0.at.x - p.speakers[0].x, $0.at.y - p.speakers[0].y) > p.speaker.d / 2000 - 0.01 && $0.at.z > p.base(.speaker(0)) && $0.at.z < p.base(.speaker(0)) + p.speaker.h / 1000 }, d.map(\.at))
+    for hz in [100.0, 1000, 8000] { let b = Beam.balloon(p, 0, hz); check("palloncino dentro la stanza a \(hz)", b.v.allSatisfy { let q = $0 + b.at; return q.y > -0.01 && q.y < p.room.ceiling.high + 0.01 && q.x > -0.05 && q.x < 5.25 && q.z > -0.05 && q.z < 4.15 }) }
 }
 print(bad == 0 ? "TUTTO BENE" : "\(bad) ERRORI"); exit(bad == 0 ? 0 : 1)

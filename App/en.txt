@@ -1093,9 +1093,7 @@ Onda	Wave
 Bassi	Bass
 Voci e alti	Voices and treble
 Rimbalzi	Reflections
-Un colpo parte dalle casse, ti raggiunge e poi torna indietro dai muri. Tutto quello che vedi dopo il primo passaggio è la stanza che suona insieme alla musica. Per sapere cosa fare guarda Bassi e Rimbalzi.	A pulse leaves the speakers, reaches you and then comes back off the walls. Everything you see after the first pass is the room playing along with the music. To know what to do, look at Bass and Reflections.
-Quanto è forte quella nota in ogni punto, all'altezza delle orecchie. Dove è rosso rimbomba, dove è blu sparisce.	How loud that note is at every spot, at ear height. Red booms, blue disappears.
-Più sali, più il suono si stringe davanti alla cassa. Forma tipica per queste misure, non quella esatta del tuo modello.	The higher you go, the more the sound narrows in front of the speaker. Typical shape for this size, not the exact one for your model.
+Più sali, più il suono si stringe davanti alla cassa. Quando passa al tweeter si riapre un po'. Forma tipica per queste misure, non quella esatta del tuo modello.	The higher you go, the more the sound narrows in front of the speaker. When it moves to the tweeter it opens up a little. Typical shape for this size, not the exact one for your model.
 Il blu arriva diretto a te. Gli altri toccano qualcosa prima: più sono rossi, più sporcano voci e strumenti. In verde quelli che hai già calmato.	Blue reaches you directly. The others touch something first: the redder they are, the more they smear voices and instruments. The ones you've already tamed are in green.
 Vedi il suono	See the sound
 Calcolo il suono	Calculating the sound
@@ -1589,8 +1587,6 @@ Cancella stanze, auto, misure e preferiti.	Deletes rooms, cars, measurements and
 Gestisci	Manage
 Impostazioni	Settings
 Nuovo progetto	New project
-La linea spessa arriva diretta a te. Le altre toccano qualcosa prima: più sono rosse, più sporcano voci e strumenti. In verde quelle che hai già calmato.	The thick line reaches you directly. The others touch something first: the redder they are, the more they blur voices and instruments. In green, the ones you've already tamed.
-Il colpo parte dalle casse, ti raggiunge e torna indietro dai muri.	The hit leaves the speakers, reaches you and comes back from the walls.
 Cosa sto guardando	What am I looking at
 Stanza di esempio	Example room
 Guarda un esempio	See an example
@@ -2638,3 +2634,9 @@ I mobili grandi cambiano i bassi: armadio, libreria, pianoforte, mobile TV. Per 
 Anche una soundbar va bene. Se non le trovi, scegline una simile.	A soundbar works too. If you can't find yours, pick a similar one.
 Bastano le misure della stanza. Sala ti chiede com'è fatta, poi ti dice cosa cambiare.	The room's measurements are enough. Sala asks what it's made of, then tells you what to change.
 Ho il file della stanza	I have the room file
+L'anello bianco sei tu. La pelle di vetro è il suono che si allarga e gira intorno ai mobili, poi tornano i tre rimbalzi più forti. Mostra dove arriva, non quanto è forte. È rallentato circa 200 volte.	The white ring is you. The glass skin is the sound spreading and bending around furniture, then the three strongest reflections come back. It shows where it reaches, not how loud it is. It's slowed down about 200 times.
+Il suono parte dagli altoparlanti della cassa. Se non ne conosciamo il punto esatto, lo stimiamo.	Sound starts from the speaker's drivers. Where we don't know their exact spot, we estimate it.
+Questa nota in tutta la stanza. Rosso pieno: rimbomba. Blu vuoto, solo il contorno: sparisce. Dove non c'è niente è giusta.	This note across the whole room. Solid red: it booms. Hollow blue, outline only: it disappears. Where there's nothing, it's right.
+La linea più spessa arriva diretta a te. Le altre toccano qualcosa prima: quelle rosse e arancioni sporcano voci e strumenti, quelle grigie non disturbano, quelle verdi tratteggiate le hai già calmate.	The thickest line reaches you directly. The others touch something first: red and orange ones blur voices and instruments, grey ones do no harm, dashed green ones you've already tamed.
+Prima il suono arriva a te. Poi tornano i rimbalzi dai muri.	First the sound reaches you. Then the reflections come back from the walls.
+Sei fuori dalla mappa: controlla dove sei seduto.	You're off the map: check where you're sitting.

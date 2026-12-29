@@ -76,11 +76,11 @@ final class CarView: StageView {
         if c.sub { let n = Objects3D.speaker(look, p.subFinish, sub: true, port: p.subModel == nil && p.box.reflex && !p.box.slotted ? p.box.port / 100 : 0); let g = SCNNode(); g.addChildNode(n); g.eulerAngles.y = .pi / 2; g.position = SCNVector3(at.trunk.x, at.trunk.y, at.trunk.z); g.name = "sub"; let w = look.w / 1000, l = look.d / 1000; for (o, m) in [(0.03, glow), (0.055, aura)] { let k = SCNNode(Mesh.tube(Mesh.outline(w + o * 2, l + o * 2, 0.05), o == 0.03 ? 0.009 : 0.02, m, sides: 10), 0, 0.01, 0); k.castsShadow = false; k.renderingOrder = 40; g.addChildNode(k) }; parts.addChildNode(g) }
         setNeedsDisplay()
     }
-    /// L'onda nell'abitacolo, all'altezza delle orecchie.
-    private var waveNode: SCNNode?, waveKey = 0
-    func wave(_ w: Pulse?, _ c: Car?) {
-        let k = w.map { $0.peak.hashValue | 1 } ?? 0; guard k != waveKey else { return }; waveKey = k; waveNode?.removeAllActions(); waveNode?.removeFromParentNode(); waveNode = nil
-        if let w, let c { let n = SCNNode(); n.addChildNode(Sight3D.wave(w)); let q = Cabin.inside(c), low = c.kind == .suv ? 0.3 : c.kind == .furgone ? 0.26 : 0.22; n.position = SCNVector3(Car3D.spots(c).front.x - 0.42, low + 0.1, -q.w / 2); world.addChildNode(n); waveNode = n }
+    /// L'onda nell'abitacolo: esce dalle porte e riempie l'aria.
+    private var waveNode: SCNNode?, waveKey = 0.0
+    func wave(_ w: Bubble?, _ c: Car?) {
+        let k = w.map { $0.long + $0.ear * 100 + Double($0.near.v.count) } ?? 0; guard k != waveKey else { return }; waveKey = k; waveNode?.removeAllActions(); waveNode?.removeFromParentNode(); waveNode = nil
+        if let w, let c { let n = SCNNode(); n.addChildNode(Sight3D.front(w, speed: 0.55, start: 0.1)); let q = Cabin.inside(c), low = c.kind == .suv ? 0.3 : c.kind == .furgone ? 0.26 : 0.22; n.position = SCNVector3(Car3D.spots(c).front.x - 0.42, low, -q.w / 2); world.addChildNode(n); waveNode = n }
         rendersContinuously = waveNode != nil; isPlaying = waveNode != nil; setNeedsDisplay()
     }
     private var aura: SCNMaterial { let m = glow; m.transparency = 0.28; m.writesToDepthBuffer = false; return m }

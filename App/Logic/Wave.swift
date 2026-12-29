@@ -42,8 +42,12 @@ enum Wave {
     }
     /// Casse e sub insieme, col crossover e i livelli impostati.
     static func tones(_ p: Project, frequencies: [Double] = Sim.freqs, overlay: LFOverlay? = nil) -> Tones? {
-        let count = frequencies.count
-        let g = Sim.grid(p.room,overlay:overlay); guard g.cells.count > 20 else { return nil }; let (s, rec) = slice(g, p.earZ); guard !rec.isEmpty else { return nil }; var re = [Float](repeating: 0, count: rec.count * count), im = re
+        let g = Sim.grid(p.room,overlay:overlay); guard g.cells.count > 20 else { return nil }; let (s, rec) = slice(g, p.earZ); guard !rec.isEmpty, let r = play(p, g, rec, frequencies) else { return nil }
+        return Tones(slice: s, re: r.re, im: r.im, bins: frequencies.count)
+    }
+    /// Le stesse casse, ascoltate da qualsiasi punto della stanza.
+    static func play(_ p: Project, _ g: Sim.Grid, _ rec: [Sim.Ear], _ frequencies: [Double]) -> (re: [Float], im: [Float])? {
+        let count = frequencies.count; var re = [Float](repeating: 0, count: rec.count * count), im = re
         func add(_ src: [(Int32, Float)], _ gain: [Cx]) -> Bool {
             guard let r = Sim.run(g, from: src, to: rec, frequencies: frequencies) else { return false }
             for c in rec.indices { for f in 0..<count { let o = c * count + f, a = Double(r.re[o]), b = Double(r.im[o]), q = gain[f]; re[o] += Float(a * q.re - b * q.im); im[o] += Float(a * q.im + b * q.re) } }; return true
@@ -61,7 +65,7 @@ enum Wave {
         for n in p.subs.indices where !add(g.spread(p.subs[n].x, p.subs[n].y, p.base(.sub(n)) + p.subLook.h / 2000), low) { return nil }
         // Anche l'equalizzatore, se è acceso: la mappa mostra quello che senti davvero.
         if p.eqOn, !p.eq.isEmpty { let k = frequencies.map { f in Float(p.eq.reduce(1.0) { $0 * Audio.bell($1, f) }) }; for c in rec.indices { for f in 0..<count { re[c * count + f] *= k[f]; im[c * count + f] *= k[f] } } }
-        return Tones(slice: s, re: re, im: im, bins: count)
+        return (re, im)
     }
     /// Quanto resta una nota bassa prima di sparire, in secondi per 60 dB.
     static func decay(_ p: Project) -> [(hz: Double, s: Double)] {
@@ -181,11 +185,14 @@ struct NoteMap {
         self.init(w, hz); let d = Sim.freqs.indices.compactMap { w.db(ear, $0) }; guard d.count == Sim.nf else { return }
         let k = Self.nearest(hz); self = level(Audio.mean(Sim.freqs, d) + Audio.rise(Sim.freqs, d)[k])
     }
+    static func blend(_ hz: Double) -> [(Int, Double)] { let k = nearest(hz); return [(-2, 1.0), (-1, 4.0), (0, 6.0), (1, 4.0), (2, 1.0)].map { (max(0, min(Sim.nf - 1, k + $0.0)), $0.1 / 16) } }
+    /// Il livello da togliere per avere gli stessi decibel in un altro punto della stanza.
+    var zero: Double { base - shift }
     private static func nearest(_ hz: Double) -> Int { Sim.freqs.indices.min { abs(log(Sim.freqs[$0] / hz)) < abs(log(Sim.freqs[$1] / hz)) } ?? 0 }
     init(_ w: Tones, _ hz: Double) {
         slice = w.slice; wave = w; let k = Self.nearest(hz), near = max(0, k - 1)...min(Sim.nf - 1, k + 1)
         // Le note vicine contano come nella curva (1 4 6 4 1): così titolo, curva e pavimento danno lo stesso giudizio.
-        let blend: [(Int, Double)] = [(-2, 1.0), (-1, 4.0), (0, 6.0), (1, 4.0), (2, 1.0)].map { (max(0, min(Sim.nf - 1, k + $0.0)), $0.1 / 16) }
+        let blend = Self.blend(hz)
         let e = (0..<w.slice.count).map { c -> Double in near.map { f in let o = c * Sim.nf + f, a = Double(w.re[o]), b = Double(w.im[o]); return a * a + b * b }.reduce(0, +) }, m = max(1e-20, e.reduce(0, +) / Double(max(1, e.count))), whole = 10 * log10(m / Double(near.count))
         mix = blend; base = whole
         db = (0..<w.slice.count).map { c -> Double in var v = 0.0; for (f, g) in blend { let o = c * Sim.nf + f, a = Double(w.re[o]), b = Double(w.im[o]); v += g * 10 * log10(max(1e-20, a * a + b * b)) }; return v - whole }

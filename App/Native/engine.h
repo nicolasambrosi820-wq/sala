@@ -10,6 +10,8 @@ int sala_run4(int M, const int32_t *nb, const float *K, const float *loss, int n
 double sala_movie(int M, const int32_t *nb, const float *K, const float *loss, int nq, const int32_t *odd, const float *ow, const double *h, int nsrc, const int32_t *src, const float *sw, int nrec, const int32_t *rec, int every, int frames, float *out);
 /* Passo di tempo per celle di lati h. */
 double sala_dt(const double *h);
+/* La superficie dove f vale level, per la bolla del suono. */
+int sala_shell(const int32_t *index, int nx, int ny, int nz, int up, const double *org, const double *h, const float *F, float level, float *work, int32_t *ids, float *v, int vmax, int32_t *t, int tmax, int *nt);
 void sala_fft(double *re, double *im, int n, int inverse);
 #endif
 

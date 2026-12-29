@@ -152,3 +152,34 @@ void sala_sun(const float *o, const float *du, const float *dv, int nu, int nv, 
         out[j * nu + i] = r;
     }
 }
+
+// MARK: la bolla dell'onda
+/* La superficie dove f vale `level`, dentro la sola aria della stanza. index e f: griglia con un bordo di una cella, index -1 dove non c'e' aria. up: 1 o 2, punti per lato. v: xyz e normale per vertice (altezza in mezzo, come nella scena), t: triangoli. Rende i vertici, -1 se non c'e' posto. */
+int sala_shell(const int32_t *index, int nx, int ny, int nz, int up, const double *org, const double *h, const float *F, float level, float *work, int32_t *ids, float *v, int vmax, int32_t *t, int tmax, int *nt) {
+    const int X = nx + 2, Y = ny + 2, Z = nz + 2, A = up == 2 ? 2 * (nx + 1) : X, B = up == 2 ? 2 * (ny + 1) : Y, C = up == 2 ? 2 * (nz + 1) : Z, AB = A * B; const double grain = up == 2 ? 0.5 : 1, lead = up == 2 ? 0.25 : 0.5; float *G = work; int nv = 0, n3 = 0; *nt = 0;
+    if (up != 2) for (int q = 0; q < X * Y * Z; q++) G[q] = F[q] - level;
+    // Il doppio dei punti per lato, sfumati: la superficie viene liscia.
+    else for (int k = 0; k < C; k++) { const int c = k >> 1; const float w = k & 1 ? 0.75f : 0.25f; for (int j = 0; j < B; j++) { const int b = j >> 1; const float u = j & 1 ? 0.75f : 0.25f; const float *q0 = F + X * (b + Y * c), *q1 = q0 + X, *q2 = q0 + X * Y, *q3 = q2 + X; float *o = G + A * (j + B * k);
+        float l = 0; for (int i = 0; i < X; i++) { const float r = (q0[i] * (1 - u) + q1[i] * u) * (1 - w) + (q2[i] * (1 - u) + q3[i] * u) * w - level; if (i) { o[2 * i - 2] = l * 0.75f + r * 0.25f; o[2 * i - 1] = l * 0.25f + r * 0.75f; } l = r; } } }
+    const double side[3] = {nx * h[0], ny * h[1], nz * h[2]};
+    for (int k = 0; k + 1 < C; k++) for (int j = 0; j + 1 < B; j++) { const float *g = G + A * (j + B * k); int32_t *id = ids + A * (j + B * k); for (int i = 0; i + 1 < A; i++) {
+        const float e[8] = {g[i], g[i + 1], g[i + A], g[i + A + 1], g[i + AB], g[i + AB + 1], g[i + AB + A], g[i + AB + A + 1]}; int m = 0; for (int s = 0; s < 8; s++) m |= (e[s] > 0) << s; id[i] = -1; if (m == 0 || m == 255) continue;
+        float c[3] = {0, 0, 0}; int n = 0; for (int a = 0; a < 8; a++) for (int s = 0; s < 3; s++) { const int b = a | (1 << s); if (b == a || (e[a] > 0) == (e[b] > 0)) continue; const float f = e[a] / (e[a] - e[b]); for (int d = 0; d < 3; d++) c[d] += d == s ? f : (float)((a >> d) & 1); n++; }
+        double w[3]; const int at[3] = {i, j, k}; int near[3]; for (int d = 0; d < 3; d++) { w[d] = ((at[d] + c[d] / n) * grain - lead) * h[d]; const int most = d == 0 ? nx : d == 1 ? ny : nz; near[d] = (int)floor(w[d] / h[d]) + 1; if (near[d] < 1) near[d] = 1; if (near[d] > most) near[d] = most; w[d] = w[d] < 0 ? 0 : w[d] > side[d] ? side[d] : w[d]; }
+        const int own = near[0] + X * (near[1] + Y * near[2]);
+        // Appena dentro un mobile il punto torna sulla sua faccia: il bordo segue il mobile invece di finire a dentelli.
+        if (index[own] < 0) { const int hop[3] = {1, X, X * Y}; int bd = -1; double bw = 0, best = 1e9; for (int d = 0; d < 3; d++) for (int s = -1; s <= 1; s += 2) { if (index[own + s * hop[d]] < 0) continue; const double face = (near[d] - (s < 0 ? 1 : 0)) * h[d], gap = fabs(w[d] - face); if (gap < best && gap < 0.8 * h[d]) { best = gap; bd = d; bw = face; } } if (bd < 0) continue; w[bd] = bw; }
+        if (nv >= vmax) return -1;
+        const float fx = c[0] / n, fy = c[1] / n, fz = c[2] / n;
+        float N[3] = {((e[1] - e[0]) * (1 - fy) + (e[3] - e[2]) * fy) * (1 - fz) + ((e[5] - e[4]) * (1 - fy) + (e[7] - e[6]) * fy) * fz, ((e[2] - e[0]) * (1 - fx) + (e[3] - e[1]) * fx) * (1 - fz) + ((e[6] - e[4]) * (1 - fx) + (e[7] - e[5]) * fx) * fz, ((e[4] - e[0]) * (1 - fx) + (e[5] - e[1]) * fx) * (1 - fy) + ((e[6] - e[2]) * (1 - fx) + (e[7] - e[3]) * fx) * fy};
+        float l = 0; for (int d = 0; d < 3; d++) { N[d] = (float)(-N[d] / h[d]); l += N[d] * N[d]; } l = l > 0 ? 1 / sqrtf(l) : 0;
+        // Come nella scena: x, altezza, y.
+        float *o = v + nv * 6; o[0] = (float)(org[0] + w[0]); o[1] = (float)w[2]; o[2] = (float)(org[1] + w[1]); o[3] = N[0] * l; o[4] = N[2] * l; o[5] = N[1] * l; id[i] = nv++;
+    } }
+    const int off[3] = {1, A, AB};
+    for (int k = 1; k + 1 < C; k++) for (int j = 1; j + 1 < B; j++) for (int i = 1; i + 1 < A; i++) { const int q = i + A * (j + B * k); const int s = G[q] > 0; for (int d = 0; d < 3; d++) {
+        if ((G[q + off[d]] > 0) == s) continue; const int u = off[(d + 1) % 3], w = off[(d + 2) % 3], a = ids[q], b = ids[q - u], c = ids[q - u - w], e = ids[q - w]; if (a < 0 || b < 0 || c < 0 || e < 0) continue; if (n3 + 6 > tmax) return -1;
+        const int32_t f[6] = {a, b, c, a, c, e}, r[6] = {a, c, b, a, e, c}; memcpy(t + n3, s ? r : f, sizeof f); n3 += 6;
+    } }
+    *nt = n3; return nv;
+}

@@ -108,14 +108,16 @@ struct Cabin {
         // Davanti e ai lati vetro e lamiera, sotto moquette, sopra il cielo in stoffa.
         r.walls = [.vetro, .legno, .vetro, .vetro]; r.floor = .legno; r.top = .vetro; r.ceiling = Ceiling(kind: .flat, high: q.h, low: q.h); return r
     }
-    /// Il colpo che parte dalle porte e, se c'è, dal sub: all'altezza delle orecchie.
-    static func pulse(_ c: Car, seconds: Double = 0.022) -> Pulse? {
-        let q = inside(c), g = Sim.grid(room(c)); guard g.cells.count > 20 else { return nil }; let (s, rec) = Wave.slice(g, q.h * 0.62); guard !rec.isEmpty else { return nil }
-        var src = [g.spread(0.42, 0.05, 0.28), g.spread(0.42, q.w - 0.05, 0.28)]; if c.sub { src.append(g.spread(q.l - 0.25, q.w / 2, 0.25)) }
-        let step = g.dt, every = max(1, Int((0.00012 / step).rounded())), frames = min(240, Int(seconds / (step * Double(every)))); var out = [Float](repeating: 0, count: frames * rec.count)
-        let dt = Wave.movie(g, src, rec.map { $0.c[1] }, every: every, frames: frames, &out); guard dt > 0 else { return nil }
-        let peak = (0..<frames).map { f -> Float in var m: Float = 0; for i in (f * rec.count)..<((f + 1) * rec.count) { m = max(m, abs(out[i])) }; return m }
-        return Pulse(slice: s, frames: frames, dt: dt, data: out, peak: peak)
+    /// L'onda che parte dalle porte e, se c'è, dal sub, coi tre rimbalzi più forti sui vetri e sulla lamiera.
+    static func bubble(_ c: Car) -> Bubble? {
+        let q = inside(c), g = Sim.grid(room(c)), ear = SIMD3(1.05, q.w * 0.27, q.h * 0.78); var src = [SIMD3(0.42, 0.05, 0.28), SIMD3(0.42, q.w - 0.05, 0.28)]; if c.sub { src.append(SIMD3(q.l - 0.25, q.w / 2, 0.25)) }
+        func far(_ v: SIMD3<Double>) -> Double { (v * v).sum().squareRoot() }; let direct = src.map { far($0 - ear) }.min() ?? 1
+        let glass: [(Int, Double)] = [(0, 0), (0, q.l), (1, 0), (1, q.w), (2, q.h)]
+        let all = glass.map { axis, at -> (at: [SIMD3<Double>], db: Double, from: Double) in
+            let m = src.map { s -> SIMD3<Double> in var v = s; v[axis] = 2 * at - s[axis]; return v }, d = m.map { far($0 - ear) }.min() ?? 1
+            return (m, 20 * log10(min(1, direct / d)) - 1, src.map { abs($0[axis] - at) }.min() ?? 0)
+        }
+        return Wave.bubble(g, src, Array(all.sorted { $0.db > $1.db }.prefix(3)), ear: ear)
     }
     private static func solve(_ c: Car) -> Cabin {
         let q = inside(c), g = Sim.grid(room(c)), door = 0.42, back: (Double, Double) = c.spec?.side == true ? (1.72, 0.5) : (1.55, 0.3)

@@ -661,20 +661,17 @@ final class RoomView: StageView {
     private var sightNode: SCNNode?, sightStamp = -1
     func sound(_ s: Sight?, _ p: Project) {
         guard let s else { if sightNode != nil { sightNode?.removeAllActions(); sightNode?.removeFromParentNode(); sightNode = nil; sightStamp = -1; run() }; return }
-        guard s.stamp != sightStamp else { return }; sightStamp = s.stamp; sightMode = s.mode; sightNode?.removeAllActions(); sightNode?.removeFromParentNode(); sightNode = nil; var n: SCNNode?
+        guard s.stamp != sightStamp else { return }; sightStamp = s.stamp; sightNode?.removeAllActions(); sightNode?.removeFromParentNode(); sightNode = nil; var n: SCNNode?
         switch s.mode {
-        case .colpo: n = s.pulse.map { Sight3D.wave($0,room:p.room) }
-        case .nota: n = s.tones.map { let m = NoteMap($0, s.tone, from: p.ear); return Sight3D.map(m, p.fixSeat(m)?.to, p) }
+        case .colpo: n = s.bubble.map { Sight3D.wave($0, p) }
+        case .nota: n = s.tones == nil ? nil : Sight3D.bass(s, p)
         case .alti: n = Sight3D.beams(p, s.tone)
         case .rimbalzi: n = Sight3D.rays(s.echoes, p)
         }
-        if let n { world.addChildNode(n); sightNode = n; lower() }; run()
+        if let n { world.addChildNode(n); sightNode = n }; run()
     }
     private func run() { let on = sightNode != nil || filmNode != nil || !partyKey.isEmpty || CACurrentMediaTime() < wet; rendersContinuously = on; isPlaying = on; setNeedsDisplay() }
-    /// Da seduti il telo dell'onda sta all'altezza degli occhi e non si vedrebbe: scende sotto di te.
-    private func lower() { sightNode?.position.y = seated && (sightMode == .colpo || sightMode == .nota) ? -0.6 : 0 }
-    private var sightMode: SightMode?
-    func seat(_ p: Project, _ on: Bool, animated: Bool) { let f = p.front; if on { span = p.speakers.map { q in let x = q.x - p.ear.x, y = q.y - p.ear.y, d = max(0.3, hypot(x, y)); return abs(near(atan2(x, y) - atan2(f.x, f.y))) + atan(p.speaker.w / 2000 / d) + 0.06 }.max() ?? 0 }; sit(on ? SIMD3(p.ear.x, p.earZ, p.ear.y) : nil, facing: atan2(f.x, f.y), animated: animated); lower(); guard on != watching else { return }; watching = on; if on { gyro.start { [weak self] a, b in self?.look(a, b) } } else { gyro.stop() } }
+    func seat(_ p: Project, _ on: Bool, animated: Bool) { let f = p.front; if on { span = p.speakers.map { q in let x = q.x - p.ear.x, y = q.y - p.ear.y, d = max(0.3, hypot(x, y)); return abs(near(atan2(x, y) - atan2(f.x, f.y))) + atan(p.speaker.w / 2000 / d) + 0.06 }.max() ?? 0 }; sit(on ? SIMD3(p.ear.x, p.earZ, p.ear.y) : nil, facing: atan2(f.x, f.y), animated: animated); guard on != watching else { return }; watching = on; if on { gyro.start { [weak self] a, b in self?.look(a, b) } } else { gyro.stop() } }
     private let gyro = Gyro(); private var watching = false
     override func didMoveToWindow() { super.didMoveToWindow(); if window == nil { gyro.stop(); watching = false; partyLink?.invalidate(); partyLink = nil } }
     // La scena del film

@@ -61,12 +61,12 @@ struct Favorite: Codable, Identifiable {
     func sit(_ on: Bool) { guard project.car == nil, on != seat else { return }; if on { top = false; arranging = false; selected = nil }; seat = on }
     let film = FilmPlayer()
     // Onda nell'abitacolo
-    private(set) var cabin: Pulse?
+    private(set) var cabin: Bubble?
     private(set) var cabinBusy = false
     @ObservationIgnored private var cabinKey: String?
     func seeCabin(_ on: Bool) {
         guard on, let c = project.car else { cabin = nil; cabinKey = nil; cabinBusy = false; return }; let k = "\(c.kind)\(c.model ?? "")\(c.sub)"; guard k != cabinKey else { return }; cabinKey = k; cabinBusy = true
-        DispatchQueue.global(qos: .userInitiated).async { let w = Cabin.pulse(c); DispatchQueue.main.async { guard self.cabinKey == k else { return }; self.cabin = w; self.cabinBusy = false } }
+        DispatchQueue.global(qos: .userInitiated).async { let w = Cabin.bubble(c); DispatchQueue.main.async { guard self.cabinKey == k else { return }; self.cabin = w; self.cabinBusy = false } }
     }
     // Preferiti: valgono in tutti i progetti
     private(set) var saved: [Favorite] = Store.favorites() { didSet { if let d = try? JSONEncoder().encode(saved) { UserDefaults.standard.set(d, forKey: "preferiti") } } }
@@ -94,7 +94,7 @@ struct Favorite: Codable, Identifiable {
     private(set) var sight: Sight?
     private(set) var sightBusy = false
     var sightMode = SightMode.colpo
-    var tone = 50.0 { didSet { if tone != oldValue { sight?.tone = tone; sight?.stamp += 1 } } }
+    var tone = 50.0 { didSet { if tone != oldValue { sight?.tone = tone; sight?.stamp += 1; billow() } } }
     var high = 2000.0 { didSet { if high != oldValue { sight?.tone = high; sight?.stamp += 1 } } }
     @ObservationIgnored private var sightJob = 0
     @ObservationIgnored private var sightKey: String?
@@ -130,8 +130,25 @@ struct Favorite: Codable, Identifiable {
     func see(_ on: Bool) {
         sightJob += 1; let job = sightJob, m = sightMode, p = project; guard on, p.car == nil else { sight = nil; sightBusy = false; return }
         let keep = m == .nota && sightKey == keyNoEar && sight?.mode == .nota ? sight?.tones : nil; if m == .nota { sightKey = keyNoEar }
-        sight = Sight(mode: m, stamp: job * 1000, tone: m == .alti ? high : tone, pulse: nil, tones: keep, echoes: m == .rimbalzi ? Wave.echoes(p) : []); guard m == .colpo || m == .nota, keep == nil else { sightBusy = false; return }
-        sightBusy = true; DispatchQueue.global(qos: .userInitiated).async { let u = m == .colpo ? Wave.pulse(p) : nil, t = m == .nota ? Wave.tones(p) : nil; DispatchQueue.main.async { guard self.sightJob == job else { return }; self.sightBusy = false; self.sight?.pulse = u; self.sight?.tones = t; self.sight?.stamp += 1 } }
+        billowJob += 1; sight = Sight(mode: m, stamp: job * 1000, tone: m == .alti ? high : tone, bubble: nil, tones: keep, echoes: m == .rimbalzi ? Wave.echoes(p) : []); guard m == .colpo || m == .nota, keep == nil else { sightBusy = false; billow(); return }
+        sightBusy = true; DispatchQueue.global(qos: .userInitiated).async { let u = m == .colpo ? Wave.bubble(p) : nil, t = m == .nota ? Wave.tones(p) : nil; DispatchQueue.main.async { guard self.sightJob == job else { return }; self.sightBusy = false; self.sight?.bubble = u; self.sight?.tones = t; self.sight?.stamp += 1; self.billow() } }
+    }
+    /// I volumi dei bassi per la nota scelta. Si aspetta che il cursore si fermi: intanto quelli di prima restano, più tenui.
+    @ObservationIgnored private var billowJob = 0
+    @ObservationIgnored private var billowBusy = false
+    private func billow() {
+        billowJob += 1; let job = billowJob; guard let s = sight, s.mode == .nota, s.tones != nil else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in self?.puff(job) }
+    }
+    private func puff(_ job: Int) {
+        guard job == billowJob, !billowBusy, let s = sight, s.mode == .nota, let t = s.tones else { return }; billowBusy = true; let p = project, hz = s.tone
+        DispatchQueue.global(qos: .userInitiated).async {
+            let zero = NoteMap(t, hz, from: p.ear).zero, f = Wave.cloud(p, hz, zero: zero), a = f?.solid(4), b = f?.solid(-5, flip: true)
+            DispatchQueue.main.async {
+                self.billowBusy = false; guard job == self.billowJob else { self.puff(self.billowJob); return }
+                self.sight?.boom = a; self.sight?.gone = b; self.sight?.cloudTone = hz; self.sight?.stamp += 1
+            }
+        }
     }
     /// Avanzamento e risultato dell'apprendimento.
     private(set) var learning: Double?
