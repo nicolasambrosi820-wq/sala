@@ -47,17 +47,17 @@ extension Room {
     }
 
     func envelope(_ k: Int) -> (surface: Double, absorption: Double) {
-        func material(_ m: Mat) -> Double { k == 0 ? m.soaked(damp) : m.bands[k] }
+        func material(_ s: Face) -> Double { k == 0 ? soaked(s) : band(s, k) }
         let base = area
         let roof = roofArea
-        var total = base + roof, absorbed = base * material(floor) + roof * material(top)
+        var total = base + roof, absorbed = base * material(.floor) + roof * material(.top)
         let treatment = regions { k == 0 && $0.testedBands == nil ? $0.low : $0.part(k) }
         let cuts = openings.map { o in
             Pad(wall:o.wall, s0:o.s-o.w/2, s1:o.s+o.w/2, z0:o.z, z1:o.z+o.h, a:k == 0 ? o.alpha : o.band(k))
         }
         let blocks = resolved(treatment, cuts)
         for i in poly.indices {
-            let l = length(i), alpha = material(walls.indices.contains(i) ? walls[i] : .muro)
+            let l = length(i), alpha = material(.wall(i))
             func patch(_ a: Double, _ b: Double, _ bottom: Double, _ top: Double) -> Double {
                 if ceiling.kind == .flat { return (b-a) * max(0, min(top,ceiling.high)-bottom) }
                 var sum = 0.0
@@ -234,8 +234,7 @@ extension Room {
         let targets = q.kind.corner ? [q.wall,(q.wall+poly.count-1)%poly.count] : [q.wall]
         let low = q.low, mid = q.part(2)
         return targets.allSatisfy { i in
-            let m: Mat = walls.indices.contains(i) ? walls[i] : .muro
-            return low >= m.soaked(damp) && mid >= m.mid
+            return low >= soaked(.wall(i)) && mid >= self.mid(.wall(i))
         }
     }
 }
@@ -314,7 +313,7 @@ extension RoomAudit {
         // This is a geometric warning, not a measured echo train.
         var out = [Flutter]()
         func hard(_ i: Int, _ pos: Double) -> Bool {
-            let alpha = r.walls.indices.contains(i) ? r.walls[i].mid : Mat.muro.mid
+            let alpha = r.mid(.wall(i))
             return (patches.first { $0.wall == i && pos >= $0.s0 && pos <= $0.s1 && p.earZ >= $0.z0 && p.earZ <= $0.z1 }?.a ?? alpha) < 0.2
         }
         for i in r.poly.indices {

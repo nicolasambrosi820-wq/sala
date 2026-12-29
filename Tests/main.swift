@@ -230,7 +230,7 @@ do {
 }
 // Materiali: sei bande credibili e coerenti coi due numeri usati dal motore.
 do {
-    check("sei bande", Mat.allCases.allSatisfy { m in m.bands.count == 6 && m.bands.allSatisfy { $0 >= 0 && $0 <= 1 } && m.alpha == m.bands[0] && m.mid == m.bands[2] && m.most >= m.alpha } && Curtain.allCases.allSatisfy { $0.bands.count == 6 })
+    check("sei bande", Mat.allCases.allSatisfy { m in m.bands.count == 6 && m.bands.allSatisfy { $0 >= 0 && $0 <= 1 } && (m == .quadrotti ? m.alpha < m.bands[0] : m.alpha == m.bands[0]) && m.mid == m.bands[2] && m.most >= m.alpha } && Curtain.allCases.allSatisfy { $0.bands.count == 6 })
     check("tappeto più spesso assorbe di più", zip(Furniture.piles, Furniture.piles.dropFirst()).allSatisfy { a, b in Pile.bands(b)[2] > Pile.bands(a)[2] && Pile.bands(b)[3] >= Pile.bands(a)[3] })
     check("correzione entro il credibile", Mat.allCases.allSatisfy { m in [0.5, 1, 3, 13].allSatisfy { m.soaked($0) <= max(m.most, m.alpha) + 1e-9 } } && Mat.muro.soaked(1) == Mat.muro.alpha)
     var p = Project.start; let e = p.room.echoes; check("eco sulle sei bande", e.count == 6 && e.allSatisfy { $0 > 0.05 && $0 < 8 } && abs(e[2] - p.room.reverb) < 1e-12, e)
@@ -286,7 +286,7 @@ if let d = try? Data(contentsOf: URL(fileURLWithPath: "App/drivers.json")) {
 }
 do { // la mossa: prima gratis, "Non posso" la toglie, il sub cambia posto
     var p = Project.start; p.resize(4.4, 4.6, 2.6); p.speakers = [Pt(x: 0.6, y: 0.5), Pt(x: 3.2, y: 0.5)]; p.subs = [Sub(x: 3.95, y: 0.5, turns: 0)]; p.ear = Pt(x: 1.9, y: 3.35); p.tidy(); let s = Sim.solve(p)!, f = p.fixes(s), a = p.choose(f, now: Score(p, p.curve(s)))
-    check("prima mossa gratis", a.map { !$0.buy } ?? false, a?.act ?? "nessuna")
+    let z0 = Score(p, p.curve(s)); check("prima mossa gratis, se si sente", a.map { m in Score(m).exact >= z0.exact + 0.5 && m.id != "tutto" && (!m.buy || !f.contains { !$0.buy && Score($0).exact >= z0.exact + 0.5 }) } ?? false, a?.act ?? "nessuna")
     if let a { p.cant = [a.id]; let b = p.choose(f, now: Score(p, p.curve(s))); check("Non posso passa oltre", b?.id != a.id, b?.act ?? "nessuna") }
     if let q = f.first(where: { $0.id == "posto" })?.project.subs.first { var t = Project.start; t.cantSpots = [Pt(x: q.x, y: q.y)]; let n = t.optimized(s, moving: 0).subs[0]; check("il sub cambia posto", hypot(n.x - q.x, n.y - q.y) >= 0.8 || hypot(n.x - t.subs[0].x, n.y - t.subs[0].y) < 0.05, (q, n)) }
     for q in f where q.id == "siediti" || q.id == "casse" { check("mossa valida \(q.id)", q.project.speakers.indices.allSatisfy { let c = q.project.speakers[$0], h = q.project.half(.speaker($0)); return q.project.fits(c.x, c.y, h.0, h.1) } && q.project.room.contains(q.project.ear.x, q.project.ear.y), q.act) }
@@ -666,6 +666,14 @@ do {
     // Nessuna regola sulla forma: deve venire fuori dal calcolo dei modi.
     let q4 = a.room.modal!, r58 = stanza(4.2, 5.8).room.modal!, doppia = stanza(2.7, 5.4).room.modal!; var smorzata = a; smorzata.addTraps(); smorzata.addReflections()
     check("4x4: i modi si ammucchiano da soli", q4.spread > r58.spread + 0.5 && abs(q4.peak - 42.9) < 1.5 && q4.axes == [0, 1], (q4, r58)); check("lunga il doppio: peggio ancora", doppia.spread > r58.spread + 0.8, doppia.spread); check("le trappole smorzano i modi", smorzata.room.modal!.spread < q4.spread - 0.2, smorzata.room.modal!.spread)
+    // Le trappole non lavorano uguale su ogni nota: a 43 Hz la coda dura di più che a 100, e senza trappole il conto resta quello di prima.
+    do { let t = smorzata.room.fades, u = a.room.fades; check("trappole: meno efficaci in basso", t(43) > t(100) * 1.15 && t(43) < a.room.rumble && u(43) == a.room.rumble, (t(43), t(100))) }
+    // Un soffitto a quadrotti si può dire, e cambia il conto.
+    do { var p = Project.fresh; p.ask = nil; let e = p.room.reverb; if let q = p.queries.first(where: { $0.id == "soffitto" }) { q.answers[2].set(&p) }; check("soffitto a quadrotti", p.room.top == .quadrotti && p.room.reverb < e * 0.8, (e, p.room.reverb)) }
+    // Tutti i materiali precisi si leggono, e cambiano il conto solo della loro superficie.
+    do { check("materiali letti", Stuffs.all.count > 400 && Stuffs.table.count == Stuffs.all.count, Stuffs.all.count); check("materiali con una famiglia", Stuffs.all.allSatisfy { $0.group == "a" || $0.mat != nil })
+        var p = Project.fresh; let e = p.room.reverb; p.room.set(.top, Stuffs.all.first { $0.group == "s" && $0.family == "quadrotti" }); check("materiale preciso", p.room.stuff(.top) != nil && p.room.reverb < e * 0.9); p.room.top = .muro; check("cambi famiglia, torna normale", p.room.stuff(.top) == nil && abs(p.room.reverb - e) < 1e-9)
+        p.room.set(.wall(1), Stuffs.all.first { $0.group == "m" && $0.family == "gesso" }); check("muro preciso", p.room.stuff(.wall(1)) != nil && p.room.stuff(.wall(0)) == nil); p.reshape(.elle); check("cambi pianta, muri da ridire", p.room.stuff(.wall(1)) == nil); p.resize(5, 6, 2.7); check("la L resta a L", p.room.poly.count == 6 && abs(p.room.bounds.x1 - 5) < 0.01) }
     check("i punti tolti tornano", k.allSatisfy { s in let r = s.losses.reduce(0) { $0 + $1.points }; return abs(100 - s.exact - r) < 3 && s.losses.allSatisfy { !$0.part.say.isEmpty && !$0.part.todo.isEmpty } }, k.map { $0.losses.map(\.points) })
     // Bassi irregolari: anche con tutto il resto perfetto il voto non arriva a "Quasi al meglio".
     var s = k[2]; for i in s.parts.indices { s.parts[i].points = s.parts[i].id == "regolari" ? 70 : 100 }; check("un difetto serio mette un tetto", s.total < 82 && s.total > 65, s.total)

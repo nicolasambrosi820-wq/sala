@@ -82,7 +82,8 @@ struct SetupCard: View {
                 let again = p.redo == true
                 Sheetlet(title: L("Quanto è grande la stanza?"), say: L("Misura da muro a muro.")) {
                     if again { Dots(at: 0, of: 5) }
-                    VStack(spacing: 10) { row(L("Larghezza"), b.x1 - b.x0, 1.8...10) { size(w: $0) }; row(L("Profondità"), b.y1 - b.y0, 1.8...12) { size(d: $0) }; row(L("Altezza"), p.room.ceiling.high, 2...4.5) { size(h: $0) } }
+                    ScrollView(.horizontal) { HStack(spacing: 8) { ForEach(RoomShape.allCases) { s in ShapeKey(shape: s) { store.edit { $0.reshape(s) } } } } }.scrollIndicators(.hidden)
+                    VStack(spacing: 10) { row(L("Larghezza"), b.x1 - b.x0, 1.5...15) { size(w: $0) }; row(L("Profondità"), b.y1 - b.y0, 1.5...15) { size(d: $0) }; row(L("Altezza"), p.room.ceiling.high, 1.8...6) { size(h: $0) } }
                 } foot: {
                     // Poi casse, ampli, posizioni e com'è fatta la stanza. Chi ha fretta salta tutto alla domanda dopo.
                     BigButton(title: L("Avanti")) { store.ask(1) }

@@ -236,7 +236,7 @@ struct RoomPanel: View {
         let r = store.project.room
         return PanelForm {
             Section {
-                ScrollView(.horizontal) { HStack(spacing: 10) { ForEach(RoomShape.allCases) { s in shape(s) } }.padding(.vertical, 4) }.scrollIndicators(.hidden)
+                ScrollView(.horizontal) { HStack(spacing: 10) { ForEach(RoomShape.allCases) { s in ShapeKey(shape: s) { apply(s) } } }.padding(.vertical, 4) }.scrollIndicators(.hidden)
                 NumberRow(label: L("Larghezza"), unit: "m", value: side(true), range: 1.5...15); NumberRow(label: L("Profondità"), unit: "m", value: side(false), range: 1.5...15)
                 NumberRow(label: r.ceiling.kind == .flat ? L("Altezza") : L("Punto più alto"), unit: "m", value: store.number(\.room.ceiling.high, 1.8...6), range: 1.8...6)
             }
@@ -248,15 +248,6 @@ struct RoomPanel: View {
             }
         }
         .onChange(of: store.project.room.poly) { _, _ in store.mark("stanza") }.onChange(of: store.project.room.ceiling.high) { _, _ in store.mark("stanza") }
-    }
-    /// Una forma disegnata com'è: si riconosce prima di leggerla.
-    private func shape(_ s: RoomShape) -> some View {
-        Button { withAnimation { apply(s) } } label: {
-            VStack(spacing: 6) {
-                Path { p in let q = s.points(40, 32); p.addLines(q.map { CGPoint(x: $0.x, y: $0.y) }); p.closeSubpath() }.fill(Theme.blue.opacity(0.14)).overlay { Path { p in let q = s.points(40, 32); p.addLines(q.map { CGPoint(x: $0.x, y: $0.y) }); p.closeSubpath() }.stroke(Theme.blue, style: StrokeStyle(lineWidth: 2, lineJoin: .round)) }.frame(width: 40, height: 32)
-                Text(s.name).font(.footnote.weight(.medium)).foregroundStyle(Theme.ink).lineLimit(1).fixedSize()
-            }.padding(.horizontal, 12).frame(minWidth: 84, minHeight: 74).background(Theme.ink.opacity(0.05), in: .rect(cornerRadius: 16)).contentShape(.rect)
-        }.buttonStyle(.plain)
     }
     private var roof: some View {
         let r = store.project.room
@@ -276,14 +267,14 @@ struct RoomPanel: View {
             if !r.unsure.isEmpty { Section { WallAsk() } }
             Section(L("Colori")) { ColorRow(label: L("Pareti"), start: (r.walls.first ?? .muro).hex, value: store.bind(\.room.wallColor)); ColorRow(label: L("Pavimento"), start: r.floor.hex, value: store.bind(\.room.floorColor)) }
             Section { ForEach(r.poly.indices, id: \.self) { i in DisclosureGroup { ColorRow(label: L("Colore"), start: (r.wallColor ?? r.walls[min(i, r.walls.count - 1)].hex), value: tint(i)) } label: { LabeledContent(store.project.wallName(i)) { if let t = r.tints?[i] { Circle().fill(Color(uiColor: UIColor(hex: t))).frame(width: 20, height: 20) } } } } } header: { Text(L("Una parete diversa")) }
-            Section { MatPicker(label: L("Pavimento"), mat: store.bind(\.room.floor)); MatPicker(label: L("Soffitto"), mat: store.bind(\.room.top)) }
+            Section { MatPicker(label: L("Pavimento"), mat: store.bind(\.room.floor)); StuffRow(side: .floor); MatPicker(label: L("Soffitto"), mat: store.bind(\.room.top)); StuffRow(side: .top) }
             Section { ForEach(r.poly.indices, id: \.self) { i in MatPicker(label: store.project.wallName(i), mat: wall(i)) } } footer: { Text(L("Mentre sposti le cose puoi anche toccare una parete.")).font(.footnote).foregroundStyle(Theme.soft) }
             Section { EchoBars(room: r) } header: { Text(L("Quanto dura il suono, dai bassi agli acuti")) } footer: { Text(L("In secondi. Assorbimenti da tabelle pubblicate: i tuoi materiali possono essere un po' diversi, la misura li corregge.")).font(.footnote).foregroundStyle(Theme.soft) }
         }
     }
     private func tint(_ i: Int) -> Binding<UInt32?> { Binding(get: { store.project.room.tints?[i] }, set: { v in store.edit("parete\(i)") { p in var t = p.room.tints ?? [:]; t[i] = v; p.room.tints = t.isEmpty ? nil : t } }) }
     private func wall(_ i: Int) -> Binding<Mat> { Binding(get: { let w = store.project.room.walls; return w.indices.contains(i) ? w[i] : .muro }, set: { v in store.edit { if $0.room.walls.indices.contains(i) { $0.room.walls[i] = v; $0.room.knock = true } } }) }
-    private func apply(_ s: RoomShape) { store.selected = nil; store.edit { p in let b = p.room.bounds; p.room.poly = s.points(b.x1 - b.x0, b.y1 - b.y0); let m = p.room.walls.first ?? .muro; p.room.walls = p.room.poly.map { _ in m }; p.room.panels = []; p.tidy() } }
+    private func apply(_ s: RoomShape) { store.selected = nil; store.edit { $0.reshape(s) } }
     private func side(_ x: Bool) -> Binding<Double> {
         Binding(get: { let b = store.project.room.bounds; return x ? b.x1 - b.x0 : b.y1 - b.y0 }, set: { v in store.edit(x ? "larghezza" : L("profondità")) { p in let b = p.room.bounds, k = min(15, max(1.5, v)) / (x ? b.x1 - b.x0 : b.y1 - b.y0); p.room.poly = p.room.poly.map { x ? Pt(x: b.x0 + ($0.x - b.x0) * k, y: $0.y) : Pt(x: $0.x, y: b.y0 + ($0.y - b.y0) * k) }; p.tidy() } })
     }
@@ -383,6 +374,7 @@ struct WallPanel: View {
     var body: some View {
         let w = store.project.room.walls, now = w.indices.contains(index) ? w[index] : .muro
         PanelForm {
+            Section { StuffRow(side: .wall(index)) }
             Section {
                 ForEach(Mat.allCases) { m in
                     Button { store.edit { if $0.room.walls.indices.contains(index) { $0.room.walls[index] = m; $0.room.knock = true } } } label: {

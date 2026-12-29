@@ -122,9 +122,9 @@ enum Sim {
         } } }
         if let o = overlay { g.stretch = o.stretch }
         let M = g.cells.count, dt = g.dt, lam = g.sides.map { 343 * dt / $0 }, step = [1, -1, X, -X, X * Y, -X * Y]
-        func soak(_ m: Mat) -> Double { admittance(m.soaked(r.damp)) }
+        func soak(_ s: Face) -> Double { admittance(r.soaked(s)) }
         let skins = shells.map { t -> Double in if case .shell(let a) = t.stuff { admittance(a) } else { 0.03 } }, rugs = r.furniture.contains { $0.kind == .tappeto }
-        let wall = r.poly.indices.map { soak((r.walls.indices.contains($0) ? r.walls[$0] : .muro)) }, pads = r.resolved(r.pads(\.low), r.holes).map { ($0.wall, $0.s0, $0.s1, $0.z0, $0.z1, admittance($0.a)) }, bf = soak(r.floor), bc = soak(r.top)
+        let wall = r.poly.indices.map { soak(.wall($0)) }, pads = r.resolved(r.pads(\.low), r.holes).map { ($0.wall, $0.s0, $0.s1, $0.z0, $0.z1, admittance($0.a)) }, bf = soak(.floor), bc = soak(.top)
         // Un muro o un soffitto obliquo sulla griglia è una scaletta, più lunga del vero: ogni gradino conta per quanto guarda da quella parte.
         let lean = r.poly.indices.map { i -> Pt in let a = r.poly[i], b = r.poly[r.next(i)], q = max(1e-9, hypot(b.x - a.x, b.y - a.y)); return Pt(x: (b.x - a.x) / q, y: (b.y - a.y) / q) }, slopes = r.slopes
         func tilt(_ x: Double, _ y: Double) -> SIMD3<Double> { let v = slopes[min(slopes.count - 1, r.slope(at: x, y))], q = (v.x * v.x + v.y * v.y + 1).squareRoot(); return SIMD3(v.x / q, v.y / q, 1 / q) }

@@ -2427,13 +2427,24 @@ Come suonano i muri?	How do the walls sound?
 Bussa con le nocche in due o tre punti, lontano dagli angoli.	Knock in two or three spots, away from the corners.
 Pieni, fanno male alle dita	Solid, they hurt your knuckles
 Vuoti, di cartongesso	Hollow, drywall
-Alcuni pieni, altri vuoti	Some solid, some hollow
 Bussa su: {}	Knock on: {}
 In due o tre punti, lontano dagli angoli.	In two or three spots, away from the corners.
 Pieno	Solid
 Vuoto, di cartongesso	Hollow, drywall
 Com'è il soffitto?	What is the ceiling like?
-Se ha faretti incassati, di solito è cartongesso.	If it has recessed lights, it's usually drywall.
+Una griglia di riquadri sono quadrotti. Liscio con i faretti, di solito è cartongesso.	A grid of squares means ceiling tiles. Smooth with recessed lights is usually drywall.
+Rivestito di legno	Wood paneling
+Quasi tutto vetro	Mostly glass
+Non c'è, è aperto	No wall, it's open
+Sono diversi, o uno manca	They differ, or one is missing
+Di che tipo, di preciso	Exact type
+Se lo sai, il conto migliora	If you know it, the result improves
+Cerca un materiale	Search materials
+Misurato in laboratorio	Measured in a lab
+Ricavato da una misura	Derived from a measurement
+Rivestiti di legno	Wood paneling
+A quadrotti, come in ufficio	Ceiling tiles, like in an office
+Quadrotti da ufficio	Office ceiling tiles
 Pieno, intonacato	Solid, plastered
 Com'è il pavimento?	What is the floor like?
 Sotto al tappeto, se c'è.	Under the rug, if there is one.

@@ -168,15 +168,16 @@ extension Room {
     /// Vale per stanze rettangolari col soffitto piano, dove la formula è esatta. Per le altre resta la curva del motore.
     var modal: (spread: Double, peak: Double, axes: [Int], alone: Bool, hz: [Double], over: [Double])? {
         let b = bounds, w = b.x1 - b.x0, l = b.y1 - b.y0, h = ceiling.high; guard ceiling.kind == .flat, poly.count == 4, abs(area - w * l) < 0.001, min(w, l, h) > 0.5, max(w, l, h) <= 40 else { return nil }
-        let c = soundSpeed, half = 1.1 / max(0.15, rumble), top = 200.0; var m: [(f: Double, i: Int, j: Int, k: Int)] = []
+        let c = soundSpeed, fade = fades, top = 200.0; func half(_ f: Double) -> Double { 1.1 / max(0.15, fade(f)) }; var m: [(f: Double, i: Int, j: Int, k: Int)] = []
         for i in 0...Int(2 * w * top / c) { for j in 0...Int(2 * l * top / c) { for k in 0...Int(2 * h * top / c) where i + j + k > 0 {
             let x = Double(i) / w, y = Double(j) / l, z = Double(k) / h, f = c / 2 * (x * x + y * y + z * z).squareRoot(); if f < top { m.append((f, i, j, k)) } } } }
-        var hz: [Double] = [], v: [Double] = [], f = c / 2 / max(w, l, h); while f <= 140 { var e = 1 / (f * f); for q in m { let d = f * f - q.f * q.f, a = 2 * f * half; e += f * f / (d * d + a * a) }; hz.append(f); v.append(10 * log10(e)); f *= pow(2, 1.0 / 48) }
+        let wide = m.map { half($0.f) }
+        var hz: [Double] = [], v: [Double] = [], f = c / 2 / max(w, l, h); while f <= 140 { var e = 1 / (f * f); for (n, q) in m.enumerated() { let d = f * f - q.f * q.f, a = 2 * f * wide[n]; e += f * f / (d * d + a * a) }; hz.append(f); v.append(10 * log10(e)); f *= pow(2, 1.0 / 48) }
         guard v.count > 24 else { return nil }; let n = Double(v.count), x = hz.map { log2($0) }, mx = x.reduce(0, +) / n, my = v.reduce(0, +) / n
         var xy = 0.0, xx = 0.0; for i in v.indices { xy += (x[i] - mx) * (v[i] - my); xx += (x[i] - mx) * (x[i] - mx) }
         var sum = 0.0, peak = (-1e9, hz[0]), over: [Double] = []; for i in v.indices { let r = v[i] - my - xy / xx * (x[i] - mx); over.append(r); sum += r * r; if r > peak.0 { peak = (r, hz[i]) } }
         // Chi suona su quella nota: i modi dentro la sua larghezza. I lati si nominano solo se lo spingono da soli.
-        let near = m.filter { abs($0.f - peak.1) <= max(half, peak.1 * 0.03) }; var axes: [Int] = []; for q in near { let o = [q.i, q.j, q.k]; if o.filter({ $0 > 0 }).count == 1, let a = o.firstIndex(where: { $0 > 0 }), !axes.contains(a) { axes.append(a) } }
+        let near = m.filter { abs($0.f - peak.1) <= max(half(peak.1), peak.1 * 0.03) }; var axes: [Int] = []; for q in near { let o = [q.i, q.j, q.k]; if o.filter({ $0 > 0 }).count == 1, let a = o.firstIndex(where: { $0 > 0 }), !axes.contains(a) { axes.append(a) } }
         return ((sum / n).squareRoot(), peak.1, axes.sorted(), near.count < 2, hz, over)
     }
     /// Da quanti secondi in su una risonanza si sente nella musica: 0,51 a 63 Hz e 0,12 a 250 Hz (Fazenda, Stephenson e Goldberg, JASA 2015). Sotto i 63 Hz vale la prova coi suoni di laboratorio, 0,9 a 32 Hz.
@@ -186,8 +187,8 @@ extension Room {
     /// Quanto dura ogni nota contro quanto basta per sentirla. Una nota che parte più forte ci mette di più a sparire: ogni 20 dB in più vale una volta la sua durata.
     /// Così due lati uguali pesano da soli, senza nessuna regola: le loro note si sommano, partono più forti e finiscono dopo.
     var tail: (points: Int, say: String) {
-        let long = rumble, m = modal, hz = m?.hz ?? stride(from: 32.0, through: 140, by: 4).map { $0 }, over = m?.over ?? hz.map { _ in 2 }
-        let stay = over.map { long * (1 + max(0, $0) / 20) }, k = hz.indices.map { log2(stay[$0] / Self.heard(hz[$0])) }, mean = k.reduce(0, +) / Double(k.count), rough = m.map { max(0, $0.spread - 1.2) * 0.22 } ?? 0.2
+        let long = rumble, fade = fades, m = modal, hz = m?.hz ?? stride(from: 32.0, through: 140, by: 4).map { $0 }, over = m?.over ?? hz.map { _ in 2 }
+        let stay = hz.indices.map { fade(hz[$0]) * (1 + max(0, over[$0]) / 20) }, k = hz.indices.map { log2(stay[$0] / Self.heard(hz[$0])) }, mean = k.reduce(0, +) / Double(k.count), rough = m.map { max(0, $0.spread - 1.2) * 0.22 } ?? 0.2
         let points = Score.ramp(mean + rough, [(0.1, 100), (0.6, 90), (1.1, 76), (1.8, 54), (2.6, 32), (4, 10)])
         func s(_ v: Double) -> String { String(format: "%.1f", v).replacingOccurrences(of: ".", with: Lingua.italian ? "," : ".") }
         if points >= 88 { return (points, L("I bassi si fermano in fretta.")) }

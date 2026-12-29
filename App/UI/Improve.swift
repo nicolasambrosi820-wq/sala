@@ -104,6 +104,7 @@ struct PadEditor: View {
                 Section {
                     Text(q.kind.info).foregroundStyle(.secondary)
                     Picker(q.kind.corner ? L("Angolo") : L("Parete"), selection: bind(k, \.wall)) { ForEach(r.poly.indices, id: \.self) { Text("\($0 + 1)").tag($0) } }
+                    NavigationLink { StuffList(group: "a", like: nil, now: q.made) { s in store.edit { if $0.room.panels.indices.contains(k) { $0.room.panels[k].stuff = s?.id } } } } label: { IconRow(title: L("Di che tipo, di preciso"), detail: q.made?.name ?? L("Se lo sai, il conto migliora"), icon: "square.stack.3d.up") }
                     if !q.kind.corner {
                         SliderRow(label: L("Lungo la parete"), text: Units.turn("\(num(q.s, 2)) m"), value: bind(k, \.s), range: w...max(w + 0.05, long - w), step: 0.05)
                         SliderRow(label: L("Altezza del centro"), text: Units.turn("\(num(q.z, 2)) m"), value: bind(k, \.z), range: h...max(h + 0.05, r.ceiling.high - h), step: 0.05)
@@ -123,7 +124,7 @@ struct PadEditor: View {
             .navigationTitle(q.name).navigationBarTitleDisplayMode(.inline)
         }
     }
-    private func size(_ k: Int, _ p: WritableKeyPath<AcousticPanel, Double?>, _ now: @escaping (AcousticPanel) -> Double) -> Binding<Double> { Binding(get: { let a = store.project.room.panels; return a.indices.contains(k) ? now(a[k]) : 0 }, set: { v in store.edit("pannello") { if $0.room.panels.indices.contains(k) { $0.room.panels[k][keyPath: p] = v } } }) }
+    private func size(_ k: Int, _ p: WritableKeyPath<AcousticPanel, Double?>, _ now: @escaping (AcousticPanel) -> Double) -> Binding<Double> { Binding(get: { let a = store.project.room.panels; return a.indices.contains(k) ? now(a[k]) : 0 }, set: { v in store.edit("pannello") { if $0.room.panels.indices.contains(k) { $0.room.panels[k][keyPath: p] = v; if p != \.w, p != \.h { $0.room.panels[k].stuff = nil } } } }) }
     private func bind<V: Equatable>(_ k: Int, _ p: WritableKeyPath<AcousticPanel, V>) -> Binding<V> { Binding(get: { let a = store.project.room.panels; return (a.indices.contains(k) ? a[k] : AcousticPanel(kind: .spesso, wall: 0))[keyPath: p] }, set: { v in store.edit(p) { if $0.room.panels.indices.contains(k) { $0.room.panels[k][keyPath: p] = v } } }) }
 }
 /// Tutto il DSP in un posto: si calcola, si accende, si esporta.

@@ -29,14 +29,17 @@ extension Mat {
         case .trappola: [0.60, 0.80, 0.90, 0.90, 0.90, 0.90]
         case .aperto: [0.99, 1, 1, 1, 1, 1]
         case .fonda: [0.85, 0.92, 0.95, 0.95, 0.95, 0.95]
+        // Pannelli di fibra minerale appesi a una griglia (stessa raccolta, "Fissured ceiling tile").
+        case .quadrotti: [0.49, 0.53, 0.53, 0.75, 0.92, 0.99]
         }
     }
     /// Assorbimento a 125 Hz, dove stanno i rimbombi, e a 500 Hz, dove sta l'eco delle voci.
-    var alpha: Double { bands[0] }
+    /// I quadrotti sono sottili: sotto i 100 Hz assorbono molto meno che a 125, e lì nessuno pubblica misure. Vale la lana da 18 mm con 20 cm d'aria dietro: a 125 Hz lo stesso conto dà 0,49, come la misura pubblicata.
+    var alpha: Double { self == .quadrotti ? 0.2 : bands[0] }
     var mid: Double { bands[2] }
     /// Il massimo credibile a 125 Hz per questo materiale: la misura può correggerlo fin qui, non oltre.
     var most: Double {
-        switch self { case .muro, .mattone: 0.12; case .piastrelle: 0.05; case .gesso, .vetro: 0.35; case .legno: 0.42; case .parquet: 0.2; case .moquette: 0.12; case .tenda: 0.36; case .trappola: 0.6; case .aperto: 0.99; case .fonda: 0.85 }
+        switch self { case .muro, .mattone: 0.12; case .piastrelle: 0.05; case .gesso, .vetro: 0.35; case .legno: 0.42; case .parquet: 0.2; case .moquette: 0.12; case .tenda: 0.36; case .trappola: 0.6; case .aperto: 0.99; case .fonda: 0.85; case .quadrotti: 0.4 }
     }
     /// Quanto assorbe davvero a 125 Hz, dopo la correzione della misura.
     func soaked(_ damp: Double) -> Double { alpha >= 0.6 ? alpha : max(alpha * min(1, damp), min(most, alpha * damp)) }
@@ -96,7 +99,7 @@ extension Room {
     func soaking(_ k: Int) -> (area: Double, air: Double) {
         var A = envelope(k).absorption, full = 0.0
         A += Double(clouds.count) * 0.72 * 1.2 * min(1.2, Wool.alpha(Bands.hz[k], Cloud.size.h, gap: Cloud.size.gap) / Wool.alpha(500, Cloud.size.h, gap: Cloud.size.gap))
-        for f in furniture { A += f.soak(k); if f.kind == .tappeto { A -= f.w * f.d * (f.round == true ? Double.pi / 4 : 1) * floor.bands[k] }; switch f.kind { case .armadio, .libreria, .mobileTV, .comodino, .rack, .camino, .stufa: full += f.w * f.d * f.h * f.stuffed; default: break } }
+        for f in furniture { A += f.soak(k); if f.kind == .tappeto { A -= f.w * f.d * (f.round == true ? Double.pi / 4 : 1) * band(.floor, k) }; switch f.kind { case .armadio, .libreria, .mobileTV, .comodino, .rack, .camino, .stufa: full += f.w * f.d * f.h * f.stuffed; default: break } }
         // Chi ascolta assorbe anche lui, e sugli acuti assorbe l'aria.
         A += Double(occupants) * Bands.body[k] + 4 * Bands.air[k] * volume; if let e = extra, e.indices.contains(k) { A = max(A * 0.3, A + e[k]) }
         return (A, max(volume * 0.5, volume - full))

@@ -21,13 +21,13 @@ extension Project {
         let l = r.unsure
         if !l.isEmpty, !told("misti") {
             func all(_ m: Mat) -> (inout Project) -> Void { { p in for i in p.room.unsure { p.room.walls[i] = m }; p.room.knock = true } }
-            ask("muri", L("Come suonano i muri?"), L("Bussa con le nocche in due o tre punti, lontano dagli angoli."), walls: l, [(L("Pieni, fanno male alle dita"), false, all(.muro)), (L("Vuoti, di cartongesso"), false, all(.gesso)), (L("Alcuni pieni, altri vuoti"), false, { $0.done.append(Self.mark + "misti") })])
+            ask("muri", L("Come suonano i muri?"), L("Bussa con le nocche in due o tre punti, lontano dagli angoli."), walls: l, [(L("Pieni, fanno male alle dita"), false, all(.muro)), (L("Vuoti, di cartongesso"), false, all(.gesso)), (L("Sono diversi, o uno manca"), false, { $0.done.append(Self.mark + "misti") }), (L("Rivestiti di legno"), false, all(.legno))])
         }
         if told("misti") { for i in r.knocks {
             let mates = r.mates(i); func one(_ m: Mat) -> (inout Project) -> Void { { p in for k in mates { p.room.walls[k] = m } } }
-            ask("muro\(i)", L("Bussa su: \(wallName(i))"), L("In due o tre punti, lontano dagli angoli."), walls: mates, [(L("Pieno"), false, one(.muro)), (L("Vuoto, di cartongesso"), false, one(.gesso))])
+            ask("muro\(i)", L("Bussa su: \(wallName(i))"), L("In due o tre punti, lontano dagli angoli."), walls: mates, [(L("Pieno"), false, one(.muro)), (L("Vuoto, di cartongesso"), false, one(.gesso)), (L("Rivestito di legno"), false, one(.legno)), (L("Quasi tutto vetro"), false, one(.vetro)), (L("Non c'è, è aperto"), false, one(.aperto))])
         } }
-        if [.muro, .gesso, .legno].contains(r.top) { ask("soffitto", L("Com'è il soffitto?"), L("Se ha faretti incassati, di solito è cartongesso."), [(L("Pieno, intonacato"), r.top == .muro, { $0.room.top = .muro }), (L("Cartongesso"), r.top == .gesso, { $0.room.top = .gesso }), (L("Legno"), r.top == .legno, { $0.room.top = .legno })]) }
+        if [.muro, .gesso, .legno, .quadrotti].contains(r.top) { ask("soffitto", L("Com'è il soffitto?"), L("Una griglia di riquadri sono quadrotti. Liscio con i faretti, di solito è cartongesso."), [(L("Pieno, intonacato"), r.top == .muro, { $0.room.top = .muro }), (L("Cartongesso"), r.top == .gesso, { $0.room.top = .gesso }), (L("A quadrotti, come in ufficio"), r.top == .quadrotti, { $0.room.top = .quadrotti }), (L("Legno"), r.top == .legno, { $0.room.top = .legno })]) }
         ask("pavimento", L("Com'è il pavimento?"), L("Sotto al tappeto, se c'è."), [(L("Piastrelle o marmo"), r.floor == .piastrelle, { $0.room.floor = .piastrelle }), (L("Parquet o laminato"), r.floor == .parquet, { $0.room.floor = .parquet }), (L("Assi di legno su travi"), r.floor == .legno, { $0.room.floor = .legno }), (L("Moquette"), r.floor == .moquette, { $0.room.floor = .moquette })])
         func change(_ ids: [UUID], _ f: @escaping (inout Furniture) -> Void) -> (inout Project) -> Void { { p in for k in p.room.furniture.indices where ids.contains(p.room.furniture[k].id) { f(&p.room.furniture[k]) } } }
         let rugs = r.furniture.filter { $0.kind == .tappeto }, sofas = r.furniture.filter { $0.kind == .divano }

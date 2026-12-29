@@ -1,0 +1,424 @@
+p1	piastrelle	Gres porcellanato lucido, solaio di cemento	Polished porcelain tile, on concrete	0.01	0.01 0.01 0.01 0.02 0.02 0.02	M
+p2	piastrelle	Gres porcellanato lucido, solaio di legno	Polished porcelain tile, on wooden joists	0.109	0.109 0.072 0.04 0.038 0.026 0.026	S
+p3	piastrelle	Gres porcellanato lucido, pavimento rialzato	Polished porcelain tile, on a raised floor	0.099	0.099 0.063 0.035 0.035 0.025 0.024	S
+p4	piastrelle	Gres porcellanato lucido, massetto galleggiante su lana	Polished porcelain tile, on a floating screed	0.04	0.04 0.028 0.015 0.023 0.021 0.021	S
+p5	piastrelle	Gres effetto legno, solaio di cemento	Wood-look porcelain tile, on concrete	0.01	0.01 0.01 0.01 0.02 0.02 0.02	M
+p6	piastrelle	Gres effetto legno, solaio di legno	Wood-look porcelain tile, on wooden joists	0.109	0.109 0.072 0.04 0.038 0.026 0.026	S
+p7	piastrelle	Gres effetto legno, pavimento rialzato	Wood-look porcelain tile, on a raised floor	0.099	0.099 0.063 0.035 0.035 0.025 0.024	S
+p8	piastrelle	Gres effetto legno, massetto galleggiante su lana	Wood-look porcelain tile, on a floating screed	0.04	0.04 0.028 0.015 0.023 0.021 0.021	S
+p9	piastrelle	Ceramica smaltata, solaio di cemento	Glazed ceramic tile, on concrete	0.01	0.01 0.01 0.01 0.02 0.02 0.02	M
+p10	piastrelle	Ceramica smaltata, solaio di legno	Glazed ceramic tile, on wooden joists	0.109	0.109 0.072 0.04 0.038 0.026 0.026	S
+p11	piastrelle	Ceramica smaltata, pavimento rialzato	Glazed ceramic tile, on a raised floor	0.099	0.099 0.063 0.035 0.035 0.025 0.024	S
+p12	piastrelle	Ceramica smaltata, massetto galleggiante su lana	Glazed ceramic tile, on a floating screed	0.04	0.04 0.028 0.015 0.023 0.021 0.021	S
+p13	piastrelle	Marmo lucido, solaio di cemento	Polished marble, on concrete	0.01	0.01 0.01 0.01 0.02 0.02 0.02	M
+p14	piastrelle	Marmo lucido, solaio di legno	Polished marble, on wooden joists	0.109	0.109 0.072 0.04 0.038 0.026 0.026	S
+p15	piastrelle	Marmo lucido, pavimento rialzato	Polished marble, on a raised floor	0.099	0.099 0.063 0.035 0.035 0.025 0.024	S
+p16	piastrelle	Marmo lucido, massetto galleggiante su lana	Polished marble, on a floating screed	0.04	0.04 0.028 0.015 0.023 0.021 0.021	S
+p17	piastrelle	Granito, solaio di cemento	Granite, on concrete	0.01	0.01 0.01 0.01 0.02 0.02 0.02	D
+p18	piastrelle	Granito, solaio di legno	Granite, on wooden joists	0.109	0.109 0.072 0.04 0.038 0.026 0.026	S
+p19	piastrelle	Granito, pavimento rialzato	Granite, on a raised floor	0.099	0.099 0.063 0.035 0.035 0.025 0.024	S
+p20	piastrelle	Granito, massetto galleggiante su lana	Granite, on a floating screed	0.04	0.04 0.028 0.015 0.023 0.021 0.021	S
+p21	piastrelle	Graniglia o cementine, solaio di cemento	Terrazzo or cement tile, on concrete	0.01	0.01 0.01 0.01 0.02 0.02 0.02	D
+p22	piastrelle	Graniglia o cementine, solaio di legno	Terrazzo or cement tile, on wooden joists	0.109	0.109 0.072 0.04 0.038 0.026 0.026	S
+p23	piastrelle	Graniglia o cementine, pavimento rialzato	Terrazzo or cement tile, on a raised floor	0.099	0.099 0.063 0.035 0.035 0.025 0.024	S
+p24	piastrelle	Graniglia o cementine, massetto galleggiante su lana	Terrazzo or cement tile, on a floating screed	0.04	0.04 0.028 0.015 0.023 0.021 0.021	S
+p25	piastrelle	Cotto grezzo, solaio di cemento	Unglazed terracotta, on concrete	0.015	0.015 0.02 0.02 0.025 0.03 0.045	S
+p26	piastrelle	Cotto grezzo, solaio di legno	Unglazed terracotta, on wooden joists	0.114	0.114 0.082 0.049 0.043 0.036 0.051	S
+p27	piastrelle	Cotto grezzo, pavimento rialzato	Unglazed terracotta, on a raised floor	0.104	0.104 0.073 0.044 0.04 0.035 0.049	S
+p28	piastrelle	Cotto grezzo, massetto galleggiante su lana	Unglazed terracotta, on a floating screed	0.045	0.045 0.038 0.025 0.028 0.031 0.046	S
+p29	piastrelle	Pietra naturale ruvida, solaio di cemento	Rough natural stone, on concrete	0.015	0.015 0.02 0.02 0.025 0.03 0.045	S
+p30	piastrelle	Pietra naturale ruvida, solaio di legno	Rough natural stone, on wooden joists	0.114	0.114 0.082 0.049 0.043 0.036 0.051	S
+p31	piastrelle	Pietra naturale ruvida, pavimento rialzato	Rough natural stone, on a raised floor	0.104	0.104 0.073 0.044 0.04 0.035 0.049	S
+p32	piastrelle	Pietra naturale ruvida, massetto galleggiante su lana	Rough natural stone, on a floating screed	0.045	0.045 0.038 0.025 0.028 0.031 0.046	S
+p33	piastrelle	Cemento lucidato, solaio di cemento	Polished concrete, on concrete	0.01	0.01 0.01 0.02 0.02 0.02 0.05	M
+p34	piastrelle	Cemento lucidato, solaio di legno	Polished concrete, on wooden joists	0.109	0.109 0.072 0.049 0.038 0.026 0.056	S
+p35	piastrelle	Cemento lucidato, pavimento rialzato	Polished concrete, on a raised floor	0.099	0.099 0.063 0.044 0.035 0.025 0.054	S
+p36	piastrelle	Cemento lucidato, massetto galleggiante su lana	Polished concrete, on a floating screed	0.04	0.04 0.028 0.025 0.023 0.021 0.051	S
+p37	piastrelle	Cemento grezzo, da garage, solaio di cemento	Raw concrete, garage, on concrete	0.02	0.02 0.03 0.03 0.03 0.04 0.07	M
+p38	piastrelle	Cemento grezzo, da garage, solaio di legno	Raw concrete, garage, on wooden joists	0.118	0.118 0.091 0.059 0.047 0.046 0.076	S
+p39	piastrelle	Cemento grezzo, da garage, pavimento rialzato	Raw concrete, garage, on a raised floor	0.108	0.108 0.082 0.054 0.045 0.045 0.074	S
+p40	piastrelle	Cemento grezzo, da garage, massetto galleggiante su lana	Raw concrete, garage, on a floating screed	0.049	0.049 0.047 0.035 0.033 0.041 0.071	S
+p41	piastrelle	Resina o microcemento, solaio di cemento	Resin or microcement, on concrete	0.01	0.01 0.01 0.02 0.02 0.02 0.05	D
+p42	piastrelle	Resina o microcemento, solaio di legno	Resin or microcement, on wooden joists	0.109	0.109 0.072 0.049 0.038 0.026 0.056	S
+p43	piastrelle	Resina o microcemento, pavimento rialzato	Resin or microcement, on a raised floor	0.099	0.099 0.063 0.044 0.035 0.025 0.054	S
+p44	piastrelle	Resina o microcemento, massetto galleggiante su lana	Resin or microcement, on a floating screed	0.04	0.04 0.028 0.025 0.023 0.021 0.051	S
+p45	piastrelle	Linoleum, solaio di cemento	Linoleum, on concrete	0.02	0.02 0.03 0.03 0.03 0.03 0.02	M
+p46	piastrelle	Linoleum, solaio di legno	Linoleum, on wooden joists	0.118	0.118 0.091 0.059 0.047 0.036 0.026	S
+p47	piastrelle	Linoleum, pavimento rialzato	Linoleum, on a raised floor	0.108	0.108 0.082 0.054 0.045 0.035 0.024	S
+p48	piastrelle	Linoleum, massetto galleggiante su lana	Linoleum, on a floating screed	0.049	0.049 0.047 0.035 0.033 0.031 0.021	S
+p49	piastrelle	Gomma sottile, solaio di cemento	Thin rubber, on concrete	0.02	0.02 0.03 0.03 0.03 0.03 0.02	M
+p50	piastrelle	Gomma sottile, solaio di legno	Thin rubber, on wooden joists	0.118	0.118 0.091 0.059 0.047 0.036 0.026	S
+p51	piastrelle	Gomma sottile, pavimento rialzato	Thin rubber, on a raised floor	0.108	0.108 0.082 0.054 0.045 0.035 0.024	S
+p52	piastrelle	Gomma sottile, massetto galleggiante su lana	Thin rubber, on a floating screed	0.049	0.049 0.047 0.035 0.033 0.031 0.021	S
+p53	piastrelle	PVC o vinile incollato, solaio di cemento	Glued vinyl, on concrete	0.02	0.02 0.03 0.03 0.03 0.03 0.02	D
+p54	piastrelle	PVC o vinile incollato, solaio di legno	Glued vinyl, on wooden joists	0.118	0.118 0.091 0.059 0.047 0.036 0.026	S
+p55	piastrelle	PVC o vinile incollato, pavimento rialzato	Glued vinyl, on a raised floor	0.108	0.108 0.082 0.054 0.045 0.035 0.024	S
+p56	piastrelle	PVC o vinile incollato, massetto galleggiante su lana	Glued vinyl, on a floating screed	0.049	0.049 0.047 0.035 0.033 0.031 0.021	S
+p57	parquet	Parquet incollato, solaio di cemento	Glued-down parquet, on concrete	0.04	0.04 0.04 0.07 0.06 0.06 0.07	S
+p58	parquet	Parquet incollato, solaio di legno	Glued-down parquet, on wooden joists	0.136	0.136 0.1 0.098 0.077 0.066 0.076	S
+p59	parquet	Parquet incollato, pavimento rialzato	Glued-down parquet, on a raised floor	0.126	0.126 0.092 0.093 0.074 0.065 0.074	S
+p60	parquet	Parquet incollato, massetto galleggiante su lana	Glued-down parquet, on a floating screed	0.069	0.069 0.057 0.075 0.063 0.061 0.071	S
+p61	parquet	Parquet flottante sul tappetino, solaio di cemento	Floating engineered wood on underlay, on concrete	0.12	0.12 0.08 0.07 0.07 0.06 0.06	S
+p62	parquet	Parquet flottante sul tappetino, solaio di legno	Floating engineered wood on underlay, on wooden joists	0.208	0.208 0.138 0.098 0.087 0.066 0.066	S
+p63	parquet	Parquet flottante sul tappetino, pavimento rialzato	Floating engineered wood on underlay, on a raised floor	0.199	0.199 0.13 0.093 0.084 0.065 0.064	S
+p64	parquet	Parquet flottante sul tappetino, massetto galleggiante su lana	Floating engineered wood on underlay, on a floating screed	0.146	0.146 0.097 0.075 0.073 0.061 0.061	S
+p65	parquet	Laminato flottante sul tappetino, solaio di cemento	Floating laminate on underlay, on concrete	0.12	0.12 0.08 0.07 0.07 0.06 0.06	S
+p66	parquet	Laminato flottante sul tappetino, solaio di legno	Floating laminate on underlay, on wooden joists	0.208	0.208 0.138 0.098 0.087 0.066 0.066	S
+p67	parquet	Laminato flottante sul tappetino, pavimento rialzato	Floating laminate on underlay, on a raised floor	0.199	0.199 0.13 0.093 0.084 0.065 0.064	S
+p68	parquet	Laminato flottante sul tappetino, massetto galleggiante su lana	Floating laminate on underlay, on a floating screed	0.146	0.146 0.097 0.075 0.073 0.061 0.061	S
+p69	parquet	Vinile a scatto sul tappetino, solaio di cemento	Click vinyl on underlay, on concrete	0.07	0.07 0.06 0.05 0.04 0.04 0.04	S
+p70	parquet	Vinile a scatto sul tappetino, solaio di legno	Click vinyl on underlay, on wooden joists	0.163	0.163 0.119 0.079 0.057 0.046 0.046	S
+p71	parquet	Vinile a scatto sul tappetino, pavimento rialzato	Click vinyl on underlay, on a raised floor	0.154	0.154 0.111 0.074 0.054 0.045 0.044	S
+p72	parquet	Vinile a scatto sul tappetino, massetto galleggiante su lana	Click vinyl on underlay, on a floating screed	0.098	0.098 0.077 0.055 0.043 0.041 0.041	S
+p73	parquet	Bambù, solaio di cemento	Bamboo, on concrete	0.04	0.04 0.04 0.07 0.06 0.06 0.07	S
+p74	parquet	Bambù, solaio di legno	Bamboo, on wooden joists	0.136	0.136 0.1 0.098 0.077 0.066 0.076	S
+p75	parquet	Bambù, pavimento rialzato	Bamboo, on a raised floor	0.126	0.126 0.092 0.093 0.074 0.065 0.074	S
+p76	parquet	Bambù, massetto galleggiante su lana	Bamboo, on a floating screed	0.069	0.069 0.057 0.075 0.063 0.061 0.071	S
+p77	parquet	Sughero verniciato, solaio di cemento	Sealed cork, on concrete	0.02	0.02 0.03 0.04 0.04 0.05 0.05	S
+p78	parquet	Sughero verniciato, solaio di legno	Sealed cork, on wooden joists	0.118	0.118 0.091 0.069 0.057 0.056 0.056	S
+p79	parquet	Sughero verniciato, pavimento rialzato	Sealed cork, on a raised floor	0.108	0.108 0.082 0.064 0.054 0.055 0.054	S
+p80	parquet	Sughero verniciato, massetto galleggiante su lana	Sealed cork, on a floating screed	0.049	0.049 0.047 0.045 0.043 0.051 0.051	S
+p81	moquette	Moquette sottile incollata, solaio di cemento	Thin glued carpet, on concrete	0.02	0.02 0.04 0.08 0.2 0.35 0.4	M
+p82	moquette	Moquette sottile incollata, solaio di legno	Thin glued carpet, on wooden joists	0.118	0.118 0.1 0.108 0.214 0.354 0.404	S
+p83	moquette	Moquette sottile incollata, pavimento rialzato	Thin glued carpet, on a raised floor	0.108	0.108 0.092 0.103 0.212 0.353 0.402	S
+p84	moquette	Moquette sottile incollata, massetto galleggiante su lana	Thin glued carpet, on a floating screed	0.049	0.049 0.057 0.085 0.202 0.351 0.401	S
+p85	moquette	Moquette agugliata, 5 mm, solaio di cemento	Needle felt carpet, 5 mm, on concrete	0.02	0.02 0.02 0.05 0.15 0.3 0.4	M
+p86	moquette	Moquette agugliata, 5 mm, solaio di legno	Needle felt carpet, 5 mm, on wooden joists	0.118	0.118 0.082 0.079 0.165 0.304 0.404	S
+p87	moquette	Moquette agugliata, 5 mm, pavimento rialzato	Needle felt carpet, 5 mm, on a raised floor	0.108	0.108 0.073 0.074 0.163 0.304 0.402	S
+p88	moquette	Moquette agugliata, 5 mm, massetto galleggiante su lana	Needle felt carpet, 5 mm, on a floating screed	0.049	0.049 0.038 0.055 0.153 0.301 0.401	S
+p89	moquette	Moquette 6 mm su schiuma chiusa, solaio di cemento	6 mm carpet on closed-cell foam, on concrete	0.03	0.03 0.09 0.25 0.31 0.33 0.44	M
+p90	moquette	Moquette 6 mm su schiuma chiusa, solaio di legno	6 mm carpet on closed-cell foam, on wooden joists	0.127	0.127 0.147 0.272 0.322 0.334 0.443	S
+p91	moquette	Moquette 6 mm su schiuma chiusa, pavimento rialzato	6 mm carpet on closed-cell foam, on a raised floor	0.117	0.117 0.139 0.269 0.32 0.333 0.442	S
+p92	moquette	Moquette 6 mm su schiuma chiusa, massetto galleggiante su lana	6 mm carpet on closed-cell foam, on a floating screed	0.059	0.059 0.106 0.254 0.312 0.331 0.441	S
+p93	moquette	Moquette 6 mm su schiuma aperta, solaio di cemento	6 mm carpet on open-cell foam, on concrete	0.03	0.03 0.09 0.2 0.54 0.7 0.72	M
+p94	moquette	Moquette 6 mm su schiuma aperta, solaio di legno	6 mm carpet on open-cell foam, on wooden joists	0.127	0.127 0.147 0.224 0.548 0.702 0.722	S
+p95	moquette	Moquette 6 mm su schiuma aperta, pavimento rialzato	6 mm carpet on open-cell foam, on a raised floor	0.117	0.117 0.139 0.22 0.547 0.702 0.721	S
+p96	moquette	Moquette 6 mm su schiuma aperta, massetto galleggiante su lana	6 mm carpet on open-cell foam, on a floating screed	0.059	0.059 0.106 0.204 0.541 0.7 0.72	S
+p97	moquette	Moquette 9 mm sul feltro, solaio di cemento	9 mm carpet on felt, on concrete	0.08	0.08 0.08 0.3 0.6 0.75 0.8	M
+p98	moquette	Moquette 9 mm sul feltro, solaio di legno	9 mm carpet on felt, on wooden joists	0.172	0.172 0.138 0.321 0.607 0.752 0.801	S
+p99	moquette	Moquette 9 mm sul feltro, pavimento rialzato	9 mm carpet on felt, on a raised floor	0.163	0.163 0.13 0.318 0.606 0.751 0.801	S
+p100	moquette	Moquette 9 mm sul feltro, massetto galleggiante su lana	9 mm carpet on felt, on a floating screed	0.108	0.108 0.097 0.304 0.601 0.75 0.8	S
+p101	moquette	Moquette morbida, 10 mm, solaio di cemento	Soft carpet, 10 mm, on concrete	0.09	0.09 0.08 0.21 0.26 0.27 0.37	M
+p102	moquette	Moquette morbida, 10 mm, solaio di legno	Soft carpet, 10 mm, on wooden joists	0.181	0.181 0.138 0.234 0.273 0.274 0.374	S
+p103	moquette	Moquette morbida, 10 mm, pavimento rialzato	Soft carpet, 10 mm, on a raised floor	0.172	0.172 0.13 0.23 0.271 0.274 0.373	S
+p104	moquette	Moquette morbida, 10 mm, massetto galleggiante su lana	Soft carpet, 10 mm, on a floating screed	0.117	0.117 0.097 0.214 0.262 0.271 0.371	S
+p105	moquette	Moquette a pelo lungo sul feltro, solaio di cemento	Shag carpet on felt, on concrete	0.11	0.11 0.14 0.37 0.43 0.27 0.25	M
+p106	moquette	Moquette a pelo lungo sul feltro, solaio di legno	Shag carpet on felt, on wooden joists	0.199	0.199 0.194 0.389 0.44 0.274 0.254	S
+p107	moquette	Moquette a pelo lungo sul feltro, pavimento rialzato	Shag carpet on felt, on a raised floor	0.19	0.19 0.186 0.386 0.439 0.274 0.253	S
+p108	moquette	Moquette a pelo lungo sul feltro, massetto galleggiante su lana	Shag carpet on felt, on a floating screed	0.137	0.137 0.155 0.373 0.432 0.271 0.251	S
+p109	moquette	Moquette spessa col sottofondo, solaio di cemento	Thick carpet with hair pad, on concrete	0.1	0.1 0.4 0.62 0.7 0.63 0.88	M
+p110	moquette	Moquette spessa col sottofondo, solaio di legno	Thick carpet with hair pad, on wooden joists	0.19	0.19 0.438 0.631 0.705 0.632 0.881	S
+p111	moquette	Moquette spessa col sottofondo, pavimento rialzato	Thick carpet with hair pad, on a raised floor	0.181	0.181 0.432 0.63 0.704 0.632 0.88	S
+p112	moquette	Moquette spessa col sottofondo, massetto galleggiante su lana	Thick carpet with hair pad, on a floating screed	0.127	0.127 0.411 0.622 0.701 0.63 0.88	S
+p113	moquette	Moquette di gomma, da palestra, solaio di cemento	Rubber gym carpet, on concrete	0.04	0.04 0.04 0.08 0.12 0.1 0.1	M
+p114	moquette	Moquette di gomma, da palestra, solaio di legno	Rubber gym carpet, on wooden joists	0.136	0.136 0.1 0.108 0.136 0.105 0.105	S
+p115	moquette	Moquette di gomma, da palestra, pavimento rialzato	Rubber gym carpet, on a raised floor	0.126	0.126 0.092 0.103 0.133 0.105 0.104	S
+p116	moquette	Moquette di gomma, da palestra, massetto galleggiante su lana	Rubber gym carpet, on a floating screed	0.069	0.069 0.057 0.085 0.123 0.101 0.101	S
+p117	moquette	Cocco o sisal, spesso, solaio di cemento	Thick coir or sisal, on concrete	0.1	0.1 0.13 0.22 0.35 0.47 0.57	M
+p118	moquette	Cocco o sisal, spesso, solaio di legno	Thick coir or sisal, on wooden joists	0.19	0.19 0.185 0.243 0.362 0.473 0.573	S
+p119	moquette	Cocco o sisal, spesso, pavimento rialzato	Thick coir or sisal, on a raised floor	0.181	0.181 0.177 0.24 0.36 0.473 0.572	S
+p120	moquette	Cocco o sisal, spesso, massetto galleggiante su lana	Thick coir or sisal, on a floating screed	0.127	0.127 0.146 0.224 0.352 0.471 0.57	S
+p121	legno	Assi di legno su travi	Floorboards on joists	0.1	0.1 0.07 0.06 0.06 0.06 0.06	M
+p122	legno	Assi doppie su travetti e cemento	Double boards on battens	0.09	0.09 0.06 0.05 0.05 0.05 0.04	M
+p123	legno	OSB o compensato su travetti	OSB or plywood on battens	0.18	0.18 0.12 0.1 0.09 0.08 0.07	M
+p124	legno	Tatami	Tatami	0.1	0.1 0.13 0.22 0.35 0.47 0.57	S
+p125	legno	Terra battuta o ghiaia, cantina	Packed earth or gravel, cellar	0.15	0.15 0.25 0.4 0.55 0.6 0.6	S
+m1	muro	Mattone pieno, pitturato liscio	Solid brick, smooth paint	0.01	0.01 0.02 0.02 0.03 0.03 0.04	M
+m2	muro	Mattone pieno, intonaco ruvido	Solid brick, rough plaster	0.03	0.03 0.03 0.03 0.04 0.05 0.07	M
+m3	muro	Mattone pieno, carta da parati	Solid brick, wallpaper	0.02	0.02 0.03 0.04 0.05 0.06 0.07	S
+m4	piastrelle	Mattone pieno, piastrelle	Solid brick, tiled	0.01	0.01 0.01 0.01 0.02 0.02 0.02	M
+m5	mattone	Mattone pieno, mattone a vista pitturato	Solid brick, painted exposed brick	0.01	0.01 0.01 0.02 0.02 0.02 0.02	M
+m6	mattone	Mattone pieno, mattone a vista con fughe profonde	Solid brick, exposed brick, deep joints	0.08	0.08 0.09 0.12 0.16 0.22 0.24	M
+m7	muro	Mattone pieno, tessuto teso sottile	Solid brick, thin stretched fabric	0.03	0.03 0.04 0.11 0.17 0.24 0.35	S
+m8	muro	Mattone pieno, sughero 5 mm	Solid brick, 5 mm cork	0.02	0.02 0.04 0.08 0.14 0.2 0.22	S
+m9	muro	Mattone forato 8 cm, pitturato liscio	Hollow brick, 8 cm, smooth paint	0.03	0.03 0.03 0.02 0.03 0.03 0.04	S
+m10	muro	Mattone forato 8 cm, intonaco ruvido	Hollow brick, 8 cm, rough plaster	0.049	0.049 0.04 0.03 0.04 0.05 0.07	S
+m11	muro	Mattone forato 8 cm, carta da parati	Hollow brick, 8 cm, wallpaper	0.04	0.04 0.04 0.04 0.05 0.06 0.07	S
+m12	piastrelle	Mattone forato 8 cm, piastrelle	Hollow brick, 8 cm, tiled	0.03	0.03 0.02 0.01 0.02 0.02 0.02	S
+m13	mattone	Mattone forato 8 cm, mattone a vista pitturato	Hollow brick, 8 cm, painted exposed brick	0.03	0.03 0.02 0.02 0.02 0.02 0.02	S
+m14	mattone	Mattone forato 8 cm, mattone a vista con fughe profonde	Hollow brick, 8 cm, exposed brick, deep joints	0.098	0.098 0.099 0.12 0.16 0.22 0.24	S
+m15	muro	Mattone forato 8 cm, tessuto teso sottile	Hollow brick, 8 cm, thin stretched fabric	0.049	0.049 0.05 0.11 0.17 0.24 0.35	S
+m16	muro	Mattone forato 8 cm, sughero 5 mm	Hollow brick, 8 cm, 5 mm cork	0.04	0.04 0.05 0.08 0.14 0.2 0.22	S
+m17	muro	Mattone forato 12 cm, pitturato liscio	Hollow brick, 12 cm, smooth paint	0.02	0.02 0.03 0.02 0.03 0.03 0.04	S
+m18	muro	Mattone forato 12 cm, intonaco ruvido	Hollow brick, 12 cm, rough plaster	0.04	0.04 0.04 0.03 0.04 0.05 0.07	S
+m19	muro	Mattone forato 12 cm, carta da parati	Hollow brick, 12 cm, wallpaper	0.03	0.03 0.04 0.04 0.05 0.06 0.07	S
+m20	piastrelle	Mattone forato 12 cm, piastrelle	Hollow brick, 12 cm, tiled	0.02	0.02 0.02 0.01 0.02 0.02 0.02	S
+m21	mattone	Mattone forato 12 cm, mattone a vista pitturato	Hollow brick, 12 cm, painted exposed brick	0.02	0.02 0.02 0.02 0.02 0.02 0.02	S
+m22	mattone	Mattone forato 12 cm, mattone a vista con fughe profonde	Hollow brick, 12 cm, exposed brick, deep joints	0.089	0.089 0.099 0.12 0.16 0.22 0.24	S
+m23	muro	Mattone forato 12 cm, tessuto teso sottile	Hollow brick, 12 cm, thin stretched fabric	0.04	0.04 0.05 0.11 0.17 0.24 0.35	S
+m24	muro	Mattone forato 12 cm, sughero 5 mm	Hollow brick, 12 cm, 5 mm cork	0.03	0.03 0.05 0.08 0.14 0.2 0.22	S
+m25	muro	Doppio muro con aria in mezzo, pitturato liscio	Cavity wall, smooth paint	0.02	0.02 0.02 0.02 0.03 0.03 0.04	S
+m26	muro	Doppio muro con aria in mezzo, intonaco ruvido	Cavity wall, rough plaster	0.04	0.04 0.03 0.03 0.04 0.05 0.07	S
+m27	muro	Doppio muro con aria in mezzo, carta da parati	Cavity wall, wallpaper	0.03	0.03 0.03 0.04 0.05 0.06 0.07	S
+m28	piastrelle	Doppio muro con aria in mezzo, piastrelle	Cavity wall, tiled	0.02	0.02 0.01 0.01 0.02 0.02 0.02	S
+m29	muro	Doppio muro con aria in mezzo, tessuto teso sottile	Cavity wall, thin stretched fabric	0.04	0.04 0.04 0.11 0.17 0.24 0.35	S
+m30	muro	Doppio muro con aria in mezzo, sughero 5 mm	Cavity wall, 5 mm cork	0.03	0.03 0.04 0.08 0.14 0.2 0.22	S
+m31	muro	Cemento armato, pitturato liscio	Reinforced concrete, smooth paint	0.01	0.01 0.02 0.02 0.03 0.03 0.04	M
+m32	muro	Cemento armato, intonaco ruvido	Reinforced concrete, rough plaster	0.03	0.03 0.03 0.03 0.04 0.05 0.07	M
+m33	muro	Cemento armato, carta da parati	Reinforced concrete, wallpaper	0.02	0.02 0.03 0.04 0.05 0.06 0.07	S
+m34	piastrelle	Cemento armato, piastrelle	Reinforced concrete, tiled	0.01	0.01 0.01 0.01 0.02 0.02 0.02	M
+m35	muro	Cemento armato, tessuto teso sottile	Reinforced concrete, thin stretched fabric	0.03	0.03 0.04 0.11 0.17 0.24 0.35	S
+m36	muro	Cemento armato, sughero 5 mm	Reinforced concrete, 5 mm cork	0.02	0.02 0.04 0.08 0.14 0.2 0.22	S
+m37	muro	Pannello prefabbricato di cemento, pitturato liscio	Precast concrete panel, smooth paint	0.01	0.01 0.02 0.02 0.03 0.03 0.04	M
+m38	muro	Pannello prefabbricato di cemento, intonaco ruvido	Precast concrete panel, rough plaster	0.03	0.03 0.03 0.03 0.04 0.05 0.07	M
+m39	muro	Pannello prefabbricato di cemento, carta da parati	Precast concrete panel, wallpaper	0.02	0.02 0.03 0.04 0.05 0.06 0.07	S
+m40	piastrelle	Pannello prefabbricato di cemento, piastrelle	Precast concrete panel, tiled	0.01	0.01 0.01 0.01 0.02 0.02 0.02	M
+m41	muro	Pannello prefabbricato di cemento, tessuto teso sottile	Precast concrete panel, thin stretched fabric	0.03	0.03 0.04 0.11 0.17 0.24 0.35	S
+m42	muro	Pannello prefabbricato di cemento, sughero 5 mm	Precast concrete panel, 5 mm cork	0.02	0.02 0.04 0.08 0.14 0.2 0.22	S
+m43	muro	Blocchi di cemento, pitturato liscio	Concrete block, smooth paint	0.02	0.02 0.03 0.02 0.03 0.03 0.04	S
+m44	muro	Blocchi di cemento, intonaco ruvido	Concrete block, rough plaster	0.04	0.04 0.04 0.03 0.04 0.05 0.07	S
+m45	muro	Blocchi di cemento, carta da parati	Concrete block, wallpaper	0.03	0.03 0.04 0.04 0.05 0.06 0.07	S
+m46	piastrelle	Blocchi di cemento, piastrelle	Concrete block, tiled	0.02	0.02 0.02 0.01 0.02 0.02 0.02	S
+m47	mattone	Blocchi di cemento, mattone a vista pitturato	Concrete block, painted exposed brick	0.02	0.02 0.02 0.02 0.02 0.02 0.02	S
+m48	mattone	Blocchi di cemento, mattone a vista con fughe profonde	Concrete block, exposed brick, deep joints	0.089	0.089 0.099 0.12 0.16 0.22 0.24	S
+m49	muro	Blocchi di cemento, tessuto teso sottile	Concrete block, thin stretched fabric	0.04	0.04 0.05 0.11 0.17 0.24 0.35	S
+m50	muro	Blocchi di cemento, sughero 5 mm	Concrete block, 5 mm cork	0.03	0.03 0.05 0.08 0.14 0.2 0.22	S
+m51	muro	Cemento cellulare, pitturato liscio	Aerated concrete, smooth paint	0.03	0.03 0.04 0.03 0.04 0.03 0.04	S
+m52	muro	Cemento cellulare, intonaco ruvido	Aerated concrete, rough plaster	0.049	0.049 0.049 0.04 0.05 0.05 0.07	S
+m53	muro	Cemento cellulare, carta da parati	Aerated concrete, wallpaper	0.04	0.04 0.049 0.05 0.06 0.06 0.07	S
+m54	piastrelle	Cemento cellulare, piastrelle	Aerated concrete, tiled	0.03	0.03 0.03 0.02 0.03 0.02 0.02	S
+m55	muro	Cemento cellulare, tessuto teso sottile	Aerated concrete, thin stretched fabric	0.049	0.049 0.059 0.119 0.178 0.24 0.35	S
+m56	muro	Cemento cellulare, sughero 5 mm	Aerated concrete, 5 mm cork	0.04	0.04 0.059 0.089 0.149 0.2 0.22	S
+m57	muro	Pietra, pitturato liscio	Stone, smooth paint	0.01	0.01 0.02 0.02 0.03 0.03 0.04	M
+m58	muro	Pietra, intonaco ruvido	Stone, rough plaster	0.03	0.03 0.03 0.03 0.04 0.05 0.07	M
+m59	muro	Pietra, carta da parati	Stone, wallpaper	0.02	0.02 0.03 0.04 0.05 0.06 0.07	S
+m60	piastrelle	Pietra, piastrelle	Stone, tiled	0.01	0.01 0.01 0.01 0.02 0.02 0.02	M
+m61	mattone	Pietra, mattone a vista pitturato	Stone, painted exposed brick	0.01	0.01 0.01 0.02 0.02 0.02 0.02	M
+m62	mattone	Pietra, mattone a vista con fughe profonde	Stone, exposed brick, deep joints	0.08	0.08 0.09 0.12 0.16 0.22 0.24	M
+m63	muro	Pietra, tessuto teso sottile	Stone, thin stretched fabric	0.03	0.03 0.04 0.11 0.17 0.24 0.35	S
+m64	muro	Pietra, sughero 5 mm	Stone, 5 mm cork	0.02	0.02 0.04 0.08 0.14 0.2 0.22	S
+m65	muro	Tufo, pitturato liscio	Tuff stone, smooth paint	0.02	0.02 0.04 0.04 0.049 0.049 0.059	S
+m66	muro	Tufo, intonaco ruvido	Tuff stone, rough plaster	0.04	0.04 0.049 0.049 0.059 0.069 0.089	S
+m67	muro	Tufo, carta da parati	Tuff stone, wallpaper	0.03	0.03 0.049 0.059 0.069 0.079 0.089	S
+m68	piastrelle	Tufo, piastrelle	Tuff stone, tiled	0.02	0.02 0.03 0.03 0.04 0.04 0.04	S
+m69	mattone	Tufo, mattone a vista pitturato	Tuff stone, painted exposed brick	0.02	0.02 0.03 0.04 0.04 0.04 0.04	S
+m70	mattone	Tufo, mattone a vista con fughe profonde	Tuff stone, exposed brick, deep joints	0.089	0.089 0.108 0.138 0.177 0.236 0.255	S
+m71	muro	Tufo, tessuto teso sottile	Tuff stone, thin stretched fabric	0.04	0.04 0.059 0.128 0.187 0.255 0.363	S
+m72	muro	Tufo, sughero 5 mm	Tuff stone, 5 mm cork	0.03	0.03 0.059 0.098 0.157 0.216 0.236	S
+m73	muro	Terra cruda o paglia intonacata, pitturato liscio	Rammed earth or plastered straw, smooth paint	0.04	0.04 0.049 0.04 0.04 0.04 0.05	S
+m74	muro	Terra cruda o paglia intonacata, intonaco ruvido	Rammed earth or plastered straw, rough plaster	0.059	0.059 0.059 0.049 0.05 0.06 0.079	S
+m75	muro	Terra cruda o paglia intonacata, carta da parati	Rammed earth or plastered straw, wallpaper	0.049	0.049 0.059 0.059 0.06 0.069 0.079	S
+m76	piastrelle	Terra cruda o paglia intonacata, piastrelle	Rammed earth or plastered straw, tiled	0.04	0.04 0.04 0.03 0.03 0.03 0.03	S
+m77	muro	Terra cruda o paglia intonacata, tessuto teso sottile	Rammed earth or plastered straw, thin stretched fabric	0.059	0.059 0.069 0.128 0.178 0.248 0.357	S
+m78	muro	Terra cruda o paglia intonacata, sughero 5 mm	Rammed earth or plastered straw, 5 mm cork	0.049	0.049 0.069 0.098 0.149 0.208 0.228	S
+m79	gesso	Cartongesso singolo, vuoto dentro, pitturato liscio	Single drywall, empty cavity, smooth paint	0.245	0.245 0.125 0.075 0.069 0.064 0.074	D
+m80	gesso	Cartongesso singolo, vuoto dentro, intonaco ruvido	Single drywall, empty cavity, rough plaster	0.253	0.253 0.134 0.084 0.079 0.083 0.102	S
+m81	gesso	Cartongesso singolo, vuoto dentro, carta da parati	Single drywall, empty cavity, wallpaper	0.245	0.245 0.134 0.094 0.088 0.093 0.102	S
+m82	gesso	Cartongesso singolo, vuoto dentro, piastrelle	Single drywall, empty cavity, tiled	0.245	0.245 0.125 0.075 0.06 0.055 0.055	S
+m83	gesso	Cartongesso singolo, vuoto dentro, tessuto teso sottile	Single drywall, empty cavity, thin stretched fabric	0.253	0.253 0.143 0.158 0.201 0.263 0.367	S
+m84	gesso	Cartongesso singolo, vuoto dentro, sughero 5 mm	Single drywall, empty cavity, 5 mm cork	0.245	0.245 0.143 0.131 0.173 0.225 0.244	S
+m85	gesso	Cartongesso singolo con lana dentro, pitturato liscio	Single drywall with wool, smooth paint	0.175	0.175 0.125 0.08 0.069 0.05 0.054	S
+m86	gesso	Cartongesso singolo con lana dentro, intonaco ruvido	Single drywall with wool, rough plaster	0.183	0.183 0.134 0.089 0.079 0.069 0.083	S
+m87	gesso	Cartongesso singolo con lana dentro, carta da parati	Single drywall with wool, wallpaper	0.175	0.175 0.134 0.098 0.088 0.078 0.083	S
+m88	gesso	Cartongesso singolo con lana dentro, piastrelle	Single drywall with wool, tiled	0.175	0.175 0.125 0.08 0.06 0.04 0.035	S
+m89	gesso	Cartongesso singolo con lana dentro, tessuto teso sottile	Single drywall with wool, thin stretched fabric	0.183	0.183 0.143 0.163 0.201 0.251 0.353	S
+m90	gesso	Cartongesso singolo con lana dentro, sughero 5 mm	Single drywall with wool, 5 mm cork	0.175	0.175 0.143 0.135 0.173 0.213 0.228	S
+m91	gesso	Cartongesso doppio con lana dentro, pitturato liscio	Double drywall with wool, smooth paint	0.15	0.15 0.1 0.06 0.05 0.05 0.069	M
+m92	gesso	Cartongesso doppio con lana dentro, intonaco ruvido	Double drywall with wool, rough plaster	0.158	0.158 0.109 0.069 0.059 0.069 0.098	S
+m93	gesso	Cartongesso doppio con lana dentro, carta da parati	Double drywall with wool, wallpaper	0.15	0.15 0.109 0.079 0.069 0.078 0.098	S
+m94	gesso	Cartongesso doppio con lana dentro, piastrelle	Double drywall with wool, tiled	0.15	0.15 0.1 0.06 0.04 0.04 0.05	S
+m95	gesso	Cartongesso doppio con lana dentro, tessuto teso sottile	Double drywall with wool, thin stretched fabric	0.158	0.158 0.118 0.145 0.184 0.251 0.364	S
+m96	gesso	Cartongesso doppio con lana dentro, sughero 5 mm	Double drywall with wool, 5 mm cork	0.15	0.15 0.118 0.116 0.155 0.213 0.24	S
+m97	gesso	Contromuro di cartongesso sul muro, pitturato liscio	Drywall lining on masonry, smooth paint	0.175	0.175 0.125 0.08 0.069 0.05 0.054	S
+m98	gesso	Contromuro di cartongesso sul muro, intonaco ruvido	Drywall lining on masonry, rough plaster	0.183	0.183 0.134 0.089 0.079 0.069 0.083	S
+m99	gesso	Contromuro di cartongesso sul muro, carta da parati	Drywall lining on masonry, wallpaper	0.175	0.175 0.134 0.098 0.088 0.078 0.083	S
+m100	gesso	Contromuro di cartongesso sul muro, piastrelle	Drywall lining on masonry, tiled	0.175	0.175 0.125 0.08 0.06 0.04 0.035	S
+m101	gesso	Contromuro di cartongesso sul muro, tessuto teso sottile	Drywall lining on masonry, thin stretched fabric	0.183	0.183 0.143 0.163 0.201 0.251 0.353	S
+m102	gesso	Contromuro di cartongesso sul muro, sughero 5 mm	Drywall lining on masonry, 5 mm cork	0.175	0.175 0.143 0.135 0.173 0.213 0.228	S
+m103	gesso	Cartongesso incollato al muro, pitturato liscio	Drywall glued to masonry, smooth paint	0.08	0.08 0.05 0.04 0.05 0.05 0.069	S
+m104	gesso	Cartongesso incollato al muro, intonaco ruvido	Drywall glued to masonry, rough plaster	0.089	0.089 0.06 0.05 0.059 0.069 0.098	S
+m105	gesso	Cartongesso incollato al muro, carta da parati	Drywall glued to masonry, wallpaper	0.08	0.08 0.06 0.059 0.069 0.078 0.098	S
+m106	gesso	Cartongesso incollato al muro, piastrelle	Drywall glued to masonry, tiled	0.08	0.08 0.05 0.04 0.04 0.04 0.05	S
+m107	gesso	Cartongesso incollato al muro, tessuto teso sottile	Drywall glued to masonry, thin stretched fabric	0.089	0.089 0.069 0.126 0.184 0.251 0.364	S
+m108	gesso	Cartongesso incollato al muro, sughero 5 mm	Drywall glued to masonry, 5 mm cork	0.08	0.08 0.069 0.098 0.155 0.213 0.24	S
+m109	gesso	Lastra di gesso su telaio di legno, pitturato liscio	Drywall on wood studs, smooth paint	0.2	0.2 0.085 0.05 0.06 0.074 0.098	D
+m110	gesso	Lastra di gesso su telaio di legno, intonaco ruvido	Drywall on wood studs, rough plaster	0.208	0.208 0.094 0.06 0.069 0.093 0.126	S
+m111	gesso	Lastra di gesso su telaio di legno, carta da parati	Drywall on wood studs, wallpaper	0.2	0.2 0.094 0.069 0.079 0.102 0.126	S
+m112	gesso	Lastra di gesso su telaio di legno, piastrelle	Drywall on wood studs, tiled	0.2	0.2 0.085 0.05 0.05 0.065 0.08	S
+m113	gesso	Lastra di gesso su telaio di legno, tessuto teso sottile	Drywall on wood studs, thin stretched fabric	0.208	0.208 0.103 0.136 0.193 0.271 0.384	S
+m114	gesso	Lastra di gesso su telaio di legno, sughero 5 mm	Drywall on wood studs, 5 mm cork	0.2	0.2 0.103 0.107 0.164 0.233 0.264	S
+m115	gesso	Canniccio e gesso, casa antica, pitturato liscio	Lath and plaster, old house, smooth paint	0.14	0.14 0.1 0.06 0.06 0.05 0.049	S
+m116	gesso	Canniccio e gesso, casa antica, intonaco ruvido	Lath and plaster, old house, rough plaster	0.149	0.149 0.109 0.069 0.069 0.069 0.079	S
+m117	gesso	Canniccio e gesso, casa antica, carta da parati	Lath and plaster, old house, wallpaper	0.14	0.14 0.109 0.079 0.079 0.078 0.079	S
+m118	gesso	Canniccio e gesso, casa antica, piastrelle	Lath and plaster, old house, tiled	0.14	0.14 0.1 0.06 0.05 0.04 0.03	S
+m119	gesso	Canniccio e gesso, casa antica, tessuto teso sottile	Lath and plaster, old house, thin stretched fabric	0.149	0.149 0.118 0.145 0.193 0.251 0.35	S
+m120	gesso	Canniccio e gesso, casa antica, sughero 5 mm	Lath and plaster, old house, 5 mm cork	0.14	0.14 0.118 0.116 0.164 0.213 0.224	S
+m121	legno	Perline di legno su listelli	Wood boards on battens	0.27	0.27 0.23 0.22 0.15 0.1 0.07	M
+m122	legno	Compensato sottile su listelli	Thin plywood on battens	0.42	0.42 0.21 0.1 0.08 0.06 0.06	M
+m123	legno	Legno 16 mm su telaio	16 mm wood on studs	0.18	0.18 0.12 0.1 0.09 0.08 0.07	M
+m124	legno	Tronchi massicci, baita	Solid logs, cabin	0.08	0.08 0.07 0.07 0.07 0.07 0.07	S
+m125	legno	Legno a strati (X-lam)	Cross-laminated timber	0.06	0.06 0.05 0.05 0.05 0.05 0.05	S
+m126	legno	Porta o parete scorrevole di legno	Sliding wood wall or door	0.14	0.14 0.1 0.06 0.08 0.1 0.1	M
+m127	vetro	Vetro singolo, 3 mm	Single glass, 3 mm	0.08	0.08 0.04 0.03 0.03 0.02 0.02	M
+m128	vetro	Vetrata doppia, 10 mm d'aria	Double glazing, 10 mm gap	0.1	0.1 0.07 0.05 0.03 0.02 0.02	M
+m129	vetro	Vetrata doppia, oltre 30 mm d'aria	Double glazing, 30 mm+ gap	0.15	0.15 0.05 0.03 0.03 0.02 0.02	M
+m130	vetro	Vetromattone	Glass block	0.02	0.02 0.02 0.02 0.02 0.02 0.02	S
+m131	vetro	Lamiera, container	Sheet metal, container	0.2	0.2 0.1 0.05 0.04 0.03 0.03	S
+m132	tenda	Tenda leggera su tutta la parete	Light curtain, full wall	0.03	0.03 0.12 0.15 0.27 0.37 0.42	M
+m133	tenda	Tenda fitta su tutta la parete	Dense curtain, full wall	0.06	0.06 0.1 0.38 0.63 0.7 0.73	M
+m134	tenda	Tenda di velluto tesa	Flat velvet curtain	0.05	0.05 0.12 0.35 0.45 0.38 0.36	M
+m135	tenda	Tenda pesante arricciata	Heavy pleated curtain	0.3	0.3 0.45 0.65 0.56 0.59 0.71	M
+m136	tenda	Tenda da studio, a 22 cm dal muro	Studio curtain, 22 cm off the wall	0.36	0.36 0.26 0.51 0.45 0.62 0.76	M
+m137	aperto	Aperto su un'altra stanza	Open to another room	0.85	0.85 0.88 0.9 0.92 0.94 0.95	S
+m138	aperto	Aperto su un corridoio	Open to a hallway	0.55	0.55 0.6 0.65 0.7 0.72 0.75	S
+m139	aperto	Aperto sulla scala	Open to a stairwell	0.7	0.7 0.75 0.8 0.82 0.85 0.88	S
+m140	trappola	Lana di roccia 5 cm su tutta la parete	5 cm rockwool, full wall	0.081	0.23 0.59 0.86 0.86 0.86 0.86	M
+m141	trappola	Schiuma piramidale su tutta la parete	Pyramid foam, full wall	0.025	0.07 0.07 0.2 0.41 0.75 0.97	S
+m142	trappola	Intonaco fonoassorbente, 25 mm	Acoustic plaster, 25 mm	0.06	0.17 0.36 0.66 0.65 0.62 0.68	M
+s1	muro	Solaio di cemento, intonacato liscio	Concrete slab, smooth plaster	0.01	0.01 0.02 0.02 0.03 0.03 0.04	M
+s2	muro	Solaio di cemento, intonaco ruvido	Concrete slab, rough plaster	0.03	0.03 0.03 0.03 0.04 0.05 0.07	M
+s3	muro	Solaio di cemento, a vista	Concrete slab, exposed	0.02	0.02 0.03 0.03 0.03 0.04 0.07	M
+s4	muro	Laterocemento, intonacato liscio	Hollow-block slab, smooth plaster	0.02	0.02 0.03 0.02 0.03 0.03 0.04	S
+s5	muro	Laterocemento, intonaco ruvido	Hollow-block slab, rough plaster	0.04	0.04 0.04 0.03 0.04 0.05 0.07	S
+s6	muro	Laterocemento, a vista	Hollow-block slab, exposed	0.03	0.03 0.04 0.03 0.03 0.04 0.07	S
+s7	muro	Volta di mattoni, intonacato liscio	Brick vault, smooth plaster	0.01	0.01 0.02 0.02 0.03 0.03 0.04	M
+s8	muro	Volta di mattoni, intonaco ruvido	Brick vault, rough plaster	0.03	0.03 0.03 0.03 0.04 0.05 0.07	M
+s9	muro	Volta di mattoni, a vista	Brick vault, exposed	0.02	0.02 0.03 0.03 0.03 0.04 0.07	M
+s10	muro	Volta di pietra, intonacato liscio	Stone vault, smooth plaster	0.01	0.01 0.02 0.02 0.03 0.03 0.04	M
+s11	muro	Volta di pietra, intonaco ruvido	Stone vault, rough plaster	0.03	0.03 0.03 0.03 0.04 0.05 0.07	M
+s12	muro	Volta di pietra, a vista	Stone vault, exposed	0.02	0.02 0.03 0.03 0.03 0.04 0.07	M
+s13	gesso	Cartongesso, una lastra, 5 cm d'aria, vuoto sopra	Drywall, one board, 5 cm gap, empty above	0.12	0.12 0.09 0.06 0.048 0.024 0.012	S
+s14	gesso	Cartongesso, due lastre, 5 cm d'aria, vuoto sopra	Drywall, two boards, 5 cm gap, empty above	0.084	0.084 0.063 0.042 0.034 0.017 0.008	S
+s15	gesso	Cartongesso, una lastra, 5 cm d'aria, lana sopra	Drywall, one board, 5 cm gap, wool above	0.096	0.096 0.072 0.048 0.038 0.019 0.01	S
+s16	gesso	Cartongesso, due lastre, 5 cm d'aria, lana sopra	Drywall, two boards, 5 cm gap, wool above	0.067	0.067 0.05 0.034 0.027 0.013 0.007	S
+s17	gesso	Cartongesso, una lastra, 20 cm d'aria, vuoto sopra	Drywall, one board, 20 cm gap, empty above	0.18	0.18 0.135 0.09 0.072 0.036 0.018	S
+s18	gesso	Cartongesso, due lastre, 20 cm d'aria, vuoto sopra	Drywall, two boards, 20 cm gap, empty above	0.126	0.126 0.095 0.063 0.05 0.025 0.013	S
+s19	gesso	Cartongesso, una lastra, 20 cm d'aria, lana sopra	Drywall, one board, 20 cm gap, wool above	0.144	0.144 0.108 0.072 0.058 0.029 0.014	S
+s20	gesso	Cartongesso, due lastre, 20 cm d'aria, lana sopra	Drywall, two boards, 20 cm gap, wool above	0.101	0.101 0.076 0.05 0.04 0.02 0.01	S
+s21	gesso	Cartongesso, una lastra, 40 cm o più d'aria, vuoto sopra	Drywall, one board, 40 cm or more gap, empty above	0.2	0.2 0.15 0.1 0.08 0.04 0.02	M
+s22	gesso	Cartongesso, due lastre, 40 cm o più d'aria, vuoto sopra	Drywall, two boards, 40 cm or more gap, empty above	0.14	0.14 0.105 0.07 0.056 0.028 0.014	S
+s23	gesso	Cartongesso, una lastra, 40 cm o più d'aria, lana sopra	Drywall, one board, 40 cm or more gap, wool above	0.16	0.16 0.12 0.08 0.064 0.032 0.016	S
+s24	gesso	Cartongesso, due lastre, 40 cm o più d'aria, lana sopra	Drywall, two boards, 40 cm or more gap, wool above	0.112	0.112 0.084 0.056 0.045 0.022 0.011	S
+s25	quadrotti	Quadrotti di fibra 15 mm, 5 cm d'aria, vuoto sopra	15 mm fiber tiles, 5 cm gap, empty above	0.026	0.106 0.2 0.363 0.84 0.92 0.931	S
+s26	quadrotti	Quadrotti di fibra 15 mm, 5 cm d'aria, lana sopra	15 mm fiber tiles, 5 cm gap, wool above	0.116	0.359 0.494 0.6 0.906 0.922 0.956	S
+s27	quadrotti	Quadrotti di fibra 15 mm, 20 cm d'aria, vuoto sopra	15 mm fiber tiles, 20 cm gap, empty above	0.152	0.434 0.596 0.699 0.735 0.865 0.936	S
+s28	quadrotti	Quadrotti di fibra 15 mm, 20 cm d'aria, lana sopra	15 mm fiber tiles, 20 cm gap, wool above	0.272	0.61 0.718 0.664 0.841 0.924 0.955	S
+s29	quadrotti	Quadrotti di fibra 15 mm, 40 cm d'aria, vuoto sopra	15 mm fiber tiles, 40 cm gap, empty above	0.329	0.671 0.801 0.483 0.75 0.873 0.939	S
+s30	quadrotti	Quadrotti di fibra 15 mm, 40 cm d'aria, lana sopra	15 mm fiber tiles, 40 cm gap, wool above	0.432	0.744 0.774 0.551 0.853 0.924 0.955	S
+s31	quadrotti	Quadrotti di fibra 20 mm, 5 cm d'aria, vuoto sopra	20 mm fiber tiles, 5 cm gap, empty above	0.033	0.135 0.249 0.421 0.87 0.921 0.956	S
+s32	quadrotti	Quadrotti di fibra 20 mm, 5 cm d'aria, lana sopra	20 mm fiber tiles, 5 cm gap, wool above	0.128	0.386 0.523 0.617 0.901 0.926 0.965	S
+s33	quadrotti	Quadrotti di fibra 20 mm, 20 cm d'aria, vuoto sopra	20 mm fiber tiles, 20 cm gap, empty above	0.168	0.463 0.622 0.693 0.761 0.891 0.955	S
+s34	quadrotti	Quadrotti di fibra 20 mm, 20 cm d'aria, lana sopra	20 mm fiber tiles, 20 cm gap, wool above	0.287	0.624 0.718 0.646 0.847 0.93 0.964	S
+s35	quadrotti	Quadrotti di fibra 20 mm, 40 cm d'aria, vuoto sopra	20 mm fiber tiles, 40 cm gap, empty above	0.345	0.684 0.797 0.494 0.775 0.898 0.959	S
+s36	quadrotti	Quadrotti di fibra 20 mm, 40 cm d'aria, lana sopra	20 mm fiber tiles, 40 cm gap, wool above	0.442	0.744 0.758 0.552 0.855 0.929 0.964	S
+s37	quadrotti	Quadrotti di lana 40 mm, 5 cm d'aria, vuoto sopra	40 mm wool tiles, 5 cm gap, empty above	0.052	0.17 0.426 0.728 0.865 0.872 0.903	S
+s38	quadrotti	Quadrotti di lana 40 mm, 5 cm d'aria, lana sopra	40 mm wool tiles, 5 cm gap, wool above	0.14	0.363 0.644 0.835 0.878 0.887 0.905	S
+s39	quadrotti	Quadrotti di lana 40 mm, 20 cm d'aria, vuoto sopra	40 mm wool tiles, 20 cm gap, empty above	0.178	0.443 0.733 0.834 0.785 0.867 0.904	S
+s40	quadrotti	Quadrotti di lana 40 mm, 20 cm d'aria, lana sopra	40 mm wool tiles, 20 cm gap, wool above	0.298	0.592 0.795 0.828 0.855 0.889 0.905	S
+s41	quadrotti	Quadrotti di lana 40 mm, 40 cm d'aria, vuoto sopra	40 mm wool tiles, 40 cm gap, empty above	0.358	0.658 0.828 0.705 0.797 0.868 0.901	S
+s42	quadrotti	Quadrotti di lana 40 mm, 40 cm d'aria, lana sopra	40 mm wool tiles, 40 cm gap, wool above	0.468	0.72 0.809 0.781 0.856 0.889 0.905	S
+s43	quadrotti	Quadrotti di gesso lisci	Smooth gypsum tiles	0.2	0.2 0.15 0.1 0.08 0.04 0.02	D
+s44	quadrotti	Quadrotti di gesso forati	Perforated gypsum tiles	0.25	0.45 0.55 0.6 0.9 0.86 0.75	M
+s45	quadrotti	Quadrotti di metallo forati con lana	Perforated metal tiles with wool	0.25	0.48 0.97 1 0.97 1 1	M
+s46	quadrotti	Doghe di metallo	Metal slat ceiling	0.3	0.59 0.8 0.82 0.65 0.27 0.23	M
+s47	quadrotti	Quadrotti di melamina a cuneo	Wedge melamine tiles	0.04	0.12 0.33 0.83 0.97 0.98 0.95	M
+s48	quadrotti	Polistirolo incollato	Glued polystyrene tiles	0.05	0.05 0.05 0.07 0.1 0.12 0.1	S
+s49	legno	Perline di legno	Wood boards	0.27	0.27 0.23 0.22 0.15 0.1 0.07	M
+s50	legno	Travi e assi di legno a vista	Exposed beams and boards	0.12	0.12 0.1 0.08 0.08 0.08 0.08	S
+s51	legno	Travi di legno e tavelle	Wood beams and clay tiles	0.06	0.06 0.05 0.05 0.05 0.05 0.05	S
+s52	legno	Tetto di legno con isolante	Insulated wood roof	0.18	0.18 0.12 0.1 0.09 0.08 0.07	M
+s53	vetro	Lucernario o tetto di vetro	Glass roof	0.1	0.1 0.07 0.05 0.03 0.02 0.02	M
+s54	vetro	Lamiera ondulata	Corrugated metal	0.2	0.2 0.1 0.05 0.04 0.03 0.03	S
+s55	tenda	Telo teso	Stretch ceiling	0.2	0.2 0.15 0.1 0.08 0.06 0.05	S
+s56	tenda	Telo teso microforato con lana	Micro-perforated stretch ceiling with wool	0.05	0.06 0.28 0.7 0.68 0.74 0.53	M
+s57	aperto	Aperto sul piano di sopra	Open to the floor above	0.85	0.85 0.88 0.9 0.92 0.94 0.95	S
+a1	lana	Lana di roccia 40 kg, 3 cm	Rockwool 40 kg, 3 cm	0.017	0.119 0.382 0.694 0.616 0.582 0.744	D
+a2	lana	Lana di roccia 40 kg, 3 cm, a 3 cm dal muro	Rockwool 40 kg, 3 cm, 3 cm off the wall	0.026	0.156 0.474 0.797 0.786 0.7 0.73	D
+a3	lana	Lana di roccia 40 kg, 5 cm	Rockwool 40 kg, 5 cm	0.037	0.23 0.59 0.86 0.86 0.86 0.86	M
+a4	lana	Lana di roccia 40 kg, 5 cm, a 5 cm dal muro	Rockwool 40 kg, 5 cm, 5 cm off the wall	0.06	0.336 0.737 0.94 0.93 0.82 0.86	D
+a5	lana	Lana di roccia 40 kg, 10 cm	Rockwool 40 kg, 10 cm	0.136	0.558 0.878 0.977 0.959 0.887 0.86	D
+a6	lana	Lana di roccia 40 kg, 10 cm, a 10 cm dal muro	Rockwool 40 kg, 10 cm, 10 cm off the wall	0.24	0.73 0.941 0.979 0.947 0.885 0.86	D
+a7	lana	Lana di roccia 40 kg, 20 cm	Rockwool 40 kg, 20 cm	0.431	0.846 0.953 0.977 0.951 0.89 0.86	D
+a8	lana	Lana di roccia 80 kg, 3 cm	Rockwool 80 kg, 3 cm	0.015	0.116 0.413 0.762 0.758 0.802 0.838	D
+a9	lana	Lana di roccia 80 kg, 3 cm, a 3 cm dal muro	Rockwool 80 kg, 3 cm, 3 cm off the wall	0.033	0.206 0.585 0.877 0.879 0.78 0.822	D
+a10	lana	Lana di roccia 80 kg, 5 cm	Rockwool 80 kg, 5 cm	0.052	0.306 0.697 0.916 0.902 0.801 0.829	D
+a11	lana	Lana di roccia 80 kg, 5 cm, a 5 cm dal muro	Rockwool 80 kg, 5 cm, 5 cm off the wall	0.104	0.47 0.816 0.945 0.885 0.788 0.828	D
+a12	lana	Lana di roccia 80 kg, 10 cm	Rockwool 80 kg, 10 cm	0.223	0.647 0.869 0.943 0.88 0.791 0.831	D
+a13	lana	Lana di roccia 80 kg, 10 cm, a 10 cm dal muro	Rockwool 80 kg, 10 cm, 10 cm off the wall	0.317	0.701 0.868 0.937 0.882 0.791 0.831	D
+a14	lana	Lana di roccia 80 kg, 20 cm	Rockwool 80 kg, 20 cm	0.385	0.7 0.86 0.938 0.882 0.791 0.831	D
+a15	lana	Lana di vetro, 3 cm	Glass wool, 3 cm	0.021	0.135 0.398 0.686 0.573 0.489 0.632	D
+a16	lana	Lana di vetro, 3 cm, a 3 cm dal muro	Glass wool, 3 cm, 3 cm off the wall	0.028	0.161 0.46 0.767 0.721 0.597 0.621	D
+a17	lana	Lana di vetro, 5 cm	Glass wool, 5 cm	0.041	0.234 0.574 0.835 0.806 0.785 0.856	D
+a18	lana	Lana di vetro, 5 cm, a 5 cm dal muro	Glass wool, 5 cm, 5 cm off the wall	0.057	0.31 0.696 0.919 0.901 0.76 0.852	D
+a19	lana	Lana di vetro, 10 cm	Glass wool, 10 cm	0.12	0.513 0.849 0.971 0.966 0.89 0.861	D
+a20	lana	Lana di vetro, 10 cm, a 10 cm dal muro	Glass wool, 10 cm, 10 cm off the wall	0.201	0.688 0.935 0.983 0.951 0.89 0.861	D
+a21	lana	Lana di vetro, 20 cm	Glass wool, 20 cm	0.387	0.846 0.966 0.985 0.962 0.89 0.861	D
+a22	lana	Fibra di poliestere, 3 cm	Polyester fiber, 3 cm	0.031	0.168 0.425 0.675 0.509 0.362 0.445	D
+a23	lana	Fibra di poliestere, 3 cm, a 3 cm dal muro	Polyester fiber, 3 cm, 3 cm off the wall	0.037	0.183 0.456 0.721 0.607 0.421 0.418	D
+a24	lana	Fibra di poliestere, 5 cm	Polyester fiber, 5 cm	0.053	0.262 0.571 0.801 0.708 0.607 0.71	D
+a25	lana	Fibra di poliestere, 5 cm, a 5 cm dal muro	Polyester fiber, 5 cm, 5 cm off the wall	0.063	0.301 0.643 0.871 0.808 0.584 0.736	D
+a26	lana	Fibra di poliestere, 10 cm	Polyester fiber, 10 cm	0.12	0.474 0.796 0.943 0.932 0.887 0.861	D
+a27	lana	Fibra di poliestere, 10 cm, a 10 cm dal muro	Polyester fiber, 10 cm, 10 cm off the wall	0.166	0.605 0.897 0.973 0.923 0.884 0.861	D
+a28	lana	Fibra di poliestere, 20 cm	Polyester fiber, 20 cm	0.314	0.79 0.962 0.991 0.968 0.891 0.861	D
+a29	lana	Melamina (schiuma bianca), 3 cm	Melamine foam, 3 cm	0.019	0.125 0.388 0.69 0.595 0.538 0.696	D
+a30	lana	Melamina (schiuma bianca), 3 cm, a 3 cm dal muro	Melamine foam, 3 cm, 3 cm off the wall	0.026	0.157 0.466 0.783 0.758 0.655 0.684	D
+a31	lana	Melamina (schiuma bianca), 5 cm	Melamine foam, 5 cm	0.038	0.23 0.581 0.848 0.836 0.832 0.86	D
+a32	lana	Melamina (schiuma bianca), 5 cm, a 5 cm dal muro	Melamine foam, 5 cm, 5 cm off the wall	0.058	0.322 0.718 0.931 0.92 0.799 0.86	D
+a33	lana	Melamina (schiuma bianca), 10 cm	Melamine foam, 10 cm	0.127	0.536 0.866 0.975 0.964 0.89 0.861	D
+a34	lana	Melamina (schiuma bianca), 10 cm, a 10 cm dal muro	Melamine foam, 10 cm, 10 cm off the wall	0.221	0.713 0.94 0.982 0.95 0.89 0.861	D
+a35	lana	Melamina (schiuma bianca), 20 cm	Melamine foam, 20 cm	0.413	0.85 0.962 0.981 0.957 0.89 0.861	D
+a36	lana	Schiuma acustica, 3 cm	Acoustic foam, 3 cm	0.025	0.148 0.411 0.682 0.546 0.432 0.551	D
+a37	lana	Schiuma acustica, 3 cm, a 3 cm dal muro	Acoustic foam, 3 cm, 3 cm off the wall	0.031	0.169 0.457 0.747 0.674 0.521 0.534	D
+a38	lana	Schiuma acustica, 5 cm	Acoustic foam, 5 cm	0.045	0.244 0.571 0.82 0.765 0.714 0.812	D
+a39	lana	Schiuma acustica, 5 cm, a 5 cm dal muro	Acoustic foam, 5 cm, 5 cm off the wall	0.058	0.302 0.671 0.9 0.867 0.694 0.818	D
+a40	lana	Schiuma acustica, 10 cm	Acoustic foam, 10 cm	0.117	0.49 0.826 0.961 0.959 0.89 0.861	D
+a41	lana	Schiuma acustica, 10 cm, a 10 cm dal muro	Acoustic foam, 10 cm, 10 cm off the wall	0.182	0.652 0.923 0.982 0.945 0.89 0.861	D
+a42	lana	Schiuma acustica, 20 cm	Acoustic foam, 20 cm	0.353	0.828 0.966 0.989 0.967 0.89 0.861	D
+a43	lana	Fibra di legno, 3 cm	Wood fiber, 3 cm	0.014	0.108 0.379 0.717 0.682 0.711 0.839	D
+a44	lana	Fibra di legno, 3 cm, a 3 cm dal muro	Wood fiber, 3 cm, 3 cm off the wall	0.026	0.166 0.514 0.839 0.853 0.787 0.814	D
+a45	lana	Fibra di legno, 5 cm	Wood fiber, 5 cm	0.039	0.249 0.633 0.893 0.908 0.877 0.86	D
+a46	lana	Fibra di legno, 5 cm, a 5 cm dal muro	Wood fiber, 5 cm, 5 cm off the wall	0.074	0.394 0.788 0.953 0.931 0.835 0.86	D
+a47	lana	Fibra di legno, 10 cm	Wood fiber, 10 cm	0.174	0.621 0.894 0.97 0.929 0.854 0.86	D
+a48	lana	Fibra di legno, 10 cm, a 10 cm dal muro	Wood fiber, 10 cm, 10 cm off the wall	0.292	0.747 0.921 0.964 0.926 0.853 0.86	D
+a49	lana	Fibra di legno, 20 cm	Wood fiber, 20 cm	0.444	0.798 0.916 0.963 0.927 0.855 0.86	D
+a50	lana	Canapa, 3 cm	Hemp, 3 cm	0.036	0.18 0.431 0.666 0.482 0.319 0.38	D
+a51	lana	Canapa, 3 cm, a 3 cm dal muro	Hemp, 3 cm, 3 cm off the wall	0.041	0.192 0.454 0.702 0.561 0.359 0.347	D
+a52	lana	Canapa, 5 cm	Hemp, 5 cm	0.06	0.275 0.571 0.788 0.668 0.534 0.623	D
+a53	lana	Canapa, 5 cm, a 5 cm dal muro	Hemp, 5 cm, 5 cm off the wall	0.068	0.304 0.626 0.85 0.759 0.504 0.659	D
+a54	lana	Canapa, 10 cm	Hemp, 10 cm	0.126	0.471 0.778 0.929 0.904 0.85 0.861	D
+a55	lana	Canapa, 10 cm, a 10 cm dal muro	Hemp, 10 cm, 10 cm off the wall	0.161	0.577 0.874 0.963 0.895 0.856 0.861	D
+a56	lana	Canapa, 20 cm	Hemp, 20 cm	0.297	0.76 0.95 0.989 0.968 0.891 0.862	D
+a57	altro	Schiuma piramidale 3 cm	3 cm pyramid foam	0.02	0.03 0.07 0.2 0.45 0.75 0.9	S
+a58	altro	Schiuma piramidale 5 cm	5 cm pyramid foam	0.02	0.07 0.07 0.2 0.41 0.75 0.97	D
+a59	altro	Schiuma ondulata da imballo	Egg-crate packing foam	0.01	0.02 0.05 0.15 0.3 0.5 0.6	S
+a60	altro	Cartoni delle uova	Egg cartons	0.01	0.01 0.02 0.1 0.25 0.35 0.4	S
+a61	altro	Coperte da trasloco appese	Hung moving blankets	0.02	0.05 0.12 0.35 0.45 0.38 0.36	S
+a62	altro	Sughero 2 cm	2 cm cork	0.02	0.02 0.05 0.12 0.2 0.25 0.3	S
+a63	altro	Lana di legno e cemento, 2,5 cm	2.5 cm wood-wool cement	0.02	0.05 0.1 0.25 0.55 0.7 0.75	S
+a64	altro	Pannello di gesso forato con lana	Perforated gypsum with wool	0.1	0.3 0.69 1 0.81 0.66 0.62	M
+a65	altro	Truciolare impiallacciato microforato	Perforated veneered chipboard	0.15	0.41 0.67 0.58 0.59 0.68 0.35	M
+a66	altro	Foglio microforato	Micro-perforated foil	0.02	0.06 0.28 0.7 0.68 0.74 0.53	M
+a67	altro	Vetro microforato	Micro-perforated glass	0.03	0.1 0.45 0.85 0.3 0.1 0.05	M
+a68	altro	Doghe di legno col feltro, sul muro	Wood slats on felt, on the wall	0.03	0.05 0.12 0.35 0.65 0.6 0.5	S
+a69	altro	Doghe di legno col feltro e 5 cm di lana	Wood slats on felt with 5 cm wool	0.06	0.2 0.5 0.85 0.75 0.6 0.5	S
+a70	altro	Doghe finte, senza niente dietro	Decorative slats, nothing behind	0.05	0.05 0.05 0.06 0.08 0.1 0.1	S
+a71	altro	Diffusore a blocchetti	Skyline diffuser	0.01	0.01 0.08 0.45 0.82 1 1	M
+a72	altro	Diffusore QRD	QRD diffuser	0.03	0.06 0.15 0.45 0.95 0.88 0.91	M
+a73	altro	Libreria usata come diffusore	Bookcase as diffuser	0.1	0.2 0.25 0.3 0.3 0.3 0.3	S
+a74	altro	Quadro fonoassorbente 3 cm	3 cm acoustic art panel	0.03	0.2 0.56 0.82 0.87 0.7 0.53	D
+a75	altro	Isole appese al soffitto	Hanging ceiling baffles	0.08	0.25 0.45 0.8 0.9 0.85 0.8	M
+a76	altro	Isole appese al soffitto, più rade	Hanging baffles, wider spacing	0.06	0.2 0.3 0.6 0.75 0.7 0.7	M
+a77	altro	Tenda da studio	Studio curtain	0.15	0.36 0.26 0.51 0.45 0.62 0.76	M
+a78	angolo	Trappola d'angolo da 30 cm, lana di roccia	30 cm corner trap, rockwool	0.193	0.66 0.919 0.983 0.952 0.89 0.86	D
+a79	angolo	Trappola d'angolo da 30 cm, lana di vetro leggera	30 cm corner trap, light glass wool	0.155	0.581 0.882 0.978 0.966 0.89 0.861	D
+a80	angolo	Trappola d'angolo da 30 cm, schiuma	30 cm corner trap, foam	0.155	0.581 0.882 0.978 0.966 0.89 0.861	D
+a81	angolo	Trappola d'angolo da 40 cm, lana di roccia	40 cm corner trap, rockwool	0.318	0.789 0.95 0.98 0.95 0.89 0.86	D
+a82	angolo	Trappola d'angolo da 40 cm, lana di vetro leggera	40 cm corner trap, light glass wool	0.248	0.729 0.945 0.99 0.966 0.89 0.861	D
+a83	angolo	Trappola d'angolo da 40 cm, schiuma	40 cm corner trap, foam	0.248	0.729 0.945 0.99 0.966 0.89 0.861	D
+a84	angolo	Trappola d'angolo da 50 cm, lana di roccia	50 cm corner trap, rockwool	0.43	0.846 0.953 0.977 0.951 0.89 0.86	D
+a85	angolo	Trappola d'angolo da 50 cm, lana di vetro leggera	50 cm corner trap, light glass wool	0.351	0.827 0.966 0.989 0.967 0.89 0.861	D
+a86	angolo	Trappola d'angolo da 50 cm, schiuma	50 cm corner trap, foam	0.351	0.827 0.966 0.989 0.967 0.89 0.861	D
+a87	angolo	Trappola d'angolo da 60 cm, lana di roccia	60 cm corner trap, rockwool	0.512	0.857 0.949 0.977 0.951 0.89 0.86	D
+a88	angolo	Trappola d'angolo da 60 cm, lana di vetro leggera	60 cm corner trap, light glass wool	0.452	0.857 0.966 0.988 0.968 0.89 0.861	D
+a89	angolo	Trappola d'angolo da 60 cm, schiuma	60 cm corner trap, foam	0.452	0.857 0.966 0.988 0.968 0.89 0.861	D
+a90	angolo	Trappola d'angolo da 80 cm, lana di roccia	80 cm corner trap, rockwool	0.591	0.857 0.944 0.977 0.951 0.89 0.86	D
+a91	angolo	Trappola d'angolo da 80 cm, lana di vetro leggera	80 cm corner trap, light glass wool	0.611	0.857 0.966 0.987 0.968 0.89 0.861	D
+a92	angolo	Trappola d'angolo da 80 cm, schiuma	80 cm corner trap, foam	0.611	0.857 0.966 0.987 0.968 0.89 0.861	D
+a93	accordato	Pannello accordato a 35 Hz	Tuned panel at 35 Hz	0.276	0.1 0.1 0.1 0.1 0.1 0.1	S
+a94	accordato	Pannello accordato a 40 Hz	Tuned panel at 40 Hz	0.368	0.1 0.1 0.1 0.1 0.1 0.1	S
+a95	accordato	Pannello accordato a 45 Hz	Tuned panel at 45 Hz	0.426	0.1 0.1 0.1 0.1 0.1 0.1	S
+a96	accordato	Pannello accordato a 50 Hz	Tuned panel at 50 Hz	0.453	0.1 0.1 0.1 0.1 0.1 0.1	S
+a97	accordato	Pannello accordato a 60 Hz	Tuned panel at 60 Hz	0.456	0.102 0.1 0.1 0.1 0.1 0.1	S
+a98	accordato	Pannello accordato a 70 Hz	Tuned panel at 70 Hz	0.422	0.12 0.1 0.1 0.1 0.1 0.1	S
+a99	accordato	Pannello accordato a 80 Hz	Tuned panel at 80 Hz	0.358	0.18 0.1 0.1 0.1 0.1 0.1	S
+a100	accordato	Pannello accordato a 100 Hz	Tuned panel at 100 Hz	0.211	0.472 0.1 0.1 0.1 0.1 0.1	S

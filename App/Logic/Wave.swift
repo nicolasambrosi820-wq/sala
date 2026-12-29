@@ -132,7 +132,7 @@ enum Wave {
                 // La sorgente specchiata sta a -d: il punto sul muro è a distanza zero dalla parete.
                 guard v >= 0, v <= l, hit.z >= 0, hit.z <= r.height(hit.x, hit.y) else { continue }; let base = r.walls.indices.contains(i) ? r.walls[i] : .muro; if base == .aperto { continue }
                 let pull = SIMD3(hit.x + nx * 0.03 * (d > 0 ? 1 : -1), hit.y + ny * 0.03 * (d > 0 ? 1 : -1), hit.z), mine = pads.filter { $0.wall == i }
-                let g = seen(s, pull, SIMD3((b.x - a.x) / l, (b.y - a.y) / l, 0), SIMD3(0, 0, 1)) { q in guard q.z > 0, q.z < r.height(q.x, q.y) else { return 1 }; let v = Sim.along(q.x, q.y, a, b); return mine.reduce(base.mid) { v >= $1.s0 && v <= $1.s1 && q.z >= $1.z0 && q.z <= $1.z1 ? $1.a : $0 } }
+                let g = seen(s, pull, SIMD3((b.x - a.x) / l, (b.y - a.y) / l, 0), SIMD3(0, 0, 1)) { q in guard q.z > 0, q.z < r.height(q.x, q.y) else { return 1 }; let v = Sim.along(q.x, q.y, a, b); return mine.reduce(r.mid(.wall(i))) { v >= $1.s0 && v <= $1.s1 && q.z >= $1.z0 && q.z <= $1.z1 ? $1.a : $0 } }
                 guard g.part > 0.1 else { continue }; push(L("Parete \(i + 1)"), hit, g.alpha, i, min(l, max(0, v)), calm: g.alpha >= 0.5); o[o.count - 1].db += 20 * log10(g.part)
             }
             for b in live {
@@ -155,12 +155,12 @@ enum Wave {
                 } }
             }
             let t0 = s.z / (s.z + ear.z), f = SIMD3(s.x + (ear.x - s.x) * t0, s.y + (ear.y - s.y) * t0, 0), rug = r.furniture.contains { q in q.kind == .tappeto && { let (a, b) = p.half(.furniture(q.id)); return abs(q.x - f.x) < a && abs(q.y - f.y) < b }() }
-            let g = seen(s, f + SIMD3(0, 0, 0.004), SIMD3(1, 0, 0), SIMD3(0, 1, 0)) { r.rug($0.x, $0.y) ? max(0.5, r.floor.mid) : r.floor.mid }; if g.part > 0.1 { push(L("Pavimento"), f, g.alpha, calm: rug || r.floor == .moquette); o[o.count - 1].db += 20 * log10(g.part) }
+            let g = seen(s, f + SIMD3(0, 0, 0.004), SIMD3(1, 0, 0), SIMD3(0, 1, 0)) { r.rug($0.x, $0.y) ? max(0.5, r.mid(.floor)) : r.mid(.floor) }; if g.part > 0.1 { push(L("Pavimento"), f, g.alpha, calm: rug || r.floor == .moquette); o[o.count - 1].db += 20 * log10(g.part) }
             // Soffitto: una falda alla volta. Anche quelle inclinate rimandano il suono, solo da un'altra parte.
             for (k, g) in r.slopes.enumerated() {
                 let m = (1 + g.x * g.x + g.y * g.y).squareRoot(), n0 = SIMD3(g.x, g.y, -1.0) / m, d = (g.x * s.x + g.y * s.y + g.z - s.z) / m, e = (g.x * ear.x + g.y * ear.y + g.z - ear.z) / m; guard d > 0.02, e > 0.02 else { continue }
                 let im = s - n0 * (2 * d), t = d / (d + e), c = im + (ear - im) * t; guard r.contains(c.x, c.y), r.slope(at: c.x, c.y) == k else { continue }
-                let g = seen(s, c + n0 * 0.004, SIMD3(1, 0, g.x), SIMD3(0, 1, g.y)) { q in r.clouds.contains { let (a, b) = $0.half; return abs($0.x - q.x) <= a && abs($0.y - q.y) <= b } ? 0.9 : r.top.mid }
+                let g = seen(s, c + n0 * 0.004, SIMD3(1, 0, g.x), SIMD3(0, 1, g.y)) { q in r.clouds.contains { let (a, b) = $0.half; return abs($0.x - q.x) <= a && abs($0.y - q.y) <= b } ? 0.9 : r.mid(.top) }
                 if g.part > 0.1 { push(L("Soffitto"), c, g.alpha, calm: g.alpha >= 0.5); o[o.count - 1].db += 20 * log10(g.part) }
             }
         }

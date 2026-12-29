@@ -14,19 +14,19 @@ struct Ceiling: Codable, Equatable { var kind = CeilingKind.flat; var high = 3.0
 
 enum Look: String { case plain, wood, cloth, tile, brick, glass, open }
 enum Mat: String, Codable, CaseIterable, Identifiable {
-    case muro, mattone, gesso, vetro, legno, parquet, piastrelle, moquette, tenda, trappola, aperto, fonda
+    case muro, mattone, gesso, vetro, legno, parquet, piastrelle, moquette, tenda, trappola, aperto, fonda, quadrotti
     var id: String { rawValue }
     var name: String {
         switch self {
         case .muro: L("Muro intonacato"); case .mattone: L("Mattone o cemento"); case .gesso: L("Cartongesso"); case .vetro: L("Finestra o vetro"); case .legno: L("Pannelli di legno"); case .parquet: L("Parquet")
-        case .piastrelle: L("Piastrelle"); case .moquette: L("Moquette o tappeto"); case .tenda: L("Tenda pesante"); case .trappola: L("Pannelli per bassi"); case .aperto: L("Aperto"); case .fonda: L("Trappola profonda da studio")
+        case .piastrelle: L("Piastrelle"); case .moquette: L("Moquette o tappeto"); case .tenda: L("Tenda pesante"); case .trappola: L("Pannelli per bassi"); case .aperto: L("Aperto"); case .fonda: L("Trappola profonda da studio"); case .quadrotti: L("Quadrotti da ufficio")
         }
     }
     var hex: UInt32 {
-        switch self { case .muro: 0xF3F2EF; case .mattone: 0xC98F74; case .gesso: 0xEFEBE5; case .vetro: 0xCFE6F2; case .legno: 0xC79C6B; case .parquet: 0xC29C72; case .piastrelle: 0xE9EAE9; case .moquette: 0xCFD2D6; case .tenda: 0xB9C0CC; case .trappola: 0x7D848E; case .aperto: 0xFFFFFF; case .fonda: 0x5E5148 }
+        switch self { case .muro: 0xF3F2EF; case .mattone: 0xC98F74; case .gesso: 0xEFEBE5; case .vetro: 0xCFE6F2; case .legno: 0xC79C6B; case .parquet: 0xC29C72; case .piastrelle: 0xE9EAE9; case .moquette: 0xCFD2D6; case .tenda: 0xB9C0CC; case .trappola: 0x7D848E; case .aperto: 0xFFFFFF; case .fonda: 0x5E5148; case .quadrotti: 0xECEAE4 }
     }
     var look: Look {
-        switch self { case .muro, .gesso: .plain; case .mattone: .brick; case .vetro: .glass; case .legno, .parquet: .wood; case .piastrelle: .tile; case .moquette, .tenda, .trappola, .fonda: .cloth; case .aperto: .open }
+        switch self { case .muro, .gesso, .quadrotti: .plain; case .mattone: .brick; case .vetro: .glass; case .legno, .parquet: .wood; case .piastrelle: .tile; case .moquette, .tenda, .trappola, .fonda: .cloth; case .aperto: .open }
     }
 }
 
@@ -167,6 +167,8 @@ struct AcousticPanel: Codable, Equatable, Identifiable {
     var resistivity: Double?
     var testedBands: [Double]?
     var testMount: String?
+    /// Il pannello preciso, da materiali.txt.
+    var stuff: String?
     var size: (w: Double, h: Double, d: Double) { let k = kind.size, W = w ?? k.w; return (W, h ?? k.h, kind == .trappola ? W * 0.7 : kind == .tubo ? W : d ?? k.d) }
     /// Nell'angolo la lana è profonda in mezzo e sottile ai lati: conta quella media.
     var depth: Double { switch kind { case .trappola: size.d * 0.57; case .tubo: size.w * 0.6; default: size.d } }
@@ -174,6 +176,7 @@ struct AcousticPanel: Codable, Equatable, Identifiable {
     var measure: String { let c = { (x: Double) in Int((x * 100).rounded()) }; return "\(c(size.w)) × \(c(size.h)) cm" + ((gap ?? 0) > 0.004 ? L(", a \(c(gap ?? 0)) cm dal muro") : "") }
     var name: String { kind == .sottile || kind == .spesso ? L("Pannello \(Int((size.d * 100).rounded())) cm") : kind.name }
     func alpha(_ f: Double) -> Double {
+        if testedBands == nil, let v = made { return f < 100 ? v.low : v.bands[Bands.hz.indices.min { abs(log(Bands.hz[$0] / f)) < abs(log(Bands.hz[$1] / f)) } ?? 2] }
         if let v = testedBands, v.count == Bands.hz.count, v.allSatisfy({ $0.isFinite && $0 >= 0 && $0 <= 1 }),
            let i = Bands.hz.firstIndex(where: { abs($0 - f) < 0.01 }) { return v[i] }
         switch kind {
@@ -184,7 +187,8 @@ struct AcousticPanel: Codable, Equatable, Identifiable {
         }
     }
     /// Media tra 40 e 80 Hz e valore a 500 Hz. Un pannello piccolo assorbe più della sua superficie, per via dei bordi.
-    var low: Double { force ?? [40.0, 50, 63, 80].map(alpha).reduce(0, +) / 4 }
+    var made: Stuff? { stuff.flatMap { Stuffs.table[$0] } }
+    var low: Double { force ?? made?.low ?? [40.0, 50, 63, 80].map(alpha).reduce(0, +) / 4 }
     var mid: Double { testedBands != nil ? alpha(500) : kind == .accordato ? 0.15 : kind.wool ? min(1, alpha(500) * 1.7) : alpha(500) }
     /// Quanto smorza un rimbalzo verso di te: il diffusore non assorbe ma lo sparpaglia.
     var hush: Double { kind == .diffusore ? 0.72 : mid }
@@ -194,6 +198,8 @@ struct Room: Codable, Equatable {
     var poly = [Pt(x: 0, y: 0), Pt(x: 4, y: 0), Pt(x: 4, y: 3), Pt(x: 0, y: 3)]
     var ceiling = Ceiling()
     var walls: [Mat] = [.muro, .muro, .muro, .muro]
+    /// I materiali precisi, per chi li dice: superficie e riga di materiali.txt.
+    var made: [String: String]?
     var floor = Mat.parquet
     var top = Mat.muro
     var furniture = [Furniture(kind: .lettoDoppio, x: 2.96, y: 2.1, turns: 1), Furniture(kind: .mobileTV, x: 1.5, y: 0.28)]

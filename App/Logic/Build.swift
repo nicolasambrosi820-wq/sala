@@ -307,6 +307,12 @@ extension Room {
         for f in furniture { switch f.kind { case .letto, .lettoDoppio: A += f.w * f.d * 1.5; case .divano: A += f.w * f.d * 1.7; case .poltrona, .pouf: A += f.w * f.d * 2.5; case .armadio, .libreria, .mobileTV, .comodino, .rack: A += pow(f.w * f.d * f.h * f.stuffed, 2.0 / 3); default: break } }
         return min(4, 0.161 * volume / max(0.1, A))
     }
+    /// Come `rumble`, ma nota per nota: lana e trappole a 40 Hz assorbono circa la metà che a 100. Quattro conti e in mezzo si interpola.
+    var fades: (Double) -> Double {
+        let flat = rumble; guard panels.contains(where: { $0.kind.wool && $0.force == nil && $0.testedBands == nil && $0.stuff == nil }) else { return { _ in flat } }
+        let at = [32.0, 50, 80, 140], t = at.map { f -> Double in var r = self; for i in r.panels.indices where r.panels[i].kind.wool && r.panels[i].force == nil && r.panels[i].testedBands == nil && r.panels[i].stuff == nil { r.panels[i].force = r.panels[i].alpha(f) }; return r.rumble }
+        return { f in guard f > at[0] else { return t[0] }; guard let k = at.firstIndex(where: { $0 >= f }) else { return t[3] }; let u = log(f / at[k - 1]) / log(at[k] / at[k - 1]); return t[k - 1] * pow(t[k] / t[k - 1], u) }
+    }
     func onWall(_ i: Int, _ s: Double) -> Pt { let a = poly[i], b = poly[next(i)], l = max(1e-9, length(i)); return Pt(x: a.x + (b.x - a.x) * s / l, y: a.y + (b.y - a.y) * s / l) }
     /// L'angolo d'inizio parete è rientrante verso la stanza e non è vetro o aperto.
     func trapFits(_ i: Int, _ k: Double = PanelKind.trappola.size.w) -> Bool {
@@ -430,7 +436,10 @@ extension Project {
         // Se un'altra mossa gratis rende di più e non lascia difetti peggiori, si propone quella.
         let mine = Score(q).exact, no = barred, flaw = q.project.wrong?.weight ?? 0
         let other = f.filter { !$0.buy && $0.id != q.id && !no.contains($0.id) && (q.buy ? ($0.project.wrong?.weight ?? 0) <= flaw : true) }.map { ($0, Score($0).exact) }.max { $0.1 < $1.1 }
-        if let o = other, o.1 > mine + (q.buy ? 1 : 3) { return o.0 }; return q
+        if let o = other, o.1 > mine + (q.buy ? 1 : 3) { return o.0 }
+        // Mezzo punto non si sente: niente mobili spostati per niente. Se un'altra mossa rende di più si dice quella, se no si è finito.
+        if mine < now.exact + 0.5 { return choose(f.filter { $0.id != q.id }, now: now) }
+        return q
     }
     private func pick(_ f: [Fix], now: Score) -> Fix? {
         let no = barred
