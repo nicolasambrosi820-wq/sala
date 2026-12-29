@@ -323,9 +323,11 @@ extension Room {
 }
 extension Project {
     /// Una trappola in ogni angolo libero, la più grande che ci sta: più è profonda e più scende.
-    mutating func addTraps(_ limit: Double? = nil, tube: Bool = false, tall top: Double? = nil) {
+    mutating func addTraps(_ limit: Double? = nil, tube: Bool = false, tall top: Double? = nil, side: Int = 0) {
         let most = limit ?? (room.area < 12 ? 0.5 : room.area < 20 ? 0.6 : 0.7)
-        for i in room.poly.indices {
+        let f = front; for i in room.poly.indices {
+            // Solo i due angoli dietro di te, o solo quelli davanti: a volte bastano.
+            if side != 0 { let c = room.poly[i], ahead = (c.x - ear.x) * f.x + (c.y - ear.y) * f.y; if (ahead > 0) != (side > 0) { continue } }
             let prev = (i + room.poly.count - 1) % room.poly.count, c = room.poly[i], tall = room.furniture.map { f in (f, half(.furniture(f.id))) }.filter { $0.0.kind != .tappeto && !$0.0.kind.airy }
             for w in [0.7, 0.6, 0.5, 0.4, 0.3] where w <= most + 0.001 && (w > 0.35 || limit != nil) && (!tube || w <= 0.6) && room.trapFits(i, w) {
                 if room.openings.contains(where: { $0.wall == i && $0.s - $0.w / 2 < w || $0.wall == prev && $0.s + $0.w / 2 > room.length(prev) - w }) || tall.contains(where: { abs($0.0.x - c.x) < $0.1.0 + w * 0.76 && abs($0.0.y - c.y) < $0.1.1 + w * 0.76 }) { continue }
@@ -441,6 +443,14 @@ extension Project {
         if mine < now.exact + 0.5 { return choose(f.filter { $0.id != q.id }, now: now) }
         return q
     }
+    /// Sopra questo voto non si propone più niente da comprare: resta tutto nella pagina dei rimedi, per chi vuole andare oltre.
+    static let paidStop = 85.0
+    /// Vale la spesa? Se la stanza va già bene no. E chi ha già trattato i bassi non ne riempie i muri: un secondo giro deve rendere almeno 6 punti, un terzo non si propone.
+    func spend(_ q: Fix, _ now: Score) -> Bool {
+        if now.exact >= Project.paidStop { return false }; guard q.id == "trappole" else { return true }
+        let have = room.panels.filter { $0.kind.corner || $0.kind == .profondo || $0.kind == .accordato }.count
+        return have == 0 || have < 6 && Score(q).exact > now.exact + 6
+    }
     private func pick(_ f: [Fix], now: Score) -> Fix? {
         let no = barred
         // Se si può sistemare tutto in una volta, si dice quello e basta.
@@ -459,7 +469,7 @@ extension Project {
         func best(_ least: Double, _ t: (Fix) -> Bool) -> Fix? { ok.filter { t($0.0) && $0.1 > least }.max { $0.1 < $1.1 }?.0 }
         // Gratis se si sente; se comprare vale molto di più si dice quello. Un ritocco piccolo va bene solo quando non c'è altro.
         // Il tetto del difetto più grave può nascondere un miglioramento vero: per le mosse gratis si guarda quanto migliora l'insieme.
-        let free = ok.filter { !$0.0.buy && $0.1 > 0.3 }.map { ($0.0, Score($0.0).open - now.open) }.filter { $0.1 > 2 }.max { $0.1 < $1.1 }?.0, paid = best(2) { $0.buy }
+        let free = ok.filter { !$0.0.buy && $0.1 > 0.3 }.map { ($0.0, Score($0.0).open - now.open) }.filter { $0.1 > 2 }.max { $0.1 < $1.1 }?.0, paid = best(2) { $0.buy && spend($0, now) }
         if let a = free { return a }; return paid ?? best(0.7) { !$0.buy && $0.id != "dsp" }
     }
     /// Il posto migliore per le casse in tutta la parte davanti a te. Vale anche se guadagna poco.
