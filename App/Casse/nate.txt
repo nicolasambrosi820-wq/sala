@@ -32,6 +32,7 @@ B_W_706_S2 bianco
 B_W_706_S3 bianco
 B_W_707_S2 bianco
 B_W_707_S3 bianco
+B_W_800_D2 legno
 B_W_802_D4 legno
 B_W_805_D3 bianco
 B_W_805_D4 legno
@@ -94,6 +95,7 @@ Edifier_R1700BT legno
 Elac_BS_243_4 nero
 Elac_BS_312 bianco
 Elac_Debut_2_0_F5_2 nero
+Elac_Debut_B5 nero
 Elac_Debut_B5_2 legno
 Elac_Debut_B6_2 nero
 Elac_Debut_Reference_DBR62 legno
@@ -101,6 +103,7 @@ Elac_Debut_S10_2 nero
 Elac_Uni_Fi_2_0_UB52 nero
 Elac_Uni_Fi_UB5 nero
 Focal_Alpha_50_Evo nero
+Focal_Alpha_65 nero
 Focal_Alpha_65_Evo nero
 Focal_Alpha_80_Evo nero
 Focal_Aria_906 legno
@@ -112,6 +115,7 @@ Focal_Chora_816 bianco
 Focal_Chora_826 nero
 Focal_Kanta_N1 legno
 Focal_Kanta_N2 legno
+Focal_Scala_Utopia_Evo legno
 Focal_Shape_40 legno
 Focal_Shape_50 legno
 Focal_Shape_65 nero
@@ -132,6 +136,7 @@ Genelec_8361A nero
 Hegel_H95 nero
 Indiana_Line_Diva_262 nero
 Indiana_Line_Tesi_261 bianco
+Indiana_Line_Tesi_540 legno
 Indiana_Line_Tesi_561 bianco
 Indiana_Line_Tesi_6 legno
 JBL_305P_MkII nero
@@ -230,6 +235,7 @@ NAD_C_368 nero
 NAD_M10 nero
 Naim_Nait_5si nero
 Naim_Uniti_Atom nero
+PMC_Prophecy_9 legno
 Paradigm_Founder_120H legno
 Polk_ES10 nero
 Polk_ES15 bianco
@@ -244,9 +250,13 @@ Polk_R200 nero
 Polk_R600 legno
 Polk_R700 legno
 Polk_RTi_A3 legno
+PreSonus_Eris_4_5BT_Gen_2 nero
 PreSonus_Eris_E5 nero
+PreSonus_Eris_E7_XT nero
 PrimaLuna_EVO_300 nero
+ProAc_K1 legno
 ProAc_Response_D15 legno
+ProAc_Response_DT8 legno
 Pylon_Sapphire_31 legno
 Q_Acoustics_3010i bianco
 Q_Acoustics_3020c nero
@@ -299,6 +309,7 @@ Sonus_faber_Lumina_I legno
 Sonus_faber_Lumina_II legno
 Sonus_faber_Lumina_III legno
 Sonus_faber_Minima_Amator_II legno
+Sonus_faber_Olympica_II legno
 Sonus_faber_Olympica_Nova_III legno
 Sonus_faber_Sonetto_I legno
 Sonus_faber_Sonetto_II legno
@@ -306,6 +317,7 @@ Sonus_faber_Sonetto_III legno
 Sonus_faber_Toy_Tower legno
 Tannoy_Arden legno
 Tannoy_Autograph_Mini legno
+Tannoy_Canterbury_GR legno
 Tannoy_Eaton legno
 Tannoy_Gold_5 nero
 Tannoy_Gold_7 nero
@@ -316,6 +328,7 @@ Tannoy_Mercury_7_4 legno
 Tannoy_Revolution_XT_6 bianco
 Tannoy_Revolution_XT_8F legno
 Teufel_Ultima_40_Mk4 nero
+Triangle_Borea_BR09 bianco
 Wharfedale_Denton_85 legno
 Wharfedale_Diamond_10_1 legno
 Wharfedale_Diamond_12_0 bianco

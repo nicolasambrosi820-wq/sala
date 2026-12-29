@@ -519,3 +519,16 @@ Google;Nest Audio;s;175;124;78;75;t19,75;g=tela c=grigio s=capsula;v;;
 Sonus faber;Toy Tower;f;950;270;295;45;t25,110,180;f=noce c=noce w=74502F p=62 y=.918,.822,.468;v;89;8
 Pylon;Sapphire 31;f;1000;240;300;32;t25,130,200;f=satin c=noce w=7A5B42 p=62 y=.92,.79,.555;v;88;8
 B&W;Matrix 801 S2;f;1008;432;560;32;t26,126,300;f=noce c=noce w=A8693A p=60 y=.955,.807,.468;v;87;8
+PMC;Prophecy 9;f;1050;165;360;35;t27,55,125,125;f=noce c=noce w=80573D p=70 y=.922,.81,.664,.514;v;91.5;4
+ProAc;Response DT8;f;978;193;229;28;t25,165,165;f=ciliegio c=ciliegio w=7E4A33 p=48 y=.732,.89,.573 viti;v;90;4
+ProAc;K1;s;569;210;401;28;r25,165;f=noce c=noce w=4C2A20 a=argento y=.859,.566 viti;v;90;8
+Tannoy;Canterbury GR;f;1100;680;480;28;x380;f=noce c=noce w=8A5F42 a=oro k=26241F y=.653;v;96;8
+Triangle;Borea BR09;f;1126;260;360;40;t25,160,160,160,160;f=bianco c=bianco b=tondo p=46 k=C4C4C4 k2=2A2B2D y=.951,.824,.648,.467,.291;v;92.5;8
+Focal;Alpha 65;m;348;252;309;40;i25,165;c=grigio f=grigio p=40 k=4A4C4F y=.815,.479;v;;
+PreSonus;Eris 4.5BT Gen 2;m;240;163;178;70;t25,115;c=satin f=satin k=33445E y=.846,.462;v;;
+PreSonus;Eris E7 XT;m;365;240;242;42;t32,165;c=grigio f=grigio k=66727F y=.808,.385;v;;
+Indiana Line;Tesi 540;f;825;135;240;38;t26,120,120;f=satin c=ciliegio w=A5522E p=58 y=.925,.802,.629;v;91;4
+Elac;Debut B5;s;324;200;222;46;t25,135;f=satin c=satin p=52:argento k=58595D y=.735,.385;v;85;6
+B&W;800 D2;f;1180;450;645;32;t25,150,250,250;f=ciliegio c=ciliegio w=96562F y=.975,.839,.583,.327;v;90;8
+Focal;Scala Utopia Evo;f;1247;393;670;27;i27,165,270;f=nero c=noce w=5E3524 y=.743,.888,.529;v;92;8
+Sonus faber;Olympica II;f;1055;370;472;40;t29,150,180;f=pelle c=noce w=5A3A2A y=.886,.776,.586;v;88;4

@@ -53,4 +53,4 @@ Una riga di `casse.txt`: `marca;modello;tipo;altezza;larghezza;profondità;Hz a 
 - Requisiti App Store: privacy, permessi, icona, uso senza rete.
 - Stanza in 3D partendo da due foto: oggi è una beta (`Photo`, `Recipe`, `PhotoRoomView`, `AIRoomView`).
 - Rifare i modelli nati da una foto sola.
-- Casse chieste e ancora mancanti: Boston Acoustics T1030, TDL Studio 0.5, Sonus faber Olympica II, Sony SS-RXD7 e SS-V925AV, Infinity 150, Teac WD31, LG S40T.
+- Casse chieste e ancora mancanti: Boston Acoustics T1030, TDL Studio 0.5, Sony SS-RXD7 e SS-V925AV, Infinity SM150, Teac WD31, LG S40T.
