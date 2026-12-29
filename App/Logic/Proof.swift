@@ -100,7 +100,7 @@ extension Project {
 extension Trust {
     /// Di quanto si sposta il voto, nove volte su dieci, se quello che hai scritto è un po' sbagliato: 240 stanze rifatte con misure, posizioni e casse diverse (Strumenti/margine.swift). Gli errori indipendenti si sommano in quadratura. Non comprende quanto il calcolo si scosta da una stanza vera.
     static func margin(_ p: Project) -> Int {
-        let b = margins["base"]!; return Int(["stanza", "posto", "casse"].filter { !p.done.contains($0) }.reduce(b * b) { $0 + margins[$1]! * margins[$1]! - b * b }.squareRoot().rounded(.up))
+        let b: Double = margins["base"]!; var sum: Double = b * b; for k in ["stanza", "posto", "casse"] where !p.done.contains(k) { let m: Double = margins[k]!; sum += m * m - b * b }; return Int(sum.squareRoot().rounded(.up))
     }
     static let margins = ["base": 2.9, "stanza": 8.0, "posto": 16.1, "casse": 6.9]
 }
@@ -162,7 +162,7 @@ struct Scan: Codable, Equatable {
             let p = home(t.at); guard p.x > -0.3, p.y > -0.3, p.x < x1 - x0 + 0.3, p.y < y1 - y0 + 0.3 else { return nil }; var f = Furniture(kind: t.kind, x: p.x, y: p.y); let q = along(p)
             // Con che lato guarda la stanza: chi sta contro un muro gli dà le spalle, un divano in mezzo guarda la TV.
             let face: Double; if q.off < max(t.d, 0.3) * 0.9 + 0.25 { let a = v[q.k], b = v[(q.k + 1) % v.count]; face = atan2(b.y - a.y, b.x - a.x) + .pi / 2 } else if t.kind == .divano || t.kind == .poltrona, let s = screen { face = atan2(s.y - p.y, s.x - p.x) } else { face = t.angle + a }
-            f.turns = ((Int(((face - .pi / 2) / (.pi / 2)).rounded()) % 4) + 4) % 4
+            let quarter: Double = Double.pi / 2, spin: Int = Int(((face - quarter) / quarter).rounded()); f.turns = (spin % 4 + 4) % 4
             let z = t.kind.size; func near(_ v: Double, _ b: Double) -> Double { min(max(v, b * 0.4), b * 3) }; f.w = near(t.w, z.w); if !t.kind.hung { f.d = near(t.d, z.d) }; f.h = min(h - 0.02, near(t.h, z.h)); if t.kind.hung { f.z = max(0, min(h - f.h, t.z)) }; return f
         }
         let ear = r.furniture.first { $0.kind == .divano }.map { Pt(x: $0.x, y: $0.y) }; return (Recipe.Plan(room: r, speakers: [], ear: ear), exact)

@@ -131,9 +131,10 @@ enum Sim {
         g.nb = [Int32](repeating: Int32(M), count: M * 6); g.K = [Float](repeating: 0, count: M); g.loss = [Float](repeating: 0, count: M)
         var size = [SIMD3<Double>](repeating: SIMD3(1, 1, 1), count: M), rub = [SIMD3<Double>](repeating: .zero, count: M); let side = SIMD3(g.sx, g.sy, g.sz), from = SIMD3(g.x0, g.y0, 0), most = [g.nx, g.ny, g.nz]
         for t in shells {
-            let lo = SIMD3(t.x0, t.y0, t.z0), hi = SIMD3(t.x1, t.y1, t.z1); let a = (0..<3).map { max(1, Int(((lo[$0] - from[$0]) / side[$0] + 0.5).rounded(.down)) + 1) }, b = (0..<3).map { min(most[$0], Int(((hi[$0] - from[$0]) / side[$0] + 0.5).rounded(.up)) - 1) }
+            let lo = SIMD3(t.x0, t.y0, t.z0), hi = SIMD3(t.x1, t.y1, t.z1); func cells(_ v: SIMD3<Double>, _ i: Int) -> Double { let q: Double = v[i] - from[i]; return q / side[i] }
+            let a: [Int] = (0..<3).map { (i: Int) -> Int in let q: Double = cells(lo, i) + 0.5; return max(1, Int(q.rounded(.down)) + 1) }, b: [Int] = (0..<3).map { (i: Int) -> Int in let q: Double = cells(hi, i) + 0.5; return min(most[i], Int(q.rounded(.up)) - 1) }
             guard (0..<3).allSatisfy({ a[$0] <= b[$0] }) else { continue }
-            for d in 0..<3 { let u = (d + 1) % 3, w = (d + 2) % 3; for (at, more) in [(a[d] - 1, (lo[d] - from[d]) / side[d] - Double(a[d] - 1)), (b[d] + 1, Double(b[d]) - (hi[d] - from[d]) / side[d])] where at >= 1 && at <= most[d] {
+            for d in 0..<3 { let u = (d + 1) % 3, w = (d + 2) % 3; let before: Double = cells(lo, d) - Double(a[d] - 1), after: Double = Double(b[d]) - cells(hi, d), ends: [(Int, Double)] = [(a[d] - 1, before), (b[d] + 1, after)]; for (at, more) in ends where at >= 1 && at <= most[d] {
                 for p in a[u]...b[u] { for q in a[w]...b[w] { var c = [0, 0, 0]; c[d] = at; c[u] = p; c[w] = q; let m = g.index[g.id(c[0], c[1], c[2])]; if m >= 0 { size[Int(m)][d] += more } } }
             } }
         }
