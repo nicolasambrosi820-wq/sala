@@ -13,7 +13,7 @@ struct MysteryCard: View {
     @Environment(Store.self) private var store
     private var next: Caso? { let l = Caso.allCases; return l.firstIndex(of: at).flatMap { l.indices.contains($0 + 1) ? l[$0 + 1] : nil } }
     var body: some View {
-        let m = store.marks, n = store.tried, won = n == 0
+        let m = store.marks, n = store.guess, won = n == 0
         Card {
             VStack(alignment: .leading, spacing: 4) {
                 Text(n == nil ? L("Cosa sposti?") : won ? L("Era quello") : L("Non era quello")).font(.title3.weight(.bold)).foregroundStyle(Theme.ink)
