@@ -62,3 +62,9 @@ A 63 Hz la replica indipendente nella stanza 4,1 × 5,3 × 2,65 m ha due modi a 
 5. Annotare per ogni evento stanza, punto, canale, frequenza misurata, PRE, POST, errore, affidabilità e motivo delle esclusioni. Se uno scarto supera 4–5% su un modo o 0,5 ms su un arrivo, ricontrollare prima le quote, poi aperture e superfici. Se persiste, fidarsi della misura e lasciare esplicita l'incertezza.
 
 Per approfondire vedere [inventario acustico](ACUSTICA.md), [protocollo](PROTOCOLLO_MISURE.md) e [suite di verifica](.github/workflows/classica-linux.yml).
+
+## Eco: perché resta Sabine
+
+Confronto sulle nove stanze vere arredate dei test, sei bande, errore medio assoluto: Sabine 18,3%, Eyring sul solo involucro 19,0%, Eyring su tutto l'assorbimento 20,3%. La formula in teoria più precisa qui peggiora, quindi non si cambia.
+
+Per i muri sotto i 125 Hz non è stata trovata una tabella misurata utilizzabile: l'unica con i 63 Hz (Acta Acustica 8, 56, 2024, tabella 1) riporta lo stesso valore a 31,5, 63 e 125 Hz. Si tiene il valore a 125 Hz finché non c'è una misura vera. Su 48 stanze casuali, spostarlo di -30% o +40% sotto gli 85 Hz cambia il voto di almeno 2 punti in 2 e 4 stanze.
