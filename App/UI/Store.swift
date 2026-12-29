@@ -14,6 +14,8 @@ struct Favorite: Codable, Identifiable {
     @ObservationIgnored var stage: (() -> StageView?)?
     /// Il rack con la fotocamera.
     var rackAR = false
+    /// Il banco dell'ampli a valvole, a tutto schermo.
+    var bench: Officina?
     static let shared = Store()
     private(set) var project = Project.start
     private(set) var solution: Solution?

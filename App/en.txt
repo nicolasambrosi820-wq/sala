@@ -2739,3 +2739,48 @@ Scopri	Discover
 Come funziona il suono	How sound works
 Bassa	Low
 Alta	High
+Monta un ampli a valvole	Build a tube amp
+Smonta l'ampli	Take the amp apart
+Restauro	Restoration
+Un pezzo per volta, poi lo accendi	One part at a time, then switch it on
+Tocca i pezzi e segui il segnale	Tap the parts and follow the signal
+Un ampli vecchio da rimettere a nuovo	An old amp to make like new
+Trasformatore di alimentazione	Power transformer
+Trasformatori di uscita	Output transformers
+Condensatori	Capacitors
+Valvole piccole	Small tubes
+Valvole finali	Power tubes
+Alimentazione	Power supply
+Uscita	Output
+Alza la tensione di casa a centinaia di volt per le valvole, e ne dà pochi ai loro filamenti.	It raises the mains voltage to hundreds of volts for the tubes, and gives just a few to their filaments.
+Le valvole danno tanti volt e poca corrente, le casse vogliono il contrario: loro fanno il cambio. Uno per canale.	Tubes give many volts and little current, speakers want the opposite: these make the exchange. One per channel.
+Fanno da serbatoio: tengono ferma la tensione. Se invecchiano, senti un ronzio.	They act as a tank: they keep the voltage steady. When they age, you hear a hum.
+Decide quanto segnale far entrare. Non aggiunge potenza, ne lascia passare di meno.	It decides how much signal gets in. It doesn't add power, it lets less through.
+Prendono il segnale piccolo della sorgente e lo fanno crescere.	They take the small signal from the source and make it grow.
+Spingono davvero: sono loro a dare la potenza alle casse. E scaldano.	They do the heavy work: they give the speakers their power. And they get hot.
+Il vetro va per ultimo: prima i pezzi pesanti.	Glass goes last: heavy parts first.
+Prima i trasformatori: pesano, e si montano a telaio vuoto.	Transformers first: they are heavy, and go on an empty chassis.
+Prima il trasformatore di alimentazione: è il più pesante.	Power transformer first: it is the heaviest.
+Togli la polvere	Remove the dust
+Cambia il condensatore gonfio	Replace the swollen capacitor
+Il volume gratta	The volume is scratchy
+Una valvola è finita	One tube is dead
+Passa il dito su tutto il telaio.	Run your finger over the whole chassis.
+Tira via quello con la testa gonfia, poi metti quello nuovo.	Pull out the one with the swollen top, then put in the new one.
+Gira la manopola avanti e indietro: il contatto si pulisce.	Turn the knob back and forth: it cleans the contact.
+Quella con la macchia bianca ha preso aria. Toglila e metti quella nuova.	The one with the white patch has let air in. Take it out and put in the new one.
+Rimetti a nuovo un ampli	Restore an amp
+Con le mani	Hands on
+Lezioni	Lessons
+Si scalda	Warming up
+Montato	Built
+Cosa metti per primo?	What goes first?
+E adesso?	What next?
+Come nuovo	Like new
+I filamenti diventano arancioni e dopo mezzo minuto suona. In quelli veri ci sono centinaia di volt, anche da spenti: li apre solo un tecnico.	The filaments turn orange and after half a minute it plays. Real ones hold hundreds of volts, even when off: only a technician should open them.
+Trascinalo al suo posto.	Drag it into place.
+Ci sono tutti i pezzi. Accendilo.	All the parts are there. Switch it on.
+Prima i pezzi pesanti, per ultimo il vetro.	Heavy parts first, glass last.
+Pulito e con i pezzi stanchi cambiati. Accendilo.	Clean, with the tired parts replaced. Switch it on.
+Segui il segnale	Follow the signal
+Accendilo	Switch it on

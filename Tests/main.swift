@@ -536,6 +536,12 @@ do {
     check("lezioni: più griglia, più corrente", stride(from: -3.0, to: -0.6, by: 0.1).allSatisfy { Physics.triode($0 + 0.1).mA >= Physics.triode($0).mA }); let m = Physics.stylus(1, 1), l = Physics.stylus(1, 0); check("lezioni: mono solo di lato, un canale in diagonale", abs(m.up) < 1e-9 && abs(l.side - l.up) < 1e-9)
     var b = Taccuino(); b.feats = ["lezione.onda", "cavi"]; let r = (try? JSONEncoder().encode(b)).flatMap { try? JSONDecoder().decode(Taccuino.self, from: $0) }; check("traguardi: le cose fatte si salvano", r?.feats == b.feats && r?.goals.first { $0.id == "cavi" }?.done == true); check("traguardi: un taccuino vecchio si apre", (try? JSONDecoder().decode(Taccuino.self, from: Data("{}".utf8)))?.feats.isEmpty == true)
 }
+// Il banco: si finisce sempre, e il vetro non va mai prima del ferro.
+do {
+    var b = Banco(.monta), n = 0; while !b.ready, n < 20 { n += 1; let c = b.choices, ok = c.filter { $0.early(b.placed) == nil }; check("banco: tra le scelte una sola va bene", ok.count == 1 && Set(c).count == c.count, c); if let w = c.first(where: { $0 != ok[0] }) { check("banco: il pezzo sbagliato dice perché", b.take(w) != nil && b.held == nil) }; _ = b.take(ok[0]); b.settle() }
+    check("banco: montato in sei mosse, in ordine", b.ready && n == 6 && b.placed == AmpPart.allCases); check("banco: la strada del segnale tocca tutti i pezzi", Set(AmpPart.path) == Set(AmpPart.allCases) && AmpPart.path.count == 6)
+    var r = Banco(.restauro), k = 0; while !r.ready, k < 20 { k += 1; r.settle() }; check("banco: restauro in sei gesti", r.ready && k == 6, k); check("banco: ampli da smontare intero", Banco(.smonta).placed.count == 6)
+}
 // Taratura del microfono: i formati che si trovano in giro.
 do {
     let a = MicCal(name: "a", text: "\"Sens Factor =-1.2dB\"\n20.0\t-3.0\n50\t-1.0\n100\t0\n1000\t0\n20000\t2"), b = MicCal(name: "b", text: "* note\n20,-3\n50,-1\n100,0\n1000,0\n20000,2\n"), c = MicCal(name: "c", text: "20,0;-3,0\n50,0;-1,0\n100,0;0\n1000,0;0\n20000,0;2,0"), d = MicCal(name: "d", text: "20, -3, 0\n50, -1, 0\n100, 0, 0\n1000, 0, 0\n20000, 2, 0")

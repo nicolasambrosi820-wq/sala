@@ -2,9 +2,10 @@ import SwiftUI
 
 /// Le lezioni: un disegno che si muove, una cosa sola da toccare, una frase che cambia.
 struct DiscoverPage: View {
+    @Environment(Store.self) private var store
     var body: some View {
         let done = Notebook.shared.book.feats
-        PanelForm { Section { ForEach(Lesson.allCases) { l in NavigationLink { LessonPage(lesson: l) } label: { IconRow(title: l.title, detail: done.contains("lezione." + l.rawValue) ? L("Già vista") : L("Un minuto"), icon: l.icon) } } } footer: { Text(L("Tocca e trascina: si capisce provando.")).font(.footnote).foregroundStyle(Theme.soft) } }
+        PanelForm { Section { ForEach(Officina.allCases) { o in MoreRow(title: o.title, detail: o.say, icon: o.icon) { store.panel = nil; store.bench = o } } } header: { Text(L("Con le mani")) }; Section { ForEach(Lesson.allCases) { l in NavigationLink { LessonPage(lesson: l) } label: { IconRow(title: l.title, detail: done.contains("lezione." + l.rawValue) ? L("Già vista") : L("Un minuto"), icon: l.icon) } } } header: { Text(L("Lezioni")) } footer: { Text(L("Tocca e trascina: si capisce provando.")).font(.footnote).foregroundStyle(Theme.soft) } }
     }
 }
 struct LessonPage: View {

@@ -117,6 +117,7 @@ struct HomeView: View {
         .fullScreenCover(isPresented: Binding(get: { store.scan }, set: { store.scan = $0 })) { ScanView().environment(store) }
         .fullScreenCover(isPresented: Binding(get: { store.floor }, set: { store.floor = $0 })) { FloorView().environment(store) }
         .fullScreenCover(isPresented: Binding(get: { store.rackAR }, set: { store.rackAR = $0 })) { RackAR().environment(store) }
+        .fullScreenCover(item: Binding(get: { store.bench }, set: { store.bench = $0 })) { TubeRoom(kind: $0) }
         // La scelta si esegue a schermata chiusa: due schermate insieme si danno fastidio.
         .fullScreenCover(isPresented: $welcome, onDismiss: begin) { WelcomeView { s in start = s; UserDefaults.standard.set(true, forKey: "benvenuto"); welcome = false } }
         .fileImporter(isPresented: Binding(get: { store.loading }, set: { store.loading = $0 }), allowedContentTypes: [.sala, .json]) { r in if case .success(let u) = r { store.receive(u) } }
@@ -380,6 +381,9 @@ struct HomeView: View {
             case "sogno": store.go(.room); store.panel = .dream
             case "desideri": store.dream(true); store.edit { p in p.speaker = Catalog.all.first { $0.name == "Cornwall IV" } ?? p.speaker; p.speakerZ = 0; p.pick(Amps.all.first { $0.name == "MA252" } ?? Amps.all[0]); p.bringDeck(); p.deck = "td1601"; p.tidy() }; store.go(.room); store.panel = .dream
             case "esplora": store.go(.room); store.panel = .explore
+            case "banco_monta", "banco_mezzo", "banco_acceso": store.go(.room); store.bench = .monta
+            case "banco_smonta": store.go(.room); store.bench = .smonta
+            case "banco_restauro": store.go(.room); store.bench = .restauro
             case "scopri": store.go(.room); store.panel = .discover
             case "lezione_onda", "lezione_bassi", "lezione_cassa", "lezione_valvola", "lezione_puntina": store.go(.room); if let l = Lesson(rawValue: String(CommandLine.arguments[k + 1].dropFirst(8))) { store.panel = .lesson(l) }
             case "visita_settanta", "visita_essenziale", "visita_valvole", "visita_cinema": if let r = Ready(rawValue: String(CommandLine.arguments[k + 1].dropFirst(7))) { store.visit(r) }
