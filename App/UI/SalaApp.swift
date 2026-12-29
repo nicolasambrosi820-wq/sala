@@ -24,7 +24,7 @@ struct Turned<C: View>: View {
     var body: some View { if CommandLine.arguments.contains("orizzontale") { GeometryReader { g in content().frame(width: g.size.height, height: g.size.width).rotationEffect(.degrees(-90)).position(x: g.size.width / 2, y: g.size.height / 2) }.ignoresSafeArea() } else { content() } }
 }
 
-enum Panel: Hashable { case pad(UUID), room, system, improve, wall(Int), furniture(UUID), listen, measure, score, templates, step(Craft), trust, sound, pickSpeaker, pickSub, pickAmp, pickSurround, speakers, sub, amp, format, todo, manage, settings, story, more, gear, doors, things, piece(GearPiece.Kind), decks, units(Gear), cabinet(UUID), shelf(UUID, Int), records, mood, dream, explore, today, quiz, recap, recipes, clip, spot(Spot) }
+enum Panel: Hashable { case pad(UUID), room, system, improve, wall(Int), furniture(UUID), listen, measure, score, templates, step(Craft), trust, sound, pickSpeaker, pickSub, pickAmp, pickSurround, speakers, sub, amp, format, todo, manage, settings, story, more, gear, doors, things, piece(GearPiece.Kind), decks, units(Gear), cabinet(UUID), shelf(UUID, Int), records, mood, dream, explore, today, quiz, recap, recipes, clip, spot(Spot), discover, lesson(Lesson) }
 /// Le pagine per scegliere e regolare, che si aprono anche da sole.
 enum Spot: Hashable { case buy, budget, results, duel, arm, guide, reliable, wall, pads, materials }
 
@@ -380,6 +380,8 @@ struct HomeView: View {
             case "sogno": store.go(.room); store.panel = .dream
             case "desideri": store.dream(true); store.edit { p in p.speaker = Catalog.all.first { $0.name == "Cornwall IV" } ?? p.speaker; p.speakerZ = 0; p.pick(Amps.all.first { $0.name == "MA252" } ?? Amps.all[0]); p.bringDeck(); p.deck = "td1601"; p.tidy() }; store.go(.room); store.panel = .dream
             case "esplora": store.go(.room); store.panel = .explore
+            case "scopri": store.go(.room); store.panel = .discover
+            case "lezione_onda", "lezione_bassi", "lezione_cassa", "lezione_valvola", "lezione_puntina": store.go(.room); if let l = Lesson(rawValue: String(CommandLine.arguments[k + 1].dropFirst(8))) { store.panel = .lesson(l) }
             case "visita_settanta", "visita_essenziale", "visita_valvole", "visita_cinema": if let r = Ready(rawValue: String(CommandLine.arguments[k + 1].dropFirst(7))) { store.visit(r) }
             case "rack": store.edit { p in p.add(.rack); if let m = Amps.all.first(where: { $0.name == "C 3050" }) { p.pick(m) } }; store.go(.room)
             case "card": store.selected = .speaker(0)

@@ -35,7 +35,9 @@ extension Taccuino {
     var goals: [Goal] {
         func n(_ m: Media) -> Int { records.filter { $0.kind == m }.count }; func p(_ m: Media) -> Int { records.reduce(0) { $0 + ($1.kind == m ? $1.plays : 0) } }
         let all = records.count, plays = records.reduce(0) { $0 + $1.plays }, loved = records.filter { $0.loved == true }.count
-        return [Goal(id: "primo", title: L("Il primo disco sul piatto"), icon: "record.circle", have: p(.vinile), want: 1), Goal(id: "cassetta", title: L("La prima cassetta"), icon: "recordingtape", have: p(.cassetta), want: 1), Goal(id: "cd", title: L("Il primo CD"), icon: "opticaldisc", have: p(.cd), want: 1),
+        func did(_ s: String) -> Int { feats.filter { $0.hasPrefix(s) }.count }
+        return [Goal(id: "cavi", title: L("Il primo impianto collegato da te"), icon: "cable.connector", have: did("cavi"), want: 1), Goal(id: "errore", title: L("Trova un cavo sbagliato"), icon: "magnifyingglass", have: did("errore"), want: 1), Goal(id: "lezioni", title: L("Tutte le lezioni di Scopri"), icon: "book", have: did("lezione."), want: Lesson.allCases.count),
+                Goal(id: "primo", title: L("Il primo disco sul piatto"), icon: "record.circle", have: p(.vinile), want: 1), Goal(id: "cassetta", title: L("La prima cassetta"), icon: "recordingtape", have: p(.cassetta), want: 1), Goal(id: "cd", title: L("Il primo CD"), icon: "opticaldisc", have: p(.cd), want: 1),
                 Goal(id: "dieci", title: L("10 titoli in collezione"), icon: "square.stack", have: all, want: 10), Goal(id: "ascolti", title: L("50 dischi messi su"), icon: "play.circle", have: plays, want: 50), Goal(id: "cuori", title: L("10 preferiti"), icon: "heart", have: loved, want: 10),
                 Goal(id: "cento", title: L("100 titoli in collezione"), icon: "square.stack.3d.up", have: all, want: 100), Goal(id: "tutti", title: L("Ogni disco messo su almeno una volta"), icon: "checkmark.seal", have: records.filter { $0.plays > 0 }.count, want: max(10, all))]
     }

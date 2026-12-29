@@ -2693,3 +2693,49 @@ Cassa al contrario	Speaker reversed
 Rosso col rosso, nero col nero.	Red to red, black to black.
 Destra e sinistra scambiate	Left and right swapped
 Il cavo di una cassa è sull'uscita dell'altra. Scambia i cavi: L è la sinistra, R la destra.	One speaker's cable is on the other's output. Swap the cables: L is left, R is right.
+Cos'è un'onda	What a wave is
+Perché i bassi rimbombano	Why bass booms
+Come funziona una cassa	How a speaker works
+Come amplifica una valvola	How a tube amplifies
+Come la puntina legge il disco	How the stylus reads a record
+L'aria non viaggia fino a te: ogni pezzetto spinge quello dopo e torna indietro. Viaggia la spinta.	The air doesn't travel to you: each bit pushes the next one and moves back. What travels is the push.
+La nota rimbalza tra due muri e si somma a se stessa. In certi punti si gonfia, in altri si annulla.	The note bounces between two walls and adds to itself. In some spots it swells, in others it cancels.
+Il cono grande muove tanta aria per i bassi. Quello piccolo è leggero e corre dietro agli acuti.	The big cone moves a lot of air for the bass. The small one is light and keeps up with the treble.
+Il filo caldo libera elettroni. La griglia fa da rubinetto: un segnale piccolo ne comanda uno grande.	The hot wire releases electrons. The grid works like a tap: a small signal controls a large one.
+Il solco ha due pareti: una muove la puntina per la sinistra, l'altra per la destra.	The groove has two walls: one moves the stylus for the left, the other for the right.
+come un autobus	like a bus
+come un'auto	like a car
+come un divano	like a sofa
+come una sedia	like a chair
+come un disco	like a record
+come una mano	like a hand
+come un'unghia	like a fingernail
+Già vista	Already seen
+Un minuto	One minute
+Tocca e trascina: si capisce provando.	Tap and drag: you learn by trying.
+Tutte e due	Both
+Cambia la nota	Change the note
+Spostati nella stanza	Move around the room
+Apri il rubinetto	Open the tap
+Chi suona?	Who is playing?
+Quest'onda è lunga {}: {}.	This wave is {} long: {}.
+Qui rimbomba: la nota si gonfia.	It booms here: the note swells.
+Qui la nota sparisce.	Here the note disappears.
+Qui la nota è giusta.	Here the note is right.
+Lavora il cono grande, e più scendi più si muove.	The big cone is working, and the lower you go the more it moves.
+Lavora solo quello piccolo, con movimenti che non vedi.	Only the small one is working, with movements you can't see.
+Qui se la dividono: il filtro passa la nota dall'uno all'altro.	Here they share it: the filter hands the note from one to the other.
+Rubinetto quasi chiuso: passa pochissima corrente.	Tap almost closed: very little current flows.
+Passano {} mA. Un volt sulla griglia ne sposta circa {} all'uscita.	{} mA flow. One volt on the grid moves about {} at the output.
+Stessa musica a destra e a sinistra: la puntina va solo di lato.	Same music left and right: the stylus only moves sideways.
+Lavora una parete sola: la puntina va in diagonale.	Only one wall is working: the stylus moves diagonally.
+Lavora l'altra parete: diagonale dalla parte opposta.	The other wall is working: diagonal the other way.
+Esce	Out
+Entra	In
+Il primo impianto collegato da te	The first system you connected
+Trova un cavo sbagliato	Find a wrong cable
+Tutte le lezioni di Scopri	All the Discover lessons
+Scopri	Discover
+Come funziona il suono	How sound works
+Bassa	Low
+Alta	High

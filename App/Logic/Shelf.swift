@@ -53,9 +53,11 @@ struct Taccuino: Codable, Equatable {
     var playing: UUID?
     /// L'ultima cosa messa su, anche un CD o una cassetta. E le foto della collezione.
     var on: UUID?, walls: [Wall] = [], diary: [Spin] = []
+    /// Le cose fatte una volta nei giochi: lezioni, cavi, montaggi. Contano per i traguardi.
+    var feats: Set<String> = []
     init() {}
     init(from c: Decoder) throws {
-        let k = try c.container(keyedBy: CodingKeys.self); records = try k.decodeIfPresent([Record].self, forKey: .records) ?? []; cards = try k.decodeIfPresent([String: Passport].self, forKey: .cards) ?? [:]; prices = try k.decodeIfPresent([String: Double].self, forKey: .prices) ?? [:]; washAfter = try k.decodeIfPresent(Int.self, forKey: .washAfter) ?? 20; brushAfter = try k.decodeIfPresent(Int.self, forKey: .brushAfter) ?? 10; playing = try k.decodeIfPresent(UUID.self, forKey: .playing); on = try k.decodeIfPresent(UUID.self, forKey: .on); walls = try k.decodeIfPresent([Wall].self, forKey: .walls) ?? []; diary = try k.decodeIfPresent([Spin].self, forKey: .diary) ?? []
+        let k = try c.container(keyedBy: CodingKeys.self); records = try k.decodeIfPresent([Record].self, forKey: .records) ?? []; cards = try k.decodeIfPresent([String: Passport].self, forKey: .cards) ?? [:]; prices = try k.decodeIfPresent([String: Double].self, forKey: .prices) ?? [:]; washAfter = try k.decodeIfPresent(Int.self, forKey: .washAfter) ?? 20; brushAfter = try k.decodeIfPresent(Int.self, forKey: .brushAfter) ?? 10; playing = try k.decodeIfPresent(UUID.self, forKey: .playing); on = try k.decodeIfPresent(UUID.self, forKey: .on); walls = try k.decodeIfPresent([Wall].self, forKey: .walls) ?? []; diary = try k.decodeIfPresent([Spin].self, forKey: .diary) ?? []; feats = try k.decodeIfPresent(Set<String>.self, forKey: .feats) ?? []
     }
     static let tubes = 2000.0
     func card(_ p: GearPiece) -> Passport { cards[p.id] ?? Passport() }

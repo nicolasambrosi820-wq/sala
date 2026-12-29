@@ -526,6 +526,16 @@ do {
     }
     check("spinotti: 400 impianti a caso, tutti collegabili", bad.isEmpty, bad.prefix(4))
 }
+// Scopri: i numeri delle lezioni sono quelli veri.
+do {
+    check("lezioni: onda di 100 Hz lunga 3,43 m", abs(Physics.length(100) - 3.43) < 0.01); check("lezioni: primo modo di 4 m a 43 Hz", abs(Physics.mode(1, 4) - 42.9) < 0.1)
+    check("lezioni: al muro forte, a metà niente", Physics.swell(1, 0) == 1 && Physics.swell(1, 0.5) < 1e-9 && Physics.swell(2, 0.5) > 0.999)
+    check("lezioni: all'incrocio metà e metà", abs(Physics.woofer(2500) - 0.5) < 1e-9 && Physics.woofer(100) > 0.99 && Physics.woofer(10000) < 0.01); check("lezioni: un'ottava sotto, quattro volte il movimento", abs(Physics.travel(50) - 4) < 1e-9)
+    // Con fattore 100 e resistenza interna di circa 62 kΩ, su 100 kΩ il guadagno viene 100 · 100 / 162 = 62.
+    let g = abs(Physics.triode(-1.4).volts - Physics.triode(-1.6).volts) / 0.2, t = Physics.triode(-1.5); check("lezioni: la valvola guadagna come quella vera", g > 52 && g < 72 && t.mA > 0.4 && t.mA < 1.6, [g, t.volts, t.mA])
+    check("lezioni: più griglia, più corrente", stride(from: -3.0, to: -0.6, by: 0.1).allSatisfy { Physics.triode($0 + 0.1).mA >= Physics.triode($0).mA }); let m = Physics.stylus(1, 1), l = Physics.stylus(1, 0); check("lezioni: mono solo di lato, un canale in diagonale", abs(m.up) < 1e-9 && abs(l.side - l.up) < 1e-9)
+    var b = Taccuino(); b.feats = ["lezione.onda", "cavi"]; let r = (try? JSONEncoder().encode(b)).flatMap { try? JSONDecoder().decode(Taccuino.self, from: $0) }; check("traguardi: le cose fatte si salvano", r?.feats == b.feats && r?.goals.first { $0.id == "cavi" }?.done == true); check("traguardi: un taccuino vecchio si apre", (try? JSONDecoder().decode(Taccuino.self, from: Data("{}".utf8)))?.feats.isEmpty == true)
+}
 // Taratura del microfono: i formati che si trovano in giro.
 do {
     let a = MicCal(name: "a", text: "\"Sens Factor =-1.2dB\"\n20.0\t-3.0\n50\t-1.0\n100\t0\n1000\t0\n20000\t2"), b = MicCal(name: "b", text: "* note\n20,-3\n50,-1\n100,0\n1000,0\n20000,2\n"), c = MicCal(name: "c", text: "20,0;-3,0\n50,0;-1,0\n100,0;0\n1000,0;0\n20000,0;2,0"), d = MicCal(name: "d", text: "20, -3, 0\n50, -1, 0\n100, 0, 0\n1000, 0, 0\n20000, 2, 0")
