@@ -311,10 +311,10 @@ final class RackView: StageView {
     /// Spento: schermi neri e lucina rossa. Acceso: tutto s'illumina e il piatto gira.
     private func lights(_ on: Set<Gear>?) {
         guard let f, let p else { return }
-        for (n, o) in nodes { let q = f.racks[n]; guard q.wakes != nil else { continue }; let lit = on?.contains(q) ?? true
+        for (n, o) in nodes { let q = f.racks[n]; guard q.wakes != nil else { continue }; let lit = on?.contains(q) ?? true, slow = on != nil && q == .ampli && p.amp.model?.kind == .valvole // le valvole si scaldano piano
             o.enumerateChildNodes { c, _ in
                 if c.name == "lucina" { c.removeFromParentNode(); return }; if c.name == "piatto" { c.removeAllActions(); if on != nil, lit { let a = SCNAction.rotateBy(x: 0, y: -1.2, z: 0, duration: 0.7); a.timingMode = .easeIn; c.runAction(.sequence([a, .repeatForever(.rotateBy(x: 0, y: -2 * .pi, z: 0, duration: 60 / 33.333))])) }; return }
-                guard let m = c.geometry?.firstMaterial, m.name != Gloss.solid, m.lightingModel == .constant, c.position.z > 0 || q == .giradischi else { return }; c.removeAllActions(); c.runAction(.sequence([.wait(duration: lit && on != nil ? 0.25 : 0), .fadeOpacity(to: lit ? 1 : 0.04, duration: 0.5)]))
+                guard let m = c.geometry?.firstMaterial, m.name != Gloss.solid, m.lightingModel == .constant, c.position.z > 0 || q == .giradischi else { return }; c.removeAllActions(); c.runAction(.sequence([.wait(duration: lit && on != nil ? 0.25 : 0), .fadeOpacity(to: lit ? 1 : 0.04, duration: lit && slow ? 5 : 0.5)]))
             }
             guard on != nil else { continue }; let b = p.bulk(q), m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = UIColor(hex: lit ? 0x6BE08A : 0xC0392B); let g = SCNNode(SCNSphere(radius: 0.0045), Double(-b.w * 0.44), max(0.016, b.h * 0.16), b.d / 2 + (q == .giradischi ? -0.02 : 0.004)); g.name = "lucina"; g.castsShadow = false; o.addChildNode(g)
         }

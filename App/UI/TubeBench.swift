@@ -5,7 +5,7 @@ import SwiftUI
 
 final class TubeView: StageView {
     var onDone: () -> Void = {}, onPart: (AmpPart) -> Void = { _ in }
-    private var now: Banco?, parts: [AmpPart: SCNNode] = [:], carry: (n: SCNNode, home: SCNVector3, away: Bool)?, gripped = false, slip = SIMD2<Double>(0, 0), dust: SCNNode?, wiped = 0.0, last: SIMD2<Double>?, knob: SCNNode?, turned = 0.0, framed = CGSize.zero
+    private var now: Banco?, parts: [AmpPart: SCNNode] = [:], carry: (n: SCNNode, home: SCNVector3, away: Bool)?, gripped = false, slip = SIMD2<Double>(0, 0), dust: SCNNode?, wiped = 0.0, last: SIMD2<Double>?, knob: SCNNode?, scrubbed = 0.0, framed = CGSize.zero
     private static let top = 0.075, finals: [Double] = [-0.105, -0.045, 0.045, 0.105]
     func show(_ b: Banco) { guard b != now else { return }; let old = now; now = b; build(b); if old == nil || old?.ready != b.ready { shot(old != nil) } }
     private func shot(_ animated: Bool) { guard bounds.height > 60 else { return }; limits = 0.5...6; maxEl = 1.35; go(az: 0.38, el: 0.5, dist: fit(0.25), target: SIMD3(0, 0.07, 0.03), animated: animated) }
@@ -52,7 +52,9 @@ final class TubeView: StageView {
         let g = SCNNode(), s = Gloss.studio, body = s.skin(0x8E2A22, 0.28, metal: 0.25), plate = s.skin(0xD9D4C6, 0.35, metal: 0.4), black = s.skin(0x101113, 0.6), w = 0.37, d = 0.26, t = TubeView.top
         let b = Mesh.shell(w, t - 0.022, d, 0.008, [], body, body); b.position = SCNVector3(0, 0.022, 0); g.addChildNode(b); let f = Mesh.shell(w * 0.94, 0.036, 0.003, 0.004, [], plate, plate); f.position = SCNVector3(0, 0.032, d / 2 + 0.0005); g.addChildNode(f)
         for x in [-1.0, 1] { for z in [-1.0, 1] { g.addChildNode(.rod(0.013, 0.022, black, x * 0.155, 0.011, z * 0.10)) } }
-        for (x, z, r) in TubeView.finals.map({ ($0, 0.018, 0.0205) }) + [(-0.034, 0.085, 0.013), (0.034, 0.085, 0.013), (-0.158, 0.018, 0.015), (0.158, 0.018, 0.015)] { g.addChildNode(.rod(r, 0.003, black, x, t + 0.0012, z)) }
+        var seats: [(Double, Double, Double)] = TubeView.finals.map { ($0, 0.018, 0.0205) }
+        seats += [(-0.034, 0.085, 0.013), (0.034, 0.085, 0.013), (-0.158, 0.018, 0.015), (0.158, 0.018, 0.015)]
+        for (x, z, r) in seats { g.addChildNode(.rod(r, 0.003, black, x, t + 0.0012, z)) }
         g.addChildNode(.rod(0.004, 0.012, s.skin(0xC9CBCE, 0.25, metal: 0.9), 0.13, 0.052, d / 2 + 0.006)); g.childNodes.last?.eulerAngles.x = .pi / 2; return g
     }
     private func ghost(_ p: AmpPart, _ x: Double? = nil) {
@@ -62,7 +64,7 @@ final class TubeView: StageView {
         for (dx, r) in l where x == nil || x == dx { let g = SCNNode(Mesh.tube(Mesh.outline(r * 2, r * 2, r), 0.0015, c, sides: 8)); g.position = SCNVector3(Double(o.x) + dx, Double(o.y) + (p == .volume ? 0 : 0.004), Double(o.z) + (p == .volume ? 0.002 : 0)); if p == .volume { g.eulerAngles.x = .pi / 2 }; g.castsShadow = false; g.runAction(.repeatForever(.sequence([.fadeOpacity(to: 0.3, duration: 0.7), .fadeOpacity(to: 1, duration: 0.7)]))); world.addChildNode(g) }
     }
     private func build(_ b: Banco) {
-        world.childNodes.forEach { $0.removeFromParentNode() }; parts = [:]; carry = nil; gripped = false; dust = nil; last = nil; knob = nil; Gloss.current = .studio; world.addChildNode(chassis()); let shadow = Objects3D.blob(0.40, 0.29, 0.05, 0.45); shadow.position = SCNVector3(0, -0.0005, 0); shadow.castsShadow = false; world.addChildNode(shadow)
+        world.childNodes.forEach { $0.removeFromParentNode() }; parts = [:]; carry = nil; gripped = false; dust = nil; last = nil; knob = nil; Gloss.current = .studio; scene?.rootNode.childNode(withName: "terra", recursively: false)?.position.y = -0.001; world.addChildNode(chassis()); let shadow = Objects3D.blob(0.40, 0.29, 0.05, 0.45); shadow.position = SCNVector3(0, -0.0005, 0); shadow.castsShadow = false; world.addChildNode(shadow)
         let focus = b.kind == .smonta && !b.on && AmpPart.path.indices.contains(b.look) ? AmpPart.path[b.look] : nil
         for p in b.placed { let n = make(p, lit: b.on); n.position = place(p); if let focus { if p == focus { n.runAction(.move(by: p == .volume ? SCNVector3(0, 0, 0.05) : SCNVector3(0, 0.05, 0), duration: 0.45)) } else { n.opacity = 0.45 } }; world.addChildNode(n); parts[p] = n }
         if let h = b.held { let n = make(h, lit: false), o = place(h); ghost(h); wait(n, o, SCNVector3(o.x, o.y + (h == .volume ? 0 : 0.03), 0.235)) }
@@ -83,7 +85,7 @@ final class TubeView: StageView {
         if step < 1 || c == .condensatore, let n = old(.condensatori, 1) { n.isHidden = true; if c != .condensatore || !b.swapped { let q = bad(.condensatori, 0.158); world.addChildNode(q); if c == .condensatore { carry = (q, q.position, true) } } }
         if step < 3 || c == .valvola, let n = old(.finali, 2) { n.isHidden = true; if c != .valvola || !b.swapped { let q = bad(.finali, TubeView.finals[2]); world.addChildNode(q); if c == .valvola { carry = (q, q.position, true) } } }
         if let s = spare { ghost(s.0, s.2); if b.swapped { let n = s.0 == .condensatori ? can(0, bad: false) : tube(0.0185, 0.092, lit: false), o = place(s.0); wait(n, SCNVector3(Double(o.x) + s.2, Double(o.y), Double(o.z)), SCNVector3(Double(o.x) + s.2 * 0.6, Double(o.y) + 0.02, 0.21)) } }
-        if c == .volume { knob = parts[.volume]; turned = 0; ghost(.volume) }
+        if c == .volume { knob = parts[.volume]; scrubbed = 0; ghost(.volume) }
     }
 
     // MARK: Dita
@@ -101,7 +103,7 @@ final class TubeView: StageView {
     override func drag(_ q: CGPoint) {
         guard gripped else { return }
         if let u = dust { guard let w = floor(q, TubeView.top) else { return }; if let l = last { wiped += min(0.06, hypot(w.x - l.x, w.y - l.y)) }; last = w; u.opacity = CGFloat(max(0, 1 - wiped / 1.4)); if wiped >= 1.4 { dust = nil; u.removeFromParentNode(); done() }; return }
-        if let k = knob, let l = last { let d = Double(q.x) - l.x; last = SIMD2(Double(q.x), Double(q.y)); turned += abs(d); k.eulerAngles.z = Float(max(-2.3, min(2.3, Double(k.eulerAngles.z) - d * 0.02))); if turned > 700 { knob = nil; done() }; return }
+        if let k = knob, let l = last { let d = Double(q.x) - l.x; last = SIMD2(Double(q.x), Double(q.y)); scrubbed += abs(d); k.eulerAngles.z = Float(max(-2.3, min(2.3, Double(k.eulerAngles.z) - d * 0.02))); if scrubbed > 700 { knob = nil; done() }; return }
         guard let c = carry, let w = floor(q, Double(c.n.position.y)) else { return }; SCNTransaction.begin(); SCNTransaction.disableActions = true; c.n.position.x = Float(w.x + slip.x); c.n.position.z = Float(w.y + slip.y); if c.away { c.n.position.y = c.home.y + 0.03 }; SCNTransaction.commit()
     }
     override func drop() {

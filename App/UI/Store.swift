@@ -18,7 +18,9 @@ struct Favorite: Codable, Identifiable {
     var bench: Officina?
     /// Il gioco del difetto: quale stanza, che mossa hai provato, i voti fatti dal motore.
     @ObservationIgnored var backShot: (() -> UIImage?)?
-    var mystery: Caso?, tried: Int?, marks: (now: Int, then: [Int])?
+    var mystery: Caso?
+    var tried: Int?
+    var marks: (now: Int, then: [Int])?
     static let shared = Store()
     private(set) var project = Project.start
     private(set) var solution: Solution?

@@ -271,7 +271,7 @@ struct RackCard: View {
             }
         } foot: {
             HStack(spacing: 10) {
-                if won { ShareLink(item: CableCard(), preview: SharePreview(L("I miei cavi"))) { Image(systemName: "square.and.arrow.up").font(.body.weight(.semibold)).foregroundStyle(Theme.ink).frame(width: 50, height: 50).glassEffect(.regular.interactive(), in: .circle) }.buttonStyle(.plain).accessibilityLabel(Text(L("Condividi la foto dei cavi"))); RoundKey(icon: "magnifyingglass", name: L("Trova un altro errore")) { store.startPatch(f, game: true) }; BigButton(title: L("Accendi l'impianto"), icon: "power") { withAnimation(.sala) { store.patch = nil; store.behind = false; store.awake = [] } } }
+                if won { ShareLink(item: CableCard(), preview: SharePreview(L("I miei cavi"))) { Image(systemName: "square.and.arrow.up").font(.body.weight(.semibold)).foregroundStyle(Theme.ink).frame(width: 48, height: 48).background(Theme.ink.opacity(0.07), in: .circle) }.buttonStyle(.plain).accessibilityLabel(Text(L("Condividi la foto dei cavi"))); RoundKey(icon: "magnifyingglass", name: L("Trova un altro errore")) { store.startPatch(f, game: true) }; BigButton(title: L("Accendi l'impianto"), icon: "power") { withAnimation(.sala) { store.patch = nil; store.behind = false; store.awake = [] } } }
                 else {
                     RoundKey(icon: store.showing ? "lightbulb.fill" : "lightbulb", name: L("Mostrami dove va")) { withAnimation(.sala) { store.showing.toggle(); store.hint = nil } }
                     if q.placed.isEmpty { RoundKey(icon: "magnifyingglass", name: L("Trova l'errore")) { store.startPatch(f, game: true) } }
