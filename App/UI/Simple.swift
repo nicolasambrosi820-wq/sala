@@ -222,7 +222,7 @@ struct ThingsPage: View {
             if !r.furniture.isEmpty {
                 Section {
                     ForEach(r.furniture) { f in NavigationLink { FurniturePage(id: f.id) } label: { LabeledContent { Text(Units.area(f.w, f.d)) } label: { Label(f.kind.name, systemImage: f.kind.icon) } } }.onDelete { s in store.selected = nil; store.edit { $0.room.furniture.remove(atOffsets: s) } }
-                } header: { Text(L("Nella stanza")) } footer: { Text(L("Solo armadio, libreria e mobile TV cambiano i bassi.")).font(.footnote).foregroundStyle(Theme.soft) }
+                } header: { Text(L("Nella stanza")) } footer: { Text(L("I mobili grandi cambiano i bassi: armadio, libreria, pianoforte, mobile TV. Per gli strumenti è una stima.")).font(.footnote).foregroundStyle(Theme.soft) }
             }
             let mine = store.saved.filter { $0.role == .mobile }
             if !mine.isEmpty { Section(L("I tuoi preferiti")) { ForEach(mine) { f in Button { withAnimation { store.place(f) }; close() } label: { Label(f.name, systemImage: f.furniture?.kind.icon ?? "star").contentShape(.rect) }.buttonStyle(.plain) }.onDelete { s in s.map { mine[$0] }.forEach(store.unkeep) } } }

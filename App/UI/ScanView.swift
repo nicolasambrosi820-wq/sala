@@ -96,7 +96,7 @@ struct FloorView: View {
         }
         return best
     }
-    private var marks: [(name: String, at: Pt, blue: Bool)] { let p = target; return p.speakers.enumerated().map { ($0.offset == 0 ? L("Cassa sinistra") : L("Cassa destra"), $0.element, true) } + p.subs.map { ("Sub", Pt(x: $0.x, y: $0.y), true) } + [(L("Tu"), p.ear, false)] }
+    private var marks: [(name: String, at: Pt, blue: Bool)] { let p = target; return p.speakers.enumerated().map { (p.speakers.count == 1 ? L("Cassa") : $0.offset == 0 ? L("Cassa sinistra") : L("Cassa destra"), $0.element, true) } + p.subs.map { ("Sub", Pt(x: $0.x, y: $0.y), true) } + [(L("Tu"), p.ear, false)] }
     var body: some View {
         ZStack(alignment: .bottom) {
             Floor(marks: placed, touched: got, ready: $ready) { p in tap(p) }.ignoresSafeArea()

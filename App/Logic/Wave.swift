@@ -94,7 +94,7 @@ enum Wave {
         func len(_ v: SIMD3<Double>) -> Double { (v * v).sum().squareRoot() }
         // Mobili come scatole: riflettono, assorbono e fanno ombra. Di tavoli e scrivanie conta solo il piano.
         struct Block { var k: FurnitureKind; var raked = false; var lo: SIMD3<Double>; var hi: SIMD3<Double> }
-        let blocks = r.furniture.filter { $0.kind != .tappeto && $0.kind != .pianta && $0.kind != .sedia && !$0.kind.airy }.map { f -> Block in let (a, b) = p.half(.furniture(f.id)), z1 = f.z + (f.kind == .stufa ? min(f.h, 1.16) : f.kind == .divano || f.kind == .poltrona ? min(f.h, 0.45) : f.h), z0 = f.raked != true && (f.kind == .tavolo || f.kind == .scrivania) ? z1 - 0.04 : f.z; return Block(k: f.kind, raked: f.raked == true, lo: SIMD3(f.x - a, f.y - b, z0), hi: SIMD3(f.x + a, f.y + b, z1)) }
+        let blocks = r.furniture.filter { $0.kind != .tappeto && !$0.kind.sparse && $0.kind != .sedia && !$0.kind.airy }.map { f -> Block in let (a, b) = p.half(.furniture(f.id)), z1 = f.z + (f.kind == .stufa ? min(f.h, 1.16) : f.kind == .divano || f.kind == .poltrona ? min(f.h, 0.45) : f.h), z0 = f.raked != true && (f.kind == .tavolo || f.kind == .scrivania) ? z1 - 0.04 : f.z; return Block(k: f.kind, raked: f.raked == true, lo: SIMD3(f.x - a, f.y - b, z0), hi: SIMD3(f.x + a, f.y + b, z1)) }
         func inside(_ q: SIMD3<Double>, _ b: Block) -> Bool { q.x > b.lo.x && q.x < b.hi.x && q.y > b.lo.y && q.y < b.hi.y && q.z > b.lo.z && q.z < b.hi.z }
         var live = blocks
         /// Il tratto passa dentro un mobile? Si accorcia un po' ai capi: toccarlo non è attraversarlo.
@@ -260,11 +260,11 @@ struct Exam {
         }.sorted { $0.level != $1.level ? $0.level > $1.level : $0.weight != $1.weight ? $0.weight > $1.weight : $0.id < $1.id }
     }
     static func items(_ p: Project, _ s: Solution?, _ decay: [(hz: Double, s: Double)]) -> [Item] {
-        var o: [Item] = []; guard p.speakers.count > 1 else { return o }; func n0(_ v: Double) -> String { String(Int(v.rounded())) }; func n1(_ v: Double) -> String { String(format: "%.1f", v).replacingOccurrences(of: ".", with: Lingua.italian ? "," : ".") }
+        var o: [Item] = []; guard !p.speakers.isEmpty else { return o }; let pair = p.speakers.count > 1; func n0(_ v: Double) -> String { String(Int(v.rounded())) }; func n1(_ v: Double) -> String { String(format: "%.1f", v).replacingOccurrences(of: ".", with: Lingua.italian ? "," : ".") }
         // Scena
-        let open = abs(p.angle(p.speakers[0])) + abs(p.angle(p.speakers[1])), off = p.offCenter * 100
+        if pair { let open = abs(p.angle(p.speakers[0])) + abs(p.angle(p.speakers[1])), off = p.offCenter * 100
         o.append(Item(id: "scena", icon: "person.wave.2.fill", title: L("Scena sonora"), value: n0(open) + "°", ok: open >= 48 && open <= 66, near: open >= 45 && open <= 69, tip: open < 48 ? L("Casse troppo vicine tra loro o tu troppo lontano: la musica resta stretta in mezzo. Allargale o vieni avanti.") : open > 66 ? L("Casse troppo larghe: al centro può restare un vuoto. Avvicinale o vai indietro.") : L("Angolo giusto: scena larga e voce al centro.")))
-        o.append(Item(id: "centro", icon: "scope", title: L("Voce al centro"), value: n0(off) + " cm", ok: off < 8, near: off < 12, tip: off < 8 ? L("Sei alla stessa distanza dalle due casse.") : L("Una cassa è più vicina di ") + n0(off) + L(" cm: la voce si sposta da quella parte. Spostati di lato o ritarda quella cassa di ") + n1(off / 34.3) + " ms."))
+        o.append(Item(id: "centro", icon: "scope", title: L("Voce al centro"), value: n0(off) + " cm", ok: off < 8, near: off < 12, tip: off < 8 ? L("Sei alla stessa distanza dalle due casse.") : L("Una cassa è più vicina di ") + n0(off) + L(" cm: la voce si sposta da quella parte. Spostati di lato o ritarda quella cassa di ") + n1(off / 34.3) + " ms.")) }
         let dz = p.lift * 100, tilt = p.steep
         o.append(Item(id: "tweeter", icon: "arrow.up.and.down", title: L("Altezza dei tweeter"), value: (dz > 0 ? "+" : "") + n0(dz) + " cm", ok: tilt < 8, near: tilt < 11, tip: tilt < 8 ? L("Puntano alle orecchie.") : L("Sono ") + (dz > 0 ? L("sopra") : L("sotto")) + L(" le orecchie: gli alti si perdono. ") + (dz > 0 ? L("Abbassale o inclinale in giù.") : L("Alzale o inclinale in su."))))
         // Aria intorno, muro dietro la testa, note che la stanza ripete
@@ -282,7 +282,7 @@ struct Exam {
         let bad = Wave.echoes(p).first { $0.dirty }
         o.append(Item(id: "rimbalzi", icon: "arrow.triangle.branch", title: L("Primi rimbalzi"), value: bad.map { n0($0.db) + " dB" } ?? L("Deboli"), ok: bad == nil, near: (bad?.db ?? 0) <= -8, tip: bad.map { p.placeName($0) + L(": arriva dopo ") + n1($0.ms) + L(" ms. Sopra i -10 dB sporca voci e strumenti. ") + p.cure($0).say } ?? L("Arrivano già attenuati.")))
         // Simmetria
-        if let s {
+        if let s, pair {
             let two = p.speakers.indices.prefix(2).map { s.tone(s.spot(min(1 + $0, s.layers.count - 1), p.speakers[$0])) }, d = Learn.soft((0..<Sim.nf).map { dB(two[0][$0].abs) - dB(two[1][$0].abs) }, 8), k = Sim.freqs.indices.filter { Sim.freqs[$0] > 80 }, m = k.map { abs(d[$0]) }.reduce(0, +) / Double(max(1, k.count))
             o.append(Item(id: "simmetria", icon: "arrow.left.and.right", title: L("Simmetria"), value: n1(m) + " dB", ok: m < 3.5, near: m < 5, tip: m < 3.5 ? L("Sinistra e destra suonano simili tra 80 e 200 Hz.") : L("Sinistra e destra suonano diverse tra 80 e 200 Hz: di solito una è più vicina a un muro o a un angolo. Cerca la stessa distanza dai lati.")))
         }

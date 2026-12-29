@@ -34,9 +34,9 @@ struct PanelView: View {
                 case .sub: SubPage()
                 case .amp: AmpPage()
                 case .format: FormatPage()
-                case .pickSpeaker: CatalogView(title: L("Le tue casse"), list: Catalog.speakers, current: store.project.speaker, pick: { m in store.edit { $0.speaker = m; $0.speakerFinish = Dress.natural(m); $0.speakerZ = m.form == "f" ? 0 : max(0.5, $0.speakerZ); $0.tidy() }; store.mark("casse"); close() }, role: .cassa)
+                case .pickSpeaker: CatalogView(title: L("Le tue casse"), list: Catalog.speakers, current: store.project.speaker, pick: { m in store.edit { $0.fit(m); $0.speakerFinish = Dress.natural(m) }; store.mark("casse"); close() }, role: .cassa)
                 case .pickSub: CatalogView(title: L("Il tuo sub"), list: Catalog.subs, current: store.project.subModel) { m in let q = store.project.ask != nil; store.edit { p in if p.subs.isEmpty { let b = p.room.bounds; p.subs = [Sub(x: b.x0 + 0.4, y: b.y0 + 1.35, turns: 1)] }; p.subModel = m; p.tidy() }; if q { store.ask(3) } else { close() } }
-                case .pickSurround: CatalogView(title: L("Surround"), list: Catalog.speakers, current: store.project.surround.model) { m in store.edit { $0.surround.model = m }; close() }
+                case .pickSurround: CatalogView(title: L("Surround"), list: Catalog.speakers.filter { $0.form != "b" }, current: store.project.surround.model) { m in store.edit { $0.surround.model = m }; close() }
                 case .pickAmp: AmpCatalog(done: close)
                 case .templates: TemplatesPage(sub: store.shop == .sub)
                 case .pad(let i): PadEditor(id: i)
@@ -440,7 +440,7 @@ struct FormatPage: View {
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                     ForEach(Format.allCases) { f in
                         let on = f == p.shownFormat
-                        Button { withAnimation { store.use(f) } } label: { VStack(spacing: 3) { Text(f.rawValue).font(.title3.weight(.semibold)).monospacedDigit(); Text(f.atmos ? "Atmos" : f.parts[0] == 2 ? L("Musica") : L("Film")).font(.footnote).opacity(0.75) }.foregroundStyle(on ? Theme.onInk : Theme.ink).frame(maxWidth: .infinity, minHeight: 66).background(RoundedRectangle(cornerRadius: 16).fill(on ? Theme.ink : Theme.quiet)) }.buttonStyle(.plain)
+                        Button { withAnimation { store.use(f) } } label: { VStack(spacing: 3) { Text(f.rawValue).font(.title3.weight(.semibold)).monospacedDigit(); Text(f.atmos ? "Atmos" : f.parts[0] <= 2 ? L("Musica") : L("Film")).font(.footnote).opacity(0.75) }.foregroundStyle(on ? Theme.onInk : Theme.ink).frame(maxWidth: .infinity, minHeight: 66).background(RoundedRectangle(cornerRadius: 16).fill(on ? Theme.ink : Theme.quiet)) }.buttonStyle(.plain)
                     }
                 }
                 .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)).listRowBackground(Color.clear)
@@ -593,9 +593,10 @@ struct SpeakersPage: View {
             }
             Section { if let f = p.support(.speaker(0)) { LabeledContent(L("Appoggiate su"), value: f.kind.name.lowercased()) } else { NumberRow(label: L("Altezza da terra"), unit: "m", value: store.number(\.speakerZ, 0...2.5), range: 0...2.5) }; NumberRow(label: L("Altezza delle tue orecchie"), unit: "m", value: store.number(\.earZ, 0.4...2.2), range: 0.4...2.2) }
             if p.speakers.count == 2 { Section { Toggle(L("Incassate nel muro"), isOn: Binding(get: { store.project.flush == true }, set: { v in store.edit { $0.embed(v) } })) } footer: { Text(L("Come negli studi: a filo della parete, rivolte verso di te. Quella parete non fa più rimbalzi.")) } }
-            Section { Button(L("Siediti alla distanza giusta"), systemImage: "triangle") { triangle() }; NavigationLink { DuelPage() } label: { Label(L("Confronta con un altro modello"), systemImage: "arrow.left.arrow.right") } }
+            if p.speaker.form != "b" { Section { Toggle(L("Ne ho una sola"), isOn: Binding(get: { p.speakers.count == 1 }, set: { on in withAnimation { store.edit { $0.single(on) } } })) } }
+            Section { if p.speakers.count == 2 { Button(L("Siediti alla distanza giusta"), systemImage: "triangle") { triangle() } }; NavigationLink { DuelPage() } label: { Label(L("Confronta con un altro modello"), systemImage: "arrow.left.arrow.right") } }
             Details {
-                LabeledContent(L("Tra le casse"), value: Units.turn("\(num(d(p.speakers[0], p.speakers[1]), 2)) m")); LabeledContent(L("Tu e la sinistra"), value: Units.turn("\(num(d(p.speakers[0], p.ear), 2)) m")); LabeledContent(L("Tu e la destra"), value: Units.turn("\(num(d(p.speakers[1], p.ear), 2)) m")); LabeledContent(L("Scendono fino a"), value: "\(num(p.speaker.f3 * p.low, 0)) Hz")
+                if p.speakers.count == 2 { LabeledContent(L("Tra le casse"), value: Units.turn("\(num(d(p.speakers[0], p.speakers[1]), 2)) m")); LabeledContent(L("Tu e la sinistra"), value: Units.turn("\(num(d(p.speakers[0], p.ear), 2)) m")); LabeledContent(L("Tu e la destra"), value: Units.turn("\(num(d(p.speakers[1], p.ear), 2)) m")) }; LabeledContent(L("Scendono fino a"), value: "\(num(p.speaker.f3 * p.low, 0)) Hz")
                 NavigationLink(L("Non c'è il tuo modello? Scrivi le misure")) { FreeSize(sub: false).onDisappear { store.mark("casse") } }
                 Button(kept ? L("Nei preferiti") : L("Salva nei preferiti"), systemImage: kept ? "star.fill" : "star") { withAnimation { store.keep(Favorite(name: p.speaker.full, role: .cassa, speaker: p.speaker, finish: p.speakerFinish)) } }
             }

@@ -38,7 +38,9 @@ extension Furniture {
         case .stufa: return [box(-W, -D, 0, W, D, min(h, 1.16), .shell(0.02))]
         case .scrivania, .tavolo, .mensola: return [box(-W, -D, h - 0.03, W, D, h, .plate)]
         case .scala: return (0..<6).map { let q = Double($0) / 6, t = h * (q + 1.0 / 6); return box(-W + 2 * W * q, -D, t - 0.04, -W + 2 * W * (q + 1.0 / 6), D, t, .plate) }
-        case .tappeto, .tv, .quadro, .lampada, .pianta, .sedia, .termosifone, .specchio, .piantana, .applique: return []
+        case .tappeto, .tv, .quadro, .lampada, .pianta, .sedia, .termosifone, .specchio, .piantana, .applique, .batteria, .elettronica, .tastiera, .chitarra: return []
+        case .pianoforte, .combo: return [box(-W, -D, 0, W, D, h, .shell(0.1))]
+        case .coda: return [box(-W, -D, max(0, h - 0.38), W, D, h, .shell(0.1))]
         }
     }
 }

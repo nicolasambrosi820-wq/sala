@@ -81,7 +81,9 @@ extension Furniture {
         case .tappeto: return w * d * (round == true ? Double.pi / 4 : 1) * Pile.bands(plush)[k]
         // Un mobile duro assorbe comunque: volume alla due terzi, regola della norma EN 12354-6. Vale anche per tavoli, sedie e piante.
         case .libreria: return max(0.6 * stuffed, pow(w * d * h * stuffed, 2.0 / 3))
-        case .armadio, .mobileTV, .comodino, .rack, .camino, .stufa, .tavolo, .scrivania, .sedia, .pianta: return max(0.15, pow(w * d * h, 2.0 / 3))
+        case .armadio, .mobileTV, .comodino, .rack, .camino, .stufa, .tavolo, .scrivania, .sedia, .pianta, .pianoforte, .combo: return max(0.15, pow(w * d * h, 2.0 / 3))
+        // Strumenti: stima con la stessa regola, contando solo la parte piena e non l'aria in mezzo.
+        case .batteria, .coda: return max(0.15, pow(w * d * h * 0.28, 2.0 / 3))
         case .quadro, .lampada: return 0; default: return 0.15
         }
     }

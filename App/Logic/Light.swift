@@ -32,7 +32,11 @@ enum Glow {
             case .pouf: part(f, -w, -d, 0.11, w, d, h)
             case .stufa: part(f, -w * 0.9, -d * 0.9, 0, w * 0.9, d * 0.9, min(h, 1.16)); part(f, -0.07, -0.15, 1.16, 0.07, -0.01, max(1.17, h))
             case .tv: part(f, -w + 0.07, -d, -0.05, w - 0.07, d, h - 0.13) // appesa vicina al muro: l'ombra esce solo sotto, non tutto intorno
-            case .armadio, .libreria: part(f, -w, -d, 0, w, d, h)
+            case .armadio, .libreria, .pianoforte, .combo: part(f, -w, -d, 0, w, d, h)
+            case .coda: part(f, -w, -d, h - 0.36, w, d, h)
+            case .batteria: part(f, -0.28, -0.1, 0, 0.28, 0.35, 0.56); part(f, -w * 0.9, -d * 0.9, 0.5, w * 0.9, d * 0.7, h * 0.7, 0.4)
+            case .elettronica, .tastiera: part(f, -w, -d, h - 0.3, w, d, h, 0.5)
+            case .chitarra: part(f, -w * 0.8, -d * 0.3, 0.1, w * 0.8, d * 0.3, 0.6)
             }
         }
         func box(_ i: Item, _ q: Pt) {

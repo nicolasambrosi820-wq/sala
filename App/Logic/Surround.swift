@@ -2,12 +2,13 @@ import Foundation
 
 /// Formati di ascolto, dallo stereo ad Atmos.
 enum Format: String, Codable, CaseIterable, Identifiable {
+    case mono = "1.0", m11 = "1.1"
     case stereo = "2.0", s21 = "2.1", s31 = "3.1", s51 = "5.1", s71 = "7.1", s512 = "5.1.2", s514 = "5.1.4", s714 = "7.1.4", s724 = "7.2.4"
     var id: String { rawValue }
     var parts: [Int] { rawValue.split(separator: ".").compactMap { Int($0) } }
     var subs: Int { parts[1] }
     var tops: Int { parts.count > 2 ? parts[2] : 0 }
-    var info: String { switch self { case .stereo: L("Musica, due casse"); case .s21: L("Musica con un sub"); case .s31: L("Film con voce centrale"); case .s51: L("Il classico per i film"); case .s71: L("Film con casse anche dietro"); case .s512: L("Atmos con due casse in alto"); case .s514: L("Atmos con quattro in alto"); case .s714: L("Atmos completo"); case .s724: L("Atmos completo, due sub") } }
+    var info: String { switch self { case .mono: L("Una cassa sola o una soundbar"); case .m11: L("Una cassa sola con un sub"); case .stereo: L("Musica, due casse"); case .s21: L("Musica con un sub"); case .s31: L("Film con voce centrale"); case .s51: L("Il classico per i film"); case .s71: L("Film con casse anche dietro"); case .s512: L("Atmos con due casse in alto"); case .s514: L("Atmos con quattro in alto"); case .s714: L("Atmos completo"); case .s724: L("Atmos completo, due sub") } }
     var atmos: Bool { tops > 0 }
     /// Casse oltre a sinistra e destra.
     var channels: [Channel] {
@@ -33,7 +34,7 @@ struct Amp: Codable, Equatable { var channels = 2; var watt = 80.0; var ohm = 8.
 
 extension Project {
     /// Avanti: da te verso il centro delle casse.
-    var front: (x: Double, y: Double) { guard speakers.count > 1 else { return (0, -1) }; let mx = (speakers[0].x + speakers[1].x) / 2 - ear.x, my = (speakers[0].y + speakers[1].y) / 2 - ear.y, l = hypot(mx, my); return l < 0.05 ? (0, -1) : (mx / l, my / l) }
+    var front: (x: Double, y: Double) { guard speakers.count > 1 else { guard let s = speakers.first else { return (0, -1) }; let x = s.x - ear.x, y = s.y - ear.y, l = hypot(x, y); return l < 0.05 ? (0, -1) : (x / l, y / l) }; let mx = (speakers[0].x + speakers[1].x) / 2 - ear.x, my = (speakers[0].y + speakers[1].y) / 2 - ear.y, l = hypot(mx, my); return l < 0.05 ? (0, -1) : (mx / l, my / l) }
     /// Angolo in pianta, 0 davanti, positivo a destra di chi ascolta.
     func angle(_ p: Pt) -> Double { let f = front, dx = p.x - ear.x, dy = p.y - ear.y; return atan2(-f.y * dx + f.x * dy, f.x * dx + f.y * dy) * 180 / .pi }
     /// Alzata per le casse in alto: 0 davanti, 90 sopra la testa, 180 dietro.
@@ -53,14 +54,27 @@ extension Project {
         for m in room.furniture.filter({ $0.kind.flat && $0.h < 1.1 }).sorted(by: { ($0.x - ear.x) * f.x + ($0.y - ear.y) * f.y > ($1.x - ear.x) * f.x + ($1.y - ear.y) * f.y }) { let (a, b) = half(.furniture(m.id)), t = (m.x - ear.x) * f.x + (m.y - ear.y) * f.y; guard t > 0.6 else { continue }; let q = Pt(x: ear.x + f.x * t, y: ear.y + f.y * t); if abs(q.x - m.x) < a - 0.1, abs(q.y - m.y) < b + 0.05 { return Pt(x: abs(f.x) > abs(f.y) ? m.x : q.x, y: abs(f.x) > abs(f.y) ? q.y : m.y) } }
         return free
     }
+    /// Da due casse a una sola e indietro. Quella sola va sul mobile davanti a te, se c'è.
+    mutating func line(_ n: Int) {
+        guard speakers.count != n, let a = speakers.first, car == nil else { return }; let f = front, d = max(1, hypot(a.x - ear.x, a.y - ear.y)); flush = nil; tuned = nil; rests = rests.filter { !$0.key.hasPrefix("cassa") }
+        if n == 1 {
+            let c = speaker.form == "b" ? center(20) : center(d); speakers = [c]
+            let on = room.furniture.filter { m in let (w, k) = half(.furniture(m.id)); return m.kind.flat && m.z + m.h < 1.1 && abs(m.x - c.x) < w && abs(m.y - c.y) < k }.max { $0.z + $0.h < $1.z + $1.h }
+            if let on, let r = bestSeat(.speaker(0), on: on) { seat(.speaker(0), r) }
+        } else { let k = d * 0.5; speakers = [Pt(x: a.x + f.y * k, y: a.y - f.x * k), Pt(x: a.x - f.y * k, y: a.y + f.x * k)]; if angle(speakers[0]) > angle(speakers[1]) { speakers.swapAt(0, 1) } }
+    }
+    /// Quante casse hai davvero, senza toccare il sub.
+    mutating func single(_ on: Bool) { format = on ? .mono : .stereo; extras = []; line(on ? 1 : 2); tidy() }
+    /// Monta queste casse. La soundbar è un pezzo solo; tolta quella, tornano due.
+    mutating func fit(_ m: SpeakerModel) { let bar = speaker.form == "b"; speaker = m; speakerZ = m.form == "f" ? 0 : max(0.5, speakerZ); if m.form == "b" { single(true) } else if bar { single(false) } else { tidy() } }
     mutating func apply(_ f: Format) {
-        format = f; while subs.count > f.subs { subs.removeLast() }
+        if f.parts[0] > 1, speaker.form == "b" { speaker = Catalog.first }; format = f; line(f.parts[0] == 1 ? 1 : 2); while subs.count > f.subs { subs.removeLast() }
         while subs.count < f.subs { let b = room.bounds; subs.append(subs.isEmpty ? Sub(x: b.x1, y: b.y0) : Sub(x: b.x0, y: b.y1)) }
         rests = rests.filter { !$0.key.hasPrefix("altra-") }; extras = []; arrange()
     }
     /// Formato vero, contando i sub che ci sono adesso.
     /// Due casse e un sub sono un 2.1, anche se il sub l'hai aggiunto dopo.
-    var shownFormat: Format { format == .stereo && !subs.isEmpty ? .s21 : format }
+    var shownFormat: Format { format == .stereo && !subs.isEmpty ? .s21 : format == .mono && !subs.isEmpty ? .m11 : format }
     /// I canali in uso: la centrale fantasma non conta.
     var channels: [Channel] { format.channels.filter { $0 != .c || !phantom } }
     var formatName: String { "\(format.parts[0] - (phantom && format.parts[0] > 2 ? 1 : 0)).\(subs.count)" + (format.tops > 0 ? ".\(format.tops)" : "") }
@@ -90,7 +104,7 @@ extension Project {
         if speakers.count > 1, angle(speakers[0]) > angle(speakers[1]) { speakers.swapAt(0, 1) }
         amp.channels = max(amp.channels, 2)
     }
-    var channelsNeeded: Int { 2 + channels.count }
+    var channelsNeeded: Int { min(2, max(1, speakers.count)) + channels.count }
     /// Livello dove ascolti con tutta la potenza su una cassa: sensibilità, watt, distanza e 3 dB di stanza.
     func level(_ d: Double) -> Double { sens + 10 * log10(max(0.1, amp.watt)) - 20 * log10(max(0.5, d)) + 3 }
     var farthest: Double { (speakers + extras.map { Pt(x: $0.x, y: $0.y) }).map { hypot($0.x - ear.x, $0.y - ear.y) }.max() ?? 2 }

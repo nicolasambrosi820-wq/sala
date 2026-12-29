@@ -256,6 +256,47 @@ enum Objects3D {
             let on = Surf.night, cloth = Surf.pbr(f.color ?? 0xDCD3C2, 0.8, lamp: false), iron = Gloss.current.skin(0xB79A62, 0.3, metal: 0.9); cloth.isDoubleSided = true; if on { cloth.emission.contents = UIColor(hex: 0xC79A62) }
             g.add(.box(w * 0.5, h * 0.5, 0.012, 0.004, iron, 0, h / 2, -d / 2 + 0.006), .box(0.012, 0.012, d * 0.5, 0.003, iron, 0, h / 2, -d * 0.2), SCNNode(Mesh.lathe([(w * 0.42, 0), (w * 0.5, h)], cloth), 0, 0, d * 0.05)); if on { let l = glow(0, h + 0.05, 1.5); l.position.z = Float(d + 0.05); g.addChildNode(l) }
             g.enumerateChildNodes { n, _ in n.castsShadow = false }
+        case .batteria: // cassa, rullante, due tom, timpano, piatti e sgabello: forma tipica
+            let shell = Gloss.current.skin(f.color ?? 0x7A1F22, 0.22), skin = Gloss.current.skin(0xF2F0EA, 0.6), chrome = Gloss.current.skin(0xC4C7CB, 0.25, metal: 0.9), brass = Gloss.current.skin(0xC9A24B, 0.3, metal: 0.9), k = min(w / 1.7, d / 1.5), dark = Gloss.current.skin(0x1D1E20, 0.6)
+            func drum(_ r: Double, _ H: Double, _ x: Double, _ y: Double, _ z: Double, _ tip: Double = 0) {
+                let n = SCNNode(); n.add(.rod(r, H, shell, 0, 0, 0), .rod(r * 0.985, H + 0.006, skin, 0, 0, 0), .rod(r * 1.025, 0.02, chrome, 0, H / 2 - 0.016, 0), .rod(r * 1.025, 0.02, chrome, 0, -H / 2 + 0.016, 0)); n.position = SCNVector3(x * k, y * k, z * k); n.scale = SCNVector3(k, k, k); n.eulerAngles.x = Float(tip); g.addChildNode(n)
+            }
+            func plate(_ r: Double, _ x: Double, _ y: Double, _ z: Double, _ tip: Double) { let c = SCNNode.rod(r * k * 0.12, 0.012, brass, x * k, y * k, z * k, bottom: r * k); c.eulerAngles.x = Float(tip); g.add(c, .rod(0.009, y * k, chrome, x * k, y * k / 2, z * k)); for a in 0..<3 { let q = Double(a) * 2.094, l = SCNNode.box(0.012, 0.012, 0.26 * k, 0.004, chrome, x * k + sin(q) * 0.12 * k, 0.05, z * k + cos(q) * 0.12 * k); l.eulerAngles.y = Float(q); l.eulerAngles.x = 0.2; g.addChildNode(l) } }
+            drum(0.28, 0.42, 0, 0.29, 0.22, .pi / 2); drum(0.13, 0.2, -0.17, 0.74, 0.14, 0.3); drum(0.15, 0.22, 0.17, 0.74, 0.14, 0.3); drum(0.2, 0.38, 0.5, 0.42, -0.1); drum(0.178, 0.14, -0.38, 0.6, -0.12)
+            for (x, z) in [(0.36, -0.1), (0.62, -0.02), (0.55, -0.26), (-0.38, 0.0), (-0.28, -0.22), (-0.5, -0.2)] { g.addChildNode(.rod(0.008, (x > 0 ? 0.28 : 0.54) * k, chrome, x * k, (x > 0 ? 0.14 : 0.27) * k, z * k)) }
+            plate(0.18, -0.66, 0.86, 0.02, 0.05); plate(0.21, -0.5, 1.2, 0.34, 0.22); plate(0.25, 0.56, 1.1, 0.34, 0.22)
+            g.add(.rod(0.16 * k, 0.07, dark, 0, 0.5 * k, -0.52 * k), .rod(0.02, 0.46 * k, chrome, 0, 0.23 * k, -0.52 * k))
+        case .elettronica:
+            let dark = Gloss.current.skin(f.color ?? 0x1B1C1E, 0.45), rubber = Gloss.current.skin(0x2B2C2F, 0.8), top = h * 0.72
+            for x in [-1.0, 1] { g.add(.rod(0.018, h * 0.9, dark, x * (w / 2 - 0.05), h * 0.45, 0.05), .box(0.035, 0.03, d * 0.6, 0.01, dark, x * (w / 2 - 0.05), 0.015, 0.05)) }
+            for y in [h * 0.35, top] { let r = SCNNode.rod(0.017, w - 0.1, dark, 0, y, 0.05); r.eulerAngles.z = .pi / 2; g.addChildNode(r) }
+            for (x, y, z, r) in [(-0.36, 0.58, -0.12, 0.13), (-0.13, 0.76, 0.12, 0.11), (0.13, 0.76, 0.12, 0.11), (0.36, 0.56, -0.12, 0.13), (-0.42, 0.98, 0.1, 0.14), (0.42, 0.98, 0.1, 0.15)] { let p = SCNNode.rod(r, 0.03, rubber, x * w, y * h, z * d); p.eulerAngles.x = 0.25; g.addChildNode(p) }
+            let kick = SCNNode.rod(0.11, 0.05, rubber, 0, 0.2, 0.12 * d); kick.eulerAngles.x = .pi / 2; g.add(kick, .box(0.06, 0.24, 0.05, 0.01, dark, 0, 0.12, 0.12 * d + 0.05), .rod(0.15, 0.07, dark, 0, 0.5, -d / 2 + 0.16), .rod(0.02, 0.46, dark, 0, 0.23, -d / 2 + 0.16))
+        case .pianoforte: // la tastiera guarda la stanza
+            let body = Gloss.current.skin(f.color ?? 0x141416, 0.16), ivory = Gloss.current.skin(0xF4F2EC, 0.35), ebony = Gloss.current.skin(0x101011, 0.4), gold = Gloss.current.skin(0xC2A25A, 0.3, metal: 0.9), deep = d * 0.56, back = -d / 2 + deep / 2, bed = min(0.62, h * 0.55), z0 = -d / 2 + deep, out = d - deep
+            g.add(.box(w, h - 0.03, deep, 0.008, body, 0, (h - 0.03) / 2, back), .box(w + 0.02, 0.03, deep + 0.03, 0.008, body, 0, h - 0.015, back), .box(w, 0.08, out, 0.008, body, 0, bed, z0 + out / 2), .box(w * 0.94, 0.02, out * 0.62, 0.002, ivory, 0, bed + 0.05, z0 + out * 0.5), .box(w * 0.7, 0.2, 0.014, 0.004, body, 0, bed + 0.26, z0 + 0.03))
+            let n = 52, step = w * 0.94 / Double(n); for i in 0..<n where [0, 2, 3, 5, 6].contains(i % 7) { g.addChildNode(.box(step * 0.55, 0.014, out * 0.38, 0.002, ebony, -w * 0.47 + step * Double(i + 1), bed + 0.066, z0 + out * 0.38)) }
+            for x in [-1.0, 1] { g.addChildNode(.box(0.05, bed, 0.05, 0.008, body, x * (w / 2 - 0.05), bed / 2, d / 2 - 0.05)) }; for x in [-0.09, 0, 0.09] { g.addChildNode(.box(0.03, 0.012, 0.09, 0.005, gold, x, 0.05, z0 + 0.04)) }
+        case .coda: // cassa ad ala: dritta a sinistra, curva a destra
+            let body = Gloss.current.skin(f.color ?? 0x141416, 0.14), ivory = Gloss.current.skin(0xF4F2EC, 0.35), ebony = Gloss.current.skin(0x101011, 0.4), side = 0.3, y0 = h - side, N = 14
+            for i in 0..<N { let t = (Double(i) + 0.5) / Double(N), z = d / 2 - 0.24 - t * (d - 0.24), e = t < 0.35 ? 1.0 : 1 - 0.62 * pow((t - 0.35) / 0.65, 1.5), W = w * e; g.addChildNode(.box(W, side, (d - 0.24) / Double(N) + 0.004, 0.002, body, -w / 2 + W / 2, y0 + side / 2, z)) }
+            g.add(.box(w, 0.1, 0.24, 0.008, body, 0, y0 + 0.05, d / 2 - 0.12), .box(w * 0.88, 0.02, 0.15, 0.002, ivory, 0, y0 + 0.11, d / 2 - 0.1)); for x in [-1.0, 1] { g.addChildNode(.box(w * 0.055, 0.17, 0.24, 0.008, body, x * w * 0.47, y0 + 0.085, d / 2 - 0.12)) }
+            let n = 52, step = w * 0.88 / Double(n); for i in 0..<n where [0, 2, 3, 5, 6].contains(i % 7) { g.addChildNode(.box(step * 0.55, 0.014, 0.09, 0.002, ebony, -w * 0.44 + step * Double(i + 1), y0 + 0.126, d / 2 - 0.13)) }
+            for (x, z) in [(-w / 2 + 0.12, d / 2 - 0.3), (w / 2 - 0.12, d / 2 - 0.3), (-w * 0.3, -d / 2 + 0.22)] { g.addChildNode(.rod(0.045, y0, body, x, y0 / 2, z, bottom: 0.03)) }
+        case .tastiera:
+            let body = Gloss.current.skin(f.color ?? 0x18191B, 0.4), ivory = Gloss.current.skin(0xF4F2EC, 0.35), ebony = Gloss.current.skin(0x101011, 0.4), y = h - 0.05
+            g.add(.box(w, 0.09, d, 0.012, body, 0, y, 0), .box(w * 0.93, 0.016, d * 0.48, 0.002, ivory, 0, y + 0.05, d * 0.22)); let n = 52, step = w * 0.93 / Double(n); for i in 0..<n where [0, 2, 3, 5, 6].contains(i % 7) { g.addChildNode(.box(step * 0.55, 0.014, d * 0.28, 0.002, ebony, -w * 0.465 + step * Double(i + 1), y + 0.062, d * 0.13)) }
+            for z in [-1.0, 1] { let a = SCNNode.box(hypot(w * 0.62, y), 0.03, 0.03, 0.006, body, 0, y / 2, z * d * 0.3); a.eulerAngles.z = Float(z * atan2(y, w * 0.62)); g.addChildNode(a) }
+        case .chitarra: // sul suo supporto, un poco inclinata
+            let top = f.color.map { Gloss.current.skin($0, 0.25) } ?? oak(), rim = Gloss.current.skin(0x5A3620, 0.35), dark = Gloss.current.skin(0x17130F, 0.5), iron = Gloss.current.skin(0x232528, 0.4), n = SCNNode(), k = h / 1.1
+            func disc(_ r: Double, _ t: Double, _ m: SCNMaterial, _ y: Double, _ z: Double) { let c = SCNNode.rod(r, t, m, 0, y, z); c.eulerAngles.x = .pi / 2; n.addChildNode(c) }
+            disc(0.195, 0.09, rim, 0.24, 0); disc(0.145, 0.09, rim, 0.46, 0); n.addChildNode(.box(0.235, 0.16, 0.09, 0.03, rim, 0, 0.36, 0)); disc(0.19, 0.004, top, 0.24, 0.046); disc(0.14, 0.004, top, 0.46, 0.046); n.addChildNode(.box(0.228, 0.16, 0.004, 0.002, top, 0, 0.36, 0.046)); disc(0.05, 0.003, dark, 0.42, 0.05)
+            n.add(.box(0.052, 0.46, 0.024, 0.008, dark, 0, 0.74, 0.05), .box(0.075, 0.14, 0.02, 0.008, rim, 0, 1.02, 0.045), .box(0.15, 0.02, 0.012, 0.003, dark, 0, 0.2, 0.052)); n.scale = SCNVector3(k, k, k); n.position.z = Float(d * 0.12); n.eulerAngles.x = -0.14; g.addChildNode(n)
+            for x in [-1.0, 1] { let l = SCNNode.box(0.016, 0.42 * k, 0.016, 0.005, iron, x * 0.1 * k, 0.2 * k, -0.02); l.eulerAngles.z = Float(x * 0.25); g.add(l, .box(0.016, 0.016, 0.16, 0.005, iron, x * 0.07 * k, 0.06 * k, 0.08)) }
+        case .combo:
+            let vinyl = Gloss.current.skin(f.color ?? 0x1A1A1C, 0.75), cloth = Surf.cloth(0x4A443B), metal = Gloss.current.skin(0xB9A67A, 0.35, metal: 0.8), knob = Gloss.current.skin(0xE9E3D2, 0.4)
+            g.add(.box(w, h, d, 0.014, vinyl, 0, h / 2, 0), .box(w - 0.06, h * 0.68, 0.012, 0.004, cloth, 0, h * 0.4, d / 2), .box(w - 0.06, h * 0.13, 0.008, 0.003, metal, 0, h * 0.86, d / 2 + 0.001), .box(0.2, 0.016, 0.035, 0.007, vinyl, 0, h + 0.012, 0))
+            for i in 0..<6 { let b = SCNNode.rod(0.011, 0.014, knob, (Double(i) - 2.5) * w * 0.12, h * 0.86, d / 2 + 0.01); b.eulerAngles.x = .pi / 2; g.addChildNode(b) }
         case .scala: // gradini di legno su due cosciali, con la ringhiera verso la stanza
             let n = max(4, Int((h / 0.19).rounded())), up = h / Double(n), run = w / Double(n), iron = Gloss.current.skin(0x202124, 0.4), step = oak(), tilt = Float(atan2(h - up, w - run)), long = hypot(w - run, h - up)
             for i in 0..<n { g.addChildNode(.box(run + 0.03, 0.04, d - 0.06, 0.006, step, -w / 2 + run * (Double(i) + 0.5), up * Double(i + 1) - 0.02, 0)) }

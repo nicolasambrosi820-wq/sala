@@ -18,7 +18,7 @@ extension Project {
         guard car == nil else { return nil }; var worst: (by: Furniture, much: Double)?
         for n in speakers.indices {
             let a = speakers[n], z0 = base(.speaker(n)) + body(.speaker(n)).h * 0.8, on = support(.speaker(n))?.id
-            for f in room.furniture where f.id != on && !f.kind.hung && !f.kind.airy && f.kind != .tappeto && f.kind != .pianta {
+            for f in room.furniture where f.id != on && !f.kind.hung && !f.kind.airy && f.kind != .tappeto && !f.kind.sparse {
                 let (h, k) = half(.furniture(f.id)); if abs(ear.x - f.x) < h + 0.05, abs(ear.y - f.y) < k + 0.05 { continue }
                 // Il tratto della linea che passa sopra il mobile, e a che altezza ci passa.
                 let dx = ear.x - a.x, dy = ear.y - a.y; var t0 = 0.0, t1 = 1.0, out = false
@@ -35,6 +35,7 @@ extension Project {
         var weight: Int { switch self { case .behind: 6; case .side: 5; case .covered: 4; case .near, .uneven: 2; case .narrow, .wide: 1 } } }
     /// Quello che non va nella disposizione, dal più grave. Vuoto se è a posto.
     var wrong: Wrong? {
+        if speakers.count == 1, car == nil { let v = look, s = speakers[0], t = (s.x - ear.x) * v.x + (s.y - ear.y) * v.y; return t < 0.15 ? .behind : cover != nil ? .covered : nil }
         guard speakers.count == 2, car == nil else { return nil }; let v = look, a = speakers[0], b = speakers[1], mx = (a.x + b.x) / 2 - ear.x, my = (a.y + b.y) / 2 - ear.y, m = hypot(mx, my), d0 = hypot(a.x - ear.x, a.y - ear.y), d1 = hypot(b.x - ear.x, b.y - ear.y), w = hypot(a.x - b.x, a.y - b.y)
         let ahead = [a, b].map { ($0.x - ear.x) * v.x + ($0.y - ear.y) * v.y }; if ahead.min()! < 0.15 { return ahead.max()! < 0.3 || mx * v.x + my * v.y < 0 ? .behind : .side }
         if m > 0.3, (mx * v.x + my * v.y) / m < 0.8 { return .side }

@@ -25,7 +25,7 @@ extension SpeakerModel {
     private static let powered: Set<String> = ["Genelec", "Adam Audio", "Neumann", "Edifier", "Sonos", "PreSonus", "Mackie", "Kali Audio", "KRK", "Eve Audio", "Audioengine", "Apple", "M-Audio", "IK Multimedia", "Devialet", "HEDD", "Google", "Amazon", "Alesis", "Behringer", "Kanto"]
     private static let studio: Set<String> = ["Focal", "JBL", "Dynaudio", "Yamaha", "Tannoy", "Fostex"]
     /// Ha l'amplificatore dentro: si attacca alla corrente.
-    var active: Bool { (Self.powered.contains(brand) && name != "P12") || form == "m" && Self.studio.contains(brand) }
+    var active: Bool { (Self.powered.contains(brand) && name != "P12") || form == "b" || form == "m" && Self.studio.contains(brand) }
 }
 extension Project {
     mutating func pick(_ m: AmpModel) { amp.model = m; amp.channels = m.channels; amp.watt = m.watt(amp.ohm) }

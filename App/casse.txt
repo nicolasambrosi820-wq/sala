@@ -506,6 +506,8 @@ Fyne Audio;F501;f;984;200;320;36;x150,150;f=palissandro c=palissandro w=4A2620 a
 Generica;Da scaffale piccola;s;260;160;200;70;t25,130;f=satin c=rovere;;;
 Generica;Da scaffale grande;s;380;220;300;48;t25,165;f=satin c=rovere;;;
 Generica;Da pavimento;f;1000;200;320;40;t25,165,165;f=satin c=rovere;;;
+Generica;Soundbar;b;65;950;100;70;65,65,t20,65,65;f=satin c=nero;;;
+Generica;Soundbar piccola;b;60;600;95;100;60,t20,60;f=satin c=nero;;;
 Generica;Centrale;c;170;460;240;65;130,t25,130;f=satin c=rovere;;;
 Generica;Sub da 10 pollici;u;380;340;380;30;250;f=satin c=rovere;;;
 Generica;Sub da 12 pollici;u;430;390;430;25;300;f=satin c=rovere;;;

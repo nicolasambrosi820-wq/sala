@@ -7,7 +7,7 @@ extension Project {
     /// Distanza, correzione di livello rispetto alla cassa sinistra e ritardo che il sintoampli applica.
     var setup: [ChannelSetup] {
         var o: [(String, String, Double)] = []
-        for (i, s) in speakers.enumerated() { o.append(("cassa\(i)", i == 0 ? L("Sinistra") : L("Destra"), distance(s.x, s.y, base(.speaker(i)) + speaker.h / 1000 * 0.8))) }
+        for (i, s) in speakers.enumerated() { o.append(("cassa\(i)", speakers.count == 1 ? L("Cassa") : i == 0 ? L("Sinistra") : L("Destra"), distance(s.x, s.y, base(.speaker(i)) + speaker.h / 1000 * 0.8))) }
         for e in extras { o.append((e.id, e.ch.name, distance(e.x, e.y, e.z))) }
         let ref = o.first?.2 ?? 2; for (i, s) in subs.enumerated() { o.append(("sub\(i)", subs.count > 1 ? L("Sub \(i + 1)") : L("Sub"), distance(s.x, s.y, base(.sub(i)) + subLook.h / 2000))) }
         let far = o.map(\.2).max() ?? 2

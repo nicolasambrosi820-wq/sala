@@ -2619,3 +2619,22 @@ Questa porta è chiusa quando ascolti?	Is this door closed when you listen?
 Sì, chiusa	Yes, closed
 No, aperta	No, open
 Che tenda ha questa finestra?	What curtain does this window have?
+Batteria	Drum kit
+Batteria elettronica	Electronic drums
+Pianoforte	Upright piano
+Pianoforte a coda	Grand piano
+Tastiera	Keyboard
+Chitarra	Guitar
+Ampli da chitarra	Guitar amp
+Soundbar	Soundbar
+Soundbar piccola	Small soundbar
+Una cassa sola o una soundbar	One speaker or a soundbar
+Una cassa sola con un sub	One speaker with a sub
+Ne ho una sola	I only have one
+È una soundbar: la musica resta stretta davanti a te.	It's a soundbar: the music stays narrow in front of you.
+È una cassa sola: destra e sinistra non ci sono.	It's a single speaker: there is no left and right.
+Non è un errore di posizione: è il limite di un pezzo solo. Con due casse staccate la musica si apre.	It's not a placement mistake: it's the limit of a single unit. With two separate speakers the music opens up.
+I mobili grandi cambiano i bassi: armadio, libreria, pianoforte, mobile TV. Per gli strumenti è una stima.	Large furniture changes the bass: wardrobe, bookcase, piano, TV unit. For instruments it's an estimate.
+Anche una soundbar va bene. Se non le trovi, scegline una simile.	A soundbar works too. If you can't find yours, pick a similar one.
+Bastano le misure della stanza. Sala ti chiede com'è fatta, poi ti dice cosa cambiare.	The room's measurements are enough. Sala asks what it's made of, then tells you what to change.
+Ho il file della stanza	I have the room file

@@ -103,7 +103,7 @@ do {
     let t = Date(), f = P.fixes(s); print("  rimedi", Date().timeIntervalSince(t), "s"); for x in f { print("   ", x.name, x.flat, x.reverb) }; check("tutto insieme è il migliore o quasi", f.last!.flat <= f.map(\.flat).min()! + 0.8)
 }
 // Formati
-for f in Format.allCases { var p = P; p.apply(f); let n = p.extras.count, ok = p.extras.filter { p.good($0) }.count; print("  ", f.rawValue, n, "in regola", ok, p.extras.map { "\($0.ch.rawValue) \(Int(p.measured($0)))" }.joined(separator: " ")); check("formato \(f.rawValue)", p.subs.count == f.subs && 2 + n == f.parts[0] + f.tops && p.extras.allSatisfy { p.room.contains($0.x, $0.y) }) }
+for f in Format.allCases { var p = P; p.apply(f); let n = p.extras.count, ok = p.extras.filter { p.good($0) }.count; print("  ", f.rawValue, n, "in regola", ok, p.extras.map { "\($0.ch.rawValue) \(Int(p.measured($0)))" }.joined(separator: " ")); check("formato \(f.rawValue)", p.subs.count == f.subs && p.speakers.count + n == f.parts[0] + f.tops && p.extras.allSatisfy { p.room.contains($0.x, $0.y) }) }
 do { var p = P; p.speakers = [Pt(x: 1.6, y: 0.4), Pt(x: 3.4, y: 0.4)]; p.room.poly = RoomShape.rettangolo.points(5, 6); p.room.furniture = []; p.ear = Pt(x: 2.5, y: 3.4); p.apply(.s724); check("stanza grande, tutto in regola", p.extras.allSatisfy { p.good($0) }, p.extras.map { Int(p.measured($0)) }); let l = p.extras.first { $0.ch == .sl }!; check("sinistra a sinistra", l.x < 2.5 && p.angle(Pt(x: l.x, y: l.y)) < 0 && p.speakers[0].x < p.speakers[1].x) }
 // DSP: la cascata di biquad fa quello che promette la curva.
 do {
@@ -743,5 +743,19 @@ do {
     check("stanza a L uguale alla griglia fine entro 1 dB", gap(l, l, 2) < 1)
     if let d = try? JSONEncoder().encode(l), let q = try? JSONDecoder().decode(Project.self, from: d) { check("soffitto e rientri restano nel file", q.room.drops == l.room.drops && q.room.openings == l.room.openings) } else { check("il file si rilegge", false) }
     l.room.furniture = [Furniture(kind: .quadro, x: 3.93, y: 3, turns: 1)]; l.tidy(); check("il quadro resta sul muro interno", l.room.furniture.first.map { abs($0.x + $0.d / 2 - 3.95) < 0.02 } ?? false)
+}
+// Una cassa sola, soundbar e strumenti.
+do {
+    var p = Project.start; p.tidy(); let subs = p.subs.count, bar = Catalog.speakers.first { $0.form == "b" }!; p.fit(bar)
+    check("la soundbar è un pezzo solo", p.speakers.count == 1 && p.format == .mono && p.subs.count == subs && p.shownFormat == .m11)
+    check("la soundbar sta sul mobile della TV", p.support(.speaker(0))?.kind == .mobileTV, p.speakers)
+    check("la soundbar ha l'ampli dentro", p.speaker.active && p.channelsNeeded == 1)
+    if let s = Sim.solve(p) { let c = p.curve(s), v = Score(p, c), f = p.fixes(s); check("soundbar: il voto c'è", v.exact.isFinite && v.total > 5 && v.total < 90, v.total); check("soundbar: ogni consiglio resta con un pezzo solo", f.allSatisfy { $0.project.speakers.count == 1 }, f.map(\.id)); _ = p.choose(f, now: v); check("soundbar: controllo completo", !Exam.items(p, s, []).contains { $0.id == "centro" || $0.id == "simmetria" }); print("  soundbar", v.total, v.parts.map { "\($0.id) \($0.points)" }) } else { check("soundbar si calcola", false) }
+    let back = Project.start.speaker; p.fit(back); check("tolta la soundbar tornano due", p.speakers.count == 2 && p.format == .stereo && p.angle(p.speakers[0]) < p.angle(p.speakers[1]) && p.wrong != .behind && p.wrong != .side, p.speakers)
+    var m = Project.start; m.tidy(); m.single(true); check("una cassa sola", m.speakers.count == 1 && m.speaker == Project.start.speaker); m.apply(.s51); check("il 5.1 rimette le due davanti", m.speakers.count == 2 && m.extras.count == 3); m.fit(bar); check("soundbar al posto del 5.1", m.speakers.count == 1 && m.extras.isEmpty)
+    if let d = try? JSONEncoder().encode(m), let q = try? JSONDecoder().decode(Project.self, from: d) { check("la soundbar si salva", q == m) } else { check("la soundbar si salva", false) }
+    var two = Project.start; two.tidy(); let tv = two.room.reverb
+    for k in [FurnitureKind.batteria, .elettronica, .pianoforte, .coda, .tastiera, .chitarra, .combo] { var q = Project.start; q.room.poly = [Pt(x: 0, y: 0), Pt(x: 7, y: 0), Pt(x: 7, y: 8), Pt(x: 0, y: 8)]; q.tidy(); q.add(k); check("aggiungo \(k.name)", clean(q) && q.room.reverb.isFinite && Sim.solve(q) != nil, q.room.furniture.last!) }
+    two.add(.pianoforte); check("il pianoforte toglie poco eco", two.room.reverb < tv && two.room.reverb > tv * 0.8, (tv, two.room.reverb))
 }
 print(bad == 0 ? "TUTTO BENE" : "\(bad) ERRORI"); exit(bad == 0 ? 0 : 1)
