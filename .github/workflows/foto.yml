@@ -1,0 +1,37 @@
+name: Foto
+# Solo le schermate, senza prove e senza ipa: parte spingendo un commit sul ramo "scatta".
+on:
+  push: { branches: [scatta] }
+permissions: { contents: write }
+concurrency: { group: foto, cancel-in-progress: true }
+jobs:
+  scatta:
+    strategy:
+      fail-fast: false
+      matrix: { parte: [a, b, c], os: [macos-26, macos-15] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env: { GH_TOKEN: "${{ github.token }}", PARTE: "${{ matrix.parte }}" }
+    steps:
+      # Il primo Mac che si libera prende la parte, l'altro esce subito.
+      - id: turno
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/heads/turnof-$GITHUB_RUN_ID-$PARTE" -f sha="$GITHUB_SHA" > /dev/null 2>&1; then echo "mio=si" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: steps.turno.outputs.mio == 'si'
+      - name: Progetto
+        if: steps.turno.outputs.mio == 'si'
+        run: |
+          x=$(ls -d /Applications/Xcode_2[67]*.app 2>/dev/null | sort -V | tail -1); if [ -n "$x" ]; then sudo xcode-select -s "$x"; fi
+          curl -fsSL --retry 8 --retry-all-errors --retry-delay 10 -o /tmp/xg.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.44.1/xcodegen.zip; unzip -q /tmp/xg.zip -d /tmp/xg; /tmp/xg/xcodegen/bin/xcodegen generate
+      - name: Scatta
+        if: steps.turno.outputs.mio == 'si'
+        continue-on-error: true
+        timeout-minutes: 45
+        run: bash Tests/shots.sh
+      - name: Salva
+        if: always() && steps.turno.outputs.mio == 'si'
+        run: |
+          if [ -d shots ]; then cd shots; git init -q -b foto-$PARTE; git add -A
+          git -c user.name=Sala -c user.email=sala@users.noreply.github.com commit -qm "Foto ${{ github.run_number }} ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" foto-$PARTE; fi

@@ -18,8 +18,12 @@ run() { d=$1; n=$2; shift 2
     xcrun simctl spawn $d launchctl list | grep -q "$B" || echo "$n $s: app chiusa" >> shots/errori.txt
   done
   find ~/Library/Logs/DiagnosticReports -name 'Sala*.ips' -exec cp {} shots/ \; 2>/dev/null; xcrun simctl shutdown $d; }
-run $P iphone home onda attacca attacca_male scopri lezione_onda lezione_bassi lezione_cassa lezione_valvola lezione_puntina banco_monta banco_mezzo banco_acceso banco_smonta banco_restauro museo museo_a50 museo_a70 museo_a90 visita_jazz visita_loft visita_mansarda visita_monolocale visita_negozio visita_anecoica visita_riverberante visita_normata difetto_angolo difetto_alte budget500 esplora
-xcrun simctl boot $P; xcrun simctl bootstatus $P -b > /dev/null; C=$(xcrun simctl get_app_container $P $B data); cp "$C/Documents/cartolina.png" shots/; xcrun simctl shutdown $P
+# PARTE divide il lavoro tra piu' Mac (a, b, c); senza, fa tutto.
+fa() { [ -z "$PARTE" ] || [ "$PARTE" = "$1" ]; }
+if fa a; then run $P iphone home onda attacca attacca_male scopri lezione_onda lezione_bassi lezione_cassa lezione_valvola lezione_puntina banco_monta banco_mezzo banco_acceso banco_smonta banco_restauro museo; fi
+if fa b; then run $P iphone museo_a50 museo_a70 museo_a90 visita_jazz visita_loft visita_mansarda visita_monolocale visita_negozio visita_anecoica visita_riverberante visita_normata difetto_angolo difetto_alte budget500 esplora; fi
+if fa a; then xcrun simctl boot $P; xcrun simctl bootstatus $P -b > /dev/null; C=$(xcrun simctl get_app_container $P $B data); cp "$C/Documents/cartolina.png" shots/; xcrun simctl shutdown $P; fi
+fa c || exit 0
 # La prima schermata, senza dati finti.
 xcrun simctl boot $P; xcrun simctl bootstatus $P -b > /dev/null; xcrun simctl uninstall $P $B; xcrun simctl install $P $APP; xcrun simctl launch $P $B; sleep 15; xcrun simctl io $P screenshot --type=jpeg shots/iphone-benvenuto.jpg; xcrun simctl shutdown $P
 run $T ipad room attacca banco_mezzo visita_jazz scopri budget500

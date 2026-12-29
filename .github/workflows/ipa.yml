@@ -10,7 +10,7 @@ jobs:
       fail-fast: false
       matrix: { os: [macos-26, macos-15, macos-15-intel] }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    timeout-minutes: 90 # sul Mac Intel prove e ipa ne prendono gia' 30: con 60 le foto non si salvavano mai
     env: { GH_TOKEN: "${{ github.token }}" }
     steps:
       # Il primo Mac che si libera prende il lavoro, gli altri escono subito.
