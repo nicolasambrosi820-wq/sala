@@ -40,7 +40,11 @@ struct Favorite: Codable, Identifiable {
     var awake: Set<Gear>?
     /// Cambia ogni pochi minuti: serve alla luce che segue l'ora vera.
     var hour = 0
-    var plugged: Set<String>?
+    var patch: Patch?
+    /// Le prese giuste si accendono: l'aiuto mentre attacchi.
+    var showing = false
+    /// Com'era la sfida dei cavi all'inizio: da lì si legge cosa si sente.
+    var start: [String: Foro]?
     var hint: String?
     var slot: Int?
     /// Quale collezione è aperta.

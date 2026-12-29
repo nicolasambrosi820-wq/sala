@@ -49,7 +49,7 @@ extension Mesh {
 }
 extension Objects3D {
     /// Un cavo dietro al rack, da una presa all'altra o giù fino a terra.
-    static func wire(_ k: Wire, _ a: SIMD3<Double>, _ b: SIMD3<Double>, _ cord: Cord, on: Bool, faint: Bool, floor: Bool) -> SCNNode {
+    static func wire(_ k: Wire, _ a: SIMD3<Double>, _ b: SIMD3<Double>, _ cord: Cord, on: Bool, faint: Bool, floor: Bool, only: Spinotto.Part? = nil) -> SCNNode {
         let g = SCNNode(), s = Gloss.current, c = cord.look, step = 0.005, fat = on ? 1.12 : 1.0, plain = cord == .serie
         let metal = s.skin(c.metal, 0.2, metal: 0.95), rubber = s.skin(0x131416, 0.62), red = s.skin(0xC22A22, 0.35), white = s.skin(0xF0EEE8, 0.35), black = s.skin(0x0C0C0D, 0.4)
         func jacket(_ around: Double) -> SCNMaterial {
@@ -76,6 +76,12 @@ extension Objects3D {
             let j = e + back * 0.088; for (i, o) in offs.enumerated() { let p = e + o + back * tail; g.addChildNode(SCNNode(Mesh.tube(Mesh.even(Mesh.smooth([p, p + back * 0.012, j - back * 0.014 + o * 0.22, j], 12), step), r, mats[min(i, mats.count - 1)], sides: 12))) }; return j
         }
         func collar(_ e: SIMD3<Double>, _ r: Double, _ along: SIMD3<Double>) { part([(0.0001, -0.010), (r * 0.72, -0.010), (r, -0.007), (r, 0.007), (r * 0.72, 0.010), (0.0001, 0.010)], plain ? rubber : metal, e, along) }
+        // Uno spinotto per volta, col suo filo: è quello che tieni in mano quando attacchi tu.
+        if let only, k.kind == .segnale || k.kind == .sub || k.kind == .casse {
+            let ring = only == .rosso || only == .piu ? red : only == .meno ? black : k.kind == .sub ? metal : white, tail = k.kind == .casse ? 0.042 : 0.033, z = back * tail
+            for (e, yes) in [(a, true), (b, !floor)] where yes { if k.kind == .casse { banana(e, ring); part([(0.0036, 0), (0.0036, 0.016), (0.0028, 0.018)], ring, e + back * 0.026) } else { rca(e, ring) } }
+            run(road(a + z, floor ? b : b + z), k.kind == .casse ? 0.0027 : 0.0025, jacket(2)); return g
+        }
         switch k.kind {
         case .segnale:
             let up = SIMD3<Double>(0, 0.009, 0), r = 0.0036 * fat, m = jacket(3), thin = jacket(2); for (o, c) in [(up, white), (-up, red)] { rca(a + o, c); if !floor { rca(b + o, c) } }

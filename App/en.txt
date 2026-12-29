@@ -2646,3 +2646,50 @@ Mostra come si fa	Show how to do it
 . È un ritocco: prova e ascolta	. It's a small tweak: try it and listen
 Resta un piccolo buco nei bassi.	A small dip in the bass remains.
 Resta una nota un po' forte.	One note is still a little loud.
+Trovato!	Found it!
+Suona tutto come deve	Everything plays as it should
+Tutto attaccato	All connected
+Un cavo è fuori posto. Trovalo e rimettilo nella presa giusta.	One cable is out of place. Find it and put it back in the right socket.
+Accendi: vediamo se è tutto a posto.	Switch on: let's see if everything is right.
+1 di {}	1 of {}
+Trascina gli spinotti col dito. Tocca un apparecchio per avvicinarti.	Drag the plugs with your finger. Tap a unit to get closer.
+Trova un altro errore	Find another mistake
+Trova l'errore	Find the mistake
+Accendi e prova	Switch on and test
+Non entra: quella è la presa {}.	It doesn't fit: that is the {} socket.
+Non si accende niente	Nothing switches on
+Manca la corrente: attacca la spina.	There is no power: plug it in.
+Si sente un ronzio	There is a hum
+Al giradischi manca la massa. Il filo con la forcella va sulla vite GND, dove entra il suo segnale.	The turntable has no ground. The wire with the fork goes on the GND screw, where its signal goes in.
+Il sub tace	The sub is silent
+Il suo cavo è staccato. Va nell'uscita Sub Out.	Its cable is unplugged. It goes in the Sub Out output.
+Il suo cavo non è su un'uscita per il sub. Spostalo su Sub Out.	Its cable is not on a sub output. Move it to Sub Out.
+{}: non suona	{}: no sound
+Servono tutti e due i fili. E un ampli a valvole acceso senza casse si può rompere.	It needs both wires. And a tube amp switched on without speakers can break.
+Servono tutti e due i fili: rosso e nero.	It needs both wires: red and black.
+{}: fili mescolati	{}: mixed wires
+Rosso e nero sono su due uscite diverse. Con molti ampli si rischia un guasto: spegni subito.	Red and black are on two different outputs. With many amps this can cause damage: switch off right away.
+{}: fermo	{}: not moving
+Non gli arriva il segnale: il suo cavo va su Rec Out.	It gets no signal: its cable goes to Rec Out.
+{}: non si sente	{}: you can't hear it
+Il suo cavo è staccato.	Its cable is unplugged.
+{}: suona da una parte sola	{}: plays on one side only
+Uno dei due spinotti è staccato.	One of the two plugs is unplugged.
+I due spinotti sono su prese diverse. Vanno insieme, uno sopra l'altro.	The two plugs are on different sockets. They go together, one above the other.
+Il cavo va su {}, non su {}.	The cable goes to {}, not to {}.
+{}: fortissimo e distorto	{}: very loud and distorted
+È nell'ingresso Phono, fatto per il segnale piccolissimo del giradischi. Spostalo su un ingresso di linea.	It is in the Phono input, made for the tiny signal of a turntable. Move it to a line input.
+Giradischi: pianissimo e senza bassi	Turntable: very quiet, with no bass
+È in un ingresso di linea. Il segnale della puntina è piccolissimo: serve l'ingresso Phono.	It is in a line input. The stylus signal is tiny: it needs the Phono input.
+È su una presa sbagliata: vuole l'uscita Rec Out.	It is on the wrong socket: it needs the Rec Out output.
+Il cavo è su un'uscita. Un'uscita dà il segnale, non lo riceve: serve un ingresso.	The cable is on an output. An output sends the signal, it doesn't receive it: it needs an input.
+{}: destra e sinistra scambiate	{}: left and right swapped
+Il bianco è la sinistra, il rosso la destra. Scambia i due spinotti.	White is left, red is right. Swap the two plugs.
+Tutte e due le casse al contrario	Both speakers reversed
+Sono d'accordo tra loro, quindi i bassi ci sono. Ma la regola è una: rosso col rosso, nero col nero.	They agree with each other, so the bass is there. But there is one rule: red to red, black to black.
+I bassi spariscono	The bass disappears
+Una cassa spinge mentre l'altra tira, e le voci non stanno più al centro. Scambia rosso e nero: {}.	One speaker pushes while the other pulls, and voices are no longer in the centre. Swap red and black: {}.
+Cassa al contrario	Speaker reversed
+Rosso col rosso, nero col nero.	Red to red, black to black.
+Destra e sinistra scambiate	Left and right swapped
+Il cavo di una cassa è sull'uscita dell'altra. Scambia i cavi: L è la sinistra, R la destra.	One speaker's cable is on the other's output. Swap the cables: L is left, R is right.

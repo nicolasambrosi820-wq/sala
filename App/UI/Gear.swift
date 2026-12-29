@@ -13,6 +13,12 @@ extension Store {
         guard var on = awake, let f = project.room.furniture.first(where: { $0.id == rack }) else { return }; UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
         withAnimation(.sala) { hint = nil; if on.contains(q) { on.remove(q) } else { if f.early(q, on) { hint = L("\(q.name) va per ultimo: così le casse non fanno il botto.") }; on.insert(q) }; awake = on }
     }
+    /// Uno spinotto in una presa. Se era occupata, i due si scambiano; se non entra resta dov'era.
+    func plug(_ t: Spinotto, _ h: Foro?, _ bad: String?) {
+        guard var q = patch else { return }; hint = bad; if bad != nil { return }; q.tried = false; let old = q.placed[t.id]
+        if let h { if let o = q.tip(in: h), o != t.id { q.placed[o] = old }; q.placed[t.id] = h } else { q.placed[t.id] = nil }; patch = q
+    }
+    func startPatch(_ f: Furniture, game: Bool) { withAnimation(.sala) { hint = nil; wire = nil; showing = false; behind = true; patch = game ? project.puzzle(f, Int.random(in: 0..<10_000)) : Patch(); start = game ? patch?.placed : nil } }
     func endRite() {
         switch riteKind { case .metti: flipped = false; startEvening(); case .gira: flipped.toggle(); startEvening(); case .pulisci: if let i = Notebook.shared.book.on ?? Notebook.shared.book.playing { Notebook.shared.edit { $0.wash(i) } }; closeRack(); media = .vinile; panel = .records }
     }
@@ -20,7 +26,7 @@ extension Store {
         if !project.room.furniture.contains(where: { $0.racks.contains(m.player) }) { edit { _ = $0.bring(m.player) } }
         guard !UIAccessibility.isVoiceOverRunning, let f = project.room.furniture.first(where: { $0.racks.contains(m.player) }) else { if k == .pulisci { riteKind = k; endRite() } else { startEvening() }; return }; evening = false; openRack(f.id); riteStep = 0; riteKind = k; rite = m
     }
-    func closeRack() { rite = nil; awake = nil; plugged = nil; hint = nil; rack = nil; slot = nil; behind = false; wire = nil }
+    func closeRack() { rite = nil; awake = nil; patch = nil; showing = false; hint = nil; rack = nil; slot = nil; behind = false; wire = nil }
     /// Cambia solo l'aspetto: niente da ricalcolare.
     func setMood(_ f: (inout Mood) -> Void) { var m = project.mood ?? Mood(); f(&m); style { $0.mood = m == Mood() ? nil : m } }
     func startEvening() { panel = nil; back = nil; selected = nil; arranging = false; top = false; sit(false); closeRack(); evening = true }
@@ -229,7 +235,7 @@ struct RackCard: View {
     var body: some View {
         let p = store.project
         if let f = p.room.furniture.first(where: { $0.id == id }) {
-            if let m = store.rite { playing(m) } else if let on = store.awake { power(f, on) } else if store.behind, let l = store.plugged { patch(p, f, l) } else if store.behind { back(p, f) } else { front(p, f) }
+            if let m = store.rite { playing(m) } else if let on = store.awake { power(f, on) } else if store.behind, let q = store.patch { patch(p, f, q) } else if store.behind { back(p, f) } else { front(p, f) }
         }
     }
     private func playing(_ m: Media) -> some View {
@@ -251,17 +257,26 @@ struct RackCard: View {
             }
         }
     }
-    private func patch(_ p: Project, _ f: Furniture, _ done: Set<String>) -> some View {
-        let l = p.pluggable(f), now = l.first { !done.contains($0.id) }
+    /// Attacchi tu, spinotto per spinotto. Puoi sbagliare: lo scopri quando accendi.
+    private func patch(_ p: Project, _ f: Furniture, _ q: Patch) -> some View {
+        let l = p.pluggable(f), t = p.tips(f).filter { q.placed[$0.id] == nil }, now = t.first.flatMap { x in l.first { $0.id == x.wire } }, bad = p.faults(f, q.placed), won = q.tried && bad.isEmpty, wrong = q.tried ? bad.first : nil, was = q.game ? p.faults(f, store.start ?? q.placed).first : nil
+        let title = won ? (q.game ? L("Trovato!") : L("Suona tutto come deve")) : wrong?.title ?? was?.title ?? now?.title ?? L("Tutto attaccato")
+        let say = won ? L("Ogni cavo è nella sua presa.") : store.hint ?? wrong?.say ?? (q.game ? (store.showing ? was?.say : nil) ?? L("Un cavo è fuori posto. Trovalo e rimettilo nella presa giusta.") : now?.say ?? L("Accendi: vediamo se è tutto a posto."))
         return Card {
             VStack(alignment: .leading, spacing: 4) {
-                HStack { Text(now?.title ?? L("Tutto collegato")).font(.title3.weight(.bold)).foregroundStyle(Theme.ink); Spacer(); if now != nil { Text(L("\(l.count - l.filter { !done.contains($0.id) }.count + 1) di \(l.count)")).font(.subheadline).monospacedDigit().foregroundStyle(Theme.soft) } }
-                Text(store.hint ?? now?.say ?? L("Ogni cavo è nella sua presa.")).font(.subheadline).foregroundStyle(store.hint == nil ? Theme.soft : Theme.near).fixedSize(horizontal: false, vertical: true)
-                if now != nil, done.isEmpty, store.hint == nil { Text(L("Trascina lo spinotto sulla presa giusta.")).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink) }
+                HStack { Text(title).font(.title3.weight(.bold)).foregroundStyle(wrong == nil ? Theme.ink : Theme.bad).fixedSize(horizontal: false, vertical: true); Spacer(); if wrong != nil, bad.count > 1 { Text(L("1 di \(bad.count)")).font(.subheadline).monospacedDigit().foregroundStyle(Theme.soft) } else if let now, !q.game, wrong == nil { Text(L("\((l.firstIndex(of: now) ?? 0) + 1) di \(l.count)")).font(.subheadline).monospacedDigit().foregroundStyle(Theme.soft) } }
+                Text(say).font(.subheadline).foregroundStyle(store.hint == nil ? Theme.soft : Theme.near).fixedSize(horizontal: false, vertical: true)
+                if !q.tried, store.hint == nil, q.game || q.placed.isEmpty { Text(L("Trascina gli spinotti col dito. Tocca un apparecchio per avvicinarti.")).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true) }
             }
         } foot: {
-            if now == nil { BigButton(title: L("Accendi l'impianto"), icon: "power") { withAnimation(.sala) { store.plugged = nil; store.behind = false; store.wire = nil; store.awake = [] } } }
-            else { BigButton(title: L("Mostrami dove va"), main: false) { withAnimation(.sala) { store.plugged = nil; store.wire = now?.id } } }
+            HStack(spacing: 10) {
+                if won { RoundKey(icon: "magnifyingglass", name: L("Trova un altro errore")) { store.startPatch(f, game: true) }; BigButton(title: L("Accendi l'impianto"), icon: "power") { withAnimation(.sala) { store.patch = nil; store.behind = false; store.awake = [] } } }
+                else {
+                    RoundKey(icon: store.showing ? "lightbulb.fill" : "lightbulb", name: L("Mostrami dove va")) { withAnimation(.sala) { store.showing.toggle(); store.hint = nil } }
+                    if q.placed.isEmpty { RoundKey(icon: "magnifyingglass", name: L("Trova l'errore")) { store.startPatch(f, game: true) } }
+                    BigButton(title: L("Accendi e prova"), icon: "power", main: t.isEmpty || q.game) { withAnimation(.sala) { store.hint = nil; store.patch?.tried = true } }
+                }
+            }.sensoryFeedback(trigger: q.tried) { _, on in on ? (bad.isEmpty ? .success : .warning) : nil }
         }
     }
     private func front(_ p: Project, _ f: Furniture) -> some View {
@@ -300,7 +315,7 @@ struct RackCard: View {
         } foot: {
             HStack(spacing: 10) {
                 if k > 0 { RoundKey(icon: "chevron.left", name: L("Cavo prima")) { withAnimation(.sala) { store.wire = l[k - 1].id } } }
-                if !p.pluggable(f).isEmpty { RoundKey(icon: "hand.draw", name: L("Attacca tu i cavi")) { withAnimation(.sala) { store.hint = nil; store.wire = nil; store.plugged = [] } } }
+                if !p.pluggable(f).isEmpty { RoundKey(icon: "hand.draw", name: L("Attacca tu i cavi")) { store.startPatch(f, game: false) } }
                 if k + 1 < l.count { BigButton(title: L("Prossimo cavo")) { withAnimation(.sala) { store.wire = l[k + 1].id } } } else { BigButton(title: L("Torna davanti")) { withAnimation(.sala) { store.behind = false; store.wire = nil } } }
             }
         }
