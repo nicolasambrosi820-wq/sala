@@ -278,7 +278,7 @@ enum Objects3D {
             let n = 52, step = w * 0.94 / Double(n); for i in 0..<n where [0, 2, 3, 5, 6].contains(i % 7) { g.addChildNode(.box(step * 0.55, 0.014, out * 0.38, 0.002, ebony, -w * 0.47 + step * Double(i + 1), bed + 0.066, z0 + out * 0.38)) }
             for x in [-1.0, 1] { g.addChildNode(.box(0.05, bed, 0.05, 0.008, body, x * (w / 2 - 0.05), bed / 2, d / 2 - 0.05)) }; for x in [-0.09, 0, 0.09] { g.addChildNode(.box(0.03, 0.012, 0.09, 0.005, gold, x, 0.05, z0 + 0.04)) }
         case .coda: // cassa ad ala: dritta a sinistra, curva a destra
-            let body = Gloss.current.skin(f.color ?? 0x141416, 0.14), ivory = Gloss.current.skin(0xF4F2EC, 0.35), ebony = Gloss.current.skin(0x101011, 0.4), side = 0.3, y0 = h - side, N = 14
+            let body = Gloss.current.skin(f.color ?? 0x141416, 0.14), ivory = Gloss.current.skin(0xF4F2EC, 0.35), ebony = Gloss.current.skin(0x101011, 0.4), side = 0.3, y0 = h - side, N = 44
             for i in 0..<N { let t = (Double(i) + 0.5) / Double(N), z = d / 2 - 0.24 - t * (d - 0.24), e = t < 0.35 ? 1.0 : 1 - 0.62 * pow((t - 0.35) / 0.65, 1.5), W = w * e; g.addChildNode(.box(W, side, (d - 0.24) / Double(N) + 0.004, 0.002, body, -w / 2 + W / 2, y0 + side / 2, z)) }
             g.add(.box(w, 0.1, 0.24, 0.008, body, 0, y0 + 0.05, d / 2 - 0.12), .box(w * 0.88, 0.02, 0.15, 0.002, ivory, 0, y0 + 0.11, d / 2 - 0.1)); for x in [-1.0, 1] { g.addChildNode(.box(w * 0.055, 0.17, 0.24, 0.008, body, x * w * 0.47, y0 + 0.085, d / 2 - 0.12)) }
             let n = 52, step = w * 0.88 / Double(n); for i in 0..<n where [0, 2, 3, 5, 6].contains(i % 7) { g.addChildNode(.box(step * 0.55, 0.014, 0.09, 0.002, ebony, -w * 0.44 + step * Double(i + 1), y0 + 0.126, d / 2 - 0.13)) }
