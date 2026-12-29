@@ -2784,3 +2784,30 @@ Prima i pezzi pesanti, per ultimo il vetro.	Heavy parts first, glass last.
 Pulito e con i pezzi stanchi cambiati. Accendilo.	Clean, with the tired parts replaced. Switch it on.
 Segui il segnale	Follow the signal
 Accendilo	Switch it on
+Jazz bar giapponese	Japanese jazz bar
+Loft a New York	New York loft
+Mansarda	Attic
+Monolocale	Studio flat
+Negozio hi-fi anni 70	70s hi-fi shop
+Camera anecoica	Anechoic chamber
+Camera riverberante	Reverberation chamber
+Sala d'ascolto da laboratorio	Lab listening room
+Pareti di dischi, e si sta zitti	Walls of records, and nobody talks
+Mattoni, vetrate e tanto spazio	Brick, big windows and lots of space
+Travi, tetto basso e pioggia fuori	Beams, a low roof and rain outside
+Un impianto vero in 23 metri quadri	A real system in 23 square metres
+Il sabato pomeriggio a provare casse	Saturday afternoon trying speakers
+La stanza senza eco	The room with no echo
+La stanza che non smette mai	The room that never stops
+Dove si giudicano le casse	Where speakers are judged
+Per capire il suono	To understand sound
+Da ascoltare	To listen in
+Visita tutte le stanze	Visit all the rooms
+Qui il suono parte e non torna: niente eco. Serve a misurare le casse da sole, non ad ascoltare musica.	Here sound leaves and never comes back: no echo. It is for measuring speakers on their own, not for listening to music.
+Tutto duro: il suono resta in giro per secondi. Qui si misura quanto assorbe un materiale.	Everything is hard: sound hangs around for seconds. This is where you measure how much a material absorbs.
+Eco breve e uguale in ogni nota, casse a pari distanza: così si confrontano le casse alla pari.	Short echo, the same for every note, speakers at equal distance: this is how speakers are compared fairly.
+Casse a tromba, pareti di dischi e silenzio in sala. I dischi rompono i rimbalzi meglio di un muro liscio.	Big horns, walls of records and silence in the room. Records break up reflections better than a smooth wall.
+Tanto spazio aiuta i bassi, ma mattoni e vetro allungano l'eco: servono tappeti e tende.	Lots of space helps the bass, but brick and glass make the echo longer: you need rugs and curtains.
+Il tetto inclinato manda i rimbalzi altrove. I bassi no: quelli dipendono ancora da quanto è lunga e larga la stanza.	The sloped roof sends reflections elsewhere. Not the bass: that still depends on how long and wide the room is.
+Casse piccole vicino a te: senti più loro e meno la stanza.	Small speakers close to you: you hear more of them and less of the room.
+Moquette, legno e divani: qui l'eco è più corta che in tante case. Per questo la stessa cassa, a casa tua, suona diversa.	Carpet, wood and sofas: the echo here is shorter than in many homes. That's why the same speaker sounds different at your place.

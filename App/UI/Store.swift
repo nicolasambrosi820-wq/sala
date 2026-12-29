@@ -250,7 +250,7 @@ struct Favorite: Codable, Identifiable {
     /// Una stanza già arredata, con un problema vero da sistemare: si prova l'app prima di misurare la propria.
     func example() { add(Saved(name: free(L("Stanza di esempio")), project: .start)) }
     /// Entra in una stanza pronta. È solo una visita: uscendo si butta.
-    func visit(_ r: Ready) { flush(); let was = current; add(Saved(name: r.name, project: r.project)); came = was; tab = .room }
+    func visit(_ r: Ready) { flush(); let was = current; add(Saved(name: r.name, project: r.project)); came = was; tab = .room; Notebook.shared.edit { $0.feats.insert("stanza." + r.rawValue) } }
     var visiting: Bool { project.visit == true }
     func home() { guard visiting else { return }; let k = copies, r = Impianto(project), was = came; came = nil; deleteCurrent(to: was); tab = .room; if !k.isEmpty { edit { $0.copy(k, from: r) } } }
     /// Cambia l'aspetto senza rifare i conti.

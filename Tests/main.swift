@@ -644,6 +644,13 @@ do {
     var c = Project.start; c.copy([.casse, .giradischi], from: Impianto(Ready.valvole.project)); check("esplora: copia solo quello scelto", c.dreaming == true && c.speaker.name == Ready.valvole.project.speaker.name && c.hasDeck && c.amp == p.amp)
 }
 for r in Ready.allCases { let p = r.project; check("pronto \(r): si calcola", Sim.solve(p) != nil); check("pronto \(r): niente si tocca", p.items.allSatisfy { i in p.position(i).map { !p.collides(i, $0.x, $0.y) } ?? true }); check("pronto \(r): il rack va bene", p.room.furniture.filter { $0.kind == .rack }.flatMap { p.rackNotes($0) }.isEmpty); check("pronto \(r): casse e ampli veri", !p.speaker.brand.isEmpty && p.amp.model != nil) }
+// Le stanze da capire suonano davvero come si dice.
+do {
+    func echo(_ r: Ready) -> Double { r.project.room.reverb }; let a = echo(.anecoica), b = echo(.riverberante), n = echo(.normata), m = echo(.monolocale); check("stanze: l'anecoica quasi non ha eco", a < 0.15, a) /* con pareti che trattengono il 95% la formula non scende sotto 0,137; una vera sta ancora più giù */; check("stanze: la riverberante ne ha per secondi", b > 2, b)
+    // ITU-R BS.1116: 0,25 per la radice cubica del volume diviso 100, con 5 centesimi di gioco.
+    let want = 0.25 * pow(Ready.normata.project.room.volume / 100, 1.0 / 3); check("stanze: la sala da laboratorio sta nella norma", abs(n - want) < 0.05, [n, want]); check("stanze: il monolocale è una casa normale", m > 0.2 && m < 0.8, m)
+    check("stanze: negozio più asciutto di casa, loft più lungo", echo(.negozio) < m && echo(.loft) > m, [echo(.negozio), m, echo(.loft)]); check("stanze: ognuna ha il suo nome", Set(Ready.allCases.map(\.name)).count == Ready.allCases.count); for r in Ready.allCases { let p = r.project; check("stanze \(r): casse davanti, senza errori di posto", p.wrong == nil, p.wrong as Any) }
+}
 // La cura: le ore salgono coi dischi e avvisano al momento giusto.
 do {
     let g = GearPiece(kind: .giradischi, name: "X"), a = GearPiece(kind: .ampli, name: "Y"); var t = Taccuino(); t.records = [Record(title: "Uno")]; let id = t.records[0].id

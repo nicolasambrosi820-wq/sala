@@ -386,7 +386,7 @@ struct HomeView: View {
             case "banco_restauro": store.go(.room); store.bench = .restauro
             case "scopri": store.go(.room); store.panel = .discover
             case "lezione_onda", "lezione_bassi", "lezione_cassa", "lezione_valvola", "lezione_puntina": store.go(.room); if let l = Lesson(rawValue: String(CommandLine.arguments[k + 1].dropFirst(8))) { store.panel = .lesson(l) }
-            case "visita_settanta", "visita_essenziale", "visita_valvole", "visita_cinema": if let r = Ready(rawValue: String(CommandLine.arguments[k + 1].dropFirst(7))) { store.visit(r) }
+            case let q where q.hasPrefix("visita_"): if let r = Ready(rawValue: String(CommandLine.arguments[k + 1].dropFirst(7))) { store.visit(r) }
             case "rack": store.edit { p in p.add(.rack); if let m = Amps.all.first(where: { $0.name == "C 3050" }) { p.pick(m) } }; store.go(.room)
             case "card": store.selected = .speaker(0)
             case "divano": store.sit(true)

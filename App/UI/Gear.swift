@@ -492,7 +492,7 @@ struct EveningVeil: View {
 struct ExplorePage: View {
     @Environment(Store.self) private var store
     var body: some View {
-        PanelForm { Section { ForEach(Ready.allCases) { r in MoreRow(title: r.name, detail: r.say, icon: r.icon) { store.visit(r) } } } footer: { Text(L("Stanze inventate da noi, con pezzi veri. Entra, gira intorno e copia quello che ti piace.")).font(.footnote).foregroundStyle(Theme.soft) } }
+        PanelForm { Section { ForEach(Ready.labs) { r in MoreRow(title: r.name, detail: r.say, icon: r.icon) { store.visit(r) } } } header: { Text(L("Per capire il suono")) }; Section { ForEach(Ready.allCases.filter { !Ready.labs.contains($0) }) { r in MoreRow(title: r.name, detail: r.say, icon: r.icon) { store.visit(r) } } } header: { Text(L("Da ascoltare")) } footer: { Text(L("Stanze inventate da noi, con pezzi veri. Entra, gira intorno e copia quello che ti piace.")).font(.footnote).foregroundStyle(Theme.soft) } }
     }
 }
 /// Sei in visita: i pezzi si toccano per copiarli tra i tuoi sogni.
@@ -501,7 +501,7 @@ struct VisitCard: View {
     var body: some View {
         let l = store.project.pieces.filter { $0.kind != .cd && $0.kind != .surround }, n = store.copies.count
         Card {
-            VStack(alignment: .leading, spacing: 3) { Text(store.name).font(.title3.weight(.bold)).foregroundStyle(Theme.ink); Text(L("Tocca quello che vuoi copiare nel tuo impianto dei sogni.")).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) }
+            VStack(alignment: .leading, spacing: 3) { Text(store.name).font(.title3.weight(.bold)).foregroundStyle(Theme.ink); if let t = Ready.allCases.first(where: { store.name.hasPrefix($0.name) })?.learn { Text(t).font(.subheadline).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true) }; Text(L("Tocca quello che vuoi copiare nel tuo impianto dei sogni.")).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) }
             VStack(spacing: 0) {
                 ForEach(l) { g in let on = store.copies.contains(g.kind)
                     Button { withAnimation(.snappy(duration: 0.2)) { if on { store.copies.remove(g.kind) } else { store.copies.insert(g.kind) } } } label: { HStack(spacing: 12) { Image(systemName: g.kind.icon).foregroundStyle(Theme.ink).frame(width: 28); Text(g.name).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.8); Spacer(minLength: 6); Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.title3).foregroundStyle(on ? Theme.blue : Theme.soft) }.frame(minHeight: 46).contentShape(.rect) }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
