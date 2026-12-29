@@ -119,6 +119,9 @@ struct HomeView: View {
         .fullScreenCover(isPresented: Binding(get: { store.rackAR }, set: { store.rackAR = $0 })) { RackAR().environment(store) }
         // La scelta si esegue a schermata chiusa: due schermate insieme si danno fastidio.
         .fullScreenCover(isPresented: $welcome, onDismiss: begin) { WelcomeView { s in start = s; UserDefaults.standard.set(true, forKey: "benvenuto"); welcome = false } }
+        .fileImporter(isPresented: Binding(get: { store.loading }, set: { store.loading = $0 }), allowedContentTypes: [.sala, .json]) { r in if case .success(let u) = r { store.receive(u) } }
+        // Un file aperto da un messaggio al primo avvio: il benvenuto si toglie da solo.
+        .onChange(of: store.asked?.id) { _, n in if n != nil, welcome { UserDefaults.standard.set(true, forKey: "benvenuto"); welcome = false } }
         .overlay { if store.evening { EveningVeil().transition(.opacity) } }.preferredColorScheme(night ? .dark : nil)
         .overlay(alignment: .top) { if CommandLine.arguments.contains("scatti") { Hitches() } }
         .overlay { if let paper { Image(uiImage: paper).resizable().scaledToFit().frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.gray) } }
@@ -159,7 +162,7 @@ struct HomeView: View {
         Calm.hold(4); let p = store.project; await withTaskGroup(of: Void.self) { g in g.addTask { @MainActor in await Cotta.warm(p) }; g.addTask { try? await Task.sleep(for: .seconds(5)) }; await g.next(); g.cancelAll() }; guard !Task.isCancelled else { return }; staged = id; try? await Task.sleep(for: .seconds(8)); if !Task.isCancelled { unveil(id) }
     }
     private func unveil(_ id: String) { guard lit != id, id == store.current else { return }; Mark.note("velo"); withAnimation(.easeOut(duration: 0.4)) { lit = id }; Calm.free(); Calm.hold(0.8) }
-    private func begin() { let s = start; start = nil; switch s { case .room: store.ask(0); case .photo: store.photo = true; case .build: store.openShop(.sub); case .car: store.newCar(); case .example: store.example(); case nil: break } }
+    private func begin() { let s = start; start = nil; switch s { case .room: store.ask(0); case .file: store.loading = true; case .build: store.openShop(.sub); case .car: store.newCar(); case .example: store.example(); case nil: break } }
     private func close() { store.panel = nil; store.back = nil; store.clearHeat() }
 
     private var bar: some View {
@@ -205,7 +208,7 @@ struct HomeView: View {
             Section {
                 Menu {
                     Button(L("Nuova stanza"), systemImage: "plus") { withAnimation { store.newProject() } }
-                    Button(L("Nuova stanza da una foto"), systemImage: "photo") { store.photoNew = true; store.photo = true }
+                    Button(L("Carica il file di una stanza"), systemImage: "folder") { store.loading = true }
                     Button(L("Nuova auto"), systemImage: "car") { withAnimation { store.newCar() } }
                     Menu { Section(L("Misure stimate da foto e articoli")) { ForEach(Famous.allCases) { q in Button(q.name, systemImage: q.icon) { withAnimation { store.open(q) } } } } } label: { Label(L("Entra in uno studio famoso"), systemImage: "music.mic") }
                 } label: { Label(L("Nuovo progetto"), systemImage: "plus") }
@@ -450,6 +453,7 @@ struct HomeView: View {
             case "stanza", "home": store.edit { p in if let m = Amps.all.first(where: { $0.name == "PM6007" }) { p.pick(m) }; if let m = Catalog.speakers.first(where: { $0.name == "Minima Amator II" }) { p.speaker = m; p.speakerFinish = .legno }; p.tidy() }; store.go(CommandLine.arguments[k + 1] == "home" ? .better : .room)
             case "pick": store.panel = .pickSpeaker
             case "pickamp": store.panel = .pickAmp
+            case "giro": store.edit { $0 = .fresh; $0.ask = nil; $0.invite() }
             case "ask0", "ask1", "ask2", "ask3", "ask4", "ask5", "ask6": store.edit { $0 = .fresh }; store.ask(Int(CommandLine.arguments[k + 1].dropFirst(3)))
             case "trust": store.go(.better); store.panel = .trust
             case "x_better": store.expert = true; store.go(.better)
@@ -539,6 +543,7 @@ struct RoomStage: UIViewRepresentable {
         switch store.selected { case .speaker, .sub, .extra: v.movable = store.arranging ? store.selected : nil; v.focus(store.seat || store.top || store.arranging ? nil : store.selected, store.project, animated: true); default: v.movable = store.arranging ? store.selected : nil; v.focus(nil, store.project, animated: true) }
         let calm = store.tab == .better && store.project.ask == nil && store.panel == nil && store.sight == nil && store.film.show == nil && !store.seat && !store.arranging && v.closeUp == nil; Mark.time("nota") { v.tint(calm ? store.picked : nil, calm ? store.pickedStamp : "") }
         v.sound(store.sight, store.project)
+        v.probe(store.project.ask == 5 && store.panel == nil ? store.asked : nil, store.project.room)
         v.hint(store.panel == nil && !store.arranging && !store.seat ? store.trail : nil)
         if m.heat != store.heat?.bestFlat { m.heat = store.heat?.bestFlat; v.heat(store.heat, store.solution) }
     }

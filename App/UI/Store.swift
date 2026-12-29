@@ -272,7 +272,7 @@ struct Favorite: Codable, Identifiable {
                         return (["Importazione bloccata"] + errors + r.warnings.map { "🟡 " + $0 }).joined(separator:"\n")
                     } ?? L("Questo file non è un progetto di Sala.") }; return
                 }
-                var q = s; if let m = s.pieces { Cotta.keep(m); q.pieces = nil }; q.name = self.free(s.name ?? L("Progetto ricevuto")); self.panel = nil; self.add(q)
+                var q = s; if let m = s.pieces { Cotta.keep(m); q.pieces = nil }; q.project.invite(); q.name = self.free(s.name ?? L("Progetto ricevuto")); self.panel = nil; self.add(q)
                 if let report {
                     var warnings = report.warnings
                     if report.room?.speakers.contains(where: { $0.role == .surround }) == true {
@@ -523,6 +523,10 @@ struct Favorite: Codable, Identifiable {
     var showCatalog = false
     /// La foto crea un progetto nuovo solo se arrivi in fondo.
     var photoNew = false
+    /// Si sta scegliendo il file di una stanza.
+    var loading = false
+    /// La domanda aperta: il muro o il mobile di cui parla si segna nella stanza.
+    var asked: Query?
     var furnitureOpen: UUID?
     /// Posto, livello, ritardo e fase in un tocco solo.
     func optimize() {

@@ -6,7 +6,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "16.1"
+    MARKETING_VERSION: "16.2"
     CURRENT_PROJECT_VERSION: "1"
     OTHER_SWIFT_FLAGS: "$(inherited) -Xfrontend -solver-expression-time-threshold=600"
 targets:
@@ -40,7 +40,7 @@ targets:
         CADisableMinimumFrameDurationOnPhone: true
         ITSAppUsesNonExemptEncryption: false
         NSMicrophoneUsageDescription: Used only when you start a measurement or make the meters follow your music. Measurements stay on your device.
-        NSCameraUsageDescription: Used when you scan your room, see on your floor where the speakers go, or photograph your gear and records. Nothing is sent.
+        NSCameraUsageDescription: Used to see on your floor where the speakers go, or photograph your gear and records. Nothing is sent.
         NSMotionUsageDescription: Used in the sofa view to look around, as a level, and for the knock test on walls.
         LSSupportsOpeningDocumentsInPlace: true
         UTExportedTypeDeclarations:

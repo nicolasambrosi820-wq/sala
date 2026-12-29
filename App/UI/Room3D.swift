@@ -390,6 +390,25 @@ final class RoomView: StageView {
     private static func sign() -> (UIView, UILabel) { let v = UIView(frame: .zero), t = UILabel(); t.font = .systemFont(ofSize: 16, weight: .semibold); t.textAlignment = .center; t.textColor = UIColor(hex: Surf.night ? 0xF07A45 : 0xB84212); v.backgroundColor = UIColor(hex: Surf.night ? 0x232220 : 0xFFFFFF).withAlphaComponent(0.94); v.layer.cornerRadius = 9; v.layer.cornerCurve = .continuous; v.layer.shadowColor = UIColor.black.cgColor; v.layer.shadowOpacity = 0.12; v.layer.shadowRadius = 5; v.layer.shadowOffset = CGSize(width: 0, height: 2); v.addSubview(t); v.isUserInteractionEnabled = false; return (v, t) }
 
     // Lo spostamento da fare
+    private var probeNode: SCNNode?, probeKey = ""
+    /// Il muro, la finestra o il mobile di cui parla la domanda: un contorno che si vede anche da dietro.
+    func probe(_ q: Query?, _ r: Room) {
+        let k = q.map { "\($0.id)\($0.walls)\(r.poly.count)\(r.ceiling.high)" } ?? ""; guard k != probeKey else { return }; probeKey = k; probeNode?.removeFromParentNode(); probeNode = nil
+        guard let q, !q.walls.isEmpty || !q.things.isEmpty else { setNeedsDisplay(); return }
+        let g = SCNNode(), m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = UIColor(hex: 0xD9531E); m.readsFromDepthBuffer = false; m.writesToDepthBuffer = false; g.name = "domanda"
+        func ring(_ c: [SIMD3<Double>]) { for i in c.indices { let n = SCNNode(Mesh.tube([c[i], c[(i + 1) % c.count]], 0.016, m, sides: 8)); n.renderingOrder = 20; n.castsShadow = false; g.addChildNode(n) } }
+        func pane(_ i: Int, _ s0: Double, _ s1: Double, _ z0: Double, _ z1: Double) {
+            guard r.poly.indices.contains(i) else { return }; let a = r.poly[i], b = r.poly[r.next(i)], l = max(0.01, r.length(i)), ux = (b.x - a.x) / l, uy = (b.y - a.y) / l
+            func at(_ s: Double, _ z: Double) -> SIMD3<Double> { SIMD3(a.x + ux * s, z, a.y + uy * s) }; ring([at(s0, z0), at(s1, z0), at(s1, z1), at(s0, z1)])
+        }
+        let top = r.ceiling.kind == .flat ? r.ceiling.high : r.ceiling.low; for i in q.walls { pane(i, 0.03, max(0.05, r.length(i) - 0.03), 0.03, top - 0.03) }
+        for o in r.openings where q.things.contains(o.id) { pane(o.wall, o.s - o.w / 2, o.s + o.w / 2, max(0.03, o.z), o.z + o.h) }
+        for f in r.furniture where q.things.contains(f.id) {
+            let t = -Double(f.turns) * Double.pi / 2, c = cos(t), s = sin(t), u = f.w / 2 + 0.05, v = f.d / 2 + 0.05
+            let e = [(-u, -v), (u, -v), (u, v), (-u, v)].map { k -> SIMD3<Double> in SIMD3(f.x + k.0 * c + k.1 * s, 0.03, f.y - k.0 * s + k.1 * c) }; ring(e)
+        }
+        world.addChildNode(g); probeNode = g; setNeedsDisplay()
+    }
     private var hintNode: SCNNode?, hintKey = "", hintSigns: [(UIView, UILabel, SIMD3<Double>)] = []
     /// Alone tenue dove nasce il problema e linea tratteggiata fino al posto nuovo.
     func hint(_ h: Trail?) {

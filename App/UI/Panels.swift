@@ -246,10 +246,6 @@ struct RoomPanel: View {
                 NavigationLink { materials } label: { IconRow(title: L("Materiali e colori"), detail: "\(r.floor.name), \((r.walls.first ?? .muro).name.lowercased())", icon: "square.stack.3d.up.fill") }
                 NavigationLink { PadsPage() } label: { IconRow(title: L("Pannelli acustici"), detail: r.panels.isEmpty && r.clouds.isEmpty ? L("Nessuno") : L("\(r.panels.count + r.clouds.count) montati"), icon: "square.grid.2x2.fill") }
             }
-            Section(L("Rifai la stanza da capo")) {
-                if ScanView.can { Button { store.scan = true } label: { IconRow(title: L("Scansiona camminando"), detail: L("Muri, porte e mobili in un minuto"), icon: "sensor.fill") }.buttonStyle(.plain) }
-                Button { store.photo = true } label: { IconRow(title: L("Rifalla da una foto"), detail: L("Misure, colori e mobili"), icon: "camera.fill") }.buttonStyle(.plain)
-            }
         }
         .onChange(of: store.project.room.poly) { _, _ in store.mark("stanza") }.onChange(of: store.project.room.ceiling.high) { _, _ in store.mark("stanza") }
     }

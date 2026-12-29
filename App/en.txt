@@ -816,7 +816,6 @@ Nessuna	None
 Mobili	Furniture
 {} nella stanza	{} in the room
 {} montati	{} installed
-Rifalla da una foto	Redo it from a photo
 Misure, colori e mobili	Size, colours and furniture
 Parti da una forma	Start from a shape
 Gli angoli si trascinano nella pianta. + ne aggiunge uno, tieni premuto per toglierlo.	Drag the corners on the plan. + adds one, press and hold to remove it.
@@ -1062,7 +1061,6 @@ Dall'alto	From above
 Dal divano	From the sofa
 Vista	View
 Nuova stanza	New room
-Nuova stanza da una foto	New room from a photo
 Nuova auto	New car
 Rinomina	Rename
 Condividi un'immagine	Share an image
@@ -1168,9 +1166,7 @@ Il microfono non è permesso. Lo attivi in Impostazioni > Sala.	The microphone i
 Segnale troppo debole. Alza un po' il volume e riprova.	Signal too weak. Turn the volume up a little and try again.
 Troppo forte: il microfono distorce. Abbassa il volume e riprova.	Too loud: the microphone is distorting. Turn the volume down and try again.
 Senti cosa fa la tua stanza	Hear what your room does
-Metti misure e casse. Sala ti dice cosa non va e la mossa che conta di più.	Enter the size and your speakers. Sala tells you what's wrong and the move that counts most.
 Inizia	Start
-Parto da una foto	Start from a photo
 Costruisco un sub	Build a sub
 Senza account. Resta tutto sul tuo dispositivo.	No account. Everything stays on your device.
 Dati di driver-base (github.com/JonathanDCohen/driver-base), licenza CC BY 4.0, presi dai siti dei produttori. Prima di comprare controlla la scheda.	Data from driver-base (github.com/JonathanDCohen/driver-base), CC BY 4.0 licence, taken from manufacturers' sites. Check the datasheet before buying.
@@ -1633,7 +1629,6 @@ Queste sono casse d'esempio	These are example speakers
 Scegli le tue	Pick yours
 Vedilo sul tuo pavimento	See it on your floor
 Storia della stanza	Room history
-Scansiona camminando	Scan by walking
 Muri, porte e mobili in un minuto	Walls, doors and furniture in a minute
 Mosse e misure, giorno per giorno	Moves and measurements, day by day
 {} momenti	{} entries
@@ -1729,8 +1724,6 @@ Curva, equalizzatore, pannelli	Curve, equaliser, panels
 Porta i tweeter all'altezza delle orecchie	Bring the tweeters to ear height
 Tutte le opzioni	All options
 Finitura, altezza, livello	Finish, height, level
-Non hai il metro? Scansiona la stanza	No tape measure? Scan the room
-Non hai il metro? Usa una foto	No tape measure? Use a photo
 Misure e foglio di taglio	Sizes and cutting sheet
 Cambia stanza o creane una	Switch room or make a new one
 Solo la stanza	Room only
@@ -2603,3 +2596,15 @@ Scegli una calibrazione adatta all’orientamento.	Choose a calibration that sui
 Filtro passa-basso attivo anche sul sub	Low-pass filter also active on the sub
 Possibile doppio taglio. Controlla il filtro del sub e quello del processore.	Possible double crossover. Check the filter on the sub and the one in the processor.
 Filtri esterni	External filters
+Carica il file della tua stanza. Sala ti chiede com'è fatto ogni muro e ogni mobile, poi ti dice cosa cambiare.	Load your room file. Sala asks what every wall and piece of furniture is made of, then tells you what to change.
+Carica la tua stanza	Load your room
+Metto io le misure	Enter the size myself
+Carica il file di una stanza	Load a room file
+Hai già il file della stanza? Caricalo	Already have the room file? Load it
+Com'è la poltrona?	What is the armchair like?
+Com'è il pouf?	What is the pouf like?
+Questa porta è chiusa quando ascolti?	Is this door closed when you listen?
+È quella segnata nella stanza.	It's the one marked in the room.
+Sì, chiusa	Yes, closed
+No, aperta	No, open
+Che tenda ha questa finestra?	What curtain does this window have?

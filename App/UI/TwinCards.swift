@@ -20,7 +20,7 @@ struct TwinCard: View {
     @Environment(Store.self) private var store
     var body: some View {
         let l = store.project.queries
-        if let q = l.first {
+        Group { if let q = l.first {
             Sheetlet(title: q.title, say: q.say + " " + (l.count == 1 ? L("È l'ultima domanda.") : L("Ne restano \(l.count)."))) {
                 VStack(spacing: 8) { ForEach(q.answers) { a in ChoiceRow(title: a.name, on: a.on) { answer(q, a.id) } } }
             } foot: {
@@ -30,7 +30,8 @@ struct TwinCard: View {
             Sheetlet(title: L("Ora è la tua stanza"), say: L("So come sono fatte le cose che contano. Se dopo la misuri col telefono, il conto diventa ancora più preciso.")) {} foot: {
                 HStack(spacing: 10) { RoundKey(icon: "chevron.left", name: L("Indietro")) { back() }; BigButton(title: L("Avanti")) { store.ask(6) } }
             }
-        }
+        } }
+        .onChange(of: l.first?.id, initial: true) { _, _ in store.asked = l.first }.onDisappear { store.asked = nil }
     }
     private func answer(_ q: Query, _ k: Int?) { withAnimation { store.edit { $0.reply(q, k) } } }
     private func back() { var p = store.project; if p.unreply() { withAnimation { store.edit { $0 = p } } } else { store.ask(4) } }
