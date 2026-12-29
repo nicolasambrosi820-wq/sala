@@ -74,7 +74,7 @@ struct GearPage: View {
             }
             Section {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 10)], spacing: 10) {
-                    PictureTile(title: L("Rack"), value: L("Componi i ripiani"), icon: "cabinet") { store.openRack() }
+                    Tile(title: L("Rack"), value: L("Componi i ripiani"), icon: "cabinet") { store.openRack() }
                     PictureTile(title: L("Cavi"), value: L("Guarda dietro"), icon: "cable.connector") { store.openRack(back: true) }
                     PictureTile(title: L("Collezione"), value: notes.book.records.isEmpty ? L("La tua libreria") : L("\(notes.book.records.count) in libreria"), icon: "opticaldisc") { store.open(.records) }
                     PictureTile(title: L("Serata"), value: L("Luci e atmosfera"), icon: "moon.stars") { store.open(.mood) }
