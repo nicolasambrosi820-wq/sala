@@ -107,11 +107,17 @@ enum Curtain: String, Codable, CaseIterable, Identifiable {
 }
 /// Pannello orizzontale appeso sotto il soffitto.
 struct Cloud: Codable, Equatable, Identifiable { var id = UUID(); var x: Double; var y: Double; var turned = false; static let size = (w: 1.2, d: 0.6, h: 0.05, gap: 0.1); var half: (Double, Double) { turned ? (0.3, 0.6) : (0.6, 0.3) } }
+/// Un pezzo di soffitto più basso, con la sua pianta e il suo colore.
+struct Drop: Codable, Equatable { var poly: [Pt]; var z: Double; var color: UInt32? }
 /// Porta o finestra. `s` è il centro lungo la parete.
 struct Opening: Codable, Equatable, Identifiable {
     enum Kind: String, Codable, CaseIterable, Identifiable { case porta, finestra, varco; var id: String { rawValue }; var name: String { self == .varco ? L("Passaggio") : Ld(rawValue.capitalized) } }
     var id = UUID(); var kind = Kind.porta; var wall = 0; var s = 0.6; var w = 0.8; var h = 2.1; var z = 0.0; var open = false
     var curtain: Curtain?; var drawn: Bool?; var cloth: UInt32?
+    /// Di quanto il vetro o la porta sta più indietro del muro, in metri.
+    var deep: Double?
+    /// Anta e tenda sono già in un pezzo ricostruito: qui si disegna solo il buco nel muro.
+    var quiet: Bool?
     var closed: Bool { get { drawn ?? true } set { drawn = newValue } }
     var name: String { kind.name + (open && kind != .varco ? L(" aperta") : "") }
     var alpha: Double { open || kind == .varco ? 0.99 : kind == .porta ? 0.15 : min(0.35, 0.2 + (closed ? curtain.map { $0 == .pesante ? 0.1 : $0 == .media ? 0.05 : 0.03 } ?? 0 : 0)) }
@@ -195,6 +201,8 @@ struct Room: Codable, Equatable {
     var panels: [AcousticPanel] = []
     var openings: [Opening] = []
     var clouds: [Cloud] = []
+    /// Dove il soffitto è ribassato.
+    var drops: [Drop]?
     /// Colori scelti da te, al posto di quello del materiale.
     var wallColor: UInt32?
     /// Una parete di colore diverso dalle altre: numero della parete e colore.
@@ -218,7 +226,8 @@ struct Room: Codable, Equatable {
     var bounds: (x0: Double, y0: Double, x1: Double, y1: Double) {
         let xs = poly.map(\.x), ys = poly.map(\.y); return (xs.min() ?? 0, ys.min() ?? 0, xs.max() ?? 1, ys.max() ?? 1)
     }
-    func contains(_ x: Double, _ y: Double) -> Bool {
+    func contains(_ x: Double, _ y: Double) -> Bool { Room.holds(poly, x, y) }
+    static func holds(_ poly: [Pt], _ x: Double, _ y: Double) -> Bool {
         var r = false; var j = poly.count - 1
         for i in poly.indices {
             let a = poly[i], b = poly[j]
@@ -227,7 +236,10 @@ struct Room: Codable, Equatable {
         }
         return r
     }
-    func height(_ x: Double, _ y: Double) -> Double {
+    func height(_ x: Double, _ y: Double) -> Double { lowered(x, y).map { min($0, vault(x, y)) } ?? vault(x, y) }
+    /// La quota del ribassamento sopra questo punto, se c'è.
+    func lowered(_ x: Double, _ y: Double) -> Double? { drops?.filter { Room.holds($0.poly, x, y) }.map(\.z).min() }
+    private func vault(_ x: Double, _ y: Double) -> Double {
         let c = ceiling, b = bounds
         if c.kind == .flat { return c.high }
         // Alto sopra i monitor, scende verso chi ascolta e poi resta basso: le regie degli anni 70.
@@ -703,13 +715,24 @@ extension Project {
     /// La TV resta attaccata al muro: se il posto è occupato scorre di lato, non viene in avanti.
     func onWall(_ i: Item, _ p: Pt, flush: Bool = false) -> Pt {
         let (a, b) = half(i), B = room.bounds; guard case .furniture(let id) = i, let f = room.furniture.first(where: { $0.id == id }) else { return p }; let side = f.turns % 2 == 1
+        /// Il muro a cui dà la schiena in quel punto: in una stanza a L o con una nicchia è quello più vicino, non il più lontano.
+        func edge(_ v: Double) -> Double {
+            let k = f.turns % 4, far: Double = k == 0 ? B.y0 : k == 1 ? B.x1 : k == 2 ? B.y1 : B.x0; guard room.poly.count > 4 else { return far }
+            let back: Double = k == 1 || k == 2 ? 1 : -1, now: Double = side ? p.x + back * a : p.y + back * b; var best = far, miss = Double.infinity
+            for n in room.poly.indices {
+                let u = room.poly[n], w = room.poly[room.next(n)], c: Double = side ? u.x : u.y, c1: Double = side ? w.x : w.y, v0: Double = side ? u.y : u.x, v1: Double = side ? w.y : w.x
+                guard abs(c - c1) < 0.001, v > min(v0, v1), v < max(v0, v1), abs(c - now) < miss else { continue }
+                let q: Double = c - back * 0.03; if side ? room.contains(q, v) : room.contains(v, q) { best = c; miss = abs(c - now) }
+            }
+            return best
+        }
         /// Se dietro c'è un mobile alto, la TV gli sta davanti invece di essere cacciata via.
         func out(_ v: Double) -> Double {
             guard f.kind == .tv else { return 0 }; return room.furniture.filter { $0.id != id && !$0.kind.hung && $0.kind != .tappeto && $0.z + $0.h > f.z + 0.02 && $0.z < f.z + f.h }.map { q -> Double in
-                let (c, d) = half(.furniture(q.id)); if side { guard abs(q.y - v) < b + d - 0.01 else { return 0 }; let gap = f.turns % 4 == 1 ? B.x1 - q.x - c : q.x - c - B.x0; return gap < 0.35 ? gap + 2 * c + 0.005 : 0 }
-                guard abs(q.x - v) < a + c - 0.01 else { return 0 }; let gap = f.turns % 4 == 0 ? q.y - d - B.y0 : B.y1 - q.y - d; return gap < 0.35 ? gap + 2 * d + 0.005 : 0 }.max() ?? 0
+                let (c, d) = half(.furniture(q.id)); if side { guard abs(q.y - v) < b + d - 0.01 else { return 0 }; let gap = f.turns % 4 == 1 ? edge(v) - q.x - c : q.x - c - edge(v); return gap < 0.35 ? gap + 2 * c + 0.005 : 0 }
+                guard abs(q.x - v) < a + c - 0.01 else { return 0 }; let gap = f.turns % 4 == 0 ? q.y - d - edge(v) : edge(v) - q.y - d; return gap < 0.35 ? gap + 2 * d + 0.005 : 0 }.max() ?? 0
         }
-        func at(_ v: Double) -> Pt { let e = out(v); return side ? Pt(x: f.turns % 4 == 1 ? B.x1 - a - e : B.x0 + a + e, y: v) : Pt(x: v, y: f.turns % 4 == 0 ? B.y0 + b + e : B.y1 - b - e) }
+        func at(_ v: Double) -> Pt { let e = out(v); return side ? Pt(x: f.turns % 4 == 1 ? edge(v) - a - e : edge(v) + a + e, y: v) : Pt(x: v, y: f.turns % 4 == 0 ? edge(v) + b + e : edge(v) - b - e) }
         let lo = side ? B.y0 + b : B.x0 + a, hi = side ? B.y1 - b : B.x1 - a, v = max(min(lo, hi), min(max(lo, hi), side ? p.y : p.x)); var free: Pt?
         for k in 0...200 { for s in k == 0 ? [1.0] : [1.0, -1] { let u = v + s * Double(k) * 0.04, q = at(u); if u < lo - 0.001 || u > hi + 0.001 || !fits(q.x, q.y, a, b) || flush && out(u) > 0 { continue }; if !collides(i, q.x, q.y) { return q }; if free == nil { free = q } } }
         return flush ? onWall(i, p) : free ?? placedFree(i, p)

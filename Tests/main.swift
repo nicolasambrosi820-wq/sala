@@ -717,4 +717,18 @@ do {
     // Le posizioni.
     var b = Project.start; b.tidy(); if let s = Sim.solve(b), let (g, t) = b.settled(s) { let k = g.slack(); print("  margini", k, "voto", String(format: "%.1f", Score(g, g.curve(t)).exact)); check("ogni posizione ha il suo margine", k["casse"] != nil && k["posto"] != nil && k.values.allSatisfy { $0 >= 0 && $0 <= 20 }) }
 }
+// Soffitti ribassati, porte e finestre rientrate, nicchie: contano come sono, non arrotondati.
+do {
+    func room(_ poly: [Pt], _ h: Double) -> Project { var p = Project.fresh; p.ask = nil; var r = Room(); r.poly = poly; r.walls = poly.map { _ in .muro }; r.furniture = []; r.openings = []; r.panels = []; r.ceiling = Ceiling(kind: .flat, high: h, low: 1.6); p.room = r; p.subs = []; p.speakers = [Pt(x: 0.8, y: 0.6), Pt(x: 2.6, y: 0.6)]; p.ear = Pt(x: 1.7, y: 3.1); p.speakerZ = 0.7; return p }
+    func box(_ w: Double, _ d: Double, _ h: Double) -> Project { room([Pt(x: 0, y: 0), Pt(x: w, y: 0), Pt(x: w, y: d), Pt(x: 0, y: d)], h) }
+    func gap(_ a: Project, _ b: Project, _ fine: Double = 1) -> Double { guard let s = Sim.work(a), let t = Sim.work(b, fine: fine) else { return 99 }; let x = a.curve(s).sum, y = b.curve(t).sum, e = Sim.freqs.indices.filter { Sim.freqs[$0] < 130 }.map { abs(x[$0] - y[$0]) }.sorted(); return e[e.count * 9 / 10] }
+    var a = box(4.3, 5.1, 2.7); a.room.drops = [Drop(poly: a.room.poly, z: 2.4)]
+    check("ribassato ovunque: volume giusto", abs(a.room.volume - 4.3 * 5.1 * 2.4) < 0.05); check("ribassato ovunque suona come un soffitto più basso", gap(a, box(4.3, 5.1, 2.4)) < 0.5)
+    var n = box(4, 5.1, 2.7); n.room.openings = [Opening(kind: .porta, wall: 1, s: 2.55, w: 5.1, h: 2.7, z: 0, deep: 0.3)]; var m = box(4.3, 5.1, 2.7); m.room.openings = [Opening(kind: .porta, wall: 1, s: 2.55, w: 5.1, h: 2.7, z: 0)]
+    check("rientro: volume giusto", abs(n.room.volume - m.room.volume) < 0.05); check("rientro su tutta la parete suona come una stanza più larga", gap(n, m) < 0.5)
+    var l = room([Pt(x: 0, y: 0), Pt(x: 5.4, y: 0), Pt(x: 5.4, y: 1.15), Pt(x: 3.95, y: 1.15), Pt(x: 3.95, y: 5.6), Pt(x: 0, y: 5.6)], 2.7); l.room.openings = [Opening(kind: .finestra, wall: 5, s: 3, w: 1.6, h: 2.1, z: 0, deep: 0.12)]; l.room.drops = [Drop(poly: [Pt(x: 0, y: 4.6), Pt(x: 3.95, y: 4.2), Pt(x: 3.95, y: 5.6), Pt(x: 0, y: 5.6)], z: 2.5)]
+    check("stanza a L uguale alla griglia fine entro 1 dB", gap(l, l, 2) < 1)
+    if let d = try? JSONEncoder().encode(l), let q = try? JSONDecoder().decode(Project.self, from: d) { check("soffitto e rientri restano nel file", q.room.drops == l.room.drops && q.room.openings == l.room.openings) } else { check("il file si rilegge", false) }
+    l.room.furniture = [Furniture(kind: .quadro, x: 3.93, y: 3, turns: 1)]; l.tidy(); check("il quadro resta sul muro interno", l.room.furniture.first.map { abs($0.x + $0.d / 2 - 3.95) < 0.02 } ?? false)
+}
 print(bad == 0 ? "TUTTO BENE" : "\(bad) ERRORI"); exit(bad == 0 ? 0 : 1)

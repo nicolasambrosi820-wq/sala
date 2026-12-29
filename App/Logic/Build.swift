@@ -300,7 +300,7 @@ extension Room {
     var veils: [Pad] { openings.compactMap { o in poly.indices.contains(o.wall) ? Pad(wall: o.wall, s0: o.s - o.w / 2, s1: o.s + o.w / 2, z0: o.z, z1: o.z + o.h, a: o.mid) : nil } }
     func window(near p: Pt, reach: Double) -> Bool { openings.contains { o in poly.indices.contains(o.wall) && { let q = onWall(o.wall, o.s); return hypot(q.x - p.x, q.y - p.y) < o.w / 2 + reach + 0.05 }() } }
     var area: Double { abs(poly.indices.reduce(0.0) { let a = poly[$1], b = poly[next($1)]; return $0 + a.x * b.y - b.x * a.y }) / 2 }
-    var volume: Double { if ceiling.kind == .flat { return area * ceiling.high }; let b = bounds; var s = 0.0, n = 0.0; for i in 0..<20 { for j in 0..<20 { let x = b.x0 + (Double(i) + 0.5) / 20 * (b.x1 - b.x0), y = b.y0 + (Double(j) + 0.5) / 20 * (b.y1 - b.y0); if contains(x, y) { s += height(x, y); n += 1 } } }; return area * s / max(1, n) }
+    var volume: Double { let niches = openings.reduce(0.0) { $0 + $1.w * $1.h * ($1.deep ?? 0) }; if ceiling.kind == .flat, drops == nil { return area * ceiling.high + niches }; let b = bounds, N = drops == nil ? 20 : 60; var s = 0.0, n = 0.0; for i in 0..<N { for j in 0..<N { let x = b.x0 + (Double(i) + 0.5) / Double(N) * (b.x1 - b.x0), y = b.y0 + (Double(j) + 0.5) / Double(N) * (b.y1 - b.y0); if contains(x, y) { s += height(x, y); n += 1 } } }; return area * s / max(1, n) + niches }
     /// Quanto restano nell'aria i bassi, tra 40 e 125 Hz, con la stessa formula. Quanto assorbe ogni mobile è ricavato dal motore a onde, tra 63 e 125 Hz.
     var rumble: Double {
         var A = envelope(0).absorption

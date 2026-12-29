@@ -32,7 +32,9 @@ static Row *rows(int M, const int32_t *nb, int *count, int *longest) {
     const T *restrict p0 = w->at[0] == M ? zero : b + w->at[0], *restrict p1 = w->at[1] == M ? zero : b + w->at[1], *restrict p2 = w->at[2] == M ? zero : b + w->at[2], *restrict p3 = w->at[3] == M ? zero : b + w->at[3], *restrict p4 = w->at[4] == M ? zero : b + w->at[4], *restrict p5 = w->at[5] == M ? zero : b + w->at[5]; \
     const T *restrict bb = b + m, *restrict aa = a + m; T *restrict oo = o + m; const float *restrict k0 = c0 + m, *restrict k1 = c1 + m, *restrict k2 = c2 + m; \
     for (int e = 0; e < n1; e++) oo[e] = k0[e] * (X * (p0[e] + p1[e]) + Y * (p2[e] + p3[e]) + Z * (p4[e] + p5[e])) + k1[e] * bb[e] + k2[e] * aa[e]; }
-int sala_run(int M, const int32_t *nb, const float *K, const float *loss, const double *h, int ns, const int32_t *src, const float *sw, int nrec, const int32_t *rec, const float *rw, int nf, const double *freq, double T, float *re, float *im, const volatile int32_t *stop) {
+/* Le celle tagliate: si aggiunge solo la differenza dal conto normale. */
+#define PATCH(T, o, b) for (int g = 0; g < nq; g++) { const int m = odd[g]; const int32_t *q = nb + 6 * (size_t)m; const float *w = ow + 6 * (size_t)g; const T bb = b[m]; T u = bb * 0.f; for (int e = 0; e < 6; e++) if (q[e] != M) u += (b[q[e]] - bb) * w[e]; o[m] += u * c0[m]; }
+int sala_run(int M, const int32_t *nb, const float *K, const float *loss, int nq, const int32_t *odd, const float *ow, const double *h, int ns, const int32_t *src, const float *sw, int nrec, const int32_t *rec, const float *rw, int nf, const double *freq, double T, float *re, float *im, const volatile int32_t *stop) {
     const Step S = stepping(h); const double dt = S.dt, sg = 0.0009, t0 = 5 * sg; const float X = S.x, Y = S.y, Z = S.z;
     const int steps = (int)ceil(T / dt); int dec = (int)floor(0.001 / dt); if (dec < 1) dec = 1;
     float *a = calloc(M + 1, 4), *b = calloc(M + 1, 4), *c = calloc(M + 1, 4), *c0 = 0, *c1 = 0, *c2 = 0, *cs = malloc(nf * 4), *sn = malloc(nf * 4);
@@ -43,7 +45,7 @@ int sala_run(int M, const int32_t *nb, const float *K, const float *loss, const 
     memset(re, 0, sizeof(float) * nrec * nf); memset(im, 0, sizeof(float) * nrec * nf);
     for (int n = 0; n < steps; n++) {
         if (stop && *stop) { ok = 0; break; }
-        const double t = n * dt; SPREAD(float, c, a, b)
+        const double t = n * dt; SPREAD(float, c, a, b) PATCH(float, c, b)
         if (t < 10 * sg) { double u = (t - t0) / sg; float g = (float)(-u * exp(-u * u / 2)); for (int s = 0; s < ns; s++) c[src[s]] += g * sw[s] * c0[src[s]]; }
         c[M] = 0; float *o = a; a = b; b = c; c = o;
         if (n % dec == 0) {
@@ -58,7 +60,7 @@ end:
 }
 /* Quattro ascoltatori in un colpo solo: ogni cella tiene quattro pressioni vicine in memoria, cosi' costa quasi come uno. src e sw hanno ns valori per ascoltatore. */
 typedef float v4 __attribute__((vector_size(16)));
-int sala_run4(int M, const int32_t *nb, const float *K, const float *loss, const double *h, int ns, const int32_t *src, const float *sw, int nrec, const int32_t *rec, const float *rw, int nf, const double *freq, double T, float *const *re, float *const *im, const volatile int32_t *stop) {
+int sala_run4(int M, const int32_t *nb, const float *K, const float *loss, int nq, const int32_t *odd, const float *ow, const double *h, int ns, const int32_t *src, const float *sw, int nrec, const int32_t *rec, const float *rw, int nf, const double *freq, double T, float *const *re, float *const *im, const volatile int32_t *stop) {
     const Step S = stepping(h); const double dt = S.dt, sg = 0.0009, t0 = 5 * sg; const float X = S.x, Y = S.y, Z = S.z;
     const int steps = (int)ceil(T / dt); int dec = (int)floor(0.001 / dt); if (dec < 1) dec = 1;
     const size_t cell = (size_t)(M + 1) * sizeof(v4), out = (size_t)nrec * nf * sizeof(v4); void *A = 0, *B = 0, *C = 0, *RR = 0, *II = 0;
@@ -71,7 +73,7 @@ int sala_run4(int M, const int32_t *nb, const float *K, const float *loss, const
         for (int n = 0; n < (int)ceil(10 * sg / dt); n++) { double t = n * dt, u = (t - t0) / sg, s = -u * exp(-u * u / 2); for (int f = 0; f < nf; f++) { sr[f] += s * cos(wf[f] * t); si[f] -= s * sin(wf[f] * t); } }
         for (int n = 0; n < steps; n++) {
             if (stop && *stop) { ok = 0; break; }
-            const double t = n * dt; SPREAD(v4, c, a, b)
+            const double t = n * dt; SPREAD(v4, c, a, b) PATCH(v4, c, b)
             if (t < 10 * sg) { double u = (t - t0) / sg; float g = (float)(-u * exp(-u * u / 2)); for (int k = 0; k < 4; k++) for (int s = 0; s < ns; s++) { const int o = src[k * ns + s]; c[o][k] += g * sw[k * ns + s] * c0[o]; } }
             c[M] = (v4){0, 0, 0, 0}; v4 *o = a; a = b; b = c; c = o;
             if (n % dec == 0) {
@@ -93,12 +95,12 @@ void sala_fft(double *re, double *im, int n, int inverse) {
     if (inverse) for (int i = 0; i < n; i++) { re[i] /= n; im[i] /= n; }
     free(wr); free(wi);
 }
-double sala_movie(int M, const int32_t *nb, const float *K, const float *loss, const double *h, int nsrc, const int32_t *src, const float *sw, int nrec, const int32_t *rec, int every, int frames, float *out) {
+double sala_movie(int M, const int32_t *nb, const float *K, const float *loss, int nq, const int32_t *odd, const float *ow, const double *h, int nsrc, const int32_t *src, const float *sw, int nrec, const int32_t *rec, int every, int frames, float *out) {
     const Step S = stepping(h); const double dt = S.dt, sg = 0.0009, t0 = 5 * sg; const float X = S.x, Y = S.y, Z = S.z; if (every < 1) every = 1;
     float *a = calloc(M + 1, 4), *b = calloc(M + 1, 4), *c = calloc(M + 1, 4), *c0 = 0, *c1 = 0, *c2 = 0; double r = 0; int nr = 0, top = 0; Row *R0 = rows(M, nb, &nr, &top); float *zero = calloc(top + 1, 4);
     if (coeffs(M, K, loss, &c0, &c1, &c2) && R0 && zero && a && b && c) {
         for (int n = 0; n < frames * every; n++) {
-            const double t = n * dt; SPREAD(float, c, a, b)
+            const double t = n * dt; SPREAD(float, c, a, b) PATCH(float, c, b)
             if (t < 10 * sg) { double u = (t - t0) / sg; float g = (float)(-u * exp(-u * u / 2)); for (int s = 0; s < nsrc; s++) c[src[s]] += g * sw[s] * c0[src[s]]; }
             c[M] = 0; float *o = a; a = b; b = c; c = o;
             if (n % every == 0) for (int k = 0; k < nrec; k++) out[(size_t)(n / every) * nrec + k] = b[rec[k]];

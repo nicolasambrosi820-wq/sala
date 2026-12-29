@@ -21,7 +21,7 @@ final class RoomView: StageView {
 
     func show(_ p: Project, selected: Item?, top: Bool, night n: Bool, animated: Bool) {
         let relit = night(n), was = room; if was == nil { ahead = p.front; hand = RoomView.hand(p.room, ahead) }
-        let same = !relit && was.map { $0.poly == p.room.poly && $0.ceiling == p.room.ceiling && $0.walls == p.room.walls && $0.floor == p.room.floor && $0.tints == p.room.tints && $0.panels == p.room.panels && $0.openings == p.room.openings && $0.clouds == p.room.clouds && $0.top == p.room.top && $0.wallColor == p.room.wallColor && $0.floorColor == p.room.floorColor } ?? false
+        let same = !relit && was.map { $0.poly == p.room.poly && $0.ceiling == p.room.ceiling && $0.walls == p.room.walls && $0.floor == p.room.floor && $0.tints == p.room.tints && $0.panels == p.room.panels && $0.openings == p.room.openings && $0.clouds == p.room.clouds && $0.drops == p.room.drops && $0.top == p.room.top && $0.wallColor == p.room.wallColor && $0.floorColor == p.room.floorColor } ?? false
         if !same { let shape = was.map { $0.poly != p.room.poly || $0.ceiling != p.room.ceiling } ?? true; Mark.time("muri") { build(p.room) }; if shape { if framed { reframe(wide, animated: animated) { steady = true; let a = aimHome; aim(az: a.0, el: a.1, dist: 1, target: SIMD3(0, 0, 0)) } } else { hull = wide } } else if closeUp == nil { hull = wide } }
         room = p.room; if let h = held?.0, case .furniture = h, same { follow(p, h) } else { Mark.time("cose") { objects(p) } }; mark(selected, p); if top != self.top { self.top = top; frame(animated: animated) }
         if held == nil { Mark.time("luce") { relight(p, fast: false) } }; if closeUp != nil { measure(p) }
@@ -84,7 +84,7 @@ final class RoomView: StageView {
                 var from = 0.0; let doors = gaps.filter { $0.2 < 0.07 }.sorted { $0.0 < $1.0 }.map { ($0.0 - 0.07, $0.1 + 0.07) } + [(L, L)]
                 for d in doors { if d.0 - from > 0.03 { let m = (from + d.0) / 2, s = SCNNode.box(d.0 - from, 0.07, 0.016, 0.003, skirt, p.x + ex * m - nx * 0.008, 0.035, p.y + ey * m - ny * 0.008); s.eulerAngles.y = Float(-atan2(ey, ex)); n.addChildNode(s) }; from = max(from, d.1) } }
             if !r.openings.isEmpty { stripKey = "" }
-            for o in r.openings where o.wall == i { let d = Objects3D.opening(o, th); d.position = SCNVector3(p.x + ex * o.s, 0, p.y + ey * o.s); d.eulerAngles.y = Float(atan2(-nx, -ny)); n.addChildNode(d) }
+            for o in r.openings where o.wall == i { let d = Objects3D.opening(o, max(th, o.deep.map { $0 + 0.12 } ?? 0)); d.position = SCNVector3(p.x + ex * o.s, 0, p.y + ey * o.s); d.eulerAngles.y = Float(atan2(-nx, -ny)); n.addChildNode(d) }
             for a in r.panels where a.wall == i {
                 let k = a.size
                 if a.kind == .tubo { // colonna di tela nell'angolo, con base e tappo di legno
@@ -117,6 +117,14 @@ final class RoomView: StageView {
             for i in 0..<N { for j in 0..<N { let x = b.x0 + Double(i) * dx, y = b.y0 + Double(j) * dy; if r.contains(x + dx / 2, y + dy / 2) { m.quad(at(x, y), at(x + dx, y), at(x + dx, y + dy), at(x, y + dy), SCNVector3(0, -1, 0), [CGPoint(x: x, y: y), CGPoint(x: x + dx, y: y), CGPoint(x: x + dx, y: y + dy), CGPoint(x: x, y: y + dy)]) } } }; g = m.geometry(lid)
         }
         let n = SCNNode(g); n.name = "lastra"; n.castsShadow = false; world.addChildNode(n); roof = n
+        // I ribassamenti: il piano sotto col suo colore e il bordo che scende dal soffitto.
+        for (k, d) in (r.drops ?? []).enumerated() where d.poly.count > 2 {
+            func tone(_ hex: UInt32, _ v: Double) -> SCNMaterial { let m = SCNMaterial(); m.lightingModel = .constant; m.isDoubleSided = true; m.diffuse.contents = UIColor(hex: Objects3D.shade(hex, Surf.night ? v * 0.3 : v)); return gloss.warm(m) }
+            let low = SCNNode(Mesh.floor(d.poly, y: d.z - Double(k) * 0.0005, tone(d.color ?? 0xFBFBFC, 0.94), scale: 0.62)); low.castsShadow = false; n.addChildNode(low); var rim = Mesh()
+            for i in d.poly.indices { let a = d.poly[i], c = d.poly[(i + 1) % d.poly.count], l = max(1e-6, hypot(c.x - a.x, c.y - a.y)); if r.poly.indices.contains(where: { Sim.segment((a.x + c.x) / 2, (a.y + c.y) / 2, r.poly[$0], r.poly[r.next($0)]) < 0.02 }) { continue }
+                rim.quad(SCNVector3(a.x, d.z, a.y), SCNVector3(c.x, d.z, c.y), SCNVector3(c.x, r.ceiling.high, c.y), SCNVector3(a.x, r.ceiling.high, a.y), SCNVector3((c.y - a.y) / l, 0, -(c.x - a.x) / l), [CGPoint.zero, .zero, .zero, .zero]) }
+            if !rim.p.isEmpty { let q = SCNNode(rim.geometry(tone(0xF4F2EF, 0.9))); q.castsShadow = false; n.addChildNode(q) }
+        }
         if let k = r.ceiling.beams, k > 0 { // le travi stanno col soffitto: si vedono da seduti
             let along = r.ceiling.kind == .flat ? b.x1 - b.x0 <= b.y1 - b.y0 : r.ceiling.alongX, len = along ? b.x1 - b.x0 : b.y1 - b.y0, across = along ? b.y1 - b.y0 : b.x1 - b.x0, tone = SCNMaterial(), under = SCNMaterial(), hex = r.ceiling.beamColor ?? 0x8A6242; for (m, v) in [(tone, 0.82), (under, 0.62)] { m.lightingModel = .constant; let k = UInt32(255 * (Surf.night ? v * 0.4 : v)), grey = k << 16 | k << 8 | k; m.isDoubleSided = true; if let i = Dress.wood(String(hex, radix: 16)) { m.diffuse.contents = i; m.diffuse.wrapS = .mirror; m.diffuse.wrapT = .mirror; m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 8; m.multiply.contents = UIColor(hex: grey) } else { m.diffuse.contents = UIColor(hex: Objects3D.shade(hex, Surf.night ? v * 0.4 : v)) } }
             gloss.warm(tone); gloss.warm(under); var side = Mesh(), low = Mesh(); let parts = r.ceiling.kind == .gable ? 24 : r.ceiling.kind == .slope ? 1 : 1, wide = 0.055, deep = 0.17

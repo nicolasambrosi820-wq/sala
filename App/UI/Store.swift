@@ -160,7 +160,7 @@ struct Favorite: Codable, Identifiable {
     @ObservationIgnored private var saveTask: DispatchWorkItem?
     @ObservationIgnored private let stop = UnsafeMutablePointer<Int32>.allocate(capacity: 1)
     private struct Saved: Codable { var name: String? = nil; var project: Project; var measured: [Double]? = nil; var reference: Project? = nil; var takes: [Take]? = nil; var diary: [Leaf]? = nil; var pieces: [String: Cotta.Piece]? = nil }
-    private struct Key: Equatable { var poly: [Pt]; var ceiling: Ceiling; var mats: [Mat]; var solid: [Furniture]; var pads: [AcousticPanel]; var ear: Pt; var z: [Double]; var holes: [Opening]; var damp: Double; var speed: Double }
+    private struct Key: Equatable { var poly: [Pt]; var drops: [Drop]?; var ceiling: Ceiling; var mats: [Mat]; var solid: [Furniture]; var pads: [AcousticPanel]; var ear: Pt; var z: [Double]; var holes: [Opening]; var damp: Double; var speed: Double }
     struct Entry: Identifiable, Equatable { var id: String; var name: String; var car = false }
     private static let folder = URL.documentsDirectory.appending(path: "progetti")
     private static func file(_ id: String) -> URL { folder.appending(path: id + ".json") }
@@ -440,7 +440,7 @@ struct Favorite: Codable, Identifiable {
     }
     /// La stanza è cambiata: la ricerca vecchia non serve più e non deve far aspettare quella nuova.
     private func halt() { hunt?.stop = true; hunt = nil; fixing = false }
-    private var key: Key { let p = project; return Key(poly: p.room.poly, ceiling: p.room.ceiling, mats: p.room.walls + [p.room.floor, p.room.top], solid: p.room.furniture.filter { !$0.things.isEmpty || $0.kind == .tappeto }.map { f in var f = f; f.color = nil; f.gear = nil; f.cabinet = nil; return f }, pads: p.room.panels, ear: p.ear, z: [p.earZ, p.speaker.h, p.subLook.h] + p.heights, holes: p.room.openings.map { o in var q = o; q.cloth = nil; return q }, damp: p.room.damp, speed: p.room.soundSpeed) }
+    private var key: Key { let p = project; return Key(poly: p.room.poly, drops: p.room.drops, ceiling: p.room.ceiling, mats: p.room.walls + [p.room.floor, p.room.top], solid: p.room.furniture.filter { !$0.things.isEmpty || $0.kind == .tappeto }.map { f in var f = f; f.color = nil; f.gear = nil; f.cabinet = nil; return f }, pads: p.room.panels, ear: p.ear, z: [p.earZ, p.speaker.h, p.subLook.h] + p.heights, holes: p.room.openings.map { o in var q = o; q.cloth = nil; return q }, damp: p.room.damp, speed: p.room.soundSpeed) }
 
     /// Unico punto da cui cambia il progetto: annulla, salvataggio e calcolo partono da qui.
     func edit(_ k: AnyHashable = UUID(), _ f: (inout Project) -> Void) {

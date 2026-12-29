@@ -60,6 +60,10 @@ enum Sim {
     struct Grid {
         var nx = 0, ny = 0, nz = 0, sx = 0.0, sy = 0.0, sz = 0.0, x0 = 0.0, y0 = 0.0
         var nb: [Int32] = [], K: [Float] = [], loss: [Float] = [], index: [Int32] = [], cells: [Int] = []
+        /// Le celle tagliate da un mobile, da un muro interno o da un soffitto ribassato: quanto cambiano i loro sei scambi e quanta aria tengono. Così ogni cosa conta per la misura vera, non arrotondata alla cella.
+        var odd: [Int32] = [], oddW: [Float] = [], air: [Float] = []
+        /// La stessa spinta in una cella con meno aria fa più pressione.
+        func fed(_ s: [(Int32, Float)]) -> [(Int32, Float)] { air.isEmpty ? s : s.map { ($0.0, $0.1 / air[Int($0.0)]) } }
         func id(_ i: Int, _ j: Int, _ k: Int) -> Int { i + (nx + 2) * (j + (ny + 2) * k) }
         func pos(_ i: Int, _ j: Int, _ k: Int) -> (Double, Double, Double) { (x0 + (Double(i) - 0.5) * sx, y0 + (Double(j) - 0.5) * sy, (Double(k) - 0.5) * sz) }
         func near(_ x: Double, _ y: Double, _ z: Double) -> Int {
@@ -90,10 +94,19 @@ enum Sim {
     /// Un punto d'ascolto: quattro celle e i loro pesi.
     struct Ear { var c: [Int32], w: [Float]; init(_ v: [(Int, Double)]) { c = v.map { Int32($0.0) }; w = v.map { Float($0.1) } }; init(_ m: Int) { c = [Int32](repeating: Int32(m), count: 4); w = [1, 0, 0, 0] } }
     static func grid(_ r: Room, fine: Double = 1, overlay: LFOverlay? = nil) -> Grid {
-        let b = r.bounds, H = r.ceiling.kind == .flat ? r.ceiling.high : max(r.ceiling.high, r.ceiling.low), W = b.x1 - b.x0, D = b.y1 - b.y0
+        // I rientri di porte e finestre fanno parte della stanza: l'aria arriva fino al vetro.
+        let turn = r.poly.indices.reduce(0.0) { let a = r.poly[$1], c = r.poly[r.next($1)]; return $0 + a.x * c.y - c.x * a.y } > 0 ? 1.0 : -1.0
+        let nooks = r.openings.compactMap { o -> Nook? in guard let d = o.deep, d > 0.02, r.poly.indices.contains(o.wall), r.length(o.wall) > 0.05 else { return nil }; let a = r.poly[o.wall], c = r.poly[r.next(o.wall)], l = r.length(o.wall), e = Pt(x: (c.x - a.x) / l, y: (c.y - a.y) / l); return Nook(wall: o.wall, a: a, e: e, n: Pt(x: e.y * turn, y: -e.x * turn), s0: o.s - o.w / 2, s1: o.s + o.w / 2, z0: o.z < 0.03 ? 0 : o.z, z1: o.z + o.h, deep: d, back: o.alpha) }
+        var b = r.bounds; for q in nooks { for s in [q.s0, q.s1] { let x = q.a.x + q.e.x * s + q.n.x * q.deep, y = q.a.y + q.e.y * s + q.n.y * q.deep; b = (min(b.x0, x), min(b.y0, y), max(b.x1, x), max(b.y1, y)) } }
+        let H = r.ceiling.kind == .flat ? r.ceiling.high : max(r.ceiling.high, r.ceiling.low), W = b.x1 - b.x0, D = b.y1 - b.y0
         // Ogni asse ha il suo passo: la stanza è lunga esattamente quanto quella vera.
         let dx = max(0.125, cbrt(W * D * H / 45000)) / fine
-        var g = Grid(); g.speed = r.soundSpeed; g.nx = max(2, Int((W / dx).rounded())); g.ny = max(2, Int((D / dx).rounded())); g.nz = max(2, Int((H / dx).rounded())); g.x0 = b.x0; g.y0 = b.y0
+        var g = Grid(); g.speed = r.soundSpeed; g.nx = max(2, Int((W / dx).rounded())); g.ny = max(2, Int((D / dx).rounded())); g.nz = max(2, Int((H / dx).rounded()))
+        // Una L, una nicchia o un ribassamento devono cadere sul bordo di una cella: altrimenti la griglia li sposta di mezza cella.
+        g.nx = snug(g.nx, W, r.poly.indices.map { i in let a = r.poly[i], c = r.poly[r.next(i)]; return (a.x - b.x0, abs(a.x - c.x) < 0.01 ? abs(a.y - c.y) : 0) } + nooks.map { ($0.a.x + $0.n.x * $0.deep - b.x0, abs($0.n.x) > 0.99 ? $0.s1 - $0.s0 : 0) })
+        g.ny = snug(g.ny, D, r.poly.indices.map { i in let a = r.poly[i], c = r.poly[r.next(i)]; return (a.y - b.y0, abs(a.y - c.y) < 0.01 ? abs(a.x - c.x) : 0) } + nooks.map { ($0.a.y + $0.n.y * $0.deep - b.y0, abs($0.n.y) > 0.99 ? $0.s1 - $0.s0 : 0) })
+        if r.ceiling.kind == .flat, let v = r.drops { g.nz = snug(g.nz, H, [(H, 2)] + v.map { ($0.z, 1) }) }
+        g.x0 = b.x0; g.y0 = b.y0
         g.sx = W / Double(g.nx); g.sy = D / Double(g.ny); g.sz = H / Double(g.nz)
         let X = g.nx + 2, Y = g.ny + 2, Z = g.nz + 2
         // Ogni mobile al suo posto e col suo materiale: pannelli, imbottiture, piani.
@@ -103,7 +116,7 @@ enum Sim {
         var shut = [Int32](repeating: -1, count: X * Y * Z)
         g.index = [Int32](repeating: -1, count: X * Y * Z)
         for k in 1...g.nz { for j in 1...g.ny { for i in 1...g.nx {
-            let p = g.pos(i, j, k); guard inside(p.0, p.1), p.2 <= r.height(p.0, p.1) else { continue }
+            let p = g.pos(i, j, k); guard inside(p.0, p.1) ? p.2 <= r.height(p.0, p.1) : nooks.contains(where: { $0.holds(p.0, p.1, p.2) }) else { continue }
             if let t = shells.firstIndex(where: { $0.holds(p.0, p.1, p.2) }) { shut[g.id(i, j, k)] = Int32(t); continue }
             g.index[g.id(i, j, k)] = Int32(g.cells.count); g.cells.append(g.id(i, j, k))
         } } }
@@ -116,31 +129,66 @@ enum Sim {
         let lean = r.poly.indices.map { i -> Pt in let a = r.poly[i], b = r.poly[r.next(i)], q = max(1e-9, hypot(b.x - a.x, b.y - a.y)); return Pt(x: (b.x - a.x) / q, y: (b.y - a.y) / q) }, slopes = r.slopes
         func tilt(_ x: Double, _ y: Double) -> SIMD3<Double> { let v = slopes[min(slopes.count - 1, r.slope(at: x, y))], q = (v.x * v.x + v.y * v.y + 1).squareRoot(); return SIMD3(v.x / q, v.y / q, 1 / q) }
         g.nb = [Int32](repeating: Int32(M), count: M * 6); g.K = [Float](repeating: 0, count: M); g.loss = [Float](repeating: 0, count: M)
+        var size = [SIMD3<Double>](repeating: SIMD3(1, 1, 1), count: M), rub = [SIMD3<Double>](repeating: .zero, count: M); let side = SIMD3(g.sx, g.sy, g.sz), from = SIMD3(g.x0, g.y0, 0), most = [g.nx, g.ny, g.nz]
+        for t in shells {
+            let lo = SIMD3(t.x0, t.y0, t.z0), hi = SIMD3(t.x1, t.y1, t.z1); let a = (0..<3).map { max(1, Int(((lo[$0] - from[$0]) / side[$0] + 0.5).rounded(.down)) + 1) }, b = (0..<3).map { min(most[$0], Int(((hi[$0] - from[$0]) / side[$0] + 0.5).rounded(.up)) - 1) }
+            guard (0..<3).allSatisfy({ a[$0] <= b[$0] }) else { continue }
+            for d in 0..<3 { let u = (d + 1) % 3, w = (d + 2) % 3; for (at, more) in [(a[d] - 1, (lo[d] - from[d]) / side[d] - Double(a[d] - 1)), (b[d] + 1, Double(b[d]) - (hi[d] - from[d]) / side[d])] where at >= 1 && at <= most[d] {
+                for p in a[u]...b[u] { for q in a[w]...b[w] { var c = [0, 0, 0]; c[d] = at; c[u] = p; c[w] = q; let m = g.index[g.id(c[0], c[1], c[2])]; if m >= 0 { size[Int(m)][d] += more } } }
+            } }
+        }
         for m in 0..<M {
-            let q = g.cells[m], k = q / (X * Y), j = (q / X) % Y, i = q % X, p = g.pos(i, j, k); var n = 0.0, l = 0.0
+            let q = g.cells[m], k = q / (X * Y), j = (q / X) % Y, i = q % X, p = g.pos(i, j, k), nook = nooks.isEmpty || inside(p.0, p.1) ? nil : nooks.first { $0.holds(p.0, p.1, p.2) }; var n = 0.0, l = 0.0
+            if r.drops != nil, g.index[q + step[4]] < 0, nook == nil, let z = r.lowered(p.0, p.1) { size[m].z += (z - p.2) / g.sz - 0.5 }
             for s in 0..<6 {
                 let L = lam[s / 2]
                 let o = g.index[q + step[s]]
                 // Tra questa cella e quella sopra o sotto c'è un piano: l'onda non passa.
-                if o >= 0, s >= 4, plates.contains(where: { t in let z = (t.z0 + t.z1) / 2; return p.0 > t.x0 && p.0 < t.x1 && p.1 > t.y0 && p.1 < t.y1 && (s == 4 ? z > p.2 && z <= p.2 + g.sz : z <= p.2 && z > p.2 - g.sz) }) { l += L * 0.03 / 2; continue }
+                if o >= 0, s >= 4, plates.contains(where: { t in let z = (t.z0 + t.z1) / 2; return p.0 > t.x0 && p.0 < t.x1 && p.1 > t.y0 && p.1 < t.y1 && (s == 4 ? z > p.2 && z <= p.2 + g.sz : z <= p.2 && z > p.2 - g.sz) }) { rub[m].z += L * 0.03 / 2; continue }
                 if o >= 0 { g.nb[m * 6 + s] = o; n += L * L; continue }
                 var be = 0.03; let t = shut[q + step[s]]
-                if t >= 0 { be = skins[Int(t)] } else if s == 5, k == 1 { be = rugs && r.rug(p.0, p.1) ? bf + 0.015 : bf } else if s == 4 { be = bc * tilt(p.0, p.1).z } else if s < 4 {
+                if t >= 0 { be = skins[Int(t)] } else if s == 5, k == 1 { be = rugs && r.rug(p.0, p.1) ? bf + 0.015 : bf } else if let q = nook { // nel rientro: in fondo il vetro o la porta, di lato il muro
+                    be = wall[q.wall]; if s < 4 { let c = g.pos(i + (s == 0 ? 1 : s == 1 ? -1 : 0), j + (s == 2 ? 1 : s == 3 ? -1 : 0), k), t = q.along(c.0, c.1); if t > q.s0, t < q.s1, q.out(c.0, c.1) > 0 { be = admittance(q.back) }; be *= abs(s < 2 ? (t > q.s0 && t < q.s1 ? q.n.x : q.e.x) : (t > q.s0 && t < q.s1 ? q.n.y : q.e.y)) }
+                } else if s == 4 { be = bc * tilt(p.0, p.1).z } else if s < 4 {
                     let ni = i + (s == 0 ? 1 : s == 1 ? -1 : 0), nj = j + (s == 2 ? 1 : s == 3 ? -1 : 0), c = g.pos(ni, nj, k)
-                    if inside(c.0, c.1) { be = p.2 > r.height(c.0, c.1) ? bc * abs(s < 2 ? tilt(c.0, c.1).x : tilt(c.0, c.1).y) : 0.03 } else {
-                        var best = Double.infinity
+                    if inside(c.0, c.1) { be = p.2 > r.height(c.0, c.1) ? r.lowered(c.0, c.1) != nil ? bc : bc * abs(s < 2 ? tilt(c.0, c.1).x : tilt(c.0, c.1).y) : 0.03 } else {
+                        var best = Double.infinity, off = 0.0
                         let fx = (p.0 + c.0) / 2, fy = (p.1 + c.1) / 2 // la parete che questa faccia tocca, non quella più vicina al centro: negli angoli cambia
-                        for w in r.poly.indices { let e = segment(fx, fy, r.poly[w], r.poly[r.next(w)]); if e < best - 1e-9 { best = e; be = wall[w]; if !pads.isEmpty { let t = along(p.0, p.1, r.poly[w], r.poly[r.next(w)]); for q in pads where q.0 == w && t >= q.1 && t <= q.2 && p.2 >= q.3 && p.2 <= q.4 { be = q.5 } }; let n = lean[w]; be *= abs(s < 2 ? n.y : n.x) } }
+                        for w in r.poly.indices { let e = segment(fx, fy, r.poly[w], r.poly[r.next(w)]); if e < best - 1e-9 { best = e; be = wall[w]; if !pads.isEmpty { let t = along(p.0, p.1, r.poly[w], r.poly[r.next(w)]); for q in pads where q.0 == w && t >= q.1 && t <= q.2 && p.2 >= q.3 && p.2 <= q.4 { be = q.5 } }; let n = lean[w]; let face = abs(s < 2 ? n.y : n.x); be *= face; if face > 0.999 { off = segment(p.0, p.1, r.poly[w], r.poly[r.next(w)]) / side[s / 2] - 0.5 } else { off = 0 } } }; if abs(off) <= 0.5 { size[m][s / 2] += off }
                     }
                 }
+                if s < 4, let q = nook, q.out(p.0, p.1) + 0.5 * side[s / 2] > q.deep - 0.5 * side[s / 2], (s == 0 ? q.n.x : s == 1 ? -q.n.x : s == 2 ? q.n.y : -q.n.y) > 0.999 { size[m][s / 2] += (q.deep - q.out(p.0, p.1)) / side[s / 2] - 0.5 }
                 let factor = t >= 0 || be >= 1 ? 1.0 : (overlay?.loss ?? 1)*(overlay?.groups[s/2] ?? 1)
-                l += L * max(0,be*factor) / 2
+                rub[m][s / 2] += L * max(0,be*factor) / 2
             }
             // Dentro l'imbottitura l'aria sfrega nei pori: resistenza diviso densità, per la parte di cella che occupa.
             for (t, v) in foams { let f = t.share(p.0, p.1, p.2, g.sx, g.sy, g.sz); if f > 0 { l += f * v / Thing.air * dt / 2 } }
             g.K[m] = Float(n); g.loss[m] = Float(l)
         }
+        var any = false; for m in 0..<M { size[m] = simd_clamp3(size[m], 0.5, 1.8); let e = size[m]; g.loss[m] += Float(rub[m].x / e.x + rub[m].y / e.y + rub[m].z / e.z); if abs(e.x - 1) + abs(e.y - 1) + abs(e.z - 1) > 0.002 { any = true } }
+        guard any else { return g }
+        g.air = size.map { Float($0.x * $0.y * $0.z) }
+        // Quanto è larga la faccia tra due celle: quella della più piccola. Lo scambio è lo stesso visto dai due lati, così l'energia non nasce dal nulla.
+        func face(_ e: SIMD3<Double>, _ d: Int) -> Double { e[(d + 1) % 3] * e[(d + 2) % 3] }
+        for m in 0..<M {
+            var w = [Float](repeating: 0, count: 6), odd = false; let e = size[m], v = e.x * e.y * e.z
+            for s in 0..<6 { let o = Int(g.nb[m * 6 + s]); guard o < M else { continue }; let d = s / 2, x = min(face(e, d), face(size[o], d)) / v - 1; if abs(x) > 0.001 { w[s] = Float(lam[d] * lam[d] * x); odd = true } }
+            if odd { g.odd.append(Int32(m)); g.oddW += w }
+        }
         return g
+    }
+    static func simd_clamp3(_ v: SIMD3<Double>, _ a: Double, _ b: Double) -> SIMD3<Double> { v.clamped(lowerBound: SIMD3(repeating: a), upperBound: SIMD3(repeating: b)) }
+    /// Il rientro di una porta o di una finestra, fuori dalla pianta.
+    struct Nook { var wall: Int, a: Pt, e: Pt, n: Pt, s0: Double, s1: Double, z0: Double, z1: Double, deep: Double, back: Double
+        func along(_ x: Double, _ y: Double) -> Double { (x - a.x) * e.x + (y - a.y) * e.y }
+        func out(_ x: Double, _ y: Double) -> Double { (x - a.x) * n.x + (y - a.y) * n.y }
+        func holds(_ x: Double, _ y: Double, _ z: Double) -> Bool { let s = along(x, y), o = out(x, y); return s >= s0 && s <= s1 && o >= 0 && o <= deep && z >= z0 && z <= z1 }
+    }
+    /// Quante celle servono perché i muri interni cadano sul bordo di una cella. `at`: dove sta ogni muro e quanto è lungo.
+    static func snug(_ n: Int, _ L: Double, _ at: [(Double, Double)]) -> Int {
+        let v = at.filter { $0.1 > 0 && $0.0 > 0.001 && $0.0 < L - 0.001 }; guard !v.isEmpty else { return n }; let all = at.reduce(0) { $0 + $1.1 }
+        func miss(_ m: Int) -> Double { let c = L / Double(m); return v.reduce(0) { $0 + abs(($1.0 / c).rounded() * c - $1.0) * $1.1 } / max(0.1, all) + 0.03 * (Double(m) / Double(n) - 1) }
+        return (n...max(n, Int(Double(n) * 1.3))).min { miss($0) < miss($1) } ?? n
     }
     static func along(_ x: Double, _ y: Double, _ a: Pt, _ b: Pt) -> Double { let dx = b.x - a.x, dy = b.y - a.y, l = max(1e-9, hypot(dx, dy)); return ((x - a.x) * dx + (y - a.y) * dy) / l }
     static func segment(_ x: Double, _ y: Double, _ a: Pt, _ b: Pt) -> Double {
@@ -149,15 +197,15 @@ enum Sim {
     static func run(_ g: Grid, from src: [(Int32, Float)], to rec: [Ear], frequencies: [Double] = Sim.freqs, seconds: Double = 1.2, stop: UnsafePointer<Int32>? = nil) -> (re: [Float], im: [Float])? {
         let freqs = frequencies, nf = frequencies.count
         guard nf > 0 else { return nil }
-        var re = [Float](repeating: 0, count: rec.count * nf), im = re
-        let ok = sala_run(Int32(g.cells.count), g.nb, g.K, g.loss, g.sides, Int32(src.count), src.map(\.0), src.map(\.1), Int32(rec.count), rec.flatMap(\.c), rec.flatMap(\.w), Int32(nf), freqs, seconds, &re, &im, stop)
+        var re = [Float](repeating: 0, count: rec.count * nf), im = re; let src = g.fed(src)
+        let ok = sala_run(Int32(g.cells.count), g.nb, g.K, g.loss, Int32(g.odd.count), g.odd, g.oddW, g.sides, Int32(src.count), src.map(\.0), src.map(\.1), Int32(rec.count), rec.flatMap(\.c), rec.flatMap(\.w), Int32(nf), freqs, seconds, &re, &im, stop)
         return ok == 1 ? (re, im) : nil
     }
     /// Come sopra, ma con quattro ascoltatori insieme: costa poco più di uno.
     static func run(_ g: Grid, from src: [[(Int32, Float)]], to rec: [Ear], seconds: Double = 1.2, stop: UnsafePointer<Int32>? = nil) -> [(re: [Float], im: [Float])]? {
         let n = rec.count * nf, re = (0..<4).map { _ in UnsafeMutablePointer<Float>.allocate(capacity: n) }, im = (0..<4).map { _ in UnsafeMutablePointer<Float>.allocate(capacity: n) }; defer { (re + im).forEach { $0.deallocate() } }
-        let a = re.map { Optional($0) }, b = im.map { Optional($0) }, s = src.flatMap { $0 }
-        guard sala_run4(Int32(g.cells.count), g.nb, g.K, g.loss, g.sides, Int32(src[0].count), s.map(\.0), s.map(\.1), Int32(rec.count), rec.flatMap(\.c), rec.flatMap(\.w), Int32(nf), freqs, seconds, a, b, stop) == 1 else { return nil }
+        let a = re.map { Optional($0) }, b = im.map { Optional($0) }, s = src.flatMap(g.fed)
+        guard sala_run4(Int32(g.cells.count), g.nb, g.K, g.loss, Int32(g.odd.count), g.odd, g.oddW, g.sides, Int32(src[0].count), s.map(\.0), s.map(\.1), Int32(rec.count), rec.flatMap(\.c), rec.flatMap(\.w), Int32(nf), freqs, seconds, a, b, stop) == 1 else { return nil }
         return (0..<4).map { (Array(UnsafeBufferPointer(start: re[$0], count: n)), Array(UnsafeBufferPointer(start: im[$0], count: n))) }
     }
     /// Gli ultimi calcoli fatti: i consigli tornano spesso sugli stessi posti, e anche annullare una mossa.

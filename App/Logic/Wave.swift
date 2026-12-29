@@ -30,7 +30,7 @@ enum Wave {
     private static func sources(_ p: Project, _ g: Sim.Grid) -> [[(Int32, Float)]] { p.speakers.indices.map { g.spread(p.speakers[$0].x, p.speakers[$0].y, p.base(.speaker($0)) + p.speaker.h / 1000 * 0.6) } }
     /// Il film della pressione: tutte le sorgenti insieme, la cella più vicina a ogni punto.
     static func movie(_ g: Sim.Grid, _ src: [[(Int32, Float)]], _ rec: [Int32], every: Int, frames: Int, _ out: inout [Float]) -> Double {
-        let s = src.flatMap { $0 }; return sala_movie(Int32(g.cells.count), g.nb, g.K, g.loss, g.sides, Int32(s.count), s.map(\.0), s.map(\.1), Int32(rec.count), rec, Int32(every), Int32(frames), &out)
+        let s = src.flatMap(g.fed); return sala_movie(Int32(g.cells.count), g.nb, g.K, g.loss, Int32(g.odd.count), g.odd, g.oddW, g.sides, Int32(s.count), s.map(\.0), s.map(\.1), Int32(rec.count), rec, Int32(every), Int32(frames), &out)
     }
     /// Circa 45 millisecondi di suono vero.
     static func pulse(_ p: Project, seconds: Double = 0.045) -> Pulse? {

@@ -505,33 +505,33 @@ enum Objects3D {
             let hall = SCNMaterial(); hall.lightingModel = .constant; hall.isDoubleSided = true; hall.diffuse.contents = fade([UIColor(hex: Surf.night ? 0x2A2724 : 0xDAD4CA), UIColor(hex: Surf.night ? 0x211F1C : 0xC2B9AC)], [0, 1], opaque: true); g.addChildNode(plane(a, b, y0, y1, -th + 0.004, hall)); var trim = Joinery(); trim.ring(a - 0.07, b + 0.07, y0, y1 + 0.07, 0.07, 0, 0.014, foot: 0); g.addChildNode(trim.node()); return g
         }
         if o.kind == .porta {
-            let hall = SCNMaterial(); hall.lightingModel = .constant; hall.isDoubleSided = true; hall.diffuse.contents = UIColor(hex: Surf.night ? 0x25221F : 0xCFC7BB); g.addChildNode(plane(a, b, y0, y1, -th + 0.004, hall))
+            let hall = SCNMaterial(); hall.lightingModel = .constant; hall.isDoubleSided = true; hall.diffuse.contents = UIColor(hex: Surf.night ? 0x25221F : 0xCFC7BB); g.addChildNode(plane(a, b, y0, y1, -th + 0.004, hall)); if o.quiet == true { return g }
             var trim = Joinery(); trim.ring(a - 0.07, b + 0.07, y0, y1 + 0.07, 0.07, 0, 0.014, foot: 0); trim.ring(a, b, y0, y1, 0.02, -th + 0.02, 0.004, foot: 0); g.addChildNode(trim.node())
             // Anta con due specchiature incassate, cerniere a sinistra.
             var d = Joinery(); let W = o.w - 0.046, H = o.h - 0.026, e = min(0.12, W * 0.16), mid = H * 0.42; d.bar(0, W, 0, H, -0.04, -0.008); d.ring(0, W, 0, H, e, -0.012, 0, foot: e * 1.5); d.bar(e, W - e, mid - e / 2, mid + e / 2, -0.012, 0)
             for (p, q) in [(e * 1.5, mid - e / 2), (mid + e / 2, H - e)] where q - p > 0.12 { d.bar(e + 0.035, W - e - 0.035, p + 0.035, q - 0.035, -0.012, -0.003) }
             let n = d.node(0.985), h = SCNNode(); h.add(.rod(0.024, 0.008, steel, 0, 0, 0.004), .rod(0.009, 0.045, steel, 0, 0, 0.024), .box(0.125, 0.017, 0.013, 0.006, steel, -0.052, 0, 0.046)); h.childNodes[0].eulerAngles.x = .pi / 2; h.childNodes[1].eulerAngles.x = .pi / 2; h.position = v(W - 0.06, 1.0, 0); if H > 1.3 { n.addChildNode(h) }
-            n.position = v(a + 0.023, y0 + 0.006, -0.008); if o.open { n.eulerAngles.y = -1.25 }; g.addChildNode(n); return g
+            n.position = v(a + 0.023, y0 + 0.006, -0.008 - (o.deep ?? 0)); if o.open { n.eulerAngles.y = -1.25 }; g.addChildNode(n); return g
         }
         // In controluce: il telaio resta grigio, accesi sono solo il vetro e gli smussi che lo toccano.
         let sky = SCNMaterial(); sky.lightingModel = .constant; sky.isDoubleSided = true; sky.diffuse.contents = Dress.image("fuori") ?? UIColor(hex: 0xFCFCFA); sky.diffuse.mipFilter = .linear
         if Surf.night { sky.multiply.contents = UIColor(hex: 0x33425A) } else { sky.diffuse.intensity = 1.25 }; let tall = o.h / max(0.3, o.w); if tall > 1 { sky.diffuse.contentsTransform = SCNMatrix4Mult(SCNMatrix4MakeScale(Float(1 / tall), 1, 1), SCNMatrix4MakeTranslation(Float(0.5 - 0.5 / tall), 0, 0)) }
         let out = plane(a, b, y0, y1, -th + 0.006, sky); out.name = "fuori"; g.addChildNode(out)
-        let two = o.w > 0.85, T = 0.045, low0 = y0 < 0.15; var f = Casing(); let G0 = f.ring(a, b, y0, y1, T, -0.05, -th + 0.014, 0.006, 0.02); _ = G0
-        let X0 = a + T - 0.008, X1 = b - T + 0.008, V0 = y0 + T - 0.008, V1 = y1 - T + 0.008; if !o.open { f.line(X0 - 0.004, X1 + 0.004, V0 - 0.004, V1 + 0.004, 0.004, -0.0495, gap: true) }; g.addChildNode(f.node())
+        let two = o.w > 0.85, back = o.deep ?? 0, T = 0.045, low0 = y0 < 0.15; var f = Casing(); let G0 = f.ring(a, b, y0, y1, T, -0.05 - back, -th + 0.014, 0.006, 0.02); _ = G0
+        let X0 = a + T - 0.008, X1 = b - T + 0.008, V0 = y0 + T - 0.008, V1 = y1 - T + 0.008; if !o.open { f.line(X0 - 0.004, X1 + 0.004, V0 - 0.004, V1 + 0.004, 0.004, -0.0495 - back, gap: true) }; g.addChildNode(f.node())
         let white = Gloss.current.skin(0xE9E6E1, 0.35), count = two ? 2 : 1, w = (X1 - X0) / Double(count), H = V1 - V0, foot = low0 ? 0.13 : 0.052
         for i in 0..<count {
             // Il perno è sul lato esterno: aprendosi l'anta gira dentro la stanza.
             let left = i == 0, side = SCNNode(), px = left ? X0 : X1, x0 = X0 + Double(i) * w + 0.0015 - px, x1 = X0 + Double(i + 1) * w - 0.0015 - px; var c = Casing()
             let q = c.ring(x0, x1, 0, H, 0.052, 0.016, -0.03, 0.014, 0.016, foot: foot); c.line(q.x0, q.x1, q.y0, q.y1, 0.004, -0.0005, gap: false); side.addChildNode(c.node())
             let h = SCNNode(), hx = (two && !left) ? x0 + 0.026 : x1 - 0.026; h.add(.box(0.026, 0.07, 0.01, 0.003, white, 0, 0, 0.021), .box(0.014, 0.014, 0.034, 0.004, white, 0, 0, 0.04), .box(0.016, 0.123, 0.013, 0.005, white, 0, -0.0535, 0.058)); h.position = v(hx, min(H * 0.48, 1.05), 0); side.addChildNode(h)
-            side.position = v(px, V0, -0.052); if o.open { side.eulerAngles.y = left ? -1.2 : 1.2 }; g.addChildNode(side)
+            side.position = v(px, V0, -0.052 - back); if o.open { side.eulerAngles.y = left ? -1.2 : 1.2 }; g.addChildNode(side)
         }
         if y0 > 0.15 { // davanzale, con la sua ombra sul muro
             var k = Joinery(); k.bar(a - 0.05, b + 0.05, y0 - 0.032, y0, -0.05, 0.05); g.addChildNode(k.node(sill: true))
             let m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = under; m.writesToDepthBuffer = false; m.blendMode = .alpha; let d = min(0.16, y0 - 0.04); let n = plane(a - 0.06, b + 0.06, y0 - 0.032 - d, y0 - 0.032, 0.003, m); n.castsShadow = false; g.addChildNode(n)
         }
-        if let c = o.curtain { let n = curtain(o, c); n.position.z = -0.035; g.addChildNode(n) }; return g
+        if o.quiet != true, let c = o.curtain { let n = curtain(o, c); n.position.z = -0.035; g.addChildNode(n) }; return g
     }
     /// Ombra della stanza, con la sua forma vera.
     static func shade(_ poly: [Pt], _ soft: Double, _ dark: Double) -> SCNNode {
