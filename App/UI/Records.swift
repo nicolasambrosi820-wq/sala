@@ -237,9 +237,9 @@ struct ListeningPage: View {
     var body: some View {
         let b = notes.book, names = Dictionary(b.records.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }), top = b.records.filter { $0.plays > 0 }.sorted { $0.plays > $1.plays }.prefix(5), last = b.diary.suffix(60).reversed()
         Form {
+            Section(L("Traguardi")) { Medals(goals: b.goals) }
             Section { LabeledContent(L("In collezione"), value: "\(b.records.count)"); LabeledContent(L("Ascolti"), value: "\(b.records.reduce(0) { $0 + $1.plays })"); LabeledContent(L("Ore di musica"), value: num(b.listened, 0)) }
             if !top.isEmpty { Section(L("I più ascoltati")) { ForEach(Array(top)) { r in LabeledContent { Text("\(r.plays)").monospacedDigit() } label: { Text(r.name); if !r.artist.isEmpty { Text(r.artist) } } } } }
-            Section(L("Traguardi")) { Medals(goals: b.goals) }
             Section { ForEach(Array(last)) { s in if let r = names[s.record] { LabeledContent { Text(s.at.formatted(date: .abbreviated, time: .shortened)).font(.footnote) } label: { Text(r.name) } } }; if last.isEmpty { Text(L("Metti su un disco: qui trovi quando lo hai ascoltato.")).foregroundStyle(Theme.soft) } } header: { Text(L("Diario")) }
         }.navigationTitle(L("I tuoi ascolti")).navigationBarTitleDisplayMode(.inline)
     }

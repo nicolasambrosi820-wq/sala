@@ -151,9 +151,9 @@ extension Objects3D {
             case .rca: if k == "sub" { rca(c.x, c.y, blue) } else { rca(c.x, c.y + 0.009, white); rca(c.x, c.y - 0.009, red) }
             }
         }
-        // Le viti agli angoli e, sopra, le feritoie dell'aria.
+        // Le viti agli angoli e, in basso, le feritoie dell'aria.
         for x in [-1.0, 1] { for y in [0.006, h - 0.006] { stud(x0 + x * (w / 2 - 0.007), low + y, 0.0026, 0, 0.0012, steel) } }
-        if h > 0.085 { let many = Int(w * 0.6 / 0.012); for i in 0..<many { g.addChildNode(.box(0.005, 0.010, 0.001, 0.0004, black, x0 + (Double(i) - Double(many - 1) / 2) * 0.012, low + h - 0.016, z - 0.0024)) } }
+        if h > 0.095 { let many = Int(w * 0.6 / 0.012); for i in 0..<many { g.addChildNode(.box(0.005, 0.010, 0.001, 0.0004, black, x0 + (Double(i) - Double(many - 1) / 2) * 0.012, low + 0.011, z - 0.0024)) } }
         // Tanti pezzi piccoli fermi: uniti in uno solo pesano poco.
         let o = SCNNode(); o.addChildNode(g.flattenedClone())
         // Le scritte stanno sul pannello: da vicino si leggono, da lontano no.
@@ -164,12 +164,12 @@ extension Objects3D {
             func label(_ k: String, _ c: SIMD2<Double>) {
                 let room = (xs.filter { abs($0 - c.x) > 0.001 }.map { abs($0 - c.x) }.min() ?? 0.08) * K * 0.86, n = jackName(k, q).uppercased(), y0 = c.y + (Socket.shape(k) == .morsetto || Socket.shape(k) == .corrente ? 0.0170 : 0.0195)
                 func wide(_ t: String, _ z: Double) -> Double { Double((t as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: z, weight: .semibold)]).width) }
-                var rows = [n]; if wide(n, 17) > room, let i = n.lastIndex(of: " ") { rows = [String(n[..<i]), String(n[n.index(after: i)...])] }
+                var rows = [n]; if wide(n, 17) > room { let w = n.split(separator: " ").map(String.init); var best = Double.infinity; for k in 1..<max(1, w.count) { let up: String = w[..<k].joined(separator: " "), down: String = w[k...].joined(separator: " "), size: Double = max(wide(up, 17), wide(down, 17)); if size < best { best = size; rows = [up, down] } } }
                 let z = min(17, 17 * room / max(1, rows.map { wide($0, 17) }.max() ?? 1)); for (i, t) in rows.enumerated() { text(t, c.x, y0 + Double(rows.count - 1 - i) * z * 1.12 / K, z, 1) }
             }
             // Le prese dello stesso tipo stanno dentro una riga sottile, come sui pannelli veri.
             let pen = UIBezierPath(); func frame(_ s: (String) -> Bool, _ side: Double, _ up: Double, _ down: Double) { let g = l.filter { s($0.0) }; guard g.count > 1, let a = g.map(\.1.x).min(), let b = g.map(\.1.x).max(), let y = g.first?.1.y else { return }; pen.append(UIBezierPath(roundedRect: CGRect(x: (w / 2 - (b + side - x0)) * K, y: (h - (y + up - low)) * K, width: (b - a + side * 2) * K, height: (up + down) * K), cornerRadius: 8)) }
-            if h > 0.07 { frame({ Socket.shape($0) == .rca }, 0.0125, 0.033, 0.020); frame({ Socket.shape($0) == .morsetto }, 0.027, 0.025, 0.019) }; UIColor(hex: 0x74777D).setStroke(); pen.lineWidth = 1.6; pen.stroke()
+            if h > 0.07 { frame({ Socket.shape($0) == .rca }, 0.0125, 0.0375, 0.020); frame({ Socket.shape($0) == .morsetto }, 0.027, 0.025, 0.019) }; UIColor(hex: 0x74777D).setStroke(); pen.lineWidth = 1.6; pen.stroke()
             for (k, c) in l { label(k, c); if Socket.shape(k) == .rca, k != "sub" { text("L", c.x - 0.0088, c.y + 0.009, 10, 0.7); text("R", c.x - 0.0088, c.y - 0.009, 10, 0.7) }; if Socket.shape(k) == .morsetto { text("+", c.x + 0.011, c.y - 0.0135, 17, 0.8); text("−", c.x - 0.011, c.y - 0.0135, 17, 0.8) } }
         }
         let m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = img; m.diffuse.mipFilter = .linear; m.blendMode = .alpha; m.writesToDepthBuffer = false; let e = SCNPlane(width: w, height: h); e.materials = [m]; let t = SCNNode(e, x0, low + h / 2, z - 0.0026); t.eulerAngles.y = .pi; t.castsShadow = false; o.addChildNode(t); return o

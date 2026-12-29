@@ -23,10 +23,10 @@ final class TubeView: StageView {
         let v = SCNNode(Mesh.lathe([(r * 0.90, h * 0.17), (r, h * 0.27), (r * 1.01, h * 0.5), (r, h * 0.76), (r * 0.93, h * 0.84), (r * 0.80, h * 0.90), (r * 0.45, h * 0.975), (0.0001, h)], glass, sides: 56)); v.renderingOrder = 5; v.castsShadow = false; g.addChildNode(v)
         if lit { // Prima si scalda il filo, poi si vede l'alone.
             let m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = UIColor(hex: 0xFFA24A); var glow: [SCNNode] = []
-            for z in [-1.0, 1] { glow.append(.rod(r * 0.055, h * 0.06, m, z * r * 0.30, h * 0.725, 0)); glow.append(.rod(r * 0.05, h * 0.05, m, z * r * 0.22, h * 0.245, r * 0.1)) }
-            let halo = SCNMaterial(), l = SCNPlane(width: r * 5, height: h * 1.3); halo.lightingModel = .constant; halo.diffuse.contents = TubeView.warm; halo.blendMode = .add; halo.writesToDepthBuffer = false; l.materials = [halo]; let a = SCNNode(l, 0, h * 0.5, 0); a.constraints = [SCNBillboardConstraint()]; a.renderingOrder = 6; glow.append(a)
-            for n in glow { n.castsShadow = false; n.opacity = 0; g.addChildNode(n); n.runAction(.sequence([.wait(duration: 0.4), .fadeOpacity(to: n === a ? 0.55 : 1, duration: 3)])) }
-            if big { let l = SCNLight(); l.type = .omni; l.color = UIColor(hex: 0xFF9A3C); l.intensity = 0; l.attenuationEndDistance = 0.16; let n = SCNNode(); n.light = l; n.position = SCNVector3(0, h * 0.45, r * 1.5); g.addChildNode(n); n.runAction(.sequence([.wait(duration: 0.4), .customAction(duration: 3) { q, t in q.light?.intensity = t / 3 * 26 }])) }
+            for z in [-1.0, 1] { glow.append(.rod(r * 0.055, h * 0.06, m, z * r * 0.30, h * 0.725, 0)); glow.append(.rod(r * 0.10, h * 0.018, m, z * r * 0.30, h * 0.712, 0)); glow.append(.rod(r * 0.05, h * 0.05, m, z * r * 0.22, h * 0.245, r * 0.1)); glow.append(.box(r * 0.05, h * 0.38, r * 0.02, 0.0001, m, z * r * 0.16, h * 0.475, r * 0.335)) }
+            let halo = SCNMaterial(), l = SCNPlane(width: r * 5, height: h * 1.3); halo.lightingModel = .constant; halo.diffuse.contents = TubeView.warm; halo.blendMode = .add; halo.writesToDepthBuffer = false; halo.readsFromDepthBuffer = false; l.materials = [halo]; let a = SCNNode(l, 0, h * 0.5, 0); a.constraints = [SCNBillboardConstraint()]; a.renderingOrder = 6; glow.append(a)
+            for n in glow { n.castsShadow = false; n.opacity = 0; g.addChildNode(n); n.runAction(.sequence([.wait(duration: 0.4), .fadeOpacity(to: n === a ? 0.85 : 1, duration: 3)])) }
+            if big { let l = SCNLight(); l.type = .omni; l.color = UIColor(hex: 0xFF9A3C); l.intensity = 0; l.attenuationEndDistance = 0.16; let n = SCNNode(); n.light = l; n.position = SCNVector3(0, h * 0.45, r * 1.5); g.addChildNode(n); n.runAction(.sequence([.wait(duration: 0.4), .customAction(duration: 3) { q, t in q.light?.intensity = t / 3 * 120 }])) }
         }
         return g
     }
@@ -52,11 +52,14 @@ final class TubeView: StageView {
         for (dx, r) in l where x == nil || x == dx { let g = SCNNode(Mesh.tube(Mesh.outline(r * 2, r * 2, r), 0.0015, c, sides: 8)); g.position = SCNVector3(Double(o.x) + dx, Double(o.y) + (p == .volume ? 0 : 0.004), Double(o.z) + (p == .volume ? 0.002 : 0)); if p == .volume { g.eulerAngles.x = .pi / 2 }; g.castsShadow = false; g.runAction(.repeatForever(.sequence([.fadeOpacity(to: 0.3, duration: 0.7), .fadeOpacity(to: 1, duration: 0.7)]))); world.addChildNode(g) }
     }
     private func build(_ b: Banco) {
-        world.childNodes.forEach { $0.removeFromParentNode() }; parts = [:]; carry = nil; gripped = false; dust = nil; last = nil; knob = nil; Gloss.current = .studio; scene?.rootNode.childNode(withName: "terra", recursively: false)?.position.y = -0.001; world.addChildNode(piece("telaio")); let table = piece("banco", 0, 0.2); table.position.y = -0.0002; world.addChildNode(table); let shadow = Objects3D.blob(0.40, 0.29, 0.05, 0.45); shadow.position = SCNVector3(0, -0.0005, 0); shadow.castsShadow = false; world.addChildNode(shadow)
+        world.childNodes.forEach { $0.removeFromParentNode() }; parts = [:]; carry = nil; gripped = false; dust = nil; last = nil; knob = nil; Gloss.current = .studio; scene?.rootNode.childNode(withName: "terra", recursively: false)?.position.y = -0.016; world.addChildNode(piece("telaio")); let table = piece("banco", 0, 0.2); table.position.y = -0.0002; world.addChildNode(table); let shadow = Objects3D.blob(0.40, 0.29, 0.05, 0.45); shadow.position = SCNVector3(0, -0.0005, 0); shadow.castsShadow = false; world.addChildNode(shadow)
         let focus = b.kind == .smonta && !b.on && AmpPart.path.indices.contains(b.look) ? AmpPart.path[b.look] : nil
-        for p in b.placed { let n = make(p, lit: b.on); n.position = place(p); if let focus { if p == focus { n.runAction(.move(by: p == .volume ? SCNVector3(0, 0, 0.05) : SCNVector3(0, 0.05, 0), duration: 0.45)) } else { n.opacity = 0.45 } }; world.addChildNode(n); parts[p] = n }
+        for p in b.placed { let n = make(p, lit: b.on); n.position = place(p); if let focus { if p == focus { n.runAction(.move(by: p == .volume ? SCNVector3(0, 0, 0.05) : SCNVector3(0, 0.05, 0), duration: 0.45)) } }; world.addChildNode(n); parts[p] = n }
         if let h = b.held { let n = make(h, lit: false), o = place(h); ghost(h); wait(n, o, SCNVector3(o.x, o.y + (h == .volume ? 0 : 0.03), 0.235)) }
+        if let focus { ghost(focus) }
         if let c = b.cure { cure(c, b) }
+        // Acceso si abbassano le luci del banco: si vede solo quello che si scalda.
+        if b.on { scene?.lightingEnvironment.intensity = 0.45; sun.light?.intensity = 45 }
         aimSun(SIMD3(0, 0.05, 0), 0.32); let live = b.on || b.held != nil || focus != nil || b.cure != nil; isPlaying = live; rendersContinuously = live; setNeedsDisplay()
         if CommandLine.arguments.contains("auto"), b.held != nil { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.land() } }
     }
@@ -120,6 +123,7 @@ struct TubeRoom: View {
     @State private var b: Banco
     @State private var hint: String?
     @State private var high = 220.0
+    @Environment(\.colorScheme) private var scheme
     init(kind: Officina) { self.kind = kind; var q = Banco(kind); let a = CommandLine.arguments; if a.contains("banco_acceso") { q.placed = AmpPart.allCases; q.on = true } else if a.contains("banco_mezzo") { q.placed = Array(AmpPart.allCases.prefix(4)); q.held = .segnale }; _b = State(initialValue: q) }
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -128,7 +132,7 @@ struct TubeRoom: View {
                 if kind == .monta, !b.on { HStack(spacing: 5) { ForEach(0..<AmpPart.allCases.count, id: \.self) { i in Capsule().fill(i < b.placed.count ? Theme.blue : Theme.ink.opacity(0.13)).frame(height: 4) } }.accessibilityHidden(true) }
                 VStack(alignment: .leading, spacing: 4) { Text(title).font(.title3.weight(.bold)).foregroundStyle(Theme.ink); Text(hint ?? say).font(.subheadline).foregroundStyle(hint == nil ? Theme.soft : Theme.near) }.fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
                 foot
-            }.padding(18).glassEffect(.regular, in: .rect(cornerRadius: Theme.round)).padding(.horizontal, 12).padding(.bottom, 10).frame(maxWidth: 560).onGeometryChange(for: Double.self) { Double($0.size.height) } action: { high = $0 + 20 }
+            }.padding(18).glassEffect(.regular, in: .rect(cornerRadius: Theme.round)).environment(\.colorScheme, b.on ? .dark : scheme).padding(.horizontal, 12).padding(.bottom, 10).frame(maxWidth: 560).onGeometryChange(for: Double.self) { Double($0.size.height) } action: { high = $0 + 20 }
         }
         .background(Theme.back.ignoresSafeArea()).overlay(alignment: .topTrailing) { Button { dismiss() } label: { Image(systemName: "xmark").font(.body.weight(.semibold)).foregroundStyle(Theme.ink).frame(width: 44, height: 44).glassEffect(.regular.interactive(), in: .circle) }.buttonStyle(.plain).padding(16).accessibilityLabel(Text(L("Chiudi"))) }
         .sensoryFeedback(.success, trigger: b.on) { _, on in on }

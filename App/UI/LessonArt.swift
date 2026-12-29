@@ -59,7 +59,7 @@ struct LessonArt {
     private func room(_ c: GraphicsContext) {
         let n = pick + 1, x0 = 26.0, w = Self.W - 52, top = 16.0, h = 176.0, beat = cos(2 * .pi * 0.6 * t)
         // La pressione colora l'aria: blu dove spinge, arancio dove tira.
-        for i in 0..<72 { let u = (Double(i) + 0.5) / 72, v = cos(Double(n) * .pi * u) * beat; c.fill(rect(x0 + w * Double(i) / 72, top, w / 72 + 0.6, h), with: .color((v > 0 ? blue : Self.hue(0xE8823A)).opacity(0.05 + 0.34 * abs(v)))) }
+        let air: [Color] = (0...48).map { i in let v: Double = cos(Double(n) * .pi * Double(i) / 48) * beat; return (v > 0 ? blue : Self.hue(0xE8823A)).opacity(0.04 + 0.36 * abs(v)) }; c.fill(rect(x0, top, w, h), with: .linearGradient(Gradient(colors: air), startPoint: p(x0, 0), endPoint: p(x0 + w, 0)))
         for x in [x0 - 12, x0 + w] { c.fill(rect(x, top - 10, 12, h + 20), with: across([0xCFC8BC, 0xB5AD9F], x, x + 12)) }; c.fill(rect(x0 - 12, top - 10, w + 24, 10), with: .color(Self.hue(0xD8D2C7))); c.fill(rect(x0 - 12, top + h, w + 24, 12), with: down([0xB07C4E, 0x8A5C38], top + h, top + h + 12))
         // La cassa contro il muro.
         c.fill(rect(x0 + 5, top + h - 74, 30, 74, 3), with: across([0x7B4F30, 0x5C3820], x0, x0 + 34)); c.fill(rect(x0 + 32, top + h - 74, 4, 74, 1.5), with: .color(Self.hue(0x1B1C1F)))
@@ -70,13 +70,13 @@ struct LessonArt {
         let v = Physics.swell(n, a), x = min(x0 + w - 12, max(x0 + 48, x0 + w * a)), g = top + h, e = v > 0.8 ? Self.hue(0xD0451F) : v < 0.25 ? Self.hue(0x8A9099) : Self.hue(0x2F9A5C); for r in [20.0, 30] { c.stroke(disc(x, g - 92, 9 + r * v), with: .color(e.opacity(0.5)), lineWidth: 2) }
         c.fill(rect(x - 11, g - 78, 22, 44, 10), with: across([0x3C4654, 0x232A34], x - 11, x + 11)); c.fill(rect(x - 9, g - 42, 8, 42, 3), with: .color(Self.hue(0x5B6472))); c.fill(rect(x + 1, g - 42, 8, 42, 3), with: .color(Self.hue(0x4A525F))); c.fill(disc(x, g - 92, 10), with: .radialGradient(Gradient(colors: [Self.hue(0xE3B08C), Self.hue(0xBE8562)]), center: p(x - 3, g - 95), startRadius: 1, endRadius: 13))
         // Sotto, la stessa cosa detta con una riga: dove è forte e dove sparisce.
-        for i in 0..<72 { let u = (Double(i) + 0.5) / 72, z = Physics.swell(n, u); c.fill(rect(x0 + w * Double(i) / 72, 216, w / 72 + 0.6, 10), with: .color(Self.hue(0xD0451F, 0.10 + 0.75 * z * z))) }; c.fill(poly([p(x0 + w * a - 6, 236), p(x0 + w * a + 6, 236), p(x0 + w * a, 227)]), with: .color(ink))
+        let loud: [Color] = (0...48).map { i in let z: Double = Physics.swell(n, Double(i) / 48); return Self.hue(0xD0451F, 0.10 + 0.75 * z * z) }; c.fill(rect(x0, 216, w, 10, 5), with: .linearGradient(Gradient(colors: loud), startPoint: p(x0, 0), endPoint: p(x0 + w, 0))); c.fill(poly([p(x0 + w * a - 6, 236), p(x0 + w * a + 6, 236), p(x0 + w * a, 227)]), with: .color(ink))
     }
     private func box(_ c: GraphicsContext) {
         let f = hz, wo = Physics.woofer(f), rate = 1.2 + a * 5, swing = sin(2 * .pi * rate * t), x = 26.0, y = 10.0, w = 112.0, h = 220.0, front = x + w
         // Il mobile aperto di lato: legno, lana dentro, e il tubo dell'accordo.
         c.fill(rect(x, y, w, h, 5), with: down([0xA36F45, 0x7C4F2F], y, y + h)); c.fill(rect(x + 9, y + 9, w - 18, h - 18, 2), with: .color(Self.hue(dark ? 0x2A2521 : 0x3B322B)))
-        for i in 0..<34 { let u = Double((i * 29) % 34) / 33, v = Double((i * 13) % 34) / 33; c.fill(disc(x + 15 + u * 20, y + 18 + v * (h - 36), 6), with: .color(Self.hue(0xD9D2C4, 0.16))) }
+        c.drawLayer { l in l.clip(to: rect(x + 9, y + 9, w - 18, h - 18)); for i in 0..<46 { let v = Double(i) / 45; l.fill(disc(x + 13 + 4 * sin(Double(i) * 2.4), y + 10 + v * (h - 20), 8 + 2.5 * sin(Double(i) * 1.7)), with: .color(Self.hue(i % 2 == 0 ? 0xCFC7B8 : 0xBDB4A3))) } }
         c.fill(rect(front - 9, y, 9, h, 2), with: across([0x8A5A36, 0xB98050], front - 9, front)); for z in [y + h - 34, y + h - 18] { c.fill(rect(front - 46, z, 46, 3, 1.5), with: .color(Self.hue(0x111214))) }; c.fill(rect(front - 9, y + h - 31, 9.5, 13), with: .color(Self.hue(dark ? 0x2A2521 : 0x3B322B)))
         // Il filtro che divide la nota.
         c.fill(rect(x + 16, y + 92, 24, 34, 2), with: .color(Self.hue(0x2F6B4F))); for i in 0..<2 { c.fill(disc(x + 28, y + 101 + Double(i) * 16, 6.5), with: .color(Self.hue(0xC47A3C))); c.fill(disc(x + 28, y + 101 + Double(i) * 16, 2.6), with: .color(Self.hue(0x2F6B4F))) }

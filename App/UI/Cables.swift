@@ -73,9 +73,14 @@ extension Objects3D {
                 let z = p.z - deep, x = p.x + (q.x - p.x) * 0.05, y = 0.007, r = min(0.10, max(0.02, p.y * 0.35)), s = q.x < p.x ? -1.0 : 1.0, run = max(0.03, min(0.09, abs(q.x - p.x) * 0.3))
                 pts = p.y > 0.09 ? [p, p + SIMD3(0, -0.004, -0.018), SIMD3(p.x, p.y - 0.035, z), SIMD3(x, p.y * 0.5, z), SIMD3(x, y + r, z), SIMD3(x + s * run * 0.35, y + r * 0.2, z), SIMD3(x + s * run, y, z), q] : [p, p + SIMD3(0, -0.004, -0.018), SIMD3(x + s * run * 0.5, max(y, p.y * 0.4), z), SIMD3(x + s * run, y, z), q]
             } else {
-                // Tra due ripiani fa un'ansa corta sotto la presa più bassa e risale di fianco.
-                let top = p.y > q.y ? p : q, low = p.y > q.y ? q : p, z = min(p.z, q.z) - deep - half, gap = top.y - low.y, drop = 0.030 + Double(lane % 4) * 0.007, floorY = max(0.012, low.y - drop)
-                let a: [SIMD3<Double>] = gap < 0.05 ? [low, low + SIMD3(0, -0.004, -0.018), SIMD3((low.x + top.x) / 2, max(0.012, low.y - drop - abs(low.x - top.x) * 0.12), z), top + SIMD3(0, -0.004, -0.018), top] : [low, low + SIMD3(0, -0.003, -0.018), SIMD3(low.x + (top.x - low.x) * 0.22, floorY, z), SIMD3(low.x + (top.x - low.x) * 0.72, low.y + gap * 0.22, z), SIMD3(top.x, top.y - gap * 0.42, z), SIMD3(top.x, top.y - 0.035, z + 0.006), top + SIMD3(0, -0.004, -0.018), top]
+                // Scende subito sotto il pannello, corre dritto e risale in verticale: non passa in diagonale davanti alle altre prese.
+                let top = p.y > q.y ? p : q, low = p.y > q.y ? q : p, z = min(p.z, q.z) - deep - half, s = top.x < low.x ? -1.0 : 1.0, dx = abs(top.x - low.x), base = max(0.014, low.y - 0.062 - Double(lane % 6) * 0.007), bend = min(0.035, dx * 0.4), out = SIMD3<Double>(0, -0.004, -0.018)
+                let first: SIMD3<Double> = low + out, final: SIMD3<Double> = top + out; var a: [SIMD3<Double>] = [low, first]
+                if dx < 0.02 { a.append(SIMD3<Double>((low.x + top.x) / 2, max(0.012, low.y - 0.025), z)) } else {
+                    let y1: Double = low.y - (low.y - base) * 0.55, y2: Double = base + min(0.04, (top.y - base) * 0.4), y3: Double = top.y - min(0.03, (top.y - base) * 0.3)
+                    a.append(SIMD3<Double>(low.x, y1, z)); a.append(SIMD3<Double>(low.x + s * bend, base, z)); a.append(SIMD3<Double>(top.x - s * bend, base, z)); a.append(SIMD3<Double>(top.x, y2, z)); a.append(SIMD3<Double>(top.x, y3, z + 0.006))
+                }
+                a.append(final); a.append(top)
                 pts = p.y > q.y ? a.reversed() : a
             }
             return Mesh.even(Mesh.smooth(pts, 24), step)

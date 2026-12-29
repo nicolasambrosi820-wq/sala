@@ -45,7 +45,7 @@ extension Ready {
         case .valvole:
             var m = Monta(5.0, 5.8, 2.9, 0x35453E); m.muro("boiserie", 2.5, 0.02, 0, 4.9, 1.15); m.muro("boiserie", 0.02, 2.9, 3, 4.9, 1.15)
             m.s("persiano", .tappeto, 2.5, 3.0, 0, 2.96, 2.06, 0.014); m.rack(.vetro, 2.5, 0.38, [.cd, .phono, .vuoto, .ampli]); m.rack(.classico, 0.4, 2.0, [.vinili, .vuoto, .vuoto, .giradischi], 0x5A3425, 3); m.s("berger", .poltrona, 2.5, 4.4, 2, 0.96, 0.88, 1.14)
-            m.s("vetrina_valvole", .libreria, 0.24, 3.8, 3, 1.36, 0.38, 1.95); m.s("tavolino_valvole", .tavolo, 3.4, 4.25, 0, 0.56, 0.56, 0.55, tondo: true); m.f(.piantana, 0.5, 5.1, 0, 0.4, 0.4, 1.6); m.f(.quadro, 2.5, 0.02, 0, 1.1, 0.03, 0.8); m.tendone(2); m.zitto(1, [1.6, 3.0, 4.4], 1.1, 1.5, z: 2.0); m.porta(2, 0.8)
+            m.s("vetrina_valvole", .libreria, 0.24, 3.8, 3, 1.36, 0.38, 1.95); m.s("tavolino_valvole", .tavolo, 3.4, 4.25, 0, 0.56, 0.56, 0.55, tondo: true); m.f(.piantana, 0.5, 5.1, 0, 0.4, 0.4, 1.6); m.f(.piantana, 4.6, 0.45, 0, 0.4, 0.4, 1.6); m.f(.quadro, 2.5, 0.02, 0, 1.1, 0.03, 0.8); m.tendone(2); m.zitto(1, [1.6, 3.0, 4.4], 1.1, 1.5, z: 2.0); m.porta(2, 0.8)
             m.suona("Tannoy", "Canterbury GR", .legno, z: 0, half: 1.5, y: 0.8, ear: Pt(x: 2.5, y: 4.3), amp: "EVO 300", deck: "sl1200"); return m.fatta(Mood(sky: .sera))
         case .cinema:
             var m = Monta(5.4, 6.0, 2.6, 0x2B2C31, .moquette); m.s("schermo_cinema", .tv, 2.7, 0.03, 0, 3.12, 0.05, 1.42, z: 0.9); m.muro("parete_cine", 0.02, 3.0, 3, 5.4, 2.45); m.muro("parete_cine", 5.38, 3.0, 1, 5.4, 2.45)
@@ -60,7 +60,7 @@ extension Ready {
         case .loft:
             var m = Monta(7, 9, 4.2, 0xB4674A, .parquet, .mattone); m.f(.tappeto, 3.5, 3.4, 0, 4.0, 3.0, 0.02, 0x3E4A56); m.rack(.largo, 3.5, 0.4, [.vinili, .ampli, .giradischi, .vuoto], 0x2A2B2E); m.s("chesterfield", .divano, 3.5, 5.3, 2, 2.3, 0.95, 0.75); m.s("scaffale_ferro", .libreria, 1.05, 0.25, 0, 2.0, 0.4, 2.4)
             for y in [2.3, 4.6, 6.9] { m.muro("vetrata", 6.96, y, 1, 2.0, 2.9, z: 0.5, d: 0.08); m.r.openings.append(Opening(kind: .finestra, wall: 1, s: y, w: 1.8, h: 2.7, z: 0.6)); m.r.openings[m.r.openings.count - 1].quiet = true }
-            m.s("isola", .tavolo, 3.2, 7.7, 0, 2.2, 0.9, 0.92); for x in [2.5, 3.2, 3.9] { m.s("sgabello_loft", .sedia, x, 6.95, 2, 0.4, 0.4, 0.9) }; m.su("tubi", 1.2, 4.5, 0.6, 1); m.su("pilastro", 1.0, 6.2, 2.1, w: 0.35, d: 0.35); m.f(.pianta, 6.3, 0.6, 0, 0.6, 0.6, 1.9); m.f(.poltrona, 5.5, 4.0, 1, 0.8, 0.8, 0.8, 0x33424A); m.zitto(3, [2.0, 3.6, 5.2, 6.8], 1.2, 2.4, z: 2.0); m.zitto(2, [1.4, 2.8], 1.2, 2.4, z: 2.0); m.tendone(0); m.porta(2, 5.6)
+            m.s("isola", .tavolo, 3.2, 7.7, 0, 2.2, 0.9, 0.92); for x in [2.5, 3.2, 3.9] { m.s("sgabello_loft", .sedia, x, 6.95, 2, 0.4, 0.4, 0.9) }; m.su("tubi", 6.4, 4.5, 0.6, 1); m.su("pilastro", 1.0, 6.2, 2.1, w: 0.35, d: 0.35); m.f(.pianta, 6.3, 0.6, 0, 0.6, 0.6, 1.9); m.f(.poltrona, 5.5, 4.0, 1, 0.8, 0.8, 0.8, 0x33424A); m.zitto(3, [2.0, 3.6, 5.2, 6.8], 1.2, 2.4, z: 2.0); m.zitto(2, [1.4, 2.8], 1.2, 2.4, z: 2.0); m.tendone(0); m.porta(2, 5.6)
             m.suona("Focal", "Kanta N2", .legno, z: 0, half: 1.5, y: 1.0, ear: Pt(x: 3.5, y: 5.0), amp: "H95", deck: "sl1200"); return m.fatta(Mood(sky: .tramonto))
         case .mansarda:
             var m = Monta(4.4, 6.4, 2.9, 0xEFE8DB, .parquet, .gesso); m.r.top = .legno; m.r.ceiling = Ceiling(kind: .gable, high: 2.9, low: 1.5); m.r.ceiling.beams = 4; m.muro("capriata", 2.2, 0.06, 0, 0.6, 1.4, d: 0.1); m.muro("oblo", 2.2, 0.03, 0, 0.4, 0.83, z: 1.72)
@@ -113,7 +113,7 @@ extension Decade {
             m.suona("B&W", "Matrix 801 S2", .legno, z: 0, half: 1.4, y: 0.8, ear: Pt(x: 2.2, y: 4.35), amp: "PMA-1700NE", deck: "sl1200"); return m.fatta(Mood(sky: .sera, strip: 0xFF4FA0))
         case .a90:
             var m = Monta(5.0, 5.8, 2.7, 0xC9BFA8, .moquette); m.s("tv90", .mobileTV, 2.5, 0.36, 0, 1.24, 0.6, 1.38); m.muro("poster90", 2.5, 0.01, 0, 1.9, 0.93, z: 1.6); m.rack(.classico, 0.4, 1.9, [.ampli, .cd, .minidisc, .video], 0x26272A, 3); m.s("mensola_vhs", .libreria, 0.17, 3.3, 3, 1.12, 0.26, 2.0)
-            m.f(.tappeto, 2.5, 2.7, 0, 2.8, 2.0, 0.02, 0x5B3E48); m.s("tavolino90", .tavolo, 2.5, 2.9, 0, 1.0, 0.6, 0.41); m.s("divano90", .divano, 2.5, 4.4, 2, 2.42, 1.02, 0.79); m.tendone(2); m.zitto(1, [1.7, 3.2]); m.porta(2, 0.8)
+            m.f(.tappeto, 2.5, 2.7, 0, 2.8, 2.0, 0.02, 0x5B3E48); m.s("tavolino90", .tavolo, 2.5, 2.9, 0, 1.0, 0.6, 0.41); m.s("divano90", .divano, 2.5, 4.4, 2, 2.42, 1.02, 0.79); m.f(.piantana, 0.4, 4.9, 0, 0.35, 0.35, 1.6); m.tendone(2); m.zitto(1, [1.7, 3.2]); m.porta(2, 0.8)
             m.p.subs = [Sub(x: 4.6, y: 0.5)]; m.p.subModel = Catalog.subs.first { $0.name == "SB-1000 Pro" }; m.p.filter.on = true; m.suona("KEF", "105/3", .legno, z: 0, half: 1.4, y: 0.7, ear: Pt(x: 2.5, y: 4.15), amp: "RX-A2A"); m.p.apply(.s51); return m.fatta(Mood(sky: .sera))
         case .a00:
             var m = Monta(3.8, 4.4, 2.6, 0xD5E3EA); m.muro("mensole00", 1.9, 0.12, 0, 1.75, 1.23, z: 1.2, d: 0.24); m.rack(.basso, 1.9, 0.34, [.cd, .ampli], 0xE8E8E6); m.s("scrivania00", .scrivania, 0.36, 2.6, 3, 1.4, 0.64, 0.74); m.s("sedia00", .sedia, 1.0, 2.6, 1, 0.56, 0.56, 1.05)

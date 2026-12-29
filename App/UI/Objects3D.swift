@@ -363,6 +363,11 @@ enum Objects3D {
         """
     }
     final class Lume: SCNNode { var power = 0.0 }
+    /// Dove fanno luce i pezzi modellati apposta: x di lato, y dal piede del pezzo, z in avanti, w quanta.
+    static let bulbs: [String: [SIMD4<Double>]] = [
+        "sc_pendente_jazz": [SIMD4(0, 0.05, 0, 2.6)], "sc_bottiglie": [SIMD4(0, 0.65, 0.45, 3.4)], "sc_parete_cine": [SIMD4(-1.3, 1.6, 0.4, 2.8), SIMD4(1.3, 1.6, 0.4, 2.8)], "sc_vetrina_valvole": [SIMD4(0, 1.3, 0.45, 3.0)],
+        "sc_neon80": [SIMD4(0, 0.6, 0.45, 3.4)], "sc_tv80": [SIMD4(0, 0.8, 0.6, 1.8)], "sc_tv90": [SIMD4(0, 0.9, 0.7, 3.2)], "sc_lanterna": [SIMD4(0, 0.3, 0, 4)], "sc_sputnik": [SIMD4(0, 0.2, 0, 4)], "sc_lampadine": [SIMD4(0, 0.3, 0, 4)], "sc_arco": [SIMD4(0, 1.6, 0, 4)], "sc_fungo": [SIMD4(0, 0.4, 0, 1.6)]
+    ]
     static func glow(_ x: Double, _ y: Double, _ power: Double) -> SCNNode { let n = Lume(); n.power = power; n.position = SCNVector3(x, y, 0); return n }
     static func shade(_ hex: UInt32, _ k: Double) -> UInt32 { func c(_ s: UInt32) -> UInt32 { UInt32(Double((hex >> s) & 255) * k) << s }; return c(16) | c(8) | c(0) }
     /// Disegno astratto inventato qui: forme semplici, diverso per ogni quadro.

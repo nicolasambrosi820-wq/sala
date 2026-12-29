@@ -130,7 +130,7 @@ struct HomeView: View {
     }
     /// Con il pannello aperto restano solo i nomi: la curva è già lì.
     /// Gli elenchi con le foto si aprono grandi.
-    private var tall: Bool { switch panel ?? shown { case .measure, .more, .pickSpeaker, .pickSub, .pickAmp, .pickSurround, .records: true; default: false } }
+    private var tall: Bool { switch panel ?? shown { case .measure, .more, .pickSpeaker, .pickSub, .pickAmp, .pickSurround, .records, .explore, .museum, .discover, .fivehundred, .goals, .lesson: true; default: false } }
     /// Su iPad in verticale il pannello sta in basso, largo quanto lo schermo: di fianco lasciava la stanza piccola in mezzo al vuoto.
     /// Quanto della stanza è coperto in basso.
     private var covered: Double {

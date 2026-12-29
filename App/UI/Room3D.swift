@@ -20,7 +20,9 @@ final class RoomView: StageView {
     override func orbited() { if top, el < 1.35 { top = false; onLeaveTop() } }
 
     func show(_ p: Project, selected: Item?, top: Bool, night n: Bool, animated: Bool) {
-        let relit = night(n), was = room; if was == nil { ahead = p.front; hand = RoomView.hand(p.room, ahead) }
+        let relit = night(n), was = room, other = was.map { r in !r.furniture.isEmpty && !p.room.furniture.isEmpty && Set(r.furniture.map(\.id)).isDisjoint(with: p.room.furniture.map(\.id)) } ?? false
+        // Entrare in un'altra stanza è come aprire l'app: tutto si monta subito, poi pareti, lampade e lato si rifanno.
+        if other { settled = false }; if was == nil || other { ahead = p.front; hand = RoomView.hand(p.room, ahead) }
         let same = !relit && was.map { $0.poly == p.room.poly && $0.ceiling == p.room.ceiling && $0.walls == p.room.walls && $0.floor == p.room.floor && $0.tints == p.room.tints && $0.panels == p.room.panels && $0.openings == p.room.openings && $0.clouds == p.room.clouds && $0.drops == p.room.drops && $0.top == p.room.top && $0.wallColor == p.room.wallColor && $0.floorColor == p.room.floorColor } ?? false
         if !same { let shape = was.map { $0.poly != p.room.poly || $0.ceiling != p.room.ceiling } ?? true; Mark.time("muri") { build(p.room) }; if shape { if framed { reframe(wide, animated: animated) { steady = true; let a = aimHome; aim(az: a.0, el: a.1, dist: 1, target: SIMD3(0, 0, 0)) } } else { hull = wide } } else if closeUp == nil { hull = wide } }
         room = p.room; if let h = held?.0, case .furniture = h, same { follow(p, h) } else { Mark.time("cose") { objects(p) } }; mark(selected, p); if top != self.top { self.top = top; frame(animated: animated) }
@@ -151,7 +153,7 @@ final class RoomView: StageView {
     private func lamps(_ p: Project) {
         let tubes = p.amp.model?.kind == .valvole, near = p.racked?.id, host = p.ampHost
         var l: [SCNVector4] = []; if Surf.night, tubes, let n = ampNode { n.enumerateChildNodes { c, _ in if let u = c as? Objects3D.Lume { let q = u.worldPosition; l.append(SCNVector4(q.x, q.y, q.z, Float(u.power))) } } }
-        if Surf.night { for f in p.room.furniture where [.lampada, .piantana, .applique, .camino].contains(f.kind) || f.racks.contains(.lume) || tubes && (f.id == near || f.id == host) { guard let n = nodes[.furniture(f.id)]?.node else { continue }; n.enumerateChildNodes { c, _ in if let u = c as? Objects3D.Lume { let q = u.worldPosition; l.append(SCNVector4(q.x, q.y, q.z, Float(u.power))) } } } }
+        if Surf.night { for f in p.room.furniture where [.lampada, .piantana, .applique, .camino].contains(f.kind) || Objects3D.bulbs[f.made ?? ""] != nil || f.racks.contains(.lume) || tubes && (f.id == near || f.id == host) { guard let n = nodes[.furniture(f.id)]?.node else { continue }; n.enumerateChildNodes { c, _ in if let u = c as? Objects3D.Lume { let q = u.worldPosition; l.append(SCNVector4(q.x, q.y, q.z, Float(u.power))) } } } }
         gloss.light(l); glowing(p)
     }
     private func relight(_ p: Project, fast: Bool) {
@@ -619,7 +621,7 @@ final class RoomView: StageView {
             if full() { return }
             fresh = true; let was = nodes[i]?.node, first = nodes.isEmpty || !settled, n = Mark.time("\(i)".prefix(9).description, make); was?.removeFromParentNode(); let end = near(rot, Double(was?.eulerAngles.y ?? Float(rot)))
             n.position = was?.position ?? pos; n.eulerAngles.y = was?.eulerAngles.y ?? Float(rot); world.addChildNode(n); nodes[i] = (sig, n)
-            if was != nil, held?.0 != i, !first { SCNTransaction.begin(); SCNTransaction.animationDuration = 0.45; SCNTransaction.animationTimingFunction = CAMediaTimingFunction(name: .easeInEaseOut); n.position = pos; n.eulerAngles.y = Float(end); SCNTransaction.commit() } else { n.position = pos; n.eulerAngles.y = Float(end); if was == nil, !first, i != .ear { n.opacity = 0; SCNTransaction.begin(); SCNTransaction.animationDuration = 0.3; n.opacity = 1; SCNTransaction.commit() } }
+            if was != nil, held?.0 != i, !first { SCNTransaction.begin(); SCNTransaction.animationDuration = 0.45; SCNTransaction.animationTimingFunction = CAMediaTimingFunction(name: .easeInEaseOut); n.position = pos; n.eulerAngles.y = Float(end); SCNTransaction.commit() } else { n.position = pos; n.eulerAngles.y = Float(end); if was == nil, !first, i != .ear { n.opacity = 0; SCNTransaction.begin(); SCNTransaction.animationDuration = 0.3; n.opacity = 1; SCNTransaction.commit(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in self?.setNeedsDisplay() } } }
         }
         for (k, s) in p.speakers.enumerated() {
             let i = Item.speaker(k), b = p.base(i), on = p.support(i)
@@ -634,7 +636,7 @@ final class RoomView: StageView {
         let spot = p.ampSpot, host = spot?.on, slot = spot?.u ?? 0
         for f in p.room.furniture {
             var busy = Set(p.rests.values.filter { $0.on == f.id && $0.level >= 0 }.map(\.level)); if let q = spot, q.on == f.id, q.level >= 0 { busy.insert(q.level) }
-            put(.furniture(f.id), "\(f.kind)\(f.w)\(f.d)\(f.h)\(f.z)\(f.shelves)\(f.low)\(f.color ?? 0)\(f.round == true)\(f.made ?? "")\(f.quiet == true)\([.camino, .piantana, .applique].contains(f.kind) && Surf.night)\(f.racks)\(f.toneKey)\(f.kind == .rack ? p.unitKey : "")\(f.liveKey)\(f.racks.contains(.lume) && Surf.night)\(f.kind == .rack ? "\(f.frame)\(f.racks.contains(.giradischi) ? "\(p.turntable.id)\(p.deckHue ?? 0)\(disc?.id.uuidString ?? "")\(disc?.cover == nil)" : "")" : "")\(f.id == p.racked?.id || f.id == host ? p.amp.model.map { Cotta.ready($0) } ?? true : true)\(f.id == p.racked?.id ? p.amp.model?.id ?? "" : f.kind == .rack && p.amp.model != nil && p.racked == nil ? "altrove" : "")\(busy.sorted())\(f.kind == .lampada && Surf.night)\(f.id == host ? "\(p.amp.model?.id ?? "")\(slot)\(spot?.level ?? -1)" : "")", Pt(x: f.x, y: f.y), -Double(f.turns) * .pi / 2) { let g = SCNNode(), own = f.made.flatMap(Cotta.piece), n = own.map { f.quiet == true ? SCNNode() : $0 } ?? Objects3D.furniture(f, busy: busy); n.position.y = Float(f.z); g.addChildNode(n); if f.kind == .rack { Objects3D.fill(f, p, g, disc) }; if f.id == host, let m = p.amp.model { let a = Objects3D.amp(m); a.position = SCNVector3(slot, spot?.y ?? f.z + f.h, max(0, min(0, (f.d - m.d / 1000) / 2))); g.addChildNode(a) }; return g }
+            put(.furniture(f.id), "\(f.kind)\(f.w)\(f.d)\(f.h)\(f.z)\(f.shelves)\(f.low)\(f.color ?? 0)\(f.round == true)\(f.made ?? "")\(f.quiet == true)\([.camino, .piantana, .applique].contains(f.kind) && Surf.night)\(f.racks)\(f.toneKey)\(f.kind == .rack ? p.unitKey : "")\(f.liveKey)\(f.racks.contains(.lume) && Surf.night)\(f.kind == .rack ? "\(f.frame)\(f.racks.contains(.giradischi) ? "\(p.turntable.id)\(p.deckHue ?? 0)\(disc?.id.uuidString ?? "")\(disc?.cover == nil)" : "")" : "")\(f.id == p.racked?.id || f.id == host ? p.amp.model.map { Cotta.ready($0) } ?? true : true)\(f.id == p.racked?.id ? p.amp.model?.id ?? "" : f.kind == .rack && p.amp.model != nil && p.racked == nil ? "altrove" : "")\(busy.sorted())\((f.kind == .lampada || Objects3D.bulbs[f.made ?? ""] != nil) && Surf.night)\(f.id == host ? "\(p.amp.model?.id ?? "")\(slot)\(spot?.level ?? -1)" : "")", Pt(x: f.x, y: f.y), -Double(f.turns) * .pi / 2) { let g = SCNNode(), own = f.made.flatMap(Cotta.piece), n = own.map { f.quiet == true ? SCNNode() : $0 } ?? Objects3D.furniture(f, busy: busy); n.position.y = Float(f.z); g.addChildNode(n); if Surf.night, own != nil { for b in Objects3D.bulbs[f.made ?? ""] ?? [] { let l = Objects3D.glow(b.x, f.z + b.y, b.w); l.position.z = Float(b.z); g.addChildNode(l) } }; if f.kind == .rack { Objects3D.fill(f, p, g, disc) }; if f.id == host, let m = p.amp.model { let a = Objects3D.amp(m); a.position = SCNVector3(slot, spot?.y ?? f.z + f.h, max(0, min(0, (f.d - m.d / 1000) / 2))); g.addChildNode(a) }; return g }
         }
         let down = p.ampFloor, sig = down.map { "\(p.amp.model.map { Cotta.ready($0) } ?? true)\(p.amp.model?.id ?? "")\($0.p)\($0.turns)" } ?? ""
         if sig != ampSig, !full() { ampSig = sig; ampNode?.removeFromParentNode(); ampNode = nil; fresh = true; if let f = down, let m = p.amp.model { let g = Objects3D.amp(m); g.position = SCNVector3(f.p.x, 0, f.p.y); g.eulerAngles.y = Float(-Double(f.turns) * .pi / 2); world.addChildNode(g); ampNode = g } }
@@ -644,7 +646,7 @@ final class RoomView: StageView {
         if later { DispatchQueue.main.async { if self.later, let q = self.current?() { self.objects(q) } }; return }
         // Chi si è montato dopo prende adesso quello che dipende dalla vista: il pallino nascosto, le lampade accese, le distanze.
         if !settled { moved(); lamps(p); if closeUp != nil { measure(p) } }
-        settled = true; if owed { owed = false; warm() }; if fresh { mirrorSoon() }
+        settled = true; setNeedsDisplay(); if owed { owed = false; warm() }; if fresh { mirrorSoon() }
     }
     private func mark(_ i: Item?, _ p: Project) {
         halo.removeFromParentNode(); guard let i, i != .ear, movable != nil, let o = nodes[i]?.node else { return }
