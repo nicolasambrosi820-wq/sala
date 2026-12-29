@@ -576,7 +576,7 @@ extension Project {
         }
     }
     /// Gli altri mobili dello stesso pezzo su misura.
-    func mates(_ id: UUID) -> [UUID] { guard let f = room.furniture.first(where: { $0.id == id }), let m = f.made else { return [] }; return room.furniture.filter { $0.made == m && $0.id != id }.map(\.id) }
+    func mates(_ id: UUID) -> [UUID] { guard let f = room.furniture.first(where: { $0.id == id }), let m = f.made, !m.hasPrefix("sc_") else { return [] }; return room.furniture.filter { $0.made == m && $0.id != id }.map(\.id) }
     /// Fin dove arriva in alto, tutto il pezzo compreso.
     func top(_ f: Furniture) -> Double { mates(f.id).reduce(f.z + f.h) { t, m in max(t, room.furniture.first { $0.id == m }.map { $0.z + $0.h } ?? 0) } }
     /// Un quarto di giro: il pezzo su misura gira intero attorno al mobile principale.
@@ -792,7 +792,7 @@ extension Project {
             let done = room.furniture[..<k].map { Item.furniture($0.id) }, i = Item.furniture(room.furniture[k].id), p = Pt(x: room.furniture[k].x, y: room.furniture[k].y); var q = placed(i, p, against: done); let h = half(i)
             if !fits(q.x, q.y, h.0, h.1) { room.furniture[k].turns += 1; q = placed(i, p, against: done); let n = half(i); if !fits(q.x, q.y, n.0, n.1) { room.furniture[k].turns -= 1 } }
             move(i, to: q); faceRoom(k)
-            if room.furniture[k].kind == .lampada { let top = room.height(q.x, q.y); room.furniture[k].h = min(room.furniture[k].h, max(0.2, top - 0.5)); room.furniture[k].z = top - room.furniture[k].h; continue }
+            if room.furniture[k].kind == .lampada { let top = room.height(q.x, q.y); if room.furniture[k].made == nil { room.furniture[k].h = min(room.furniture[k].h, max(0.2, top - 0.5)) }; room.furniture[k].z = top - room.furniture[k].h; continue }
             // Se sotto lo spiovente non c'è posto da nessuna parte, il mobile si abbassa.
             let n = half(i), top = clearance(q.x, q.y, n.0, n.1); if room.furniture[k].kind != .tappeto, room.furniture[k].z + room.furniture[k].h > top { room.furniture[k].z = min(room.furniture[k].z, max(0, top - room.furniture[k].h)); if room.furniture[k].h > top { room.furniture[k].h = max(0.2, top - 0.02) } }
         }

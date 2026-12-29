@@ -31,7 +31,7 @@ enum Cotta {
         var o: [String: Piece] = [:]; for n in Set(r.furniture.compactMap(\.made)) { if let a = where_(n), let b = where_(n, "webp"), let x = try? Data(contentsOf: a), let y = try? Data(contentsOf: b) { o[n] = Piece(mesh: x, skin: y) } }; return o.isEmpty ? nil : o
     }
     static func piece(_ name: String) -> SCNNode? {
-        guard name.hasPrefix("su_"), let q = load(name), let own = image(name, nil) else { return nil }; let s = Gloss.current
+        guard name.hasPrefix("su_") || name.hasPrefix("sc_"), let q = load(name), let own = image(name, nil) else { return nil }; let s = Gloss.current
         let g = SCNGeometry(sources: [SCNGeometrySource(vertices: q.p), SCNGeometrySource(normals: q.n), SCNGeometrySource(textureCoordinates: q.uv)], elements: q.sets.map { SCNGeometryElement(indices: $0, primitiveType: .triangles) })
         g.materials = [s.skin(0xFFFFFF, 0.8, map: own, baked: true, shine: 0.008), s.skin(0xFFFFFF, 0.3, map: own, baked: true, shine: 0.03), s.skin(0xFFFFFF, 0.28, metal: 0.8, map: own)]
         // I mobili sono piu' alti delle casse: nel file sono a meta' misura.
