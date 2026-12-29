@@ -238,12 +238,12 @@ do {
     var r = Room(); r.walls = [.muro, .gesso, .vetro, .muro]; check("muri incerti", r.unsure == [0, 1, 3]); var a = r, b = r; a.knocked(0, hollow: true, same: true); b.knocked(0, hollow: false, same: false)
     check("nocche", a.walls == [.gesso, .gesso, .vetro, .gesso] && b.walls == [.muro, .gesso, .vetro, .gesso] && a.unsure.isEmpty, (a.walls, b.walls))
 }
-// Trattamento scelto coi calcoli: mai peggio della ricetta fissa, e tipi diversi in stanze diverse.
+// Trattamento scelto coi calcoli: mai sotto la ricetta fissa oltre i punti a cui si rinuncia per ingombrare meno, e tipi diversi in stanze diverse.
 do {
     var kinds = Set<String>(), worse = 0
     for (w, d, h) in [(3.0, 3.6, 2.7), (4.2, 5.5, 2.7), (5.5, 7.0, 3.0)] {
         var p = Project.start; p.resize(w, d, h); p.room.panels = []; p.tidy(); guard let s = Sim.solve(p), let b = p.bassTreated(s) else { continue }
-        var v = p; v.addTraps(); let q = Sim.solve(v)!; if !v.subs.isEmpty { v.filter = v.aligned(q) }; if Score(b.p, b.p.curve(b.s)).exact < Score(v, v.curve(q)).exact - 1.5 { worse += 1 }
+        var v = p; v.addTraps(); let q = Sim.solve(v)!; if !v.subs.isEmpty { v.filter = v.aligned(q) }; if Score(b.p, b.p.curve(b.s)).exact < Score(v, v.curve(q)).exact - Project.spare - 0.5 { worse += 1 }
         kinds.insert(Set(b.p.added(to: p).map { $0.pad.kind.rawValue + $0.pad.measure }).sorted().joined()); let r = p.reflectionsTreated(s); check("pannelli scelti provandoli", r.tried > 4 && r.p.room.panels.count > 0, r.tried)
     }
     check("trattamento mai peggio", worse == 0, worse); check("trattamento diverso da stanza a stanza", kinds.count > 1, kinds)
