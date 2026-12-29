@@ -1,0 +1,82 @@
+# Firma l'app e la manda su TestFlight. Parte solo a mano: Actions > TestFlight > Run workflow.
+# Servono quattro segreti del repository: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (tutto il testo del file .p8) e APPLE_TEAM_ID.
+name: TestFlight
+on:
+  workflow_dispatch:
+permissions: { contents: write, actions: write }
+concurrency: { group: testflight, cancel-in-progress: false }
+jobs:
+  invio:
+    strategy:
+      fail-fast: false
+      matrix: { os: [macos-26, macos-15, macos-15-intel] }
+    if: github.ref == 'refs/heads/main'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      # Il primo Mac che si libera prende il lavoro, gli altri escono subito.
+      - id: turno
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/heads/turno-$GITHUB_RUN_ID" -f sha="$GITHUB_SHA" > /dev/null 2>&1; then echo "mio=si" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: steps.turno.outputs.mio == 'si'
+      # Se manca qualcosa ci si ferma prima di compilare, dicendo che cosa.
+      - name: Chiave
+        if: steps.turno.outputs.mio == 'si'
+        env:
+          ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          P8: ${{ secrets.ASC_KEY_P8 }}
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          manca=""; [ -n "$ID" ] || manca="$manca ASC_KEY_ID"; [ -n "$ISSUER" ] || manca="$manca ASC_ISSUER_ID"; [ -n "$P8" ] || manca="$manca ASC_KEY_P8"; [ -n "$TEAM" ] || manca="$manca APPLE_TEAM_ID"
+          if [ -n "$manca" ]; then echo "::error::Mancano questi segreti:$manca"; exit 1; fi
+          umask 077; printf '%s\n' "$P8" > "$RUNNER_TEMP/chiave.p8"
+          openssl pkey -in "$RUNNER_TEMP/chiave.p8" -noout 2>/dev/null || { echo "::error::ASC_KEY_P8 non e' una chiave valida: incolla tutto il file .p8, comprese la prima e l'ultima riga"; exit 1; }
+      - name: Xcode 26
+        if: steps.turno.outputs.mio == 'si'
+        run: |
+          x=$(ls -d /Applications/Xcode_2[67]*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$x" ]; then sudo xcode-select -s "$x"; fi
+          xcodebuild -version
+      - name: Progetto
+        if: steps.turno.outputs.mio == 'si'
+        run: |
+          curl -fsSL --retry 8 --retry-all-errors --retry-delay 10 -o /tmp/xg.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.44.1/xcodegen.zip
+          unzip -q /tmp/xg.zip -d /tmp/xg
+          /tmp/xg/xcodegen/bin/xcodegen generate
+      # Si compila senza firma: la firma da negozio la mette Apple al momento dell'invio, cosi' non serve nessun dispositivo registrato.
+      - name: Compila
+        if: steps.turno.outputs.mio == 'si'
+        run: |
+          xcodebuild archive -project Sala.xcodeproj -scheme Sala -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Sala.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CURRENT_PROJECT_VERSION=${{ github.run_number }}.${{ github.run_attempt }} \
+            > "$RUNNER_TEMP/build.log" 2>&1 || { grep -E "error:" "$RUNNER_TEMP/build.log" | sort -u | head -8 | cut -c1-400 | sed "s/^/::error::/"; exit 1; }
+      - name: Firma e invia
+        if: steps.turno.outputs.mio == 'si'
+        env:
+          ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          p="$RUNNER_TEMP/invio.plist"
+          plutil -create xml1 "$p"
+          plutil -insert method -string app-store-connect "$p"
+          plutil -insert destination -string upload "$p"
+          plutil -insert signingStyle -string automatic "$p"
+          plutil -insert teamID -string "$TEAM" "$p"
+          plutil -insert uploadSymbols -bool YES "$p"
+          plutil -insert manageAppVersionAndBuildNumber -bool NO "$p"
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Sala.xcarchive" -exportOptionsPlist "$p" -exportPath "$RUNNER_TEMP/invio" \
+            -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/chiave.p8" -authenticationKeyID "$ID" -authenticationKeyIssuerID "$ISSUER" \
+            > "$RUNNER_TEMP/invio.log" 2>&1 || { grep -iE "error" "$RUNNER_TEMP/invio.log" | sort -u | head -8 | cut -c1-400 | sed "s/^/::error::/"; exit 1; }
+          echo "::notice::Inviata. Tra qualche minuto compare in TestFlight."; echo "Inviata a TestFlight." >> "$GITHUB_STEP_SUMMARY"
+      - name: Pulizia
+        if: always() && steps.turno.outputs.mio == 'si'
+        run: |
+          rm -f "$RUNNER_TEMP/chiave.p8"
+          gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/turno-$GITHUB_RUN_ID" || true
+          # I Mac ancora in coda non devono rifare il lavoro: per questo alla fine il giro risulta "cancelled" anche quando e' andato bene.
+          gh run cancel "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" || true
