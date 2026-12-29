@@ -533,7 +533,7 @@ do { let a = Pose(Pt(x: 0, y: 0), Pt(x: 4, y: 0), seen: Pt(x: 1, y: 2), Pt(x: 1,
 do {
     typealias C = (String?, String?, String?, Sync); let v: [C] = [("a", "a", nil, .nothing), ("a", nil, nil, .push), (nil, "a", nil, .pull), ("a", "b", "a", .pull), ("b", "a", "a", .push), ("b", "c", "a", .both), ("a", "b", nil, .both), (nil, "a", "a", .nothing), (nil, "b", "a", .pull), ("a", nil, "a", .push)]
     check("cartella condivisa: dieci casi", v.allSatisfy { Sync.decide(here: $0.0, there: $0.1, last: $0.2) == $0.3 })
-    var p = Project(); p.done = []; let tutto = Trust.margin(p); p.done = ["stanza", "posto", "casse"]; check("margine: più cose sai, più si stringe", Trust.margin(p) == 4 && tutto == 18, tutto)
+    var p = Project(); p.done = []; let tutto = Trust.margin(p); p.done = ["stanza", "posto", "casse"]; check("margine: più cose sai, più si stringe", Trust.margin(p) == 3 && tutto == 19, tutto)
 }
 // Le stanze dove il consiglio sbagliava: peggiorava il voto, metteva una cassa davanti alla porta o il sub in un mobile, o ne ignorava uno molto migliore.
 for n in [988, 1986, 2084, 4301, 4415, 5102, 5418, 5932, 5980, 6010, 7348, 7819, 8347, 9026, 9121, 9948] {
@@ -669,7 +669,27 @@ do {
     check("i punti tolti tornano", k.allSatisfy { s in let r = s.losses.reduce(0) { $0 + $1.points }; return abs(100 - s.exact - r) < 3 && s.losses.allSatisfy { !$0.part.say.isEmpty && !$0.part.todo.isEmpty } }, k.map { $0.losses.map(\.points) })
     // Bassi irregolari: anche con tutto il resto perfetto il voto non arriva a "Quasi al meglio".
     var s = k[2]; for i in s.parts.indices { s.parts[i].points = s.parts[i].id == "regolari" ? 70 : 100 }; check("un difetto serio mette un tetto", s.total < 82 && s.total > 65, s.total)
-    let ondeggia = Sim.freqs.map { f in f < 45 ? -20.0 : 8 * sin(log2(f) * 9) }, piatta = Sim.freqs.map { f in f < 45 ? -20.0 : 0.0 }; check("bassi irregolari pesano", Score.bass(ondeggia, Audio.flatness(ondeggia)) < 60 && Score.bass(piatta, Audio.flatness(piatta)) > 85, (Score.bass(ondeggia, Audio.flatness(ondeggia)), Score.bass(piatta, Audio.flatness(piatta))))
+    let ondeggia = Sim.freqs.map { f in f < 45 ? -20.0 : 8 * sin(log2(f) * 9) }, piatta = Sim.freqs.map { f in f < 45 ? -20.0 : 0.0 }; check("bassi irregolari pesano", Score.bass(ondeggia, Audio.flatness(ondeggia)) < 75 && Score.bass(piatta, Audio.flatness(piatta)) > 85, (Score.bass(ondeggia, Audio.flatness(ondeggia)), Score.bass(piatta, Audio.flatness(piatta))))
+}
+
+// Stanze di riferimento: il voto deve metterle nell'ordine in cui suonano davvero. Stesse casse, stesso triangolo.
+do {
+    func F(_ k: FurnitureKind, _ x: Double, _ y: Double, _ t: Int = 0, _ w: Double? = nil, _ d: Double? = nil, _ h: Double? = nil, mm: Double? = nil) -> Furniture { var f = Furniture(kind: k, x: x, y: y, turns: t); if let w { f.w = w }; if let d { f.d = d }; if let h { f.h = h }; f.thick = mm; return f }
+    /// Triangolo con lati uguali centrato: casse a `back` dal muro davanti.
+    func base(_ w: Double, _ l: Double, _ h: Double, _ wall: Mat, _ top: Mat, _ floor: Mat, back: Double = 0.7, side: Double = 2.0) -> Project {
+        var p = Project.fresh; p.ask = nil; var r = Room(); r.poly = [Pt(x: 0, y: 0), Pt(x: w, y: 0), Pt(x: w, y: l), Pt(x: 0, y: l)]; r.ceiling.high = h; r.walls = Array(repeating: wall, count: 4); r.top = top; r.floor = floor; r.furniture = []; r.openings = []
+        p.room = r; p.speakers = [Pt(x: w / 2 - side / 2, y: back), Pt(x: w / 2 + side / 2, y: back)]; p.speakerZ = 1.0; p.ear = Pt(x: w / 2, y: back + side * 0.9); p.earZ = 1.05; p.subs = []; return p
+    }
+    func win(_ c: Curtain?) -> Opening { var o = Opening(); o.kind = .finestra; o.wall = 1; o.s = 2; o.w = 1.6; o.h = 1.4; o.z = 0.8; o.curtain = c; o.drawn = c != nil; return o }
+    /// Salotto normale: divano sotto chi ascolta, tappeto, mobile.
+    func casa(_ p: Project, _ mm: Double = 12) -> Project { var p = p; let w = p.room.bounds.x1; p.room.furniture = [F(.divano, w / 2, p.ear.y + 0.15, 2, 2.0, 0.95, 0.8), F(.tappeto, w / 2, p.ear.y - 1.0, 0, 2.4, 1.7, 0.02, mm: mm), F(.mobileTV, w / 2, 0.25, 0, 1.4, 0.4, 0.5)]; return p }
+    func curata(_ p: Project) -> Project { var p = casa(p, 20); let l = p.room.bounds.y1; p.room.furniture += [F(.libreria, p.room.bounds.x1 / 2, l - 0.2, 2, 2.0, 0.35, 2.1)]; p.room.openings = [win(.pesante)]; p.addReflections(); p.addTraps(); return p }
+    func voto(_ p: Project) -> Int { Score(p, p.curve(Sim.solve(p)!)).total }
+    func buia(_ w: Double, _ l: Double) -> Project { base(w, l, 2.7, .mattone, .muro, .parquet) }
+    var angoli = base(4.2, 5.8, 2.7, .mattone, .muro, .parquet); angoli.speakers = [Pt(x: 0.25, y: 0.25), Pt(x: 3.95, y: 0.25)]; angoli.ear = Pt(x: 2.1, y: 5.3); angoli.room.furniture = [F(.divano, 2.1, 5.35, 2, 2.0, 0.9, 0.8), F(.tappeto, 2.1, 3, 0, 2.4, 1.7, 0.02), F(.libreria, 0.2, 3, 1, 2.0, 0.35, 2.1)]; angoli.room.openings = [win(.media)]
+    let curato = voto(curata(base(4.2, 5.8, 2.7, .mattone, .muro, .parquet, back: 0.8, side: 2.1))), storto = voto(angoli), vuota = voto(base(4, 4, 2.7, .mattone, .muro, .piastrelle)), cubo = voto(base(3, 3, 3, .mattone, .muro, .piastrelle, side: 1.6)), quadra = voto(casa(buia(4, 4))), lunga = voto(casa(buia(3.55, 4.5))), quadraOk = voto(curata(buia(4, 4))), lungaOk = voto(curata(buia(3.55, 4.5)))
+    check("riferimento: il salotto curato è una buona base", curato >= 68, curato); check("riferimento: casse negli angoli e divano al muro", storto < 40, storto); check("riferimento: vuote sotto 35", max(vuota, cubo) < 35, (vuota, cubo))
+    check("riferimento: stessi arredi e metri, la quadrata va peggio", quadra <= lunga - 5 && quadraOk <= lungaOk - 4, (quadra, lunga, quadraOk, lungaOk)); check("riferimento: curare la stanza vale", quadraOk >= quadra + 18 && lungaOk >= lunga + 15, (quadra, quadraOk, lunga, lungaOk))
 }
 
 print(bad == 0 ? "TUTTO BENE" : "\(bad) ERRORI"); exit(bad == 0 ? 0 : 1)

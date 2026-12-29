@@ -102,7 +102,7 @@ extension Trust {
     static func margin(_ p: Project) -> Int {
         let b = margins["base"]!; return Int(["stanza", "posto", "casse"].filter { !p.done.contains($0) }.reduce(b * b) { $0 + margins[$1]! * margins[$1]! - b * b }.squareRoot().rounded(.up))
     }
-    static let margins = ["base": 3.4, "stanza": 8.5, "posto": 15.4, "casse": 5.2]
+    static let margins = ["base": 2.9, "stanza": 8.0, "posto": 16.1, "casse": 6.9]
 }
 
 /// Quello che vede la fotocamera camminando nella stanza, in metri, visto dall'alto: x a destra, y in basso. Da qui nasce la stanza dell'app.

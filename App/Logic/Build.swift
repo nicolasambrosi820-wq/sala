@@ -445,7 +445,8 @@ extension Project {
         let ok = f.filter { q in q.id != "tutto" && q.id != "insieme" && q.id != "assetto" && !no.contains(q.id) && !(subs.isEmpty && ["posto", "due"].contains(q.id) && (big || no.contains("posto") || no.contains("due"))) }.map { ($0, Score($0).exact - now.exact) }
         func best(_ least: Double, _ t: (Fix) -> Bool) -> Fix? { ok.filter { t($0.0) && $0.1 > least }.max { $0.1 < $1.1 }?.0 }
         // Gratis se si sente; se comprare vale molto di più si dice quello. Un ritocco piccolo va bene solo quando non c'è altro.
-        let free = best(2) { !$0.buy }, paid = best(2) { $0.buy }
+        // Il tetto del difetto più grave può nascondere un miglioramento vero: per le mosse gratis si guarda quanto migliora l'insieme.
+        let free = ok.filter { !$0.0.buy && $0.1 > 0.3 }.map { ($0.0, Score($0.0).open - now.open) }.filter { $0.1 > 2 }.max { $0.1 < $1.1 }?.0, paid = best(2) { $0.buy }
         if let a = free { return a }; return paid ?? best(0.7) { !$0.buy && $0.id != "dsp" }
     }
     /// Il posto migliore per le casse in tutta la parte davanti a te. Vale anche se guadagna poco.

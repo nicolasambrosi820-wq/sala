@@ -2405,3 +2405,12 @@ A {} Hz una risonanza resta da sola e copre le note vicine.	At {} Hz one resonan
 Più risonanze cadono intorno a {} Hz: quella nota si gonfia.	Several resonances fall around {} Hz: that note swells.
 Aiutano trappole grandi negli angoli.	Large bass traps in the corners help.
 Misure della stanza	Room size
+L'eco della stanza copre un po' le voci.	The room's echo partly covers voices.
+Durata dei bassi	Bass decay
+Le misure non si cambiano. Trappole grandi negli angoli accorciano queste note.	You can't change the size. Large bass traps in the corners shorten these notes.
+I bassi si fermano in fretta.	The bass stops quickly.
+I bassi restano nell'aria {} secondi e coprono la nota dopo.	The bass stays in the air for {} seconds and covers the next note.
+A {} Hz {} e {} risuonano insieme: la nota dura {} secondi, e si sente già da {}.	At {} Hz {} and {} resonate together: the note lasts {} seconds, and is audible from {}.
+A {} Hz tutti i lati risuonano insieme: la nota dura {} secondi, e si sente già da {}.	At {} Hz all sides resonate together: the note lasts {} seconds, and is audible from {}.
+A {} Hz la nota dura {} secondi, e si sente già da {}.	At {} Hz the note lasts {} seconds, and is audible from {}.
+Stacca le casse dai muri e dai mobili vicini.	Move the speakers away from walls and nearby furniture.
