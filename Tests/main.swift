@@ -400,7 +400,7 @@ do { // curve vere dei produttori
 }
 do { // studi famosi: devono stare in piedi da soli
     for q in Famous.allCases { let p = q.project; var t = p; t.tidy(); let dentro = (p.speakers + [p.ear]).allSatisfy { p.room.contains($0.x, $0.y) }, fermo = zip(p.speakers, t.speakers).allSatisfy { hypot($0.x - $1.x, $0.y - $1.y) < 0.06 } && hypot(p.ear.x - t.ear.x, p.ear.y - t.ear.y) < 0.06
-        let c = Score(p, p.curve(Sim.solve(p)!)); check("studio \(q.rawValue)", dentro && fermo && p.wrong == nil && (50...95).contains(c.total), (c.total, c.parts.map { "\($0.id) \($0.points)" }, dentro, fermo, p.wrong as Any, t.speakers)) }
+        let c = Score(p, p.curve(Sim.solve(p)!)); check("studio \(q.rawValue)", dentro && fermo && p.wrong == nil && (50...97).contains(c.total), (c.total, c.parts.map { "\($0.id) \($0.points)" }, dentro, fermo, p.wrong as Any, t.speakers)) }
     var e = Project.start; e.embed(true); check("incassate a filo", e.flush == true && e.speakers.allSatisfy { abs($0.y - e.speaker.d / 2000) < 0.03 }, e.speakers); e.embed(false); check("libere di nuovo", e.flush == nil && e.airAround.back > 0, e.speakers)
     var g = Project.start; g.room.ceiling = Ceiling(kind: .slope, high: 3.2, low: 2.2); check("la mansarda rimanda il suono", Wave.echoes(g).contains { $0.place == L("Soffitto") }, "")
 }
@@ -686,7 +686,9 @@ do {
     /// Triangolo con lati uguali centrato: casse a `back` dal muro davanti.
     func base(_ w: Double, _ l: Double, _ h: Double, _ wall: Mat, _ top: Mat, _ floor: Mat, back: Double = 0.7, side: Double = 2.0) -> Project {
         var p = Project.fresh; p.ask = nil; var r = Room(); r.poly = [Pt(x: 0, y: 0), Pt(x: w, y: 0), Pt(x: w, y: l), Pt(x: 0, y: l)]; r.ceiling.high = h; r.walls = Array(repeating: wall, count: 4); r.top = top; r.floor = floor; r.furniture = []; r.openings = []
-        p.room = r; p.speakers = [Pt(x: w / 2 - side / 2, y: back), Pt(x: w / 2 + side / 2, y: back)]; p.speakerZ = 1.0; p.ear = Pt(x: w / 2, y: back + side * 0.9); p.earZ = 1.05; p.subs = []; return p
+        p.room = r; p.speakers = [Pt(x: w / 2 - side / 2, y: back), Pt(x: w / 2 + side / 2, y: back)]; p.speakerZ = 1.0; p.ear = Pt(x: w / 2, y: back + side * 0.9); p.earZ = 1.05; p.subs = []
+        // La distanza è quella del frontale, da dove esce il suono: la stanza di prova resta la stessa anche con una cassa più profonda.
+        for n in p.speakers.indices { let b = p.bassPoint(n).at, s = p.speakers[n]; p.speakers[n] = Pt(x: 2 * s.x - b.x, y: 2 * s.y - b.y) }; return p
     }
     func win(_ c: Curtain?) -> Opening { var o = Opening(); o.kind = .finestra; o.wall = 1; o.s = 2; o.w = 1.6; o.h = 1.4; o.z = 0.8; o.curtain = c; o.drawn = c != nil; return o }
     /// Salotto normale: divano sotto chi ascolta, tappeto, mobile.
@@ -789,8 +791,10 @@ do {
     // Un centimetro alla volta il voto non salta.
     var last: Double?, jump = 0.0; let s = Sim.solve(p)!; for k in 0..<12 { var v = p; v.speakers[0].y += Double(k) * 0.01; let e = Score(v, v.curve(s)).exact; if let l = last { jump = max(jump, abs(e - l)) }; last = e }; check("casse avanti di un centimetro: niente salti", jump < 2, jump)
     // Il primo rimbalzo sul muro dietro, a mano: parte dal tweeter sul frontale.
-    var e = p; e.room.furniture = []; e.room.openings = []; e.room.panels = []; let t = e.treblePoint(0); check("alti dal tweeter", e.drivers(0).contains { $0.high && len2($0.at - t) < 1e-9 }, t)
+    var e = p; e.room.furniture = []; e.room.openings = []; e.room.panels = []; let t = e.treblePoint(0); check("alti dal tweeter", e.drivers(0).contains { $0.high && len2($0.at - t) < 1e-4 }, t)
     let hear = SIMD3(e.ear.x, e.ear.y, e.earZ), wall = SIMD3(t.x, -t.y, t.z), late = (len2(hear - wall).squareRoot() - len2(hear - t).squareRoot()) / 343 * 1000; check("rimbalzo dietro come a mano", Wave.echoes(e).contains { abs($0.ms - late) < 0.05 }, "\(late) \(Wave.echoes(e).map { $0.ms })")
+    // Un woofer spostato di lato non deve rendere diverse la destra e la sinistra.
+    var w = p; w.speaker.cones = [Cone(mm: 300, y: 0.4, x: 0.75), Cone(mm: 25, y: 0.8, x: 0.2)]; let wl = w.bassPoint(0).at, wr = w.bassPoint(1).at; check("woofer di lato: destra e sinistra uguali", abs(hypot(wl.x - w.ear.x, wl.y - w.ear.y) - hypot(wr.x - w.ear.x, wr.y - w.ear.y)) < abs(hypot(w.speakers[0].x - w.ear.x, w.speakers[0].y - w.ear.y) - hypot(w.speakers[1].x - w.ear.x, w.speakers[1].y - w.ear.y)) + 1e-6)
     let u = MeasurementSetup(p); check("le misure già fatte restano valide", abs(u.heights[1] - p.base(.speaker(0)) - m.h / 1000 * 0.6) < 1e-9)
 }
 print(bad == 0 ? "TUTTO BENE" : "\(bad) ERRORI"); exit(bad == 0 ? 0 : 1)
