@@ -653,6 +653,10 @@ do {
 }
 // I giochi: la mossa giusta la decide il motore, non noi.
 do {
+    // Ogni stanza ha un impianto suo, e i pezzi modellati ci sono davvero: se manca un nome non si ripiega in silenzio su un altro.
+    let sets = Ready.allCases.map { ("\($0)", $0.project) } + Decade.allCases.map { ("\($0)", $0.project) }, games = Caso.allCases.map { ("\($0)", $0.project) }
+    check("venti stanze, venti casse diverse", Set(sets.map { $0.1.speaker.full }).count == sets.count, sets.count); check("venti stanze, venti ampli diversi", Set(sets.compactMap { $0.1.amp.model?.full }).count == sets.count); check("cinque difetti, cinque impianti", Set(games.map { $0.1.speaker.full }).count == 5 && Set(games.compactMap { $0.1.amp.model?.full }).count == 5)
+    for (n, p) in sets + games { for q in Set(p.room.furniture.compactMap(\.made)) where q.hasPrefix("sc_") { check("\(n): il pezzo \(q) esiste", FileManager.default.fileExists(atPath: "App/Scena/\(q).cassa") && FileManager.default.fileExists(atPath: "App/Scena/c_\(q).webp")) } }
     for c in Caso.allCases { let m = c.marks; check("difetto \(c): la mossa giusta rende almeno 6 punti", m.then[0] - m.now >= 6, m); check("difetto \(c): le altre no", m.then.dropFirst().allSatisfy { $0 - m.now <= 2 }, m); check("difetto \(c): ordine completo", Set(c.order) == [0, 1, 2]) }
     for w in Cliente.allCases { let b = Spesa.best(w); check("budget \(w): una spesa giusta c'è", b.map { $0.0.sum <= 500 && $0.0.missing == nil } == true, b?.0.sum as Any) }
     var s = Spesa(who: .dischi); check("budget: senza casse non parte", s.missing != nil); s.toggle(.find("Stage A130")); s.toggle(.find("piatto")); check("budget: casse passive vogliono l'ampli", s.missing != nil); s.toggle(.find("A-S201")); check("budget: troppo", s.sum == 605 && s.missing != nil); s.toggle(.find("R1280DB")); check("budget: una coppia per volta, e l'ampli è di troppo", s.items.filter { $0.kind == .casse }.count == 1 && s.missing == nil && s.waste != nil)

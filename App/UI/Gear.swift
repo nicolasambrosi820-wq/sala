@@ -74,13 +74,13 @@ struct GearPage: View {
             }
             Section {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 10)], spacing: 10) {
-                    Tile(title: L("Rack"), value: L("Componi i ripiani"), icon: "cabinet") { store.openRack() }
-                    Tile(title: L("Cavi"), value: L("Guarda dietro"), icon: "cable.connector") { store.openRack(back: true) }
-                    Tile(title: L("Collezione"), value: notes.book.records.isEmpty ? L("La tua libreria") : L("\(notes.book.records.count) in libreria"), icon: "opticaldisc") { store.open(.records) }
-                    Tile(title: L("Serata"), value: L("Luci e atmosfera"), icon: "moon.stars") { store.open(.mood) }
-                    Tile(title: L("Sogni"), value: p.other == nil ? L("Senza limiti") : p.wishes.isEmpty ? L("Uguale al tuo") : p.wishes.count == 1 ? L("1 desiderio") : L("\(p.wishes.count) desideri"), icon: "sparkles") { store.open(.dream) }
-                    Tile(title: L("Esplora"), value: L("Impianti pronti"), icon: "safari") { store.open(.explore) }
-                    Tile(title: L("Scopri"), value: L("Come funziona il suono"), icon: "book") { store.open(.discover) }
+                    PictureTile(title: L("Rack"), value: L("Componi i ripiani"), icon: "cabinet") { store.openRack() }
+                    PictureTile(title: L("Cavi"), value: L("Guarda dietro"), icon: "cable.connector") { store.openRack(back: true) }
+                    PictureTile(title: L("Collezione"), value: notes.book.records.isEmpty ? L("La tua libreria") : L("\(notes.book.records.count) in libreria"), icon: "opticaldisc") { store.open(.records) }
+                    PictureTile(title: L("Serata"), value: L("Luci e atmosfera"), icon: "moon.stars") { store.open(.mood) }
+                    PictureTile(title: L("Sogni"), value: p.other == nil ? L("Senza limiti") : p.wishes.isEmpty ? L("Uguale al tuo") : p.wishes.count == 1 ? L("1 desiderio") : L("\(p.wishes.count) desideri"), icon: "sparkles") { store.open(.dream) }
+                    PictureTile(title: L("Esplora"), value: L("Impianti pronti"), icon: "safari") { store.open(.explore) }
+                    PictureTile(title: L("Scopri"), value: L("Come funziona il suono"), icon: "book") { store.open(.discover) }
                 }.listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
             }
             if RackAR.can, p.rack != nil { Section { MoreRow(title: L("Il rack a casa tua"), detail: L("Con la fotocamera, a grandezza vera"), icon: "arkit") { store.panel = nil; store.rackAR = true } } }
@@ -492,7 +492,14 @@ struct EveningVeil: View {
 struct ExplorePage: View {
     @Environment(Store.self) private var store
     var body: some View {
-        PanelForm { Section { MoreRow(title: L("Museo dell'hi-fi"), detail: L("Una sala per decennio, dagli anni 50 a oggi"), icon: "building.columns") { store.panel = .museum } }; Section { ForEach(Ready.labs) { r in MoreRow(title: r.name, detail: r.say, icon: r.icon) { store.visit(r) } } } header: { Text(L("Per capire il suono")) }; Section { ForEach(Ready.allCases.filter { !Ready.labs.contains($0) }) { r in MoreRow(title: r.name, detail: r.say, icon: r.icon) { store.visit(r) } } } header: { Text(L("Da ascoltare")) } footer: { Text(L("Stanze inventate da noi, con pezzi veri. Entra, gira intorno e copia quello che ti piace.")).font(.footnote).foregroundStyle(Theme.soft) } }
+        let seen = Notebook.shared.book.feats
+        func room(_ r: Ready) -> some View { Button { store.visit(r) } label: { PictureTile(title: r.name, detail: r.say, done: seen.contains("stanza." + r.rawValue)) { Plate(name: r.rawValue) } }.buttonStyle(Press()) }
+        return PicturePage {
+            Button { store.panel = .museum } label: { PictureTile(title: L("Museo dell'hi-fi"), detail: L("Una sala per decennio, dagli anni 50 a oggi"), ratio: 1.7) { Plate(name: "a70") } }.buttonStyle(Press())
+            Block(title: L("Da ascoltare"), say: L("Entra, gira intorno e copia quello che ti piace.")) { Tiles { ForEach(Ready.allCases.filter { !Ready.labs.contains($0) }) { room($0) } } }
+            Block(title: L("Per capire il suono")) { Tiles { ForEach(Ready.labs) { room($0) } } }
+            Text(L("Stanze inventate da noi, con pezzi veri.")).font(.footnote).foregroundStyle(Theme.soft)
+        }
     }
 }
 /// Sei in visita: i pezzi si toccano per copiarli tra i tuoi sogni.
@@ -502,11 +509,7 @@ struct VisitCard: View {
         let l = store.project.pieces.filter { $0.kind != .cd && $0.kind != .surround }, n = store.copies.count
         Card {
             VStack(alignment: .leading, spacing: 3) { Text(store.name).font(.title3.weight(.bold)).foregroundStyle(Theme.ink); if let t = Decade.find(store.name)?.learn ?? Ready.allCases.first(where: { store.name.hasPrefix($0.name) })?.learn { Text(t).font(.subheadline).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true) }; Text(L("Tocca quello che vuoi copiare nel tuo impianto dei sogni.")).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) }
-            VStack(spacing: 0) {
-                ForEach(l) { g in let on = store.copies.contains(g.kind)
-                    Button { withAnimation(.snappy(duration: 0.2)) { if on { store.copies.remove(g.kind) } else { store.copies.insert(g.kind) } } } label: { HStack(spacing: 12) { Image(systemName: g.kind.icon).foregroundStyle(Theme.ink).frame(width: 28); Text(g.name).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.8); Spacer(minLength: 6); Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.title3).foregroundStyle(on ? Theme.blue : Theme.soft) }.frame(minHeight: 46).contentShape(.rect) }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
-                }
-            }.sensoryFeedback(.selection, trigger: store.copies)
+            Lane(edge: Theme.rim) { ForEach(l) { g in let on = store.copies.contains(g.kind); Button { withAnimation(.snappy(duration: 0.2)) { if on { store.copies.remove(g.kind) } else { store.copies.insert(g.kind) } } } label: { ProductTile(name: g.name, image: Portrait.photo(g.name), icon: g.kind.icon, on: on, side: 104) }.buttonStyle(Press()) } }.sensoryFeedback(.selection, trigger: store.copies)
         } foot: { BigButton(title: n == 0 ? L("Torna a casa") : L("Copia e torna a casa"), icon: n == 0 ? "house" : "sparkles") { withAnimation { store.home() } } }
     }
 }

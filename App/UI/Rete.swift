@@ -21,8 +21,11 @@ import Observation
     }()
     static func file(_ n: String, _ e: String) -> URL? {
         guard let v = list[n] else { return nil }; let u = folder.appending(path: n + "." + e)
+        func size(_ u: URL) -> Int? { (try? FileManager.default.attributesOfItem(atPath: u.path(percentEncoded: false)))?[.size] as? Int }; let want = e == "cassa" ? v.mesh : v.skin
+        // Quelli delle stanze da visitare stanno già dentro l'app.
+        if let b = Bundle.main.url(forResource: e == "cassa" ? n : "c_" + n, withExtension: e), size(b) == want { return b }
         // Se il modello è stato rifatto il peso cambia: la copia vecchia non vale più e si riscarica.
-        let size = (try? FileManager.default.attributesOfItem(atPath: u.path(percentEncoded: false)))?[.size] as? Int; return size == (e == "cassa" ? v.mesh : v.skin) ? u : nil
+        return size(u) == want ? u : nil
     }
     static func here(_ n: String) -> Bool { list[n] == nil || file(n, "cassa") != nil }
 

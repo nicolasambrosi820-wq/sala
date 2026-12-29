@@ -13,49 +13,37 @@ final class TubeView: StageView {
 
     // MARK: Disegno
     private func place(_ p: AmpPart) -> SCNVector3 {
-        let t = TubeView.top; switch p { case .alimentazione, .uscite: return SCNVector3(0, t, -0.078); case .condensatori: return SCNVector3(0, t, 0.018); case .volume: return SCNVector3(0.13, 0.052, 0.131); case .segnale: return SCNVector3(0, t, 0.085); case .finali: return SCNVector3(0, t, 0.018) }
+        let t = TubeView.top; switch p { case .alimentazione, .uscite: return SCNVector3(0, t, -0.078); case .condensatori: return SCNVector3(0, t, 0.018); case .volume: return SCNVector3(0.13, 0.052, 0.131); case .segnale: return SCNVector3(0, t + 0.005, 0.085); case .finali: return SCNVector3(0, t + 0.005, 0.018) }
     }
-    private func tube(_ r: Double, _ h: Double, lit: Bool, burnt: Bool = false) -> SCNNode {
-        let g = SCNNode(), s = Gloss.studio, base = s.skin(0x17181A, 0.45), glass = s.skin(0xF3F6F8, 0.03), plate = s.skin(0x4C4F54, 0.45, metal: 0.6), silver = s.skin(burnt ? 0xF4F4F1 : 0x9FA3A8, burnt ? 0.9 : 0.12, metal: burnt ? 0 : 0.9)
-        glass.transparency = 0.24; g.addChildNode(SCNNode(Mesh.lathe([(0.0001, 0), (r * 0.92, 0), (r * 0.95, h * 0.17), (0.0001, h * 0.17)], base, sides: 40)))
-        g.addChildNode(.box(r * 0.95, h * 0.40, r * 0.62, 0.001, plate, 0, h * 0.43, 0)); for z in [-1.0, 1] { g.addChildNode(.box(r * 1.15, 0.0012, r * 0.9, 0.0004, s.skin(0xE9E6DC, 0.7), 0, h * (0.43 + z * 0.215), 0)) }
-        // La macchia in cima: specchio se il vuoto c'è, bianca se è entrata aria.
-        g.addChildNode(SCNNode(Mesh.lathe([(r * 0.70, h * 0.875), (r * 0.52, h * 0.935), (0.0001, h * 0.965)], silver, sides: 40)))
-        let v = SCNNode(Mesh.lathe([(r * 0.86, h * 0.17), (r, h * 0.28), (r, h * 0.76), (r * 0.80, h * 0.90), (r * 0.45, h * 0.975), (0.0001, h)], glass, sides: 48)); v.renderingOrder = 5; v.castsShadow = false; g.addChildNode(v)
+    /// Un pezzo modellato apposta. Nel file sta dieci volte più grande.
+    private func piece(_ n: String, _ x: Double = 0, _ k: Double = 0.1) -> SCNNode { let g = SCNNode(); if let q = Cotta.piece("sc_b_" + n) { q.scale = SCNVector3(k, k, k); g.addChildNode(q) }; g.position = SCNVector3(x, 0, 0); return g }
+    private func tube(_ big: Bool, lit: Bool, burnt: Bool = false, _ x: Double = 0) -> SCNNode {
+        let r = big ? 0.0185 : 0.011, h = big ? 0.092 : 0.052, g = piece(big ? (burnt ? "finale_ko" : "finale") : "segnale", x), s = Gloss.studio, glass = s.skin(0xF3F6F8, 0.02); glass.transparency = 0.16
+        // Il vetro sta fuori dal modello: deve lasciar vedere dentro.
+        let v = SCNNode(Mesh.lathe([(r * 0.90, h * 0.17), (r, h * 0.27), (r * 1.01, h * 0.5), (r, h * 0.76), (r * 0.93, h * 0.84), (r * 0.80, h * 0.90), (r * 0.45, h * 0.975), (0.0001, h)], glass, sides: 56)); v.renderingOrder = 5; v.castsShadow = false; g.addChildNode(v)
         if lit { // Prima si scalda il filo, poi si vede l'alone.
-            let m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = UIColor(hex: 0xFF9A3C); let f = SCNNode.rod(r * 0.16, h * 0.46, m, 0, h * 0.43, r * 0.36); f.castsShadow = false; f.opacity = 0; g.addChildNode(f); let k = SCNNode.rod(r * 0.10, h * 0.06, m, 0, h * 0.68, 0); k.castsShadow = false; k.opacity = 0; g.addChildNode(k)
-            let l = SCNLight(); l.type = .omni; l.color = UIColor(hex: 0xFF9A3C); l.intensity = 0; l.attenuationEndDistance = 0.16; for n in [f, k] { n.runAction(.sequence([.wait(duration: 0.4), .fadeOpacity(to: 0.95, duration: 3)])) }; if r > 0.014 { let n = SCNNode(); n.light = l; n.position = SCNVector3(0, h * 0.45, r * 1.5); g.addChildNode(n); n.runAction(.sequence([.wait(duration: 0.4), .customAction(duration: 3) { q, t in q.light?.intensity = t / 3 * 26 }])) }
+            let m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = UIColor(hex: 0xFFA24A); var glow: [SCNNode] = []
+            for z in [-1.0, 1] { glow.append(.rod(r * 0.055, h * 0.06, m, z * r * 0.30, h * 0.725, 0)); glow.append(.rod(r * 0.05, h * 0.05, m, z * r * 0.22, h * 0.245, r * 0.1)) }
+            let halo = SCNMaterial(), l = SCNPlane(width: r * 5, height: h * 1.3); halo.lightingModel = .constant; halo.diffuse.contents = TubeView.warm; halo.blendMode = .add; halo.writesToDepthBuffer = false; l.materials = [halo]; let a = SCNNode(l, 0, h * 0.5, 0); a.constraints = [SCNBillboardConstraint()]; a.renderingOrder = 6; glow.append(a)
+            for n in glow { n.castsShadow = false; n.opacity = 0; g.addChildNode(n); n.runAction(.sequence([.wait(duration: 0.4), .fadeOpacity(to: n === a ? 0.55 : 1, duration: 3)])) }
+            if big { let l = SCNLight(); l.type = .omni; l.color = UIColor(hex: 0xFF9A3C); l.intensity = 0; l.attenuationEndDistance = 0.16; let n = SCNNode(); n.light = l; n.position = SCNVector3(0, h * 0.45, r * 1.5); g.addChildNode(n); n.runAction(.sequence([.wait(duration: 0.4), .customAction(duration: 3) { q, t in q.light?.intensity = t / 3 * 26 }])) }
         }
         return g
     }
-    private func iron(_ w: Double, _ h: Double, _ d: Double) -> SCNNode {
-        let g = SCNNode(), s = Gloss.studio, bell = s.skin(0x1C1D20, 0.38, metal: 0.4), core = s.skin(0x5C5F65, 0.5, metal: 0.7), bolt = s.skin(0xC9CBCE, 0.25, metal: 0.9)
-        let c = Mesh.shell(w * 0.94, h, d * 0.42, 0.002, [], core, core); g.addChildNode(c); for z in [-1.0, 1] { let n = Mesh.shell(w, h * 0.94, d * 0.30, 0.008, [], bell, bell); n.position = SCNVector3(0, h * 0.02, z * d * 0.35); g.addChildNode(n) }
-        for x in [-1.0, 1] { for z in [-1.0, 1] { g.addChildNode(.rod(0.003, 0.004, bolt, x * w * 0.42, h * 0.97, z * d * 0.35)) } }; return g
-    }
-    private func can(_ x: Double, bad: Bool) -> SCNNode {
-        let s = Gloss.studio, h = 0.066, r = 0.0135, m = s.skin(bad ? 0x7C6A4C : 0x2A4C78, 0.35), t = s.skin(bad ? 0x9A7A46 : 0xC9CBCE, 0.35, metal: 0.7), g = SCNNode(); g.addChildNode(SCNNode(Mesh.lathe([(0.0001, 0), (r, 0), (r, h), (r * 0.86, h + 0.0015)], m, sides: 40))); g.addChildNode(SCNNode(Mesh.lathe([(r * 0.86, h + 0.0014), (r * 0.6, h + (bad ? 0.0052 : 0.0010)), (0.0001, h + (bad ? 0.0066 : 0.0010))], t, sides: 40))); g.position = SCNVector3(x, 0, 0); return g
-    }
+    /// L'alone arancione, morbido fino a sparire.
+    private static let warm: UIImage = { let f = UIGraphicsImageRendererFormat.plain(); f.scale = 1; f.opaque = true; return UIGraphicsImageRenderer(size: CGSize(width: 128, height: 128), format: f).image { x in UIColor.black.setFill(); x.fill(CGRect(x: 0, y: 0, width: 128, height: 128)); if let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: [UIColor(hex: 0x8A4412).cgColor, UIColor(hex: 0x2E1505).cgColor, UIColor.black.cgColor] as CFArray, locations: [0, 0.45, 1]) { x.cgContext.drawRadialGradient(g, startCenter: CGPoint(x: 64, y: 64), startRadius: 0, endCenter: CGPoint(x: 64, y: 64), endRadius: 64, options: []) } } }()
+    private func can(_ x: Double, bad: Bool) -> SCNNode { piece(bad ? "cond_ko" : "cond", x) }
     private func make(_ p: AmpPart, lit: Bool) -> SCNNode {
-        let g = SCNNode(), s = Gloss.studio; g.name = p.rawValue
+        let g = SCNNode(); g.name = p.rawValue
         switch p {
-        case .alimentazione: g.addChildNode(iron(0.092, 0.080, 0.078))
-        case .uscite: for x in [-0.125, 0.125] { let n = iron(0.072, 0.068, 0.068); n.position = SCNVector3(x, 0, 0); g.addChildNode(n) }
+        case .alimentazione: g.addChildNode(piece("trafo"))
+        case .uscite: for x in [-0.125, 0.125] { g.addChildNode(piece("uscita", x)) }
         case .condensatori: for x in [-0.158, 0.158] { g.addChildNode(can(x, bad: false)) }
-        case .volume: g.addChildNode(Mesh.turn([(0.018, 0), (0.0185, 0.001), (0.0175, 0.017), (0.016, 0.019), (0.0001, 0.019)], s.skin(0xD2D3D5, 0.22, metal: 0.9))); g.addChildNode(.box(0.0016, 0.009, 0.001, 0.0003, s.skin(0x151617, 0.5), 0, 0.011, 0.0190))
-        case .segnale: for x in [-0.034, 0.034] { let n = tube(0.011, 0.052, lit: lit); n.position = SCNVector3(x, 0, 0); g.addChildNode(n) }
-        case .finali: for x in TubeView.finals { let n = tube(0.0185, 0.092, lit: lit); n.position = SCNVector3(x, 0, 0); g.addChildNode(n) }
+        case .volume: g.addChildNode(piece("manopola"))
+        case .segnale: for x in [-0.034, 0.034] { g.addChildNode(tube(false, lit: lit, x)) }
+        case .finali: for x in TubeView.finals { g.addChildNode(tube(true, lit: lit, x)) }
         }
         return g
-    }
-    private func chassis() -> SCNNode {
-        let g = SCNNode(), s = Gloss.studio, body = s.skin(0x8E2A22, 0.28, metal: 0.25), plate = s.skin(0xD9D4C6, 0.35, metal: 0.4), black = s.skin(0x101113, 0.6), w = 0.37, d = 0.26, t = TubeView.top
-        let b = Mesh.shell(w, t - 0.022, d, 0.008, [], body, body); b.position = SCNVector3(0, 0.022, 0); g.addChildNode(b); let f = Mesh.shell(w * 0.94, 0.036, 0.003, 0.004, [], plate, plate); f.position = SCNVector3(0, 0.032, d / 2 + 0.0005); g.addChildNode(f)
-        for x in [-1.0, 1] { for z in [-1.0, 1] { g.addChildNode(.rod(0.013, 0.022, black, x * 0.155, 0.011, z * 0.10)) } }
-        var seats: [(Double, Double, Double)] = TubeView.finals.map { ($0, 0.018, 0.0205) }
-        seats += [(-0.034, 0.085, 0.013), (0.034, 0.085, 0.013), (-0.158, 0.018, 0.015), (0.158, 0.018, 0.015)]
-        for (x, z, r) in seats { g.addChildNode(.rod(r, 0.003, black, x, t + 0.0012, z)) }
-        g.addChildNode(.rod(0.004, 0.012, s.skin(0xC9CBCE, 0.25, metal: 0.9), 0.13, 0.052, d / 2 + 0.006)); g.childNodes.last?.eulerAngles.x = .pi / 2; return g
     }
     private func ghost(_ p: AmpPart, _ x: Double? = nil) {
         // Dove va: un anello azzurro per ogni pezzo.
@@ -64,7 +52,7 @@ final class TubeView: StageView {
         for (dx, r) in l where x == nil || x == dx { let g = SCNNode(Mesh.tube(Mesh.outline(r * 2, r * 2, r), 0.0015, c, sides: 8)); g.position = SCNVector3(Double(o.x) + dx, Double(o.y) + (p == .volume ? 0 : 0.004), Double(o.z) + (p == .volume ? 0.002 : 0)); if p == .volume { g.eulerAngles.x = .pi / 2 }; g.castsShadow = false; g.runAction(.repeatForever(.sequence([.fadeOpacity(to: 0.3, duration: 0.7), .fadeOpacity(to: 1, duration: 0.7)]))); world.addChildNode(g) }
     }
     private func build(_ b: Banco) {
-        world.childNodes.forEach { $0.removeFromParentNode() }; parts = [:]; carry = nil; gripped = false; dust = nil; last = nil; knob = nil; Gloss.current = .studio; scene?.rootNode.childNode(withName: "terra", recursively: false)?.position.y = -0.001; world.addChildNode(chassis()); let shadow = Objects3D.blob(0.40, 0.29, 0.05, 0.45); shadow.position = SCNVector3(0, -0.0005, 0); shadow.castsShadow = false; world.addChildNode(shadow)
+        world.childNodes.forEach { $0.removeFromParentNode() }; parts = [:]; carry = nil; gripped = false; dust = nil; last = nil; knob = nil; Gloss.current = .studio; scene?.rootNode.childNode(withName: "terra", recursively: false)?.position.y = -0.001; world.addChildNode(piece("telaio")); let table = piece("banco", 0, 0.2); table.position.y = -0.0002; world.addChildNode(table); let shadow = Objects3D.blob(0.40, 0.29, 0.05, 0.45); shadow.position = SCNVector3(0, -0.0005, 0); shadow.castsShadow = false; world.addChildNode(shadow)
         let focus = b.kind == .smonta && !b.on && AmpPart.path.indices.contains(b.look) ? AmpPart.path[b.look] : nil
         for p in b.placed { let n = make(p, lit: b.on); n.position = place(p); if let focus { if p == focus { n.runAction(.move(by: p == .volume ? SCNVector3(0, 0, 0.05) : SCNVector3(0, 0.05, 0), duration: 0.45)) } else { n.opacity = 0.45 } }; world.addChildNode(n); parts[p] = n }
         if let h = b.held { let n = make(h, lit: false), o = place(h); ghost(h); wait(n, o, SCNVector3(o.x, o.y + (h == .volume ? 0 : 0.03), 0.235)) }
@@ -81,10 +69,10 @@ final class TubeView: StageView {
         // I pezzi vecchi restano visibili finché non è il loro turno.
         let spare: (AmpPart, Int, Double)? = c == .condensatore ? (.condensatori, 1, 0.158) : c == .valvola ? (.finali, 2, TubeView.finals[2]) : nil, step = Cura.allCases.firstIndex(of: c) ?? 0
         func old(_ p: AmpPart, _ k: Int) -> SCNNode? { guard let g = parts[p], g.childNodes.indices.contains(k) else { return nil }; return g.childNodes[k] }
-        func bad(_ p: AmpPart, _ x: Double) -> SCNNode { let n = p == .condensatori ? can(0, bad: true) : tube(0.0185, 0.092, lit: false, burnt: true), o = place(p); n.position = SCNVector3(Double(o.x) + x, Double(o.y), Double(o.z)); return n }
+        func bad(_ p: AmpPart, _ x: Double) -> SCNNode { let n = p == .condensatori ? can(0, bad: true) : tube(true, lit: false, burnt: true), o = place(p); n.position = SCNVector3(Double(o.x) + x, Double(o.y), Double(o.z)); return n }
         if step < 1 || c == .condensatore, let n = old(.condensatori, 1) { n.isHidden = true; if c != .condensatore || !b.swapped { let q = bad(.condensatori, 0.158); world.addChildNode(q); if c == .condensatore { carry = (q, q.position, true) } } }
         if step < 3 || c == .valvola, let n = old(.finali, 2) { n.isHidden = true; if c != .valvola || !b.swapped { let q = bad(.finali, TubeView.finals[2]); world.addChildNode(q); if c == .valvola { carry = (q, q.position, true) } } }
-        if let s = spare { ghost(s.0, s.2); if b.swapped { let n = s.0 == .condensatori ? can(0, bad: false) : tube(0.0185, 0.092, lit: false), o = place(s.0); wait(n, SCNVector3(Double(o.x) + s.2, Double(o.y), Double(o.z)), SCNVector3(Double(o.x) + s.2 * 0.6, Double(o.y) + 0.02, 0.21)) } }
+        if let s = spare { ghost(s.0, s.2); if b.swapped { let n = s.0 == .condensatori ? can(0, bad: false) : tube(true, lit: false), o = place(s.0); wait(n, SCNVector3(Double(o.x) + s.2, Double(o.y), Double(o.z)), SCNVector3(Double(o.x) + s.2 * 0.6, Double(o.y) + 0.02, 0.21)) } }
         if c == .volume { knob = parts[.volume]; scrubbed = 0; ghost(.volume) }
     }
 
@@ -137,6 +125,7 @@ struct TubeRoom: View {
         ZStack(alignment: .bottom) {
             TubeStage(banco: b, inset: high) { withAnimation(.sala) { b.settle(); hint = nil }; if b.ready { Notebook.shared.edit { $0.feats.insert("officina." + kind.rawValue) } } } part: { p in withAnimation(.sala) { b.look = AmpPart.path.firstIndex(of: p) ?? 0 } }.ignoresSafeArea().accessibilityElement().accessibilityLabel(Text(kind.title))
             VStack(alignment: .leading, spacing: 12) {
+                if kind == .monta, !b.on { HStack(spacing: 5) { ForEach(0..<AmpPart.allCases.count, id: \.self) { i in Capsule().fill(i < b.placed.count ? Theme.blue : Theme.ink.opacity(0.13)).frame(height: 4) } }.accessibilityHidden(true) }
                 VStack(alignment: .leading, spacing: 4) { Text(title).font(.title3.weight(.bold)).foregroundStyle(Theme.ink); Text(hint ?? say).font(.subheadline).foregroundStyle(hint == nil ? Theme.soft : Theme.near) }.fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
                 foot
             }.padding(18).glassEffect(.regular, in: .rect(cornerRadius: Theme.round)).padding(.horizontal, 12).padding(.bottom, 10).frame(maxWidth: 560).onGeometryChange(for: Double.self) { Double($0.size.height) } action: { high = $0 + 20 }
@@ -156,7 +145,7 @@ struct TubeRoom: View {
             HStack(spacing: 10) { if b.look > 0 { RoundKey(icon: "chevron.left", name: L("Indietro")) { withAnimation(.sala) { b.look -= 1 } } }; if b.look + 1 < AmpPart.path.count { BigButton(title: L("Segui il segnale"), icon: "arrow.right") { withAnimation(.sala) { b.look += 1 } } } else { BigButton(title: L("Accendilo"), icon: "power") { light() } } }
         } else if b.ready { BigButton(title: L("Accendilo"), icon: "power") { light() } }
         else if kind == .monta, b.held == nil {
-            VStack(spacing: 8) { ForEach(b.choices) { p in BigButton(title: p.name, main: false) { withAnimation(.sala) { hint = b.take(p) } } } }
+            HStack(alignment: .top, spacing: 10) { ForEach(b.choices) { p in Button { withAnimation(.sala) { hint = b.take(p) } } label: { VStack(spacing: 4) { if let i = Cover.image("p_" + p.rawValue) { Image(uiImage: i).resizable().scaledToFit().frame(height: 84) }; Text(p.short).font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink).multilineTextAlignment(.center).lineLimit(2, reservesSpace: true) }.padding(8).frame(maxWidth: .infinity).background(Theme.cell.opacity(0.85), in: .rect(cornerRadius: 18, style: .continuous)).contentShape(.rect) }.buttonStyle(Press()).accessibilityLabel(Text(p.name)) } }
         } else if UIAccessibility.isVoiceOverRunning { BigButton(title: L("Fatto")) { withAnimation(.sala) { b.settle() } } }
     }
     private func light() { withAnimation(.sala) { b.on = true }; Notebook.shared.edit { $0.feats.insert("officina." + kind.rawValue) } }

@@ -157,10 +157,20 @@ extension Objects3D {
         // Tanti pezzi piccoli fermi: uniti in uno solo pesano poco.
         let o = SCNNode(); o.addChildNode(g.flattenedClone())
         // Le scritte stanno sul pannello: da vicino si leggono, da lontano no.
-        let gap = zip(l.map(\.1.x).sorted().dropFirst(), l.map(\.1.x).sorted()).map { $0 - $1 }.min() ?? 0.05, size = max(11, min(17, gap * 610))
         let f = UIGraphicsImageRendererFormat.plain(); f.scale = 1; f.opaque = false; let K = 2400.0, img = UIGraphicsImageRenderer(size: CGSize(width: w * K, height: h * K), format: f).image { _ in
-            func text(_ t: String, _ x: Double, _ y: Double, _ z: Double, _ ink: Double) { let a: [NSAttributedString.Key: Any] = [.font: UIFont.systemFont(ofSize: z, weight: .semibold), .foregroundColor: UIColor(white: ink, alpha: 1)], b = (t as NSString).size(withAttributes: a); (t as NSString).draw(at: CGPoint(x: (w / 2 - (x - x0)) * K - b.width / 2, y: (h - (y - low)) * K - b.height / 2), withAttributes: a) }
-            for (k, c) in l { text(jackName(k, q).uppercased(), c.x, c.y + (Socket.shape(k) == .morsetto || Socket.shape(k) == .corrente ? 0.0165 : 0.0205), size, 0.92); if Socket.shape(k) == .rca, k != "sub" { text("L", c.x - 0.0088, c.y + 0.009, 10, 0.7); text("R", c.x - 0.0088, c.y - 0.009, 10, 0.7) }; if Socket.shape(k) == .morsetto { text("+", c.x + 0.011, c.y - 0.0135, 17, 0.8); text("−", c.x - 0.011, c.y - 0.0135, 17, 0.8) } }
+            func text(_ t: String, _ x: Double, _ y: Double, _ z: Double, _ ink: Double) { let a: [NSAttributedString.Key: Any] = [.font: UIFont.systemFont(ofSize: z, weight: .semibold), .foregroundColor: UIColor(hex: Objects3D.shade(0xF1EFE8, ink))], b = (t as NSString).size(withAttributes: a); (t as NSString).draw(at: CGPoint(x: (w / 2 - (x - x0)) * K - b.width / 2, y: (h - (y - low)) * K - b.height / 2), withAttributes: a) }
+            // Ogni nome ha lo spazio della sua presa: se non ci sta va su due righe, poi si stringe. Mai uno sopra l'altro.
+            let xs = l.map(\.1.x)
+            func label(_ k: String, _ c: SIMD2<Double>) {
+                let room = (xs.filter { abs($0 - c.x) > 0.001 }.map { abs($0 - c.x) }.min() ?? 0.08) * K * 0.86, n = jackName(k, q).uppercased(), y0 = c.y + (Socket.shape(k) == .morsetto || Socket.shape(k) == .corrente ? 0.0170 : 0.0195)
+                func wide(_ t: String, _ z: Double) -> Double { Double((t as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: z, weight: .semibold)]).width) }
+                var rows = [n]; if wide(n, 17) > room, let i = n.lastIndex(of: " ") { rows = [String(n[..<i]), String(n[n.index(after: i)...])] }
+                let z = min(17, 17 * room / max(1, rows.map { wide($0, 17) }.max() ?? 1)); for (i, t) in rows.enumerated() { text(t, c.x, y0 + Double(rows.count - 1 - i) * z * 1.12 / K, z, 1) }
+            }
+            // Le prese dello stesso tipo stanno dentro una riga sottile, come sui pannelli veri.
+            let pen = UIBezierPath(); func frame(_ s: (String) -> Bool, _ side: Double, _ up: Double, _ down: Double) { let g = l.filter { s($0.0) }; guard g.count > 1, let a = g.map(\.1.x).min(), let b = g.map(\.1.x).max(), let y = g.first?.1.y else { return }; pen.append(UIBezierPath(roundedRect: CGRect(x: (w / 2 - (b + side - x0)) * K, y: (h - (y + up - low)) * K, width: (b - a + side * 2) * K, height: (up + down) * K), cornerRadius: 8)) }
+            if h > 0.07 { frame({ Socket.shape($0) == .rca }, 0.0125, 0.033, 0.020); frame({ Socket.shape($0) == .morsetto }, 0.027, 0.025, 0.019) }; UIColor(hex: 0x74777D).setStroke(); pen.lineWidth = 1.6; pen.stroke()
+            for (k, c) in l { label(k, c); if Socket.shape(k) == .rca, k != "sub" { text("L", c.x - 0.0088, c.y + 0.009, 10, 0.7); text("R", c.x - 0.0088, c.y - 0.009, 10, 0.7) }; if Socket.shape(k) == .morsetto { text("+", c.x + 0.011, c.y - 0.0135, 17, 0.8); text("−", c.x - 0.011, c.y - 0.0135, 17, 0.8) } }
         }
         let m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = img; m.diffuse.mipFilter = .linear; m.blendMode = .alpha; m.writesToDepthBuffer = false; let e = SCNPlane(width: w, height: h); e.materials = [m]; let t = SCNNode(e, x0, low + h / 2, z - 0.0026); t.eulerAngles.y = .pi; t.castsShadow = false; o.addChildNode(t); return o
     }
@@ -203,12 +213,12 @@ final class RackView: StageView {
     }
     private func cable(_ on: Bool, _ pick: String?) {
         cables.childNodes.forEach { $0.removeFromParentNode() }; guard on, let f, let p else { return }; Gloss.current = .studio; let L = f.w / 2 + 0.24, z = -f.d / 2 - 0.10, homes = p.wired(f)
-        for w in p.wires {
+        for (lane, w) in p.wires.enumerated() {
             let ka = w.kind == .massa ? "gnd" : w.kind == .corrente ? "ac" : w.id == "sub" ? "sub" : w.kind == .casse ? w.id : "out", h = homes[Spinotto(wire: w.id, part: w.parts[0]).id], kb = h.flatMap { w.to == .gear($0.gear) ? $0.key : nil } ?? (w.kind == .massa ? "gnd" : w.id)
             // Se l'altro capo sta fuori dal mobile, il cavo scende a terra e va di lato.
             let away: SIMD3<Double> = switch w.to { case .speaker(0): SIMD3(-L, 0.006, z); case .speaker: SIMD3(L, 0.006, z); case .sub: SIMD3(L, 0.006, z + 0.08); default: SIMD3(-L, 0.006, z + 0.05) }
             guard let a = spot(w.from, ka) ?? spot(w.to, kb) else { continue }; let b = spot(w.from, ka) == nil ? nil : spot(w.to, kb)
-            cables.addChildNode(Objects3D.wire(w, a, b ?? away, p.cord(w), on: w.id == pick, faint: pick != nil && w.id != pick, floor: b == nil))
+            cables.addChildNode(Objects3D.wire(w, a, b ?? away, p.cord(w), on: w.id == pick, faint: pick != nil && w.id != pick, floor: b == nil, lane: lane))
         }
     }
     // Il gesto: lo fai tu col dito. Il disco si trascina sul piatto e la puntina si porta dove vuoi; il CD va nel cassettino, che poi si spinge; la cassetta entra nella piastra.
@@ -355,7 +365,7 @@ final class RackView: StageView {
         guard let f, let p, let w = p.wires.first(where: { $0.id == t.wire }), let g = p.goal(w, f) else { return }; spine[t.id]?.removeFromParentNode(); Gloss.current = .studio
         let L = f.w / 2 + 0.24, z = -f.d / 2 - 0.10, d = Socket.shift(t.part), other = g.end ? w.from : w.to, key = w.kind == .massa ? "gnd" : w.kind == .corrente ? "ac" : g.end ? "out" : w.id
         let away: SIMD3<Double> = switch other { case .speaker(0): SIMD3(-L, 0.006, z); case .speaker: SIMD3(L, 0.006, z); case .sub: SIMD3(L, 0.006, z + 0.08); default: SIMD3(-L, 0.006, z + 0.05) }
-        let end = spot(other, key).map { $0 + SIMD3(d.x, d.y, 0) }, n = Objects3D.wire(w, at, end ?? away + SIMD3(0, 0, d.x + d.y), p.cord(w), on: false, faint: false, floor: end == nil, only: t.part); spine[t.id] = n; cables.addChildNode(n)
+        let end = spot(other, key).map { $0 + SIMD3(d.x, d.y, 0) }, n = Objects3D.wire(w, at, end ?? away + SIMD3(0, 0, d.x + d.y), p.cord(w), on: false, faint: false, floor: end == nil, only: t.part, lane: p.wires.firstIndex(where: { $0.id == t.wire }) ?? 0); spine[t.id] = n; cables.addChildNode(n)
     }
     private func plugGrab(_ q: CGPoint) -> Bool {
         if hand != nil { return true }; guard let s = patching, let f, let p else { return false }; var best: (Spinotto, SIMD3<Double>, Double)?

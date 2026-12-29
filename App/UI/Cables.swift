@@ -49,7 +49,7 @@ extension Mesh {
 }
 extension Objects3D {
     /// Un cavo dietro al rack, da una presa all'altra o giù fino a terra.
-    static func wire(_ k: Wire, _ a: SIMD3<Double>, _ b: SIMD3<Double>, _ cord: Cord, on: Bool, faint: Bool, floor: Bool, only: Spinotto.Part? = nil) -> SCNNode {
+    static func wire(_ k: Wire, _ a: SIMD3<Double>, _ b: SIMD3<Double>, _ cord: Cord, on: Bool, faint: Bool, floor: Bool, only: Spinotto.Part? = nil, lane: Int = 0) -> SCNNode {
         let g = SCNNode(), s = Gloss.current, c = cord.look, step = 0.005, fat = on ? 1.12 : 1.0, plain = cord == .serie
         let metal = s.skin(c.metal, 0.2, metal: 0.95), rubber = s.skin(0x131416, 0.62), red = s.skin(0xC22A22, 0.35), white = s.skin(0xF0EEE8, 0.35), black = s.skin(0x0C0C0D, 0.4)
         func jacket(_ around: Double) -> SCNMaterial {
@@ -66,9 +66,18 @@ extension Objects3D {
         let back = SIMD3<Double>(0, 0, -1)
         /// La strada del cavo fra due punti: esce dritto, poi cade per il suo peso.
         func road(_ p: SIMD3<Double>, _ q: SIMD3<Double>) -> [SIMD3<Double>] {
-            let pts: [SIMD3<Double>]
-            if floor { let near = SIMD3(p.x * 0.86 + q.x * 0.14, max(0.03, p.y * 0.42), p.z - 0.045), low = SIMD3(p.x * 0.5 + q.x * 0.5, 0.008, p.z - 0.055); pts = [p, p + SIMD3(0, -0.006, -0.022), near, low, q] }
-            else { let drop: Double = 0.035 + abs(p.y - q.y) * 0.10, y: Double = max(0.012, min(p.y, q.y) - drop), z: Double = min(p.z, q.z) - 0.04, mid = SIMD3((p.x + q.x) / 2 + 0.014, y, z); pts = [p, p + SIMD3(0, -0.004, -0.02), mid, q + SIMD3(0, -0.004, -0.02), q] }
+            // Ogni cavo ha la sua profondità e la sua altezza: passano uno accanto all'altro, non uno dentro l'altro.
+            let pts: [SIMD3<Double>], deep = 0.030 + Double(lane) * 0.0105, half: Double = only == .rosso || only == .meno ? 0.006 : 0
+            if floor {
+                // Scende dritto vicino al mobile, si appoggia e corre per terra.
+                let z = p.z - deep, x = p.x + (q.x - p.x) * 0.05, y = 0.007, r = min(0.10, max(0.02, p.y * 0.35)), s = q.x < p.x ? -1.0 : 1.0, run = max(0.03, min(0.09, abs(q.x - p.x) * 0.3))
+                pts = p.y > 0.09 ? [p, p + SIMD3(0, -0.004, -0.018), SIMD3(p.x, p.y - 0.035, z), SIMD3(x, p.y * 0.5, z), SIMD3(x, y + r, z), SIMD3(x + s * run * 0.35, y + r * 0.2, z), SIMD3(x + s * run, y, z), q] : [p, p + SIMD3(0, -0.004, -0.018), SIMD3(x + s * run * 0.5, max(y, p.y * 0.4), z), SIMD3(x + s * run, y, z), q]
+            } else {
+                // Tra due ripiani fa un'ansa corta sotto la presa più bassa e risale di fianco.
+                let top = p.y > q.y ? p : q, low = p.y > q.y ? q : p, z = min(p.z, q.z) - deep - half, gap = top.y - low.y, drop = 0.030 + Double(lane % 4) * 0.007, floorY = max(0.012, low.y - drop)
+                let a: [SIMD3<Double>] = gap < 0.05 ? [low, low + SIMD3(0, -0.004, -0.018), SIMD3((low.x + top.x) / 2, max(0.012, low.y - drop - abs(low.x - top.x) * 0.12), z), top + SIMD3(0, -0.004, -0.018), top] : [low, low + SIMD3(0, -0.003, -0.018), SIMD3(low.x + (top.x - low.x) * 0.22, floorY, z), SIMD3(low.x + (top.x - low.x) * 0.72, low.y + gap * 0.22, z), SIMD3(top.x, top.y - gap * 0.42, z), SIMD3(top.x, top.y - 0.035, z + 0.006), top + SIMD3(0, -0.004, -0.018), top]
+                pts = p.y > q.y ? a.reversed() : a
+            }
             return Mesh.even(Mesh.smooth(pts, 24), step)
         }
         /// I due capi corti che si uniscono in un cavo solo.

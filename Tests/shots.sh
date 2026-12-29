@@ -6,26 +6,28 @@ def pick(n):
         if n in d['name']: return d['udid']
 print(pick('iPhone 16e') or pick('iPhone 17') or pick('iPhone'), pick('iPad Air 11') or pick('iPad'))")
 set -- $D; P=$1; T=$2; B=$(grep PRODUCT_BUNDLE_IDENTIFIER project.yml | awk '{print $2}' | head -1)
-xcodebuild -project Sala.xcodeproj -scheme Sala -configuration Release -sdk iphonesimulator -destination "id=$P" -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO build > /tmp/sim.log 2>&1 || { grep error: /tmp/sim.log | head; exit 1; }
+xcodebuild -project Sala.xcodeproj -scheme Sala -configuration Release -sdk iphonesimulator -destination "id=$P" -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO build > /tmp/sim.log 2>&1 || { mkdir -p shots; grep error: /tmp/sim.log | sort -u | head -40 | tee shots/compila.txt; exit 1; }
 APP=/tmp/dd/Build/Products/Release-iphonesimulator/Sala.app; mkdir -p shots
 run() { d=$1; n=$2; shift 2
   xcrun simctl boot $d; xcrun simctl bootstatus $d -b > /dev/null; xcrun simctl install $d $APP
   xcrun simctl launch $d $B -demo -shot home; sleep 20
   for s in "$@"; do
     case $s in *sera) xcrun simctl ui $d appearance dark; sleep 6;; *) xcrun simctl ui $d appearance light;; esac
-    xcrun simctl terminate $d $B 2>/dev/null; xcrun simctl launch $d $B -demo -shot $s; sleep 28
-    xcrun simctl io $d screenshot --type=jpeg shots/$n-$(echo $s | tr ' /.' ___ | cut -c1-24).jpg
+    xcrun simctl terminate $d $B 2>/dev/null; xcrun simctl launch $d $B -demo -shot $(echo $s | tr + " "); sleep ${ATTESA:-24}
+    xcrun simctl io $d screenshot --type=jpeg shots/$n-$(echo $s | tr ' /.+' ____ | cut -c1-30).jpg
     xcrun simctl spawn $d launchctl list | grep -q "$B" || echo "$n $s: app chiusa" >> shots/errori.txt
   done
   find ~/Library/Logs/DiagnosticReports -name 'Sala*.ips' -exec cp {} shots/ \; 2>/dev/null; xcrun simctl shutdown $d; }
 # PARTE divide il lavoro tra piu' Mac (a, b, c); senza, fa tutto.
 fa() { [ -z "$PARTE" ] || [ "$PARTE" = "$1" ]; }
-if fa a; then run $P iphone home onda attacca attacca_male scopri lezione_onda lezione_bassi lezione_cassa lezione_valvola lezione_puntina banco_monta banco_mezzo banco_acceso banco_smonta banco_restauro museo; fi
-if fa b; then run $P iphone museo_a50 museo_a70 museo_a90 visita_jazz visita_loft visita_mansarda visita_monolocale visita_negozio visita_anecoica visita_riverberante visita_normata difetto_angolo difetto_alte budget500 esplora; fi
+# Le stanze senza comandi (vetrina) diventano anche le copertine.
+if fa a; then run $P iphone attacca attacca_male scopri lezione_onda lezione_bassi lezione_cassa lezione_valvola lezione_puntina banco_monta banco_mezzo banco_acceso banco_smonta banco_restauro museo esplora budget500 "budget500 budget_fatto" traguardi; fi
+if fa b; then run $P iphone $(for r in settanta essenziale valvole cinema jazz loft mansarda monolocale negozio anecoica riverberante normata; do echo visita_$r+vetrina; done) visita_jazz difetto_lato; fi
+if fa c; then run $P iphone $(for r in a50 a60 a70 a80 a90 a00 a10 oggi; do echo museo_$r+vetrina; done) $(for r in angolo lontano alte lato strette; do echo difetto_$r+vetrina; done); fi
 if fa a; then xcrun simctl boot $P; xcrun simctl bootstatus $P -b > /dev/null; C=$(xcrun simctl get_app_container $P $B data); cp "$C/Documents/cartolina.png" shots/; xcrun simctl shutdown $P; fi
 fa c || exit 0
 # La prima schermata, senza dati finti.
 xcrun simctl boot $P; xcrun simctl bootstatus $P -b > /dev/null; xcrun simctl uninstall $P $B; xcrun simctl install $P $APP; xcrun simctl launch $P $B; sleep 15; xcrun simctl io $P screenshot --type=jpeg shots/iphone-benvenuto.jpg; xcrun simctl shutdown $P
-run $T ipad room attacca banco_mezzo visita_jazz scopri budget500
+run $T ipad attacca banco_mezzo scopri budget500 esplora
 
 xcrun simctl boot $T; xcrun simctl bootstatus $T -b > /dev/null; C=$(xcrun simctl get_app_container $T $B data); cp "$C/Documents/vista.txt" shots/ipad-vista.txt; xcrun simctl shutdown $T

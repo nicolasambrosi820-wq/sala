@@ -20,20 +20,30 @@ enum Caso: String, CaseIterable, Identifiable {
     private static func sofa(_ p: inout Project, x: Double = 2.1, y: Double) { let d = y - p.ear.y, e = x - p.ear.x; p.ear = Pt(x: x, y: y); if let k = p.room.furniture.firstIndex(where: { $0.kind == .divano }) { p.room.furniture[k].x += e; p.room.furniture[k].y += d } }
     private static func casse(_ p: inout Project, _ a: Pt, _ b: Pt) { p.speakers = [a, b] }
     static let good = (l: Pt(x: 1.05, y: 0.85), r: Pt(x: 3.15, y: 0.85), y: 2.7)
-    private static var sana: Project {
-        var p = Project(), r = Room(); func f(_ k: FurnitureKind, _ x: Double, _ y: Double, _ t: Int, _ w: Double, _ d: Double, _ h: Double, _ c: UInt32) -> Furniture { var q = Furniture(kind: k, x: x, y: y, turns: t); q.w = w; q.d = d; q.h = h; q.color = c; return q }
-        r.poly = [Pt(x: 0, y: 0), Pt(x: 4.2, y: 0), Pt(x: 4.2, y: 5.2), Pt(x: 0, y: 5.2)]; r.ceiling.high = 2.7; r.wallColor = 0xE9E5DC; r.floor = .parquet
-        var k = Furniture(kind: .rack, x: 2.1, y: 0.33); k.change(.basso); k.gear = [.ampli, .giradischi]; k.color = 0x8A5F3C
-        r.furniture = [f(.tappeto, 2.1, 1.95, 0, 2.6, 1.8, 0.02, 0x9FB0B5), k, f(.divano, 2.1, good.y + 0.2, 2, 2.0, 0.9, 0.75, 0xB98B57), f(.pianta, 0.35, 2.9, 0, 0.4, 0.4, 1.1, 0x4E6B45)]
-        r.openings = [Opening(kind: .finestra, wall: 1, s: 2.4, w: 1.4, h: 1.3, z: 0.9, curtain: .pesante), Opening(kind: .porta, wall: 2, s: 0.7)]
-        // Una stanza già curata: resta un difetto solo, quello da trovare.
-        r.floor = .moquette; func pad(_ k: PanelKind, _ wall: Int, _ s: Double, _ w: Double, _ h: Double) { var a = AcousticPanel(kind: k, wall: wall); a.s = s; a.w = w; a.h = h; a.z = 1.3; r.panels.append(a) }
-        for y in [1.3, 3.9] { pad(.spesso, 1, y, 0.9, 1.6) }; for y in [1.3, 2.6, 3.9] { pad(.spesso, 3, 5.2 - y, 0.9, 1.6) }; for x in [1.4, 2.6] { pad(.profondo, 2, x + 0.4, 1.0, 1.8) }; pad(.profondo, 0, 2.1, 1.4, 1.6)
-        p.room = r; p.subs = []; p.filter.on = false; p.visit = true; p.speaker = Catalog.speakers.first { $0.name == "Diamond 12.1" } ?? Catalog.first; p.speakerZ = 0.6; p.speakerFinish = .legno; if let a = Amps.all.first(where: { $0.name == "A-S501" }) { p.pick(a) }
-        p.speakers = [good.l, good.r]; p.ear = Pt(x: 2.1, y: good.y); return p
+    /// Cinque stanze diverse, tutte già curate: resta un difetto solo, quello da trovare.
+    private var sana: Project {
+        var m: Monta
+        func base(_ hue: UInt32, _ floor: UInt32, _ wall: Mat = .muro) -> Monta { var q = Monta(4.2, 5.2, 2.7, hue, .moquette, wall); q.r.floorColor = floor; q.finestra(1, 2.4, 1.4, 1.3, 0.9, .pesante); q.porta(2, 0.7); return q }
+        let ear = Pt(x: 2.1, y: Self.good.y), sy = Self.good.y + 0.2
+        switch self {
+        case .angolo:
+            m = base(0xCFDAD3, 0xB9A27E); m.f(.tappeto, 2.1, 1.95, 0, 2.6, 1.8, 0.02, 0xD98B2B); m.rack(.largo, 2.1, 0.36, [.vinili, .ampli, .giradischi, .tuner], 0x7A4B2A); m.s("divano60", .divano, 2.1, sy, 2, 2.1, 0.82, 0.81); m.muro("orologio_sole", 2.1, 0.02, 0, 0.78, 0.4, z: 1.75)
+        case .lontano:
+            m = base(0x59635A, 0x8F867A); m.f(.tappeto, 2.1, 1.95, 0, 2.6, 1.8, 0.02, 0xC9B79C); m.rack(.basso, 2.1, 0.34, [.ampli, .giradischi], 0x2B2724); m.s("divano_oggi", .divano, 2.1, sy, 2, 2.4, 1.06, 0.76); m.muro("tela", 2.1, 0.02, 0, 1.84, 1.22, z: 1.2)
+        case .alte:
+            m = base(0xE7D3C8, 0x9A8F96); m.f(.tappeto, 2.1, 1.95, 0, 2.6, 1.8, 0.02, 0x2FA39A); m.rack(.vetro, 2.1, 0.38, [.cd, .phono, .vuoto, .ampli]); m.s("divano80", .divano, 2.1, sy, 2, 2.39, 0.83, 0.77); m.muro("poster90", 2.1, 0.02, 0, 1.9, 0.93, z: 1.5)
+        case .lato:
+            m = base(0xD9A566, 0x7D5236); m.s("persiano", .tappeto, 2.1, 1.95, 0, 2.96, 2.06, 0.014); m.rack(.largo, 2.1, 0.36, [.vinili, .vinili, .giradischi, .ampli], 0x6B4226); m.s("divano70", .divano, 2.1, sy, 2, 2.49, 0.97, 0.74); m.su("arco", 3.7, 4.6, 2.07)
+        case .strette:
+            m = base(0xEDEFF2, 0xA9B0B8); m.f(.tappeto, 2.1, 1.95, 0, 2.6, 1.8, 0.02, 0x5B3E48); m.rack(.basso, 2.1, 0.34, [.ampli, .giradischi], 0xEDEBE6); m.s("divano90", .divano, 2.1, sy, 2, 2.42, 1.02, 0.79); m.muro("macrame", 2.1, 0.02, 0, 0.8, 0.91, z: 1.3)
+        }
+        m.f(.pianta, 0.35, 2.9, 0, 0.4, 0.4, 1.1, 0x4E6B45)
+        for y in [1.3, 3.9] { m.zitto(1, [y], 0.9, 1.6, z: 1.3) }; m.zitto(3, [3.9, 2.6, 1.3], 0.9, 1.6, z: 1.3); m.zitto(2, [1.8, 3.0], 1.0, 1.8, z: 1.3, .profondo)
+        let s: (String, String, Finish, String) = switch self { case .angolo: ("Wharfedale", "Diamond 12.1", .legno, "A-S501"); case .lontano: ("KEF", "LS50 Meta", .nero, "Amp Ultra"); case .alte: ("JBL", "Stage A130", .nero, "PM6007"); case .lato: ("Klipsch", "RP-600M", .legno, "PMA-600NE"); case .strette: ("Dali", "Spektor 2", .nero, "Brio") }
+        m.suona(s.0, s.1, s.2, z: 0.6, half: 1.05, y: 0.85, ear: ear, amp: s.3); return m.p
     }
     var project: Project {
-        var p = Self.sana
+        var p = sana
         switch self {
         case .lontano: Self.sofa(&p, y: 4.1)
         case .angolo: Self.casse(&p, Pt(x: 0.28, y: 0.3), Self.good.r)

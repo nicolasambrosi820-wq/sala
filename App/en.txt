@@ -2902,3 +2902,12 @@ Allontana le casse tra loro	Move the speakers apart
 Casse e orecchie devono fare un triangolo con i lati quasi uguali.	Speakers and ears should form a triangle with almost equal sides.
 Abbassa le casse all'altezza delle orecchie	Lower the speakers to ear height
 Gli acuti vanno dritti come una torcia: se passano sopra la testa, li senti di meno.	Treble goes straight like a torch beam: if it passes over your head, you hear less of it.
+su {} €	of {} €
+La spesa migliore costa {} €	The best basket costs {} €
+Entra, gira intorno e copia quello che ti piace.	Step in, look around and copy what you like.
+Stanze inventate da noi, con pezzi veri.	Rooms we made up, with real gear.
+Placca	Plate
+Griglia	Grid
+Filo caldo	Hot wire
+Fitta	Dense
+Rada	Thin
