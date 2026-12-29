@@ -84,16 +84,18 @@ struct SetupCard: View {
                     if again { Dots(at: 0, of: 5) }
                     VStack(spacing: 10) { row(L("Larghezza"), b.x1 - b.x0, 1.8...10) { size(w: $0) }; row(L("Profondità"), b.y1 - b.y0, 1.8...12) { size(d: $0) }; row(L("Altezza"), p.room.ceiling.high, 2...4.5) { size(h: $0) } }
                 } foot: {
-                    // Tre misure bastano per un primo risultato: il resto si aggiunge dopo, quando si è capito a cosa serve.
-                    BigButton(title: again ? L("Avanti") : L("Vedi come suona")) { if again { store.ask(1) } else { store.quick() } }
+                    // Poi casse, ampli, posizioni e com'è fatta la stanza. Chi ha fretta salta tutto alla domanda dopo.
+                    BigButton(title: L("Avanti")) { store.ask(1) }
                     Button { if ScanView.can { store.scan = true } else { store.photoNew = false; store.photo = true } } label: { Text(ScanView.can ? L("Non hai il metro? Scansiona la stanza") : L("Non hai il metro? Usa una foto")).font(.subheadline.weight(.medium)).multilineTextAlignment(.center).foregroundStyle(Theme.blue).frame(maxWidth: .infinity, minHeight: 36).contentShape(.rect) }.buttonStyle(.plain)
                 }
-            case 1: Sheetlet(title: L("Che casse hai?"), say: p.done.contains("casse") ? "\(p.speaker.label). \(p.speaker.seen == true ? L("Misure ricontrollate sulla scheda.") : L("Misure indicative, le puoi correggere."))" : L("Se non le trovi, scegline una simile.")) {} foot: { nav { if p.done.contains("casse") { BigButton(title: L("Cambia"), main: false) { store.panel = .pickSpeaker }; BigButton(title: L("Sono queste")) { store.ask(2) } } else { BigButton(title: L("Cerca le mie"), icon: "magnifyingglass") { store.panel = .pickSpeaker } } } }
+            case 1: Sheetlet(title: L("Che casse hai?"), say: p.done.contains("casse") ? "\(p.speaker.label). \(p.speaker.seen == true ? L("Misure ricontrollate sulla scheda.") : L("Misure indicative, le puoi correggere."))" : L("Se non le trovi, scegline una simile.")) {} foot: { nav { if p.done.contains("casse") { BigButton(title: L("Cambia"), main: false) { store.panel = .pickSpeaker }; BigButton(title: L("Sono queste")) { store.ask(2) } } else { if p.redo != true { BigButton(title: L("Salta"), main: false) { store.quick() } }; BigButton(title: L("Cerca le mie"), icon: "magnifyingglass") { store.panel = .pickSpeaker } } } }
             // Chi ha cominciato da Costruisci il sub ce l'ha già in stanza: non si cancella rispondendo di fretta.
             case 2 where !p.subs.isEmpty: Sheetlet(title: L("Il subwoofer è questo?"), say: p.subModel?.label ?? L("Quello che stai costruendo.")) {} foot: { nav { BigButton(title: "No", main: false) { withAnimation { store.edit { $0.subs = []; $0.tidy() } } }; BigButton(title: L("Sì")) { store.ask(p.speaker.active ? 4 : 3) } } }
             case 2: Sheetlet(title: L("Hai un subwoofer?"), say: L("La cassa che fa solo i bassi. Se non sai cos'è, rispondi no.")) {} foot: { nav { BigButton(title: "No", main: false) { store.edit { $0.subs = []; $0.tidy() }; store.ask(p.speaker.active ? 4 : 3) }; BigButton(title: L("Sì, lo cerco")) { store.panel = .pickSub } } }
             case 3: Sheetlet(title: p.amp.model.map { $0.label } ?? L("Che amplificatore hai?"), say: p.amp.model == nil ? L("Serve a dirti se basta per le tue casse.") : p.ampSay) {} foot: { nav { BigButton(title: p.amp.model == nil ? L("Salta") : L("Cambia"), main: false) { if p.amp.model == nil { store.ask(4) } else { store.panel = .pickAmp } }; BigButton(title: p.amp.model == nil ? L("Lo cerco") : L("Avanti")) { if p.amp.model == nil { store.panel = .pickAmp } else { store.ask(4) } } } }
-            default: Sheetlet(title: L("Metti tutto al suo posto"), say: L("Trascina casse e mobili dove sono davvero. Tocca un muro per aggiungere porte e finestre.")) {} foot: { nav { BigButton(title: L("È così"), icon: "checkmark") { store.ask(nil) } } }
+            case 5: TwinCard()
+            case 6: ReachCard()
+            default: Sheetlet(title: L("Metti tutto al suo posto"), say: L("Trascina casse e mobili dove sono davvero. Tocca un muro per aggiungere porte e finestre.")) {} foot: { nav { BigButton(title: L("È così"), icon: "checkmark") { store.ask(5) } } }
             }
         }.id(at).transition(.swap)
     }

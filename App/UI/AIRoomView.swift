@@ -32,9 +32,9 @@ struct AIRoomView: View {
         .sheet(isPresented: $sharing, onDismiss: { sent = true }) { ShareSheet(items: photos) }
     }
     @ViewBuilder private var steps: some View {
-        step(1, L("Scegli da 2 a 6 foto"), L("Una da ogni angolo, con pavimento e soffitto. Una porta intera aiuta a capire le misure.")) {
+        step(1, L("Scegli da 2 a 8 foto"), L("Una da ogni angolo, con pavimento e soffitto. Una porta intera aiuta a capire le misure.")) {
             if !photos.isEmpty { ScrollView(.horizontal) { HStack(spacing: 8) { ForEach(photos.indices, id: \.self) { i in Image(uiImage: photos[i]).resizable().scaledToFill().frame(width: 84, height: 84).clipShape(.rect(cornerRadius: 10)) } } }.scrollIndicators(.hidden) }
-            PhotosPicker(selection: $picks, maxSelectionCount: 6, matching: .images) { label(photos.isEmpty ? L("Scegli le foto") : L("Cambia"), "photo.on.rectangle", busy, main: photos.isEmpty) }.buttonStyle(.plain).disabled(busy)
+            PhotosPicker(selection: $picks, maxSelectionCount: 8, matching: .images) { label(photos.isEmpty ? L("Scegli le foto") : L("Cambia"), "photo.on.rectangle", busy, main: photos.isEmpty) }.buttonStyle(.plain).disabled(busy)
         }
         step(2, L("Mandale alla tua IA"), L("Scegli Claude, ChatGPT o un'altra. Le istruzioni sono già copiate: incollale nella chat insieme alle foto e invia.")) {
             Button { UIPasteboard.general.string = Recipe.ask; sharing = true } label: { label(L("Copia istruzioni e condividi"), "square.and.arrow.up", false, main: !photos.isEmpty && !sent) }.buttonStyle(.plain).disabled(photos.isEmpty).opacity(photos.isEmpty ? 0.4 : 1)
@@ -117,6 +117,8 @@ struct TodoPage: View {
         case "sub": store.panel = .sub
         case "ampli": store.panel = .pickAmp
         case "posto": close(); withAnimation(.sala) { store.go(.room); store.arranging = true; store.top = true }
+        case "materiali": close(); if store.project.queries.isEmpty { store.edit { $0.forget() } }; store.ask(5)
+        case "limiti": close(); store.ask(6)
         case "misura": store.panel = .measure
         default: close(); store.mark("consigli"); store.go(.better)
         }
@@ -132,6 +134,8 @@ extension Store {
             Todo(id: "sub", title: L("Subwoofer"), say: p.subs.isEmpty ? (d("sub") ? L("Nessuno") : L("Ce l'hai o no?")) : p.subModel?.label ?? L("Costruito da te"), done: d("sub")),
             Todo(id: "ampli", title: L("Amplificatore"), say: p.amp.model?.label ?? (p.speaker.active ? L("Dentro le casse") : L("Da scegliere")), done: p.amp.model != nil || p.speaker.active),
             Todo(id: "posto", title: L("Casse e mobili al loro posto"), say: L("Trascinali dove sono davvero"), done: d("posto")),
+            Todo(id: "materiali", title: L("Come sono fatte le tue cose"), say: L("Muri, tappeto, divano, tende"), done: p.queries.isEmpty),
+            Todo(id: "limiti", title: L("Quanto vuoi cambiare"), say: d("limiti") ? (p.reach == 0 ? L("Sposto solo quello che ho") : p.reach == 1 ? L("Anche qualche pannello") : L("Tutto, basta che suoni meglio")) : L("Così propongo solo mosse che faresti"), done: d("limiti")),
             Todo(id: "consigli", title: L("Fai la prima mossa"), say: L("Quella che conta di più, nella pagina Suono"), done: d("consigli")),
             Todo(id: "misura", title: L("Misura la stanza"), say: L("Col microfono, così i consigli sono i tuoi"), done: !takes.isEmpty),
         ]

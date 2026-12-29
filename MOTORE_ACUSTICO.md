@@ -1,6 +1,6 @@
 # Sala classica — motore acustico e obiettivo del 2%
 
-**Scopo di Nicolas.** Prima di spostare un diffusore, il divano o acquistare un pannello, voglio capire che cosa cambierà nella mia stanza. La prova decisiva è prevedere una misura che il motore non ha ancora visto. Se il modello sbaglia, Sala deve evidenziare lo scarto e dare precedenza alla misura.
+**Scopo.** Prima di spostare un diffusore, il divano o acquistare un pannello, voglio capire che cosa cambierà nella mia stanza. La prova decisiva è prevedere una misura che il motore non ha ancora visto. Se il modello sbaglia, Sala deve evidenziare lo scarto e dare precedenza alla misura.
 
 **Stato della validazione.** Nessuna stanza reale validata per questo obiettivo. Le cifre teoriche sotto sono un riferimento di sviluppo. Il 2% è un traguardo da verificare sul campo.
 
@@ -53,9 +53,9 @@ P95 assiali 0,3635%, tangenziali 0,2677%, obliqui 0,3411%. Nei 16 casi quasi dia
 
 A 63 Hz la replica indipendente nella stanza 4,1 × 5,3 × 2,65 m ha due modi a 64,717 Hz con T60 analitici distinti di 6,594 e 7,840 s. Le due regressioni sulle proiezioni numeriche a 7 s danno 6,617 e 7,855 s. I 4,97 s di Sabine descrivono un'altra ipotesi di campo. Una banda con più modi non ha necessariamente una sola pendenza.
 
-## Prima prova nella stanza di Nicolas
+## Prima prova in una stanza vera
 
-1. B&W DM685 S2, Onkyo TX-SR608 in Stereo o Direct, sub escluso. Annotare posizione, temperatura, porte, tende, volume, modalità e orientamento del microfono. Preferire un microfono calibrato per verificare la parte sotto 60 Hz.
+1. Casse da scaffale e amplificatore in Stereo o Direct, sub escluso. Annotare posizione, temperatura, porte, tende, volume, modalità e orientamento del microfono. Preferire un microfono calibrato per verificare la parte sotto 60 Hz.
 2. Acquisire L e R separatamente. Per la scansione completa usare P0, P1 e P2 per la taratura. P1 è 35 cm a sinistra e 20 cm più in alto. P2 è 35 cm verso le casse e 20 cm più in basso. Misurare sempre rispetto a P0.
 3. Riservare P3, 40 cm a destra, e P4, 40 cm indietro, alla verifica. Se manca spazio registrare la variante scelta. La replica di P0 serve solo alla ripetibilità. Nel percorso rapido P2 è invece la verifica.
 4. Congelare la taratura. Spostare una cassa di 30 cm, tenere il microfono fermo, aggiornare solo la posizione fisica e ripetere. Non usare questa prova per adattare i parametri. Aggiungere il sub solo nel secondo giro.

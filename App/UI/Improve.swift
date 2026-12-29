@@ -36,7 +36,7 @@ struct PadsPage: View {
     var body: some View {
         let p = store.project
         Page(title: L("Pannelli acustici")) {
-            Section { Text(p.room.reverb > 0.6 ? L("La stanza è viva: l'eco copre le voci. Servono materiali morbidi.") : p.room.reverb < 0.25 ? L("La stanza è già molto spenta.") : L("L'eco è giusta per ascoltare musica.")); LabeledContent(L("Durata dell'eco")) { Text(L("\(num(p.room.reverb)) s, bene tra 0,3 e 0,5")).foregroundStyle(p.room.reverb > 0.6 ? Theme.ember : Color.secondary) }; EchoBars(room: p.room); WallAsk() }
+            Section { Text(p.room.reverb > 0.6 ? L("La stanza è viva: l'eco copre le voci. Servono materiali morbidi.") : p.room.reverb < 0.25 ? L("La stanza è già molto spenta.") : L("L'eco è giusta per ascoltare musica.")); LabeledContent(L("Durata dell'eco")) { Text(L("\(num(p.room.reverb)) s, bene tra 0,3 e 0,5")).foregroundStyle(p.room.reverb > 0.6 ? Theme.ember : Color.secondary) }; EchoBars(room: p.room); Text(p.room.extra == nil ? L("Stimata da materiali e mobili. La misura col telefono la rende la tua.") : L("Misurata nella tua stanza.")).font(.footnote).foregroundStyle(Theme.soft); WallAsk() }
             Section { MainButton(title: L("Mettili nei punti migliori"), icon: "sparkles", busy: busy) { place() }.disabled(store.solution == nil) } footer: { Text(L("Provo tipi e misure diversi nella tua stanza e tengo i più piccoli tra quelli che rendono di più.")).font(.footnote).foregroundStyle(Theme.soft) }
             Section {
                 if !p.room.recipes.isEmpty { NavigationLink { RecipesPage() } label: { IconRow(title: L("Costruiscili da te"), detail: L("La spesa e i tagli, uno per uno"), icon: "hammer") } }

@@ -11,8 +11,8 @@ enum Recipe {
     {
      "width": front wall length, "depth": front to back, "height": ceiling height,
      "floor": "wood" | "tile" | "carpet", "floorColor": "#RRGGBB", "wallColor": "#RRGGBB",
-     "openings": [{"type": "door" | "window" | "passage", "wall": "front" | "right" | "back" | "left", "center": metres from the left end of that wall when you look at it from inside, "width": m, "height": m, "sill": m from the floor, "curtain": "none" | "light" | "heavy"}],
-     "furniture": [{"type": one of \(FurnitureKind.allCases.map { "\"\(names[$0]!)\"" }.joined(separator: ", ")), "x": centre, "y": centre, "width": side parallel to its front, "depth": m, "height": m, "elevation": m from the floor, "faces": "front" | "right" | "back" | "left", "color": "#RRGGBB"}],
+     "openings": [{"type": "door" | "window" | "passage", "wall": "front" | "right" | "back" | "left", "center": metres from the left end of that wall when you look at it from inside, "width": m, "height": m, "sill": m from the floor, "curtain": "none" | "light" | "medium" | "heavy"}],
+     "furniture": [{"type": one of \(FurnitureKind.allCases.map { "\"\(names[$0]!)\"" }.joined(separator: ", ")), "x": centre, "y": centre, "width": side parallel to its front, "depth": m, "height": m, "elevation": m from the floor, "faces": "front" | "right" | "back" | "left", "color": "#RRGGBB", "leather": true | false for sofas and armchairs, "fill": 0 to 1, how full a bookcase is}],
      "speakers": [{"x": m, "y": m}, {"x": m, "y": m}] or [],
      "seat": {"x": m, "y": m}
     }
@@ -48,7 +48,7 @@ enum Recipe {
         r.openings = (o["openings"] as? [[String: Any]] ?? []).prefix(12).compactMap { q in
             guard let k = side(q["wall"]), let s = n(q["center"]) else { return nil }; let kind: Opening.Kind = ["window": .finestra, "passage": .varco][(q["type"] as? String ?? "").lowercased()] ?? .porta, long = k % 2 == 0 ? w : d; guard s > 0, s < long else { return nil }
             var p = Opening(kind: kind, wall: k, s: s, w: min(long - 0.1, max(0.4, n(q["width"]) ?? (kind == .finestra ? 1.2 : 0.8))), h: min(h - 0.05, max(0.4, n(q["height"]) ?? (kind == .finestra ? 1.3 : 2.1))), z: kind == .finestra ? max(0, n(q["sill"]) ?? 0.9) : 0); p.z = min(p.z, max(0, h - p.h - 0.02))
-            if kind == .finestra { switch (q["curtain"] as? String ?? "").lowercased() { case "light": p.curtain = .leggera; p.drawn = false; case "heavy": p.curtain = .pesante; p.drawn = false; default: break } }; return p
+            if kind == .finestra { switch (q["curtain"] as? String ?? "").lowercased() { case "light": p.curtain = .leggera; p.drawn = false; case "medium": p.curtain = .media; p.drawn = false; case "heavy": p.curtain = .pesante; p.drawn = false; default: break } }; return p
         }
         let back = Dictionary(uniqueKeysWithValues: names.map { ($1, $0) })
         r.furniture = (o["furniture"] as? [[String: Any]] ?? []).prefix(40).compactMap { q in
@@ -57,7 +57,8 @@ enum Recipe {
             var f = Furniture(kind: k, x: min(w, max(0, x)), y: min(d, max(0, y)), turns: [2, 3, 0, 1][side(q["faces"]) ?? 2]); let z = k.size
             func near(_ v: Double?, _ base: Double) -> Double { min(max(v ?? base, base * 0.4), base * 3) }
             f.w = min(k == .tappeto ? 5 : 4.5, near(n(q["width"]), z.w)); f.d = k.hung ? f.d : near(n(q["depth"]), z.d); f.h = k == .tappeto ? f.h : min(h - 0.02, near(n(q["height"]), z.h)); if k.hung || k == .lampada, let e = n(q["elevation"]) { f.z = max(0, min(h - f.h, e)) }
-            f.color = k.painted ? hex(q["color"]) : nil; return f
+            f.color = k.painted ? hex(q["color"]) : nil; if f.padded, q["leather"] as? Bool == true { f.hide = true }; if k == .libreria { f.fill = n(q["fill"]).map { min(1, max(0.05, $0)) } }
+            if f.padded || k == .tappeto { f.thick = n(q["thickness"]).map { min(300, max(2, $0)) } }; return f
         }
         let s = (o["speakers"] as? [[String: Any]] ?? []).compactMap { q -> Pt? in guard let x = n(q["x"]), let y = n(q["y"]), x > 0, y > 0, x < w, y < d else { return nil }; return Pt(x: x, y: y) }
         let e = (o["seat"] as? [String: Any]).flatMap { q -> Pt? in guard let x = n(q["x"]), let y = n(q["y"]), x > 0.2, y > 0.2, x < w - 0.2, y < d - 0.2 else { return nil }; return Pt(x: x, y: y) }
@@ -67,7 +68,7 @@ enum Recipe {
 extension Project {
     /// Mette la stanza letta dalle foto, tenendo casse, sub e ampli che hai già scelto.
     mutating func adopt(_ q: Recipe.Plan) {
-        let z = q.size; room = q.room; rests = [:]; ear = q.ear ?? Pt(x: z.w / 2, y: z.d * 0.68); speakers = q.speakers.isEmpty ? [Pt(x: z.w * 0.2, y: 0.35), Pt(x: z.w * 0.8, y: 0.35)] : q.speakers
+        let z = q.size; forget(); room = q.room; rests = [:]; ear = q.ear ?? Pt(x: z.w / 2, y: z.d * 0.68); speakers = q.speakers.isEmpty ? [Pt(x: z.w * 0.2, y: 0.35), Pt(x: z.w * 0.8, y: 0.35)] : q.speakers
         for i in subs.indices { subs[i] = Sub(x: i % 2 == 0 ? z.w : 0, y: i < 2 ? 0 : z.d) }; tidy(); if !extras.isEmpty { arrange(); tidy() }
     }
 }

@@ -73,11 +73,13 @@ enum Tier {
     static func top(_ budget: Double) -> Int { budget <= 1200 ? 1 : budget <= 3000 ? 2 : 3 }
 }
 struct Match: Identifiable { var speaker: SpeakerModel; var amp: AmpModel?; var project: Project; var score: Double; var id: String { speaker.id + (amp?.id ?? "") }
+    /// Dove metterle perché rendano di più, se non è dove stanno adesso.
+    var tip: String?
     var keys: [(id: String, name: String)] { [(speaker.id, speaker.label)] + (amp.map { [($0.id, $0.label)] } ?? []) } }
 extension Project {
     /// Casse e ampli provati tutti qui dentro, nel posto dove hai le casse adesso. Una coppia per marca, dalla migliore.
     /// I prezzi li conosce solo chi li ha scritti: senza prezzo una coppia resta in lista, con un prezzo troppo alto esce.
-    func matches(_ w: Spend, prices: [String: Double], take: Int = 3) -> [Match] { Deep.run {
+    func matches(_ w: Spend, prices: [String: Double], take: Int = 3, short: Int = 8) -> [Match] { Deep.run {
         let base = self, loud = w.films ? 100.0 : 95.0, top = Tier.top(w.budget); var out: [Match] = []
         /// Un prezzo scritto vale più della fascia.
         func fits(_ id: String, _ full: String) -> Bool { if let v = prices[id], v > 0 { return v <= w.budget }; return Tier.of(full) <= top }
@@ -97,8 +99,14 @@ extension Project {
             }
             out += got
         }
-        var brands = Set<String>(), r: [Match] = []; for m in out.sorted(by: { ($1.score, $0.id) < ($0.score, $1.id) }) where brands.insert(m.speaker.brand).inserted { r.append(m); if r.count == take { break } }
-        return r.map { m in var m = m; m.project.tidy(); return m }
+        var brands = Set<String>(), r: [Match] = []; for m in out.sorted(by: { ($1.score, $0.id) < ($0.score, $1.id) }) where brands.insert(m.speaker.brand).inserted { r.append(m); if r.count == max(take, short) { break } }
+        // Le migliori si riprovano con le loro altezze vere e ognuna nel suo posto migliore: una cassa grande vuole più aria di una piccola.
+        let half = NSLock(), first = r; Deep.each(first.count) { k in
+            var m = first[k]; m.project.tidy(); guard let s = Sim.solve(m.project) else { return }; let here = m.project; m.score = Score(here, here.curve(s)).exact
+            if !barred.contains("casse"), let q = here.pushed(s) { let v = Score(q, q.curve(s)).exact; if v > m.score + 0.7 { m.project = q; m.score = v; m.tip = here.moves(to: q).first?.0 } }
+            half.lock(); r[k] = m; half.unlock()
+        }
+        return Array(r.sorted { ($1.score, $0.id) < ($0.score, $1.id) }.prefix(take))
     } }
     /// Due casse nello stesso posto: i numeri che si possono confrontare.
     func duel(_ m: SpeakerModel) -> (score: Double, low: Double, peak: Double, amp: Verdict?)? {

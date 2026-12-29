@@ -2414,3 +2414,192 @@ A {} Hz {} e {} risuonano insieme: la nota dura {} secondi, e si sente già da {
 A {} Hz tutti i lati risuonano insieme: la nota dura {} secondi, e si sente già da {}.	At {} Hz all sides resonate together: the note lasts {} seconds, and is audible from {}.
 A {} Hz la nota dura {} secondi, e si sente già da {}.	At {} Hz the note lasts {} seconds, and is audible from {}.
 Stacca le casse dai muri e dai mobili vicini.	Move the speakers away from walls and nearby furniture.
+È l'ultima domanda.	This is the last question.
+Ne restano {}.	{} left.
+Non lo so	I don't know
+Salta tutte	Skip all
+Ora è la tua stanza	Now it's your room
+So come sono fatte le cose che contano. Se dopo la misuri col telefono, il conto diventa ancora più preciso.	I know what the things that matter are made of. Measure it with your phone later and the numbers get even closer.
+Quanto vuoi cambiare la stanza?	How much would you change the room?
+Ti propongo solo mosse che faresti davvero.	I'll only suggest moves you'd really make.
+Sposto solo quello che ho	Just move what I have
+Anche qualche pannello	A few panels are fine
+Tutto, basta che suoni meglio	Anything, if it sounds better
+Cosa deve restare dov'è?	What has to stay put?
+Le casse	The speakers
+Il divano	The sofa
+Il sub	The sub
+Cerca le mosse	Find the moves
+Come suonano i muri?	How do the walls sound?
+Bussa con le nocche in due o tre punti, lontano dagli angoli.	Knock in two or three spots, away from the corners.
+Pieni, fanno male alle dita	Solid, they hurt your knuckles
+Vuoti, di cartongesso	Hollow, drywall
+Alcuni pieni, altri vuoti	Some solid, some hollow
+Bussa su: {}	Knock on: {}
+In due o tre punti, lontano dagli angoli.	In two or three spots, away from the corners.
+Pieno	Solid
+Vuoto, di cartongesso	Hollow, drywall
+Com'è il soffitto?	What is the ceiling like?
+Se ha faretti incassati, di solito è cartongesso.	If it has recessed lights, it's usually drywall.
+Pieno, intonacato	Solid, plastered
+Com'è il pavimento?	What is the floor like?
+Sotto al tappeto, se c'è.	Under the rug, if there is one.
+Piastrelle o marmo	Tiles or marble
+Parquet o laminato	Parquet or laminate
+Assi di legno su travi	Wooden boards on joists
+Moquette	Carpet
+Quanto è spesso il tappeto da {}?	How thick is the {} rug?
+Quanto è spesso il tappeto?	How thick is the rug?
+Schiaccialo con un dito vicino al bordo.	Press it with a finger near the edge.
+Guarda quanto affondi quando ti siedi.	See how far you sink when you sit.
+Conta il materasso.	The mattress is what counts.
+Stoffa, molto imbottito	Fabric, thick padding
+Alto, più di 20 cm	Thick, over 20 cm
+Stoffa, normale	Fabric, normal
+Stoffa, sottile	Fabric, thin
+Pelle o finta pelle	Leather or faux leather
+Com'è il divano da {}?	What is the {} sofa like?
+Com'è il divano?	What is the sofa like?
+Come sono le poltrone?	What are the armchairs like?
+Com'è il letto?	What is the bed like?
+Quanto sono piene le librerie?	How full are the bookcases?
+Quanto è piena la libreria?	How full is the bookcase?
+Conta libri, dischi e scatole.	Count books, records and boxes.
+Piena	Full
+A metà	Half full
+Quasi vuota	Almost empty
+Che tende hanno le finestre?	What curtains do the windows have?
+Che tenda ha la finestra?	What curtain does the window have?
+Contano quelle che chiudi quando ascolti.	The ones you close when listening count.
+Nessuna, o restano aperte	None, or they stay open
+Eco: {} s misurata, {} s calcolata. Da adesso vale quella misurata.	Echo: {} s measured, {} s calculated. From now on the measured one is used.
+Sii preciso: qui contano anche 5 cm	Be precise: even 5 cm matter here
+Puoi sbagliare di {} cm	You can be off by {} cm
+Scegli da 2 a 8 foto	Choose 2 to 8 photos
+Come sono fatte le tue cose	What your things are made of
+Muri, tappeto, divano, tende	Walls, rug, sofa, curtains
+Quanto vuoi cambiare	How much you'd change
+Così propongo solo mosse che faresti	So I only suggest moves you'd make
+Stimata da materiali e mobili. La misura col telefono la rende la tua.	Estimated from materials and furniture. Measuring with your phone makes it yours.
+Misurata nella tua stanza.	Measured in your room.
+Quanto è piena	How full it is
+Libri, dischi e scatole assorbono: vuota conta molto meno.	Books, records and boxes absorb sound: empty counts for much less.
+Analisi dell’impulso	Impulse analysis
+Fase (°)	Phase (°)
+Ritardo (ms)	Delay (ms)
+Segnale insufficiente	Signal too weak
+Livello relativo senza taratura. Fase e ritardo di gruppo riferiti al picco più forte. I tratti sotto la soglia di rumore sono esclusi.	Relative level, not calibrated. Phase and group delay refer to the strongest peak. Parts below the noise floor are left out.
+Spettro	Spectrum
+Banda	Band
+Tempo in ms. Energia in dB rispetto al massimo di ciascuna banda. I filtri allargano i picchi.	Time in ms. Energy in dB relative to each band's maximum. The filters widen the peaks.
+Energia nel tempo	Energy over time
+Dall’alto in basso, un passo ogni 20 ms. Blu −60 dB, rosso 0 dB. Finestra di Hann in ms	Top to bottom, one step every 20 ms. Blue −60 dB, red 0 dB. Hann window in ms
+Spettrogramma dei bassi	Bass spectrogram
+Confronta A e B senza guardare i nomi.	Compare A and B without seeing the names.
+Prova alla cieca	Blind test
+Nuovo confronto	New comparison
+Mostra le versioni	Show which is which
+In mono usa una voce e controlla che resti al centro. La prova A/B pareggia il livello RMS delle due versioni.	In mono, use a voice and check that it stays in the middle. The A/B test matches the RMS level of the two versions.
+Parametri di esempio. Sostituiscili con dati di laboratorio. Il confronto non modifica i pannelli della stanza.	Example values. Replace them with lab data. The comparison doesn't change the panels in the room.
+Aria dietro (mm)	Air gap behind (mm)
+Incidenza	Incidence
+Reazione estesa	Extended reaction
+Spessore (mm)	Thickness (mm)
+Poroso a struttura rigida	Rigid-frame porous
+Assorbimento e sensibilità	Absorption and sensitivity
+Diametro (mm)	Diameter (mm)
+Lamiera microforata su cavità	Micro-perforated sheet over a cavity
+Stime ideali. Misura il prototipo e verifica il picco in più posti prima della posa.	Ideal estimates. Measure the prototype and check the peak in several spots before installing.
+Larghezza (cm)	Width (cm)
+Altezza (cm)	Height (cm)
+Profondità (cm)	Depth (cm)
+Volume netto	Net volume
+Cavità interna	Internal cavity
+Aperture	Openings
+Collo (mm)	Neck (mm)
+Correzione totale alle estremità (mm)	Total end correction (mm)
+Area aperta	Open area
+Larghezza fessura (mm)	Slot width (mm)
+Lunghezza fessura (mm)	Slot length (mm)
+Alternativa a fessure	Slot alternative
+A parità di area, le perdite possono cambiare. Regola la correzione in base al montaggio.	With the same area, losses can differ. Adjust the correction to suit the mounting.
+Fori o fessure	Holes or slots
+Massa (kg/m²)	Mass (kg/m²)
+Membrana cedevole	Limp membrane
+Larghezza pozzo (mm)	Well width (mm)
+Limite superiore indicativo	Approximate upper limit
+Profondità in mm	Depths in mm
+Riduci la larghezza dei pozzi.	Make the wells narrower.
+Trattamenti su misura	Custom treatments
+Verifica acustica	Acoustic check
+Punto di ascolto	Listening position
+Stima per banda	Estimate per band
+Distanze dall’inizio della parete e quote da terra. Margine di 10 cm incluso.	Distances from the start of the wall, heights from the floor. Includes a 10 cm margin.
+Conferma con una misura prima e dopo, a parità di volume e posizione.	Confirm with a measurement before and after, at the same volume and position.
+Apertura presente. Lascia libero il passaggio.	There is an opening. Keep the way clear.
+Rilievo e microfono	Survey and microphone
+Esporta il riepilogo	Export the summary
+Persone	People
+Condizioni della stanza	Room conditions
+Scarto medio quadratico	Root mean square error
+20–200 Hz, livelli allineati. La misura vicina può essere stata usata per la taratura.	20–200 Hz, levels aligned. The nearby measurement may have been used for calibration.
+Ultima misura in questo punto	Latest measurement at this spot
+Decadimento non uniforme. Controlla la coda.	Uneven decay. Check the tail.
+Stime dal picco più forte. Il trattino indica segnale o linearità insufficienti.	Estimated from the strongest peak. A dash means the signal or its linearity isn't good enough.
+Riscontro col microfono	Microphone check
+Teniamo da parte l’ultimo punto per verificare la previsione. Per questa prova rapida usa due sedute distanti almeno 35 cm, senza equalizzazione.	We keep the last spot aside to test the prediction. For this quick test use two seats at least 35 cm apart, with no equalization.
+Verifica su una seduta esclusa	Check on a seat left out
+Più basso è meglio. Questa prova non cambia la stanza.	Lower is better. This test doesn't change the room.
+Verifica non disponibile	Check not available
+Servono almeno due misure compatibili.	It takes at least two compatible measurements.
+Prova su un altro punto	Test on another spot
+Massima dispersione	Widest spread
+Media energetica relativa e deviazione standard	Relative energy mean and standard deviation
+Irregolarità a 25–120 Hz variando le casse di ±3 cm, fino a 64 prove. Più è bassa, meglio è.	Unevenness at 25–120 Hz moving the speakers by ±3 cm, up to 64 tries. Lower is better.
+Bassi al centro e a circa 20 cm	Bass in the centre and about 20 cm away
+Pareti parallele	Parallel walls
+Possibili echi ripetuti. Verifica con un battito di mani e prova un pannello su un solo lato.	Repeated echoes are possible. Check with a hand clap and try a panel on one side only.
+Modi nella banda a −3 dB	Modes within the −3 dB band
+Solo picchi isolati e risolti. La coda teorica non sostituisce una misura.	Only isolated, resolved peaks. The theoretical tail doesn't replace a measurement.
+Echi e risonanze	Echoes and resonances
+Movimento della testa	Head movement
+Nessuna riflessione laterale forte da trattare nei punti provati.	No strong side reflection to treat at the spots tested.
+Riverbero già breve. Prova prima a spostare le casse.	The reverb is already short. Try moving the speakers first.
+Riflessioni e possibili cancellazioni	Reflections and possible cancellations
+Primo minimo ideale con riflessione senza inversione. Verificalo spostando una cassa.	First ideal dip, for a reflection without inversion. Check it by moving one speaker.
+Zona da provare con i pannelli	Area to try with panels
+Errore sulle dimensioni	Size error
+Il modello ideale richiede una stanza rettangolare con soffitto piano.	The ideal model needs a rectangular room with a flat ceiling.
+Fino a 200 Hz. Intervallo geometrico e accoppiamento massimo delle casse al posto principale.	Up to 200 Hz. Geometric range and strongest speaker coupling at the main seat.
+Assiali	Axial
+Tangenziali	Tangential
+Obliqui	Oblique
+Modi ideali	Ideal modes
+Sabine con arredi / Eyring per il solo involucro. A 125 Hz la prima cifra è una stima dei bassi.	Sabine with furniture / Eyring for the bare shell. At 125 Hz the first figure is a bass estimate.
+Obiettivo a 500 Hz	Target at 500 Hz
+Assorbimento aggiuntivo stimato	Estimated extra absorption
+Area equivalente, non superficie di pannelli. Conferma con una misura prima e dopo.	Equivalent area, not panel surface. Confirm with a measurement before and after.
+Aggiungi un pannello alla stanza per impostarne i dati.	Add a panel to the room to set its data.
+Dati dei pannelli	Panel data
+Tessuto	Fabric
+Anteprima a fondo rigido. Angolo e tessuto valgono solo qui. Il trattino indica un risultato fuori modello.	Rigid-backed preview. Angle and fabric apply only here. A dash means the result is outside the model.
+Strati del pannello	Panel layers
+Resistenza specifica	Specific resistance
+Resistività al flusso	Flow resistivity
+Usa coefficienti misurati	Use measured coefficients
+Fonte e montaggio di prova	Source and test mounting
+Solo valori energetici tra 0 e 1. Sotto 125 Hz resta il modello del materiale.	Energy values between 0 and 1 only. Below 125 Hz the material model still applies.
+Dove sei, {} si sentono bene	Where you sit, {} come through well
+Dove sei, {} rimbombano	Where you sit, {} boom
+Dove sei, {} spariscono	Where you sit, {} disappear
+Tolleranza	Tolerance
+Le diagonali non tornano. Controlla i vertici prima della posa.	The diagonals don't match. Check the corners before installing.
+Diagonali entro la tolleranza.	Diagonals within tolerance.
+Verifica della pianta	Floor plan check
+Microfono su supporto alla quota delle orecchie	Microphone on a stand at ear height
+Orientamento del microfono	Microphone orientation
+Orientamento del file	File orientation
+Scegli una calibrazione adatta all’orientamento.	Choose a calibration that suits the orientation.
+Filtro passa-basso attivo anche sul sub	Low-pass filter also active on the sub
+Possibile doppio taglio. Controlla il filtro del sub e quello del processore.	Possible double crossover. Check the filter on the sub and the one in the processor.
+Filtri esterni	External filters

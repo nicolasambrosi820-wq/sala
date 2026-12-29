@@ -64,6 +64,8 @@ extension Furniture {
     /// Spessore del morbido in millimetri: il pelo del tappeto o l'imbottitura di divani, poltrone e letti.
     var plush: Double { thick ?? (kind == .tappeto ? 6 : 150) }
     static let piles: [Double] = [3, 6, 12, 20], pads: [Double] = [80, 150, 250]
+    /// La stessa regola della norma, contata sul volume che c'è davvero sui ripiani.
+    var stuffed: Double { kind == .libreria ? min(1, max(0.05, fill ?? 1)) : 1 }
     var padded: Bool { switch kind { case .divano, .poltrona, .pouf, .letto, .lettoDoppio: true; default: false } }
     /// Metri quadri di assorbimento su una delle sei bande.
     func soak(_ k: Int) -> Double {
@@ -75,7 +77,8 @@ extension Furniture {
         case .letto: return soft(1.6); case .lettoDoppio: return soft(2.8); case .divano: return soft(2.2); case .poltrona: return soft(1); case .pouf: return soft(0.6)
         case .tappeto: return w * d * (round == true ? Double.pi / 4 : 1) * Pile.bands(plush)[k]
         // Un mobile duro assorbe comunque: volume alla due terzi, regola della norma EN 12354-6. Vale anche per tavoli, sedie e piante.
-        case .armadio, .libreria, .mobileTV, .comodino, .rack, .camino, .stufa, .tavolo, .scrivania, .sedia, .pianta: return max(kind == .libreria ? 0.6 : 0.15, pow(w * d * h, 2.0 / 3))
+        case .libreria: return max(0.6 * stuffed, pow(w * d * h * stuffed, 2.0 / 3))
+        case .armadio, .mobileTV, .comodino, .rack, .camino, .stufa, .tavolo, .scrivania, .sedia, .pianta: return max(0.15, pow(w * d * h, 2.0 / 3))
         case .quadro, .lampada: return 0; default: return 0.15
         }
     }
@@ -87,12 +90,16 @@ extension AcousticPanel {
 extension Room {
     /// Quanto dura l'eco su una delle sei bande, con la formula di Sabine. Sui 125 Hz vale quella dei bassi.
     func echo(_ k: Int) -> Double {
-        if k == 0 { return rumble }
+        if k == 0 { return rumble }; let s = soaking(k); return 0.161 * s.air / max(0.1, s.area)
+    }
+    /// Metri quadri che assorbono e metri cubi d'aria, da 250 Hz in su.
+    func soaking(_ k: Int) -> (area: Double, air: Double) {
         var A = envelope(k).absorption, full = 0.0
         A += Double(clouds.count) * 0.72 * 1.2 * min(1.2, Wool.alpha(Bands.hz[k], Cloud.size.h, gap: Cloud.size.gap) / Wool.alpha(500, Cloud.size.h, gap: Cloud.size.gap))
-        for f in furniture { A += f.soak(k); if f.kind == .tappeto { A -= f.w * f.d * (f.round == true ? Double.pi / 4 : 1) * floor.bands[k] }; switch f.kind { case .armadio, .libreria, .mobileTV, .comodino, .rack, .camino, .stufa: full += f.w * f.d * f.h; default: break } }
+        for f in furniture { A += f.soak(k); if f.kind == .tappeto { A -= f.w * f.d * (f.round == true ? Double.pi / 4 : 1) * floor.bands[k] }; switch f.kind { case .armadio, .libreria, .mobileTV, .comodino, .rack, .camino, .stufa: full += f.w * f.d * f.h * f.stuffed; default: break } }
         // Chi ascolta assorbe anche lui, e sugli acuti assorbe l'aria.
-        A += Double(occupants) * Bands.body[k] + 4 * Bands.air[k] * volume; return 0.161 * max(volume * 0.5, volume - full) / max(0.1, A)
+        A += Double(occupants) * Bands.body[k] + 4 * Bands.air[k] * volume; if let e = extra, e.indices.contains(k) { A = max(A * 0.3, A + e[k]) }
+        return (A, max(volume * 0.5, volume - full))
     }
     /// Rimbombo a 500 Hz.
     var reverb: Double { echo(2) }

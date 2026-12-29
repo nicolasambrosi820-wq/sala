@@ -122,11 +122,13 @@ struct Todos: View {
         }
     }
     private func icon(_ s: Step) -> String { s.id.hasPrefix("cass") || s.id == "altezza" ? "hifispeaker" : s.id.hasPrefix("sub") ? "dot.square" : s.id == "posto" ? "sofa" : s.id == "regola" ? "dial.medium" : s.id == "eq" ? "slider.vertical.3" : "square.grid.2x2" }
+    /// Quanto conta essere precisi col metro.
+    private func room(_ s: Step) -> String? { guard let c = store.slack[s.id.hasPrefix("cassa") ? "casse" : s.id] else { return nil }; return c < 5 ? L("Sii preciso: qui contano anche 5 cm") : L("Puoi sbagliare di \(c) cm") }
     private func row(_ s: Step) -> some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: icon(s)).font(.body.weight(.medium)).foregroundStyle(Theme.blue).frame(width: side, height: side * 0.85)
             VStack(alignment: .leading, spacing: 6) {
-                VStack(alignment: .leading, spacing: 1) { Text(s.what).font(.body.weight(.semibold)).foregroundStyle(Theme.ink); Text(s.knobs == nil ? s.how : s.id == "eq" ? s.how : L("Dietro al sub. Se manca, saltala.")).font(.subheadline).foregroundStyle(Theme.soft) }.fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: 1) { Text(s.what).font(.body.weight(.semibold)).foregroundStyle(Theme.ink); Text(s.knobs == nil ? s.how : s.id == "eq" ? s.how : L("Dietro al sub. Se manca, saltala.")).font(.subheadline).foregroundStyle(Theme.soft); if let t = room(s) { Text(t).font(.footnote).foregroundStyle(Theme.soft) } }.fixedSize(horizontal: false, vertical: true)
                 if let k = s.knobs {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 92), spacing: 8)], spacing: 8) { ForEach(k.indices, id: \.self) { n in knob(k[n], both: s.id == "eq" || Lingua.italian) } }
                     if s.id == "eq" { ShareLink(item: k.map { "\($0.name)  \($0.value)  \($0.mark)" }.joined(separator: "\n")) { Label(L("Copia o manda i filtri"), systemImage: "square.and.arrow.up").font(.subheadline.weight(.medium)).foregroundStyle(Theme.blue).frame(minHeight: 32) }.buttonStyle(.plain) }

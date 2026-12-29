@@ -792,7 +792,7 @@ struct WooferPanel: View {
 /// Usa le misure per avvicinare il calcolo alla stanza vera.
 struct LearnSection: View {
     @Environment(Store.self) private var store
-    private var tuned: Bool { store.project.room.damp != 1 || store.project.low != 1 }
+    private var tuned: Bool { store.project.room.damp != 1 || store.project.low != 1 || store.project.room.extra != nil }
     var body: some View {
         Section {
             if let v = store.learning { VStack(alignment: .leading, spacing: 10) { Text(L("Confronto calcolo e realtà")); ProgressView(value: v) }.padding(.vertical, 4) } else { MainButton(title: tuned ? L("Impara di nuovo") : L("Impara dalla mia stanza"), icon: "brain") { store.learn() } }

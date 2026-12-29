@@ -76,12 +76,14 @@ struct Furniture: Codable, Equatable, Identifiable {
     var made: String?; var quiet: Bool?
     /// Spessore del morbido in millimetri, e se è rivestito di pelle.
     var thick: Double?; var hide: Bool?
+    /// Quanto è piena la libreria, da 0 a 1. Vuoto: piena.
+    var fill: Double?
     /// Ripiani del rack pieni come li hai scelti tu.
     var racks: [Gear] { guard kind == .rack else { return [] }; let g = gear ?? Gear.start; return frame.slots.indices.map { g.indices.contains($0) ? g[$0] : .vuoto } }
     init(id: UUID = UUID(), kind: FurnitureKind, x: Double, y: Double, turns: Int = 0) { self.id = id; self.kind = kind; self.x = x; self.y = y; self.turns = turns; let s = kind.size; w = s.w; d = s.d; h = s.h; z = kind == .tv ? 0.95 : kind == .quadro ? 1.3 : kind == .lampada ? 2 : kind == .termosifone ? 0.12 : kind == .specchio ? 0.75 : kind == .mensola ? 1.2 : kind == .applique ? 1.65 : 0 }
     init(from c: Decoder) throws {
         let k = try c.container(keyedBy: CodingKeys.self); self.init(id: try k.decode(UUID.self, forKey: .id), kind: try k.decode(FurnitureKind.self, forKey: .kind), x: try k.decode(Double.self, forKey: .x), y: try k.decode(Double.self, forKey: .y), turns: try k.decodeIfPresent(Int.self, forKey: .turns) ?? 0)
-        cabinet = (try? k.decodeIfPresent(Cabinet.self, forKey: .cabinet)) ?? nil; w = try k.decodeIfPresent(Double.self, forKey: .w) ?? w; d = try k.decodeIfPresent(Double.self, forKey: .d) ?? d; h = try k.decodeIfPresent(Double.self, forKey: .h) ?? h; z = try k.decodeIfPresent(Double.self, forKey: .z) ?? z; shelves = try k.decodeIfPresent(Int.self, forKey: .shelves) ?? shelves; low = try k.decodeIfPresent(Double.self, forKey: .low) ?? low; color = try k.decodeIfPresent(UInt32.self, forKey: .color); thick = try k.decodeIfPresent(Double.self, forKey: .thick); hide = try k.decodeIfPresent(Bool.self, forKey: .hide); gear = try k.decodeIfPresent([String].self, forKey: .gear)?.map { Gear(rawValue: $0) ?? .vuoto }; tones = try k.decodeIfPresent([String: Int].self, forKey: .tones); round = try k.decodeIfPresent(Bool.self, forKey: .round); made = try k.decodeIfPresent(String.self, forKey: .made); quiet = try k.decodeIfPresent(Bool.self, forKey: .quiet)
+        cabinet = (try? k.decodeIfPresent(Cabinet.self, forKey: .cabinet)) ?? nil; w = try k.decodeIfPresent(Double.self, forKey: .w) ?? w; d = try k.decodeIfPresent(Double.self, forKey: .d) ?? d; h = try k.decodeIfPresent(Double.self, forKey: .h) ?? h; z = try k.decodeIfPresent(Double.self, forKey: .z) ?? z; shelves = try k.decodeIfPresent(Int.self, forKey: .shelves) ?? shelves; low = try k.decodeIfPresent(Double.self, forKey: .low) ?? low; color = try k.decodeIfPresent(UInt32.self, forKey: .color); thick = try k.decodeIfPresent(Double.self, forKey: .thick); fill = try k.decodeIfPresent(Double.self, forKey: .fill); hide = try k.decodeIfPresent(Bool.self, forKey: .hide); gear = try k.decodeIfPresent([String].self, forKey: .gear)?.map { Gear(rawValue: $0) ?? .vuoto }; tones = try k.decodeIfPresent([String: Int].self, forKey: .tones); round = try k.decodeIfPresent(Bool.self, forKey: .round); made = try k.decodeIfPresent(String.self, forKey: .made); quiet = try k.decodeIfPresent(Bool.self, forKey: .quiet)
     }
     /// Vani della libreria dal basso: quota del ripiano e spazio libero sopra.
     var bays: [(y: Double, free: Double)] {
@@ -201,6 +203,8 @@ struct Room: Codable, Equatable {
     var floorColor: UInt32?
     /// Quanto assorbono i muri veri rispetto al manuale. Lo decide la misura.
     var damp = 1.0
+    /// Metri quadri di assorbimento in più (o in meno) trovati dalla misura, sulle sei bande: libri, vestiti e tutto quello che nel disegno non c'è.
+    var extra: [Double]?
     var airCelsius: Double?
     var listeners: Int?
     var soundSpeed: Double {
@@ -461,6 +465,9 @@ struct Project: Codable, Equatable {
     /// Mosse a cui hai risposto "Non posso", e i posti che il sub non può occupare.
     var cant: [String]?
     var cantSpots: [Pt]?
+    /// Quanto sei disposto a cambiare la stanza (vedi `limits`) e cosa deve restare dov'è.
+    var reach: Int?
+    var still: [String]?
     /// Che tipo di casse stai costruendo e come sono girate quelle in stanza.
     var style: Style?
     var aim: Aim?

@@ -89,6 +89,8 @@ struct PlushRows: View {
         if let f = store.project.room.furniture.first(where: { $0.id == id }) {
             if f.kind == .tappeto {
                 Section { Picker(L("Spessore"), selection: Binding(get: { f.plush }, set: { v in set { $0.thick = v } })) { ForEach(Furniture.piles, id: \.self) { Text(Pile.say($0)).tag($0) } }.pickerStyle(.navigationLink) } footer: { note(L("Più è spesso, più calma voci e acuti. Sui bassi nessun tappeto fa quasi niente.")) }
+            } else if f.kind == .libreria {
+                Section { Picker(L("Quanto è piena"), selection: Binding(get: { f.stuffed }, set: { v in set { $0.fill = v } })) { Text(L("Piena")).tag(1.0); Text(L("A metà")).tag(0.5); Text(L("Quasi vuota")).tag(0.15); if ![1, 0.5, 0.15].contains(f.stuffed) { Text("\(Int((f.stuffed * 100).rounded()))%").tag(f.stuffed) } } } footer: { note(L("Libri, dischi e scatole assorbono: vuota conta molto meno.")) }
             } else if f.padded {
                 Section {
                     Picker(L("Imbottitura"), selection: Binding(get: { f.plush }, set: { v in set { $0.thick = v } })) { Text(L("Sottile")).tag(80.0); Text(L("Normale")).tag(150.0); Text(L("Spessa")).tag(250.0) }
@@ -169,7 +171,7 @@ struct BudgetPage: View {
                     HStack(spacing: 12) {
                         Portrait(m: m.speaker).frame(width: 60, height: 84)
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(m.speaker.label).font(.body.weight(.semibold)).foregroundStyle(Theme.ink); Text(m.amp.map { L("con \($0.label)") } ?? L("Ampli già dentro")).font(.subheadline).foregroundStyle(Theme.soft); Text(L("Voto nella tua stanza: \(Int(m.score.rounded()))")).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
+                            Text(m.speaker.label).font(.body.weight(.semibold)).foregroundStyle(Theme.ink); Text(m.amp.map { L("con \($0.label)") } ?? L("Ampli già dentro")).font(.subheadline).foregroundStyle(Theme.soft); Text(L("Voto nella tua stanza: \(Int(m.score.rounded()))")).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink); if let t = m.tip { Text(t).font(.footnote).foregroundStyle(Theme.soft) }
                         }.fixedSize(horizontal: false, vertical: true)
                     }
                     ForEach(m.keys, id: \.id) { k in NumberRow(label: k.name, unit: "€", value: price(k.id), digits: 0, range: 0...200000, zero: L("Scrivi il prezzo")) }

@@ -450,7 +450,7 @@ struct HomeView: View {
             case "stanza", "home": store.edit { p in if let m = Amps.all.first(where: { $0.name == "PM6007" }) { p.pick(m) }; if let m = Catalog.speakers.first(where: { $0.name == "Minima Amator II" }) { p.speaker = m; p.speakerFinish = .legno }; p.tidy() }; store.go(CommandLine.arguments[k + 1] == "home" ? .better : .room)
             case "pick": store.panel = .pickSpeaker
             case "pickamp": store.panel = .pickAmp
-            case "ask0", "ask1", "ask2", "ask3", "ask4": store.edit { $0 = .fresh }; store.ask(Int(CommandLine.arguments[k + 1].dropFirst(3)))
+            case "ask0", "ask1", "ask2", "ask3", "ask4", "ask5", "ask6": store.edit { $0 = .fresh }; store.ask(Int(CommandLine.arguments[k + 1].dropFirst(3)))
             case "trust": store.go(.better); store.panel = .trust
             case "x_better": store.expert = true; store.go(.better)
             case "plan": store.go(.better); DispatchQueue.main.asyncAfter(deadline: .now() + 5) { store.compare() }; DispatchQueue.main.asyncAfter(deadline: .now() + 11) { if let f = store.fixes?.min(by: { $0.flat < $1.flat }) { store.use(f) } }

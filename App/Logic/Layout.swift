@@ -44,6 +44,7 @@ extension Project {
     }
     /// Il posto d'ascolto spostato lungo la direzione in cui guardi, col divano o la poltrona dietro. Vuoto se non ci sta.
     func sitting(_ a: Double) -> Project? {
+        guard !keeps("divano") else { return nil }
         let v = look; var t = self; t.ear = Pt(x: ear.x + v.x * a, y: ear.y + v.y * a); guard t.fits(t.ear.x, t.ear.y, 0.2, 0.2) else { return nil }
         if let k = room.furniture.firstIndex(where: { ($0.kind == .divano || $0.kind == .poltrona) && hypot($0.x - ear.x, $0.y - ear.y) < 0.8 }) { t.room.furniture[k].x += v.x * a; t.room.furniture[k].y += v.y * a; let f = t.room.furniture[k], h = t.half(.furniture(f.id)); guard t.fits(f.x, f.y, h.0, h.1), !t.collides(.furniture(f.id), f.x, f.y), !blocksDoor(t) else { return nil } }
         return t
@@ -88,7 +89,7 @@ extension Project {
     /// La disposizione giusta: prima provo a muovere solo le casse, poi anche dove ti siedi, e solo alla fine accetto una stanza troppo piccola.
     /// In una stanza lunga, col divano in fondo, le casse ci stanno ma restano strette o finiscono addosso ai muri di lato: si prova anche a venire avanti, e si tiene quello col voto più alto.
     private func nearer(_ p: Project, _ s: Solution, _ fresh: (Project, Solution?) -> Solution?, _ pick: (Project, Solution, Bool) -> Project?) -> (p: Project, s: Solution, tight: Bool) {
-        let v = look, deep = room.poly.map { ($0.x - ear.x) * v.x + ($0.y - ear.y) * v.y }.max() ?? 3; var best = (p: p, s: s, c: Score(p, p.curve(s)).exact - p.spread); guard deep > 4.5, p.spread > 1.5, cant?.contains("siediti") != true else { return (p, s, false) }
+        let v = look, deep = room.poly.map { ($0.x - ear.x) * v.x + ($0.y - ear.y) * v.y }.max() ?? 3; var best = (p: p, s: s, c: Score(p, p.curve(s)).exact - p.spread); guard deep > 4.5, p.spread > 1.5, !barred.contains("siediti") else { return (p, s, false) }
         for a in [0.8, 1.6, 2.4, 3.2] where deep - a > 2.4 { if let t = sitting(a), let q = fresh(t, nil), let u = pick(t, q, false), u.wrong == nil { let c = Score(u, u.curve(q)).exact - u.spread; if c > best.c + 1 { best = (u, q, c) } } }
         return (best.p, best.s, false)
     }

@@ -692,4 +692,29 @@ do {
     check("riferimento: stessi arredi e metri, la quadrata va peggio", quadra <= lunga - 5 && quadraOk <= lungaOk - 4, (quadra, lunga, quadraOk, lungaOk)); check("riferimento: curare la stanza vale", quadraOk >= quadra + 18 && lungaOk >= lunga + 15, (quadra, quadraOk, lunga, lungaOk))
 }
 
+// Gemello digitale: domande, limiti, eco misurata, posizioni.
+do {
+    var p = Project.start; p.room.furniture.append(Furniture(kind: .libreria, x: 0.5, y: p.room.bounds.y1 - 0.2)); p.room.knock = nil; p.done = []; p.tidy()
+    let all = p.queries; print("  domande", all.map { "\($0.id.prefix(9)) \(String(format: "%.2f", $0.swing))" }.joined(separator: ", ")); check("si chiedono muri, tappeto, divano e libreria", all.first?.id == "muri" && ["pavimento", "libri"].allSatisfy { k in all.contains { $0.id == k } } && all.contains { $0.id.hasPrefix("t") } && all.contains { $0.id.hasPrefix("d") })
+    check("solo domande che contano", all.allSatisfy { $0.swing >= 0.02 && $0.answers.count >= 2 })
+    var q = p, n = 0; while let k = q.queries.first, n < 40 { q.reply(k, k.answers[0].id); n += 1 }; check("le domande finiscono", n < 40 && q.queries.isEmpty && q.room.knock == true)
+    var z = p; n = 0; while let k = z.queries.first, n < 40 { z.reply(k, nil); n += 1 }; check("non lo so non cambia niente", n < 40 && z.room == p.room)
+    var m = p; m.reply(m.queries[0], 2); check("muri diversi: uno alla volta", m.queries.first?.id.hasPrefix("muro") == true); while let k = m.queries.first, k.id.hasPrefix("muro") { m.reply(k, k.id == "muro0" ? 1 : 0) }; check("un muro solo di cartongesso", m.room.walls.filter { $0 == .gesso }.count == 1 && m.room.knock == true)
+    var u = p; u.reply(u.queries[0], 1); check("si torna indietro", u.unreply() && u.queries.first?.id == "muri" && !{ var w = p; return w.unreply() }())
+    var v = p; for k in v.room.furniture.indices where v.room.furniture[k].kind == .libreria { v.room.furniture[k].fill = 0.15 }; check("libreria vuota: più eco", v.room.reverb > p.room.reverb * 1.02 && v.room.rumble > p.room.rumble)
+    check("si salva e si rilegge", { var w = q; w.reach = 1; w.still = ["divano"]; w.room.extra = [0, 1, 2, 3, 4, 5]; return (try? JSONDecoder().decode(Project.self, from: JSONEncoder().encode(w))) == w }())
+    // L'eco misurata: una stanza con più roba di quella disegnata.
+    func rows(_ r: Room, _ skip: Set<Int> = []) -> [DecayAudit.BandResult] { (0...5).filter { !skip.contains($0) }.map { DecayAudit.BandResult(hz: Int(Bands.hz[$0]), edt: nil, t20: r.echo($0), t30: nil, split: false) } }
+    var vera = p.room; vera.extra = [0, 3, 6, 8, 8, 7]; func take(_ s: Set<Int> = []) -> Take { Take(ear: p.ear, z: p.earZ, data: [], decay: DecayAudit(rate: 48000, peakSeconds: 0, results: rows(vera, s)), setup: MeasurementSetup(p)) }
+    if let e = Learn.echo(p, [take()]) { var w = p; w.room.extra = e.extra; check("l'eco misurata diventa quella vera", (1...5).allSatisfy { abs(w.room.echo($0) / vera.echo($0) - 1) < 0.01 }); check("i bassi non si toccano", w.room.rumble == p.room.rumble)
+        let before = w.room.reverb; if let k = w.queries.first(where: { $0.id == "pavimento" }) { w.reply(k, 3) }; check("rispondere dopo non cambia l'eco misurata", abs(w.room.reverb - before) < 0.005)
+        let dry = w.room.reverb; w.room.clouds.append(Cloud(x: 2, y: 2)); check("un pannello nuovo conta ancora", w.room.reverb < dry - 0.005)
+    } else { check("l'eco misurata si legge", false) }
+    check("una banda persa si completa", Learn.echo(p, [take([1, 5])]) != nil); check("senza voci non si inventa", Learn.echo(p, [take([2, 3])]) == nil)
+    // I limiti.
+    var a = Project.start; a.speakers = [Pt(x: 0.6, y: 0.5), Pt(x: 3.2, y: 0.5)]; a.tidy(); a.reach = 0; if let s = Sim.solve(a) { let f = a.fixes(s), d = a.choose(f, now: Score(a, a.curve(s))); check("solo spostare: niente da comprare", !f.contains { $0.buy } && d?.buy != true) }
+    a.reach = nil; a.keep("casse", true); a.keep("divano", true); if let s = Sim.solve(a) { let f = a.fixes(s); check("casse e divano restano fermi", f.allSatisfy { q in zip(q.project.speakers, a.speakers).allSatisfy { hypot($0.x - $1.x, $0.y - $1.y) < 0.01 } && hypot(q.project.ear.x - a.ear.x, q.project.ear.y - a.ear.y) < 0.01 }) }
+    // Le posizioni.
+    var b = Project.start; b.tidy(); if let s = Sim.solve(b), let (g, t) = b.settled(s) { let k = g.slack(); print("  margini", k, "voto", String(format: "%.1f", Score(g, g.curve(t)).exact)); check("ogni posizione ha il suo margine", k["casse"] != nil && k["posto"] != nil && k.values.allSatisfy { $0 >= 0 && $0 <= 20 }) }
+}
 print(bad == 0 ? "TUTTO BENE" : "\(bad) ERRORI"); exit(bad == 0 ? 0 : 1)

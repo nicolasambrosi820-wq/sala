@@ -141,13 +141,15 @@ struct Favorite: Codable, Identifiable {
         DispatchQueue.global(qos: .userInitiated).async {
             let r = Learn.fit(p, t) { v in DispatchQueue.main.async { if self.learning != nil { self.learning = v } } }
             DispatchQueue.main.async {
-                self.learning = nil; guard self.current == id, let r else { return }
-                if r.after < r.before - 0.4 { self.edit { $0.room.damp = r.damp; $0.low = r.low; $0.eqOn = false; if let w = r.walls, w.count == $0.room.walls.count { $0.room.walls = w; $0.room.knock = true } }; self.learned = (r.walls.map { $0.contains(.gesso) ? L("Dalla misura i tuoi muri sembrano di cartongesso: li ho cambiati.") + " " : L("Dalla misura i tuoi muri sembrano pieni, non di cartongesso: li ho cambiati.") + " " } ?? "") + L("Fatto. Da adesso i consigli valgono per la tua stanza, non per una da manuale. Errore da \(num(r.before)) a \(num(r.after)) dB.") }
-                else { self.learned = L("Non riesco ad avvicinarmi alla misura. Controlla le misure della stanza, le casse scelte e il punto in cui hai messo il microfono.") }
+                self.learning = nil; guard self.current == id else { return }; var heard = ""
+                if let e = Learn.echo(p, t) { self.edit { $0.room.extra = e.extra }; heard = " " + L("Eco: \(num(e.after, 2)) s misurata, \(num(e.before, 2)) s calcolata. Da adesso vale quella misurata.") }
+                guard let r else { if !heard.isEmpty { self.learned = String(heard.dropFirst()) }; return }
+                if r.after < r.before - 0.4 { self.edit { $0.room.damp = r.damp; $0.low = r.low; $0.eqOn = false; if let w = r.walls, w.count == $0.room.walls.count { $0.room.walls = w; $0.room.knock = true } }; self.learned = (r.walls.map { $0.contains(.gesso) ? L("Dalla misura i tuoi muri sembrano di cartongesso: li ho cambiati.") + " " : L("Dalla misura i tuoi muri sembrano pieni, non di cartongesso: li ho cambiati.") + " " } ?? "") + L("Fatto. Da adesso i consigli valgono per la tua stanza, non per una da manuale. Errore da \(num(r.before)) a \(num(r.after)) dB.") + heard }
+                else { self.learned = L("Non riesco ad avvicinarmi alla misura. Controlla le misure della stanza, le casse scelte e il punto in cui hai messo il microfono.") + heard }
             }
         }
     }
-    func unlearn() { edit { $0.room.damp = 1; $0.low = 1 }; learned = nil }
+    func unlearn() { edit { $0.room.damp = 1; $0.low = 1; $0.room.extra = nil }; learned = nil }
     var reference: Project?
     private(set) var referenceCurve: Curve?
     private(set) var heat: Project.Heat?
@@ -362,7 +364,7 @@ struct Favorite: Codable, Identifiable {
     var trust: Trust { Trust(project, measured: measured != nil) }
     /// Avanti o indietro nelle domande iniziali. L'ultima ti fa mettere le cose al loro posto.
     func ask(_ k: Int?) {
-        if let old = project.ask, (k ?? 9) > old { mark(["stanza", "casse", "sub", "ampli", "posto"][min(4, old)]) }
+        if let old = project.ask, old < 5, (k ?? 9) > old { mark(["stanza", "casse", "sub", "ampli", "posto"][min(4, old)]) }
         edit("domande") { if k == nil { $0.redo = nil } else if $0.ask == nil { $0.redo = true }; $0.ask = k }; panel = nil; selected = nil; arranging = k == 4; if k == nil { go(.better) }
     }
     /// Il primo risultato con le sole misure della stanza. Casse e posizioni restano d'esempio, e la schermata lo dice.
@@ -373,6 +375,13 @@ struct Favorite: Codable, Identifiable {
     /// Segna un passo della guida come fatto, senza entrare in Annulla.
     func mark(_ id: String) { guard !project.done.contains(id) else { return }; project.done.append(id); save() }
     private(set) var fixes: [Project.Fix]?
+    /// Di quanti centimetri si può sbagliare ogni posizione della mossa proposta.
+    private(set) var slack: [String: Int] = [:]
+    @ObservationIgnored private var slackJob = 0
+    private func gauge() {
+        slackJob += 1; let mine = slackJob; slack = [:]; guard let q = best, !q.buy, q.id != "dsp" else { return }; let p = q.project
+        DispatchQueue.global(qos: .utility).async { let r = p.slack(); DispatchQueue.main.async { if self.slackJob == mine { withAnimation { self.slack = r } } } }
+    }
     private(set) var fixing = false
     /// Richiude la proposta e torna al problema.
     func dropFixes() { fixes = nil; note = nil }
@@ -384,7 +393,7 @@ struct Favorite: Codable, Identifiable {
         consultJob?.cancel(); if project.plan.isEmpty, trail != nil { trail = nil }
         guard tab == .better, project.car == nil, project.ask == nil, project.plan.isEmpty, fixes == nil else { return }
         // Già cercata per questa stessa disposizione (per esempio dopo un annulla): si rivede subito.
-        if key == solvedKey, let f = found.first(where: { $0.0 == bare(project) }) { withAnimation { fixes = f.1 }; trail = best.flatMap { Store.trail(project, $0.project) }; return }
+        if key == solvedKey, let f = found.first(where: { $0.0 == bare(project) }) { withAnimation { fixes = f.1 }; trail = best.flatMap { Store.trail(project, $0.project) }; gauge(); return }
         let w = DispatchWorkItem { [weak self] in guard let self, self.tab == .better, self.project.plan.isEmpty, self.fixes == nil, !self.fixing, !self.busy, self.key == self.solvedKey else { return }; self.compare() }; consultJob = w; DispatchQueue.main.asyncAfter(deadline: .now() + 0.7, execute: w)
     }
     /// Le mosse già cercate, per disposizione: spunte, passi e fase di Costruisci non contano.
@@ -426,7 +435,7 @@ struct Favorite: Codable, Identifiable {
         // Meno importante della grafica: la ricerca usa tutti i processori per qualche secondo, e a pari importanza la stanza andava a scatti proprio all'apertura.
         DispatchQueue.global(qos: .utility).async { let f = p.fixes(s, h); DispatchQueue.main.async {
             guard self.hunt === h else { return }; self.hunt = nil; self.fixing = false
-            if self.bare(self.project) == self.bare(p) { self.found.removeAll { $0.0 == self.bare(p) }; self.found.append((self.bare(p), f)); if self.found.count > 8 { self.found.removeFirst() }; put(f) } else { self.consult() }
+            if self.bare(self.project) == self.bare(p) { self.found.removeAll { $0.0 == self.bare(p) }; self.found.append((self.bare(p), f)); if self.found.count > 8 { self.found.removeFirst() }; put(f); self.gauge() } else { self.consult() }
         } }
     }
     /// La stanza è cambiata: la ricerca vecchia non serve più e non deve far aspettare quella nuova.
