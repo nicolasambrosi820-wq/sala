@@ -425,7 +425,7 @@ struct RackStage: UIViewRepresentable {
         let v = RackView(), s = store; v.topInset = context.environment.dynamicTypeSize.isAccessibilitySize ? 132 : 100; v.setInset(inset, side: side, animated: false)
         v.onSwap = { a, b in s.edit { p in if let k = p.room.furniture.firstIndex(where: { $0.id == id }) { p.room.furniture[k].swap(a, b) } } }
         v.onSlot = { n in withAnimation(.sala) { s.slot = n } }; v.onWire = { w in withAnimation(.sala) { s.wire = w } }; v.onStep = { n in DispatchQueue.main.async { withAnimation(.sala) { s.riteStep = n } } }
-        v.onWake = { q in s.wake(q) }; v.onPlug = { t, h, bad in withAnimation(.sala) { s.plug(t, h, bad) } }; return v
+        v.onWake = { q in s.wake(q) }; v.onPlug = { t, h, bad in withAnimation(.sala) { s.plug(t, h, bad) } }; s.backShot = { [weak v] in v?.portrait() }; return v
     }
     func updateUIView(_ v: RackView, context: Context) {
         _ = Rete.shared.fresh; v.night(scheme == .dark); guard let f = store.project.room.furniture.first(where: { $0.id == id }) else { return }

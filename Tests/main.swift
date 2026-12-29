@@ -651,6 +651,14 @@ do {
     let want = 0.25 * pow(Ready.normata.project.room.volume / 100, 1.0 / 3); check("stanze: la sala da laboratorio sta nella norma", abs(n - want) < 0.05, [n, want]); check("stanze: il monolocale è una casa normale", m > 0.2 && m < 0.8, m)
     check("stanze: negozio più asciutto di casa, loft più lungo", echo(.negozio) < m && echo(.loft) > m, [echo(.negozio), m, echo(.loft)]); check("stanze: ognuna ha il suo nome", Set(Ready.allCases.map(\.name)).count == Ready.allCases.count); for r in Ready.allCases { let p = r.project; check("stanze \(r): casse davanti, senza errori di posto", p.wrong == nil, p.wrong as Any) }
 }
+// I giochi: la mossa giusta la decide il motore, non noi.
+do {
+    for c in Caso.allCases { let m = c.marks; check("difetto \(c): la mossa giusta rende almeno 6 punti", m.then[0] - m.now >= 6, m); check("difetto \(c): le altre no", m.then.dropFirst().allSatisfy { $0 - m.now <= 2 }, m); check("difetto \(c): ordine completo", Set(c.order) == [0, 1, 2]) }
+    for w in Cliente.allCases { let b = Spesa.best(w); check("budget \(w): una spesa giusta c'è", b.map { $0.0.sum <= 500 && $0.0.missing == nil } == true, b?.0.sum as Any) }
+    var s = Spesa(who: .dischi); check("budget: senza casse non parte", s.missing != nil); s.toggle(.find("Stage A130")); s.toggle(.find("piatto")); check("budget: casse passive vogliono l'ampli", s.missing != nil); s.toggle(.find("A-S201")); check("budget: troppo", s.sum == 605 && s.missing != nil); s.toggle(.find("R1280DB")); check("budget: una coppia per volta, e l'ampli è di troppo", s.items.filter { $0.kind == .casse }.count == 1 && s.missing == nil && s.waste != nil)
+    check("budget: ogni pezzo esiste nel catalogo", Merce.all.allSatisfy { m in m.kind == .casse ? Catalog.speakers.contains { $0.name == m.id } : m.kind == .ampli ? Amps.all.contains { $0.name == m.id } : true })
+    for d in Decade.allCases { let p = d.project; check("museo \(d): in ordine e niente si tocca", p.wrong == nil && p.room.furniture.filter { $0.kind == .rack }.flatMap { p.rackNotes($0) }.isEmpty && p.items.allSatisfy { i in p.position(i).map { !p.collides(i, $0.x, $0.y) } ?? true } && p.amp.model != nil) }
+}
 // La cura: le ore salgono coi dischi e avvisano al momento giusto.
 do {
     let g = GearPiece(kind: .giradischi, name: "X"), a = GearPiece(kind: .ampli, name: "Y"); var t = Taccuino(); t.records = [Record(title: "Uno")]; let id = t.records[0].id

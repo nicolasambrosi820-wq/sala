@@ -16,6 +16,9 @@ struct Favorite: Codable, Identifiable {
     var rackAR = false
     /// Il banco dell'ampli a valvole, a tutto schermo.
     var bench: Officina?
+    /// Il gioco del difetto: quale stanza, che mossa hai provato, i voti fatti dal motore.
+    @ObservationIgnored var backShot: (() -> UIImage?)?
+    var mystery: Caso?, tried: Int?, marks: (now: Int, then: [Int])?
     static let shared = Store()
     private(set) var project = Project.start
     private(set) var solution: Solution?
@@ -92,7 +95,7 @@ struct Favorite: Codable, Identifiable {
     var measured: [Double]? { takes.last {  $0.ear == project.ear && $0.holds(project) }?.data }
     /// La storia: ogni misura e ogni mossa fatta davvero.
     private(set) var diary: [Leaf] = []
-    private func write(_ say: String, _ d: [Double]? = nil) { guard project.car == nil, let c = curve else { return }; diary.append(Leaf(date: .now, project, score: Score(project, c).total, flat: c.flat, data: d, say: say)); if diary.count > 60 { diary.removeFirst() } }
+    private func write(_ say: String, _ d: [Double]? = nil) { guard project.car == nil, let c = curve else { return }; if !visiting, Score(project, c).total >= 80 { Notebook.shared.edit { $0.feats.insert("ottanta") } }; diary.append(Leaf(date: .now, project, score: Score(project, c).total, flat: c.flat, data: d, say: say)); if diary.count > 60 { diary.removeFirst() } }
     func forget() { let e = project.ear
         if let i = takes.lastIndex(where: { $0.ear == e && $0.holds(project) }) { takes.remove(at:i); learned = nil; save() } }
     func remember(_ d: [Double], decay: DecayAudit? = nil) { takes.append(Take(ear: project.ear, z: project.earZ, data: d, spots: project.speakers + project.subs.map { Pt(x: $0.x, y: $0.y) }, decay: decay, setup: MeasurementSetup(project), timestamp: Date())); write("", d); learned = nil; save() }
@@ -250,9 +253,16 @@ struct Favorite: Codable, Identifiable {
     /// Una stanza già arredata, con un problema vero da sistemare: si prova l'app prima di misurare la propria.
     func example() { add(Saved(name: free(L("Stanza di esempio")), project: .start)) }
     /// Entra in una stanza pronta. È solo una visita: uscendo si butta.
-    func visit(_ r: Ready) { flush(); let was = current; add(Saved(name: r.name, project: r.project)); came = was; tab = .room; Notebook.shared.edit { $0.feats.insert("stanza." + r.rawValue) } }
+    func visit(_ r: Ready) { enter(r.name, r.project); Notebook.shared.edit { $0.feats.insert("stanza." + r.rawValue) } }
+    func visit(_ d: Decade) { enter(d.name, d.project); Notebook.shared.edit { $0.feats.insert("museo." + d.rawValue) } }
+    private func enter(_ n: String, _ p: Project) { if visiting { home() }; flush(); let was = current; add(Saved(name: n, project: p)); came = was; tab = .room }
+    func play(_ c: Caso) {
+        enter(c.name, c.project); mystery = c; tried = nil; marks = nil
+        Task { let m = await Task.detached(priority: .userInitiated) { Deep.run { c.marks } }.value; if mystery == c { withAnimation(.sala) { marks = m } } }
+    }
+    func attempt(_ n: Int?) { guard let c = mystery else { return }; tried = n; edit { $0 = n.map { c.after($0) } ?? c.project }; if n == 0 { Notebook.shared.edit { $0.feats.insert("difetto." + c.rawValue) } } }
     var visiting: Bool { project.visit == true }
-    func home() { guard visiting else { return }; let k = copies, r = Impianto(project), was = came; came = nil; deleteCurrent(to: was); tab = .room; if !k.isEmpty { edit { $0.copy(k, from: r) } } }
+    func home() { guard visiting else { return }; mystery = nil; tried = nil; marks = nil; let k = copies, r = Impianto(project), was = came; came = nil; deleteCurrent(to: was); tab = .room; if !k.isEmpty { edit { $0.copy(k, from: r) } } }
     /// Cambia l'aspetto senza rifare i conti.
     func style(_ f: (inout Project) -> Void) { var p = project; f(&p); guard p != project else { return }; project = p; save() }
     func open(_ s: Famous) { add(Saved(name: free(s.name), project: s.project)) }

@@ -2811,3 +2811,94 @@ Tanto spazio aiuta i bassi, ma mattoni e vetro allungano l'eco: servono tappeti 
 Il tetto inclinato manda i rimbalzi altrove. I bassi no: quelli dipendono ancora da quanto è lunga e larga la stanza.	The sloped roof sends reflections elsewhere. Not the bass: that still depends on how long and wide the room is.
 Casse piccole vicino a te: senti più loro e meno la stanza.	Small speakers close to you: you hear more of them and less of the room.
 Moquette, legno e divani: qui l'eco è più corta che in tante case. Per questo la stessa cassa, a casa tua, suona diversa.	Carpet, wood and sofas: the echo here is shorter than in many homes. That's why the same speaker sounds different at your place.
+Vuole i vinili	Wants vinyl
+Ascolta dal telefono	Listens from a phone
+Ha un salotto grande	Has a big living room
+Camera di 14 metri quadri. Il giradischi ci deve essere.	A 14 square metre room. A turntable is a must.
+Camera di 14 metri quadri. Niente dischi, solo che suoni bene.	A 14 square metre room. No records, it just has to sound good.
+Salotto di 30 metri quadri: deve anche riempirsi.	A 30 square metre living room: the sound has to fill it.
+Mancano le casse.	The speakers are missing.
+Queste casse vogliono un ampli.	These speakers need an amp.
+Manca da dove esce la musica.	Nothing to play music from yet.
+Voleva i vinili: serve un giradischi.	They wanted vinyl: you need a turntable.
+Sono {} € di troppo.	That is {} € too much.
+Queste casse hanno già l'ampli dentro: quello in più non serve.	These speakers already have an amp inside: you don't need another.
+Il telefono che hai già	The phone you already have
+Tappeto grande	Large rug
+Tende pesanti	Heavy curtains
+Anni 50	The 50s
+Anni 60	The 60s
+Anni 70	The 70s
+Anni 80	The 80s
+Anni 90	The 90s
+Anni 2000	The 2000s
+Anni 2010	The 2010s
+Oggi, in salotto	Today, at home
+Quando bastava una cassa	When one speaker was enough
+Arrivano in due	Now there are two
+Il mobile diventa un altare	The cabinet becomes an altar
+Cassette e dischi d'argento	Tapes and silver discs
+Il cinema entra in casa	Cinema comes home
+La musica diventa un file	Music becomes a file
+Tornano i dischi	Records are back
+Pochi pezzi, tutto in rete	Few boxes, all online
+Si ascoltava in mono: di casse ne bastava una, qui ne vedi due. I dischi stereo arrivano nei negozi nel 1958.	People listened in mono: one speaker was enough, here you see two. Stereo records reach the shops in 1958.
+Lo stereo entra nelle case: due casse, e la voce compare in mezzo dove non c'è niente. Nel 1963 nasce la cassetta.	Stereo comes home: two speakers, and the voice appears in between, where there is nothing. The cassette is born in 1963.
+Ampli grandi, bobine, lancette e casse da pavimento. L'impianto si mette in mostra.	Big amps, reels, needles and large speakers. The system is on display.
+Nel 1982 arriva il CD: niente fruscio e niente puntina. Intanto tutti copiano cassette.	The CD arrives in 1982: no hiss and no stylus. Meanwhile everyone copies tapes.
+Cinque casse e un sub: i film si sentono intorno. Nel 1992 esce il MiniDisc.	Five speakers and a sub: films play all around you. The MiniDisc comes out in 1992.
+Migliaia di canzoni in tasca. Tanti impianti finiscono in cantina.	Thousands of songs in your pocket. Many systems end up in the cellar.
+Il vinile torna a crescere ogni anno, insieme allo streaming: uno per il gesto, l'altro per la comodità.	Vinyl grows again every year, along with streaming: one for the ritual, the other for convenience.
+Un apparecchio solo fa da lettore e da ampli. La differenza la fa la stanza, come nel 1958.	One box is both player and amp. The room makes the difference, just like in 1958.
+Tutto il museo, sala per sala	The whole museum, room by room
+Trova tutti i difetti	Find every fault
+Accontenta tutti con 500 €	Please everyone with 500 €
+La tua stanza sopra 80	Your room above 80
+Indovina il difetto	Guess the fault
+Una stanza suona male per una cosa sola. Trovala.	A room sounds bad for just one reason. Find it.
+500 € da spendere bene	500 € well spent
+Il miglior impianto con quei soldi	The best system for that money
+Le stanze e le date sono di allora, gli apparecchi sono di oggi e gli somigliano.	The rooms and dates are from back then, the gear is from today and looks similar.
+Cosa sposti?	What do you move?
+Era quello	That was it
+Non era quello	That wasn't it
+Voto: da {} a {}	Score: from {} to {}
+Rimetti com'era e riprova	Put it back and try again
+Prossima stanza	Next room
+Chi compra	Who is buying
+Meglio di così non si può: {}	You can't do better: {}
+Il tuo fa {}, si arriva a {}	Yours gets {}, the best is {}
+Con {} €: {}.	With {} €: {}.
+Nel voto contano casse, posto e stanza. Tappeto e tende spesso valgono più di una cassa più cara.	The score counts speakers, placement and room. A rug and curtains are often worth more than pricier speakers.
+Le provo tutte…	Trying them all…
+Prova l'impianto	Try the system
+Prezzi visti in negozi italiani a dicembre 2026 e arrotondati, tappeto e tende a spanne. Cambiano spesso.	Prices seen in Italian shops in December 2026 and rounded, rug and curtains are rough guesses. They change often.
+Da dove esce la musica	Where the music comes from
+Per la stanza	For the room
+Collegato da me	Wired by me
+1 cavo, al posto giusto	1 cable, in the right place
+{} cavi, tutti al posto giusto	{} cables, all in the right place
+I miei cavi	My cables
+Condividi la foto dei cavi	Share the picture of the cables
+Museo dell'hi-fi	Hi-fi museum
+Una sala per decennio, dagli anni 50 a oggi	One room per decade, from the 50s to today
+Stanza {}	Room {}
+La voce è lontana e impastata.	The voice is distant and muddy.
+Da una parte rimbomba, dall'altra no.	One side booms, the other doesn't.
+Il cantante sta tutto da una parte.	The singer is all on one side.
+Sembra una cassa sola: niente larghezza.	It sounds like a single speaker: no width.
+La voce arriva dal soffitto, sottile.	The voice comes from the ceiling, thin.
+Sposta la pianta nell'altro angolo	Move the plant to the other corner
+Una pianta è bella, ma per il suono non fa quasi niente.	A plant looks nice, but it does almost nothing for the sound.
+Avvicina il tappeto alle casse	Move the rug closer to the speakers
+Il tappeto serve, ma stava già nel posto che conta: fra te e le casse.	The rug helps, but it was already where it matters: between you and the speakers.
+Porta il divano avanti	Bring the sofa forward
+Da lontano senti più la stanza che le casse. Più vicino la voce torna davanti a te.	From far away you hear the room more than the speakers. Closer, the voice is back in front of you.
+Togli la cassa dall'angolo	Take the speaker out of the corner
+Nell'angolo tre superfici spingono i bassi. E con una cassa più lontana il centro si sposta.	In a corner three surfaces boost the bass. And with one speaker further away, the centre shifts.
+Rimetti il divano al centro	Put the sofa back in the middle
+La cassa più vicina arriva prima e più forte: l'orecchio crede che tutto venga da lì.	The closer speaker arrives sooner and louder: your ear thinks everything comes from there.
+Allontana le casse tra loro	Move the speakers apart
+Casse e orecchie devono fare un triangolo con i lati quasi uguali.	Speakers and ears should form a triangle with almost equal sides.
+Abbassa le casse all'altezza delle orecchie	Lower the speakers to ear height
+Gli acuti vanno dritti come una torcia: se passano sopra la testa, li senti di meno.	Treble goes straight like a torch beam: if it passes over your head, you hear less of it.

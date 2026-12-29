@@ -24,7 +24,7 @@ struct Turned<C: View>: View {
     var body: some View { if CommandLine.arguments.contains("orizzontale") { GeometryReader { g in content().frame(width: g.size.height, height: g.size.width).rotationEffect(.degrees(-90)).position(x: g.size.width / 2, y: g.size.height / 2) }.ignoresSafeArea() } else { content() } }
 }
 
-enum Panel: Hashable { case pad(UUID), room, system, improve, wall(Int), furniture(UUID), listen, measure, score, templates, step(Craft), trust, sound, pickSpeaker, pickSub, pickAmp, pickSurround, speakers, sub, amp, format, todo, manage, settings, story, more, gear, doors, things, piece(GearPiece.Kind), decks, units(Gear), cabinet(UUID), shelf(UUID, Int), records, mood, dream, explore, today, quiz, recap, recipes, clip, spot(Spot), discover, lesson(Lesson) }
+enum Panel: Hashable { case pad(UUID), room, system, improve, wall(Int), furniture(UUID), listen, measure, score, templates, step(Craft), trust, sound, pickSpeaker, pickSub, pickAmp, pickSurround, speakers, sub, amp, format, todo, manage, settings, story, more, gear, doors, things, piece(GearPiece.Kind), decks, units(Gear), cabinet(UUID), shelf(UUID, Int), records, mood, dream, explore, today, quiz, recap, recipes, clip, spot(Spot), discover, museum, fivehundred, lesson(Lesson) }
 /// Le pagine per scegliere e regolare, che si aprono anche da sole.
 enum Spot: Hashable { case buy, budget, results, duel, arm, guide, reliable, wall, pads, materials }
 
@@ -242,7 +242,7 @@ struct HomeView: View {
     @ViewBuilder private var card: some View {
         if showsCard {
             Group {
-                if let id = store.rack, !building { RackCard(id: id) } else if store.visiting { VisitCard() } else if asking, !(store.arranging && store.selected != nil) { SetupCard(at: store.project.ask ?? 0) } else if let i = focus { ItemCard(item: i) } else if store.arranging { arrange } else { switch store.tab { case .better: SoundCard(); case .room: if auto { CarCard() } else { RoomCard() }; case .build: BuildCard() } }
+                if let id = store.rack, !building { RackCard(id: id) } else if let c = store.mystery, store.visiting { MysteryCard(at: c) } else if store.visiting { VisitCard() } else if asking, !(store.arranging && store.selected != nil) { SetupCard(at: store.project.ask ?? 0) } else if let i = focus { ItemCard(item: i) } else if store.arranging { arrange } else { switch store.tab { case .better: SoundCard(); case .room: if auto { CarCard() } else { RoomCard() }; case .build: BuildCard() } }
             }
             .frame(maxWidth: 560).frame(maxWidth: .infinity).transition(.swap)
         }
@@ -381,6 +381,10 @@ struct HomeView: View {
             case "sogno": store.go(.room); store.panel = .dream
             case "desideri": store.dream(true); store.edit { p in p.speaker = Catalog.all.first { $0.name == "Cornwall IV" } ?? p.speaker; p.speakerZ = 0; p.pick(Amps.all.first { $0.name == "MA252" } ?? Amps.all[0]); p.bringDeck(); p.deck = "td1601"; p.tidy() }; store.go(.room); store.panel = .dream
             case "esplora": store.go(.room); store.panel = .explore
+            case "museo": store.go(.room); store.panel = .museum
+            case "budget500": store.go(.room); store.panel = .fivehundred
+            case let q where q.hasPrefix("museo_"): if let d = Decade(rawValue: String(q.dropFirst(6))) { store.visit(d) }
+            case let q where q.hasPrefix("difetto_"): if let c = Caso(rawValue: String(q.dropFirst(8))) { store.play(c) }
             case "banco_monta", "banco_mezzo", "banco_acceso": store.go(.room); store.bench = .monta
             case "banco_smonta": store.go(.room); store.bench = .smonta
             case "banco_restauro": store.go(.room); store.bench = .restauro
