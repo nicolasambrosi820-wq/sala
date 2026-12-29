@@ -2404,3 +2404,4 @@ A {} Hz tutti i lati risuonano insieme: quella nota si gonfia e accanto resta un
 A {} Hz una risonanza resta da sola e copre le note vicine.	At {} Hz one resonance stands alone and covers the notes around it.
 Più risonanze cadono intorno a {} Hz: quella nota si gonfia.	Several resonances fall around {} Hz: that note swells.
 Aiutano trappole grandi negli angoli.	Large bass traps in the corners help.
+Misure della stanza	Room size
