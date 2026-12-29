@@ -386,7 +386,6 @@ Arrivano tutti allo stesso volume.	They all arrive at the same volume.
 Misurato	Measured
 Stima buona	Good estimate
 Stima	Estimate
-Misure della stanza	Room size
 Le hai messe tu.	You entered it.
 Sono ancora quelle di partenza.	Still the starting values.
 Misure scritte da te.	Entered by you.
@@ -2374,3 +2373,34 @@ Un altro ampli	Another amp
 Proponi altro	Suggest something else
 Tipo semplice	Simple type
 Scegli un modello vero	Choose a real model
+Togli il mobile tra te e la cassa.	Move the furniture between you and the speaker.
+Fai un triangolo con i lati uguali tra te e le due casse.	Make a triangle with equal sides between you and the two speakers.
+Porta i tweeter all'altezza delle orecchie.	Bring the tweeters to ear height.
+Stacca le casse dai muri.	Move the speakers away from the walls.
+Metti un tappeto davanti alle casse, poi tende o pannelli dove il suono rimbalza.	Put a rug in front of the speakers, then curtains or panels where the sound bounces.
+Sposta te o le casse di 20-30 cm. Alzare quella nota con l'equalizzatore non serve.	Move yourself or the speakers by 20-30 cm. Boosting that note with the equaliser does not help.
+Prima sposta casse e divano. Poi trappole negli angoli, e l'equalizzatore solo per abbassare le note forti.	Move speakers and sofa first. Then bass traps in the corners, and the equaliser only to lower loud notes.
+Più giù ci arriva solo un sub. Non è un errore.	Only a sub goes lower. It is not a mistake.
+Siediti più vicino o ascolta più piano. Un sub toglie fatica ai woofer.	Sit closer or listen more quietly. A sub takes the strain off the woofers.
+È il limite di queste casse, non un errore.	It is the limit of these speakers, not a mistake.
+Serve un ampli più potente, oppure siediti più vicino.	You need a more powerful amp, or sit closer.
+È quasi vuota: il suono rimbalza e resta nell'aria.	It is almost empty: the sound bounces and stays in the air.
+Togli qualcosa di morbido.	Remove something soft.
+Metti trappole negli angoli, dal pavimento al soffitto.	Put bass traps in the corners, from floor to ceiling.
+Aggiungi un tappeto, tende pesanti e una libreria piena.	Add a rug, heavy curtains and a full bookcase.
+Cosa toglie punti	What costs points
+Spostando le cose non si guadagna altro. Resta quello che leggi qui sopra.	Moving things gains nothing more. What is left is listed above.
+Spostare non basta	Moving is not enough
+Voci già chiare, ma qualche rimbalzo si sente ancora.	Voices are already clear, but some reflections are still audible.
+Metti tende o pannelli dove il suono rimbalza.	Put curtains or panels where the sound bounces.
+Reggono i picchi. Un altoparlante apposta per le voci farebbe di più.	They handle peaks. A dedicated midrange driver would do more.
+Aggiungi tende pesanti, una libreria piena o qualche pannello.	Add heavy curtains, a full bookcase or a few panels.
+I bassi restano nell'aria un po' più del giusto.	The bass stays in the air a little too long.
+Risonanze	Resonances
+Le misure non si cambiano. Trappole grandi negli angoli smorzano queste note.	You can't change the size. Large bass traps in the corners damp these notes.
+Le risonanze sono ben divise tra le note.	The resonances are spread well across the notes.
+A {} Hz {} e {} risuonano insieme: quella nota si gonfia e accanto resta un vuoto.	At {} Hz {} and {} resonate together: that note swells and leaves a gap next to it.
+A {} Hz tutti i lati risuonano insieme: quella nota si gonfia e accanto resta un vuoto.	At {} Hz all sides resonate together: that note swells and leaves a gap next to it.
+A {} Hz una risonanza resta da sola e copre le note vicine.	At {} Hz one resonance stands alone and covers the notes around it.
+Più risonanze cadono intorno a {} Hz: quella nota si gonfia.	Several resonances fall around {} Hz: that note swells.
+Aiutano trappole grandi negli angoli.	Large bass traps in the corners help.

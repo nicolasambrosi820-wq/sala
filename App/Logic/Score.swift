@@ -2,14 +2,32 @@ import Foundation
 
 /// Quanto rende il tuo impianto nella tua stanza, da 0 a 100. Non giudica la marca: conta solo quello che si può calcolare.
 struct Score: Equatable {
-    struct Part: Identifiable, Equatable { var id: String, name: String, say: String, points: Int, weight: Double }
+    struct Part: Identifiable, Equatable { var id: String, name: String, say: String, points: Int, weight: Double, todo = "" }
     var parts: [Part]
-    /// Media geometrica: una voce ottima non può nascondere una pessima.
-    /// Posizione e potenza sono il minimo per ascoltare bene: se mancano tolgono punti, se ci sono non ne regalano.
-    var exact: Double {
-        func mean(_ q: [Part]) -> Double { let w = q.reduce(0) { $0 + $1.weight }; return w > 0 ? exp(q.reduce(0) { $0 + log(max(5, Double($1.points))) * $1.weight } / w) : 0 }
-        var q = parts.filter { $0.id != "posto" && $0.id != "potenza" }; for g in parts where g.id == "posto" || g.id == "potenza" { if Double(g.points) < mean(q) { q.append(g) } }; return mean(q)
+    /// Le voci che contano. Posizione e potenza sono il minimo per ascoltare bene: se mancano tolgono punti, se ci sono non ne regalano.
+    private var counted: [Part] {
+        var q = parts.filter { $0.id != "posto" && $0.id != "potenza" }; for g in parts where g.id == "posto" || g.id == "potenza" { if Double(g.points) < Self.mean(q) { q.append(g) } }; return q
     }
+    private static func mean(_ q: [Part]) -> Double { let w = q.reduce(0) { $0 + $1.weight }; return w > 0 ? exp(q.reduce(0) { $0 + log(max(5, Double($1.points))) * $1.weight } / w) : 0 }
+    /// Il voto più alto che un difetto lascia prendere. Una stanza che rimbomba resta tale anche con casse ottime.
+    /// Bassi profondi e casse non mettono un tetto: una cassa piccola non è un errore.
+    static func roof(_ p: Part) -> Double {
+        let table: [(Double, Double)] = [(0, 15), (20, 38), (45, 58), (66, 76), (86, 92), (96, 100)]
+        guard ["posto", "scena", "regolari", "stanza", "potenza", "modi"].contains(p.id) else { return 100 }
+        // Le risonanze dove siedi si contano già nei bassi: qui abbassano il tetto la metà degli altri difetti.
+        let v = p.id == "modi" ? 50 + Double(p.points) / 2 : Double(p.points)
+        for (a, b) in zip(table, table.dropFirst()) where v <= b.0 { return a.1 + (b.1 - a.1) * max(0, v - a.0) / (b.0 - a.0) }; return 100
+    }
+    /// Media geometrica con un tetto: il difetto più grave decide quasi tutto. Resta un po' di media, così ogni miglioramento vero si vede.
+    var exact: Double { let q = counted, m = Self.mean(q), top = q.map(Self.roof).min() ?? 100; return min(m, top) * 0.85 + m * 0.15 }
+    /// Quanti punti toglie ogni voce, dalla più pesante. La somma è quello che manca per arrivare a 100.
+    var losses: [(part: Part, points: Double)] {
+        let q = counted, w = q.reduce(0) { $0 + $1.weight }, m = Self.mean(q); guard w > 0 else { return [] }
+        let share = q.map { $0.weight * log(100 / max(5, Double($0.points))) }, all = share.reduce(0, +), low = q.indices.min { Self.roof(q[$0]) < Self.roof(q[$1]) }
+        return q.indices.map { i in (q[i], (all > 0 ? (100 - m) * share[i] / all : 0) + (i == low ? m - exact : 0)) }.filter { $0.1 >= 0.5 }.sorted { $0.1 > $1.1 }
+    }
+    /// Solo i difetti veri: una voce già buona non si mostra come problema.
+    var faults: [(part: Part, points: Double)] { losses.filter { $0.part.points < 90 } }
     var total: Int { Int(exact.rounded()) }
     var name: String { switch total { case ..<45: L("Da sistemare"); case ..<65: L("Può dare molto di più"); case ..<80: L("Buona base"); case ..<90: L("Quasi al meglio"); default: L("Messo al meglio") } }
     /// Tra due valori noti si va dritti, fuori ci si ferma.
@@ -17,9 +35,9 @@ struct Score: Equatable {
         guard let a = p.first, let z = p.last else { return 0 }; if v <= a.0 { return Int(a.1) }; if v >= z.0 { return Int(z.1) }
         for (a, b) in zip(p, p.dropFirst()) where v <= b.0 { return Int((a.1 + (b.1 - a.1) * (v - a.0) / (b.0 - a.0)).rounded()) }; return Int(z.1)
     }
-    /// Scarto medio delle note da `f0` a 120 Hz, con la stessa media corta di `Audio.flatness`.
-    static func even(_ d: [Double], from f0: Double) -> Double {
-        var v: [Double] = []; for i in 1..<(Sim.nf - 1) where Sim.freqs[i] >= f0 && Sim.freqs[i] <= 120 { v.append((d[i - 1] + d[i] * 2 + d[i + 1]) / 4) }
+    /// Scarto medio delle note da `f0` a `top` Hz, con la stessa media corta di `Audio.flatness`.
+    static func even(_ d: [Double], from f0: Double, to top: Double = 120) -> Double {
+        var v: [Double] = []; for i in 1..<(Sim.nf - 1) where Sim.freqs[i] >= f0 && Sim.freqs[i] <= top { v.append((d[i - 1] + d[i] * 2 + d[i + 1]) / 4) }
         guard v.count > 8 else { return Audio.flatness(d) }; let m = v.reduce(0, +) / Double(v.count); return (v.reduce(0) { $0 + ($1 - m) * ($1 - m) } / Double(v.count)).squareRoot()
     }
     /// Energia dei rimbalzi nei primi millisecondi rispetto al suono diretto, media delle casse. Sotto i 600 Hz una cassa suona anche all'indietro, quindi conta pure il muro dietro.
@@ -47,7 +65,9 @@ struct Score: Equatable {
         let s = Sound(sum), even = s.lows.map { min(flat, $0 > 26 ? Self.even(sum, from: $0) : flat) }.reduce(0, +) / Double(max(1, s.lows.count))
         // Una nota sola fuori posto pesa per quanto è fuori. I rimbombi si sentono più dei buchi (Bücklein 1981), quindi costano di più.
         let high = ramp(s.peak?.db ?? 0, [(5, 100), (6, 90), (8, 70), (11, 50), (15, 30)]), hole = ramp(-(s.dip?.db ?? 0), [(6, 100), (10, 82), (15, 62), (22, 45), (30, 35)])
-        return min(ramp(even, [(1.8, 100), (3, 86), (4.5, 66), (6.5, 42), (10, 12)]), high, hole)
+        // Anche tra 120 e 200 Hz: è la stessa banda della frase "Bassi un po' irregolari". Se la frase compare, il voto lo deve dire.
+        let whole = min(flat, Self.even(sum, from: max(26, s.low), to: 200)), wide = ramp(whole, [(2.8, 100), (3.8, 88), (4.5, 76), (6.5, 48), (10, 15)])
+        return min(ramp(even, [(1.8, 100), (3, 86), (4.5, 66), (6.5, 42), (10, 12)]), wide, high, hole)
     }
     init(_ p: Project, sum: [Double], flat: Double, side: [[Double]] = []) {
         let s = Sound(sum); parts = []
@@ -61,36 +81,42 @@ struct Score: Equatable {
             place = max(5, min(Self.ramp(abs(a - 58), [(6, 100), (14, 88), (26, 62), (34, 45), (50, 36)]) - Int(min(25, abs(d[0] - d[1]) * 70)) - Int(tight * 30), Self.ramp(abs(d[0] - d[1]), [(0.2, 100), (0.28, 60), (0.45, 30)]), Self.ramp(d.min()! - p.least, [(-0.6, 32), (-0.25, 60), (-0.1, 100)]), Self.ramp(facing, [(0, 5), (0.6, 20), (0.8, 60), (0.92, 100)]), Self.ramp(ahead.min()!, [(-0.3, 5), (0.15, 40), (0.5, 100)]), Self.ramp(hide, [(0, 100), (1, 8)])))
             if a < 48 || a > 66 || abs(d[0] - d[1]) >= 0.08 { place = min(place, 86) } // stessi limiti del controllo completo
         }
-        parts.append(Part(id: "posto", name: L("Posizione"), say: bad?.title ?? (place > 87 ? L("Tu e le casse siete messi bene.") : L("Quasi un triangolo: si può affinare.")), points: place, weight: 12))
+        parts.append(Part(id: "posto", name: L("Posizione"), say: bad?.title ?? (place > 87 ? L("Tu e le casse siete messi bene.") : L("Quasi un triangolo: si può affinare.")), points: place, weight: 12, todo: bad == .covered ? L("Togli il mobile tra te e la cassa.") : L("Fai un triangolo con i lati uguali tra te e le due casse.")))
         // Quanto i primi rimbalzi si mescolano al suono diretto: attaccate al muro o in mezzo ai mobili arrivano subito e forti.
         // Gli alti vanno dritti: se il tweeter punta alle ginocchia o sopra la testa arrivano spenti.
         let tilt = p.speakers.count == 2 ? p.steep : 0, dull = Int(min(42, max(0, tilt - 7) * 2.4)), cm = Int((abs(p.lift) * 100).rounded())
-        let hits = Wave.echoes(p), mud = Self.mud(p, hits), neat = Self.clean(p, hits), loud = neat < 88; parts.append(Part(id: "scena", name: L("Voci e scena"), say: bad != .covered && dull > 6 ? L("I tweeter sono \(cm) cm \(p.lift > 0 ? L("sopra") : L("sotto")) le orecchie: gli alti arrivano spenti.") : bad == .covered ? L("Tra te e una cassa c'è un mobile: voci e dettagli non arrivano.") : tight > 0.25 ? (need.back - room.back > need.side - room.side ? L("Le casse sono a \(Int((room.back * 100).rounded())) cm dal muro dietro le casse: con almeno \(Int((need.back * 20).rounded()) * 5) la scena prende profondità.") : L("Una cassa è a \(Int((room.side * 100).rounded())) cm dal muro di lato: con almeno \(Int((need.side * 20).rounded()) * 5) le voci sono più pulite.")) : mud > 0.6 ? L("I primi rimbalzi arrivano subito e coprono le voci.") : mud > 0.28 ? L("Più aria intorno alle casse darebbe più profondità.") : loud ? L("Le casse respirano, ma muri, soffitto o pavimento rimandano ancora troppo suono.") : L("Le casse respirano: voci pulite e scena profonda."), points: max(8, min(Self.ramp(hide, [(0, 100), (1, 10)]), Self.ramp(mud, [(0.15, 100), (0.3, 85), (0.56, 60), (0.95, 38), (1.6, 12)]), neat, p.tuned == true && p.eqOn ? max(95, Self.warm(p, hits)) : Self.warm(p, hits)) - dull - Int(tight * 45)), weight: 20))
+        let hits = Wave.echoes(p), mud = Self.mud(p, hits), neat = Self.clean(p, hits), loud = neat < 88, voice = max(8, min(Self.ramp(hide, [(0, 100), (1, 10)]), Self.ramp(mud, [(0.15, 100), (0.3, 85), (0.56, 60), (0.95, 38), (1.6, 12)]), neat, p.tuned == true && p.eqOn ? max(95, Self.warm(p, hits)) : Self.warm(p, hits)) - dull - Int(tight * 45)); parts.append(Part(id: "scena", name: L("Voci e scena"), say: bad != .covered && dull > 6 ? L("I tweeter sono \(cm) cm \(p.lift > 0 ? L("sopra") : L("sotto")) le orecchie: gli alti arrivano spenti.") : bad == .covered ? L("Tra te e una cassa c'è un mobile: voci e dettagli non arrivano.") : tight > 0.25 ? (need.back - room.back > need.side - room.side ? L("Le casse sono a \(Int((room.back * 100).rounded())) cm dal muro dietro le casse: con almeno \(Int((need.back * 20).rounded()) * 5) la scena prende profondità.") : L("Una cassa è a \(Int((room.side * 100).rounded())) cm dal muro di lato: con almeno \(Int((need.side * 20).rounded()) * 5) le voci sono più pulite.")) : mud > 0.6 ? L("I primi rimbalzi arrivano subito e coprono le voci.") : mud > 0.28 ? L("Più aria intorno alle casse darebbe più profondità.") : loud ? L("Le casse respirano, ma muri, soffitto o pavimento rimandano ancora troppo suono.") : voice < 90 ? L("Voci già chiare, ma qualche rimbalzo si sente ancora.") : L("Le casse respirano: voci pulite e scena profonda."), points: voice, weight: 20, todo: bad == .covered ? L("Togli il mobile tra te e la cassa.") : dull > 6 ? L("Porta i tweeter all'altezza delle orecchie.") : tight > 0.25 ? L("Stacca le casse dai muri.") : p.rug ? L("Metti tende o pannelli dove il suono rimbalza.") : L("Metti un tappeto davanti alle casse, poi tende o pannelli dove il suono rimbalza.")))
         // Quanto ballano le note che la cassa sa suonare. Che non scenda in basso si conta sotto, una volta sola.
         // Vale metà dove sei seduto e metà i due punti a 20 cm: nessuno tiene la testa ferma.
         let here = Self.bass(sum, flat), near = side.map { Self.bass($0, Audio.flatness($0)) }, bass = near.isEmpty ? here : Int((Double(here) * 0.5 + Double(near.reduce(0, +)) / Double(near.count) * 0.5).rounded())
-        parts.append(Part(id: "regolari", name: L("Bassi regolari"), say: here - bass > 12 ? L("Qui i bassi vanno bene, ma se ti sposti di 20 cm cambiano.") : s.plainRough, points: bass, weight: 22))
+        parts.append(Part(id: "regolari", name: L("Bassi regolari"), say: here - bass > 12 ? L("Qui i bassi vanno bene, ma se ti sposti di 20 cm cambiano.") : bass < 90 && s.rough <= Sound.uneven && s.dip == nil && (s.peak?.db ?? 0) <= 6 ? L("Qualche nota esce più forte.") : s.plainRough, points: bass, weight: 22, todo: s.dip != nil && (s.peak?.db ?? 0) <= 6 ? L("Sposta te o le casse di 20-30 cm. Alzare quella nota con l'equalizzatore non serve.") : L("Prima sposta casse e divano. Poi trappole negli angoli, e l'equalizzatore solo per abbassare le note forti.")))
         // La stanza aiuta in basso, ma una sola nota che risuona non è un basso profondo: al massimo mezza ottava sotto quello che fanno le casse o il sub.
         // Il limite è dove il livello scende di 9 dB. Una nota che sta a un pelo dalla soglia non deve far saltare il voto: si fa la media tra 7 e 11.
         let own0 = p.subs.isEmpty ? p.speaker.knee : min(p.speaker.knee, p.subModel?.knee ?? Audio.f3(p.woofer, p.box)), deep = max(s.low, own0 * 0.7), reach = s.lows.map { Self.ramp(max($0, own0 * 0.7), [(24, 100), (34, 86), (45, 68), (60, 44), (90, 12)]) }
-        parts.append(Part(id: "profondi", name: L("Bassi profondi"), say: L("Scendono fino a \(Int(deep.rounded())) Hz."), points: reach.reduce(0, +) / max(1, reach.count), weight: 13))
+        parts.append(Part(id: "profondi", name: L("Bassi profondi"), say: L("Scendono fino a \(Int(deep.rounded())) Hz."), points: reach.reduce(0, +) / max(1, reach.count), weight: 13, todo: L("Più giù ci arriva solo un sub. Non è un errore.")))
         // Quanto valgono le casse in sé, da come sono fatte: né marca né prezzo.
         let breath = p.speakerPeak - p.goal, own = Double(Self.ramp(breath, [(-16, 20), (-8, 45), (-2, 66), (4, 80), (10, 90), (18, 100)])) * 0.65 + Double(p.speaker.waysPoints) * 0.35
-        parts.append(Part(id: "casse", name: L("Casse"), say: breath < -8 ? L("I woofer sono piccoli per questa distanza: ad alto volume faticano.") : breath < 0 ? L("Bene a volume normale, sui picchi forti sono al limite.") : p.speaker.waysPoints > 95 ? L("Reggono i picchi senza sforzo e hanno un altoparlante apposta per le voci.") : L("Reggono i picchi senza sforzo."), points: Int(own.rounded()), weight: 16))
+        parts.append(Part(id: "casse", name: L("Casse"), say: breath < -8 ? L("I woofer sono piccoli per questa distanza: ad alto volume faticano.") : breath < 0 ? L("Bene a volume normale, sui picchi forti sono al limite.") : p.speaker.waysPoints > 95 ? L("Reggono i picchi senza sforzo e hanno un altoparlante apposta per le voci.") : own < 90 ? L("Reggono i picchi. Un altoparlante apposta per le voci farebbe di più.") : L("Reggono i picchi senza sforzo."), points: Int(own.rounded()), weight: 16, todo: breath < 0 ? L("Siediti più vicino o ascolta più piano. Un sub toglie fatica ai woofer.") : L("È il limite di queste casse, non un errore.")))
         // La potenza conta solo se si sa quale ampli c'è.
         if p.amp.model != nil {
-            let top = p.level(p.farthest), k = p.amp.channels < p.channelsNeeded ? 15 : Self.ramp(top - p.goal, [(-14, 10), (-6, 50), (-3, 74), (0, 90), (4, 100)]); parts.append(Part(id: "potenza", name: L("Potenza"), say: p.ampSay, points: k, weight: 15))
+            let top = p.level(p.farthest), k = p.amp.channels < p.channelsNeeded ? 15 : Self.ramp(top - p.goal, [(-14, 10), (-6, 50), (-3, 74), (0, 90), (4, 100)]); parts.append(Part(id: "potenza", name: L("Potenza"), say: p.ampSay, points: k, weight: 15, todo: L("Serve un ampli più potente, oppure siediti più vicino.")))
         }
         // Stessa norma: la coda giusta dipende da quanto è grande la stanza, tra 0,2 e 0,4 secondi.
         let r = p.room.reverb, aim = min(0.4, max(0.2, 0.25 * pow(p.room.volume / 100, 1.0 / 3))), off = r - aim
         // I bassi possono restare al massimo 0,3 secondi in più (EBU 3276). Se restano troppo ogni nota copre la successiva: l'equalizzatore non basta, servono trappole.
         let long = p.room.rumble, tail = String(format: "%.1f", long).replacingOccurrences(of: ".", with: Lingua.italian ? "," : "."), over = max(0, long - aim - 0.3), slow = Self.ramp(over, [(0, 100), (0.15, 86), (0.4, 62), (0.8, 40), (1.6, 18)]), live = off < 0 ? Self.ramp(-off, [(0.05, 100), (0.12, 85), (0.2, 60)]) : Self.ramp(off, [(0.05, 100), (0.15, 86), (0.3, 70), (0.55, 50), (0.9, 28), (2, 8)])
-        parts.append(Part(id: "stanza", name: L("Stanza"), say: slow < live && slow < 86 ? L("I bassi restano nell'aria \(tail) secondi: servono trappole negli angoli.") : r > 0.95 ? L("Rimbomba: servono tende, tappeti o pannelli.") : off < -0.08 ? L("Un po' troppo spenta.") : off > 0.15 ? L("Un po' viva: qualcosa di morbido aiuta.") : L("Né vuota né spenta."), points: min(live, slow), weight: 20))
+        parts.append(Part(id: "stanza", name: L("Stanza"), say: p.bare && off > 0.05 ? L("È quasi vuota: il suono rimbalza e resta nell'aria.") : slow < live && slow < 86 ? L("I bassi restano nell'aria \(tail) secondi: servono trappole negli angoli.") : r > 0.95 ? L("Rimbomba: servono tende, tappeti o pannelli.") : off < -0.08 ? L("Un po' troppo spenta.") : off > 0.15 ? L("Un po' viva: qualcosa di morbido aiuta.") : min(live, slow) < 90 ? (slow < live ? L("I bassi restano nell'aria un po' più del giusto.") : off < 0 ? L("Un po' troppo spenta.") : L("Un po' viva: qualcosa di morbido aiuta.")) : L("Né vuota né spenta."), points: min(live, slow), weight: 20, todo: off < -0.08 && live <= slow ? L("Togli qualcosa di morbido.") : slow < live && !p.bare ? L("Metti trappole negli angoli, dal pavimento al soffitto.") : p.rug ? L("Aggiungi tende pesanti, una libreria piena o qualche pannello.") : L("Aggiungi un tappeto, tende pesanti e una libreria piena.")))
+        // Le risonanze calcolate della stanza, in tutta la stanza e non solo dove siedi. Nessuna regola sulla forma: conta solo quanto si ammucchiano.
+        if let t = p.room.resonance { parts.append(Part(id: "modi", name: L("Risonanze"), say: t.say, points: t.points, weight: 16, todo: L("Le misure non si cambiano. Trappole grandi negli angoli smorzano queste note."))) }
     }
     init(_ p: Project, _ c: Curve) { self.init(p, sum: c.sum, flat: c.flat, side: c.side) }
     init(_ f: Project.Fix) { self.init(f.project, sum: f.curve, flat: f.flat, side: f.side) }
 }
-extension Sound { var plainRough: String { if let p = peak, p.db > 6 { return L("Una nota rimbomba più delle altre.") }; if dip != nil { return L("Una nota quasi sparisce.") }; return rough > 4.5 ? L("Qualche nota esce più forte.") : L("Arrivano tutti allo stesso volume.") } }
+extension Sound {
+    /// Da qui in su i bassi si dicono irregolari: la stessa soglia dove il voto comincia a scendere sul serio.
+    static let uneven = 3.8
+    var plainRough: String { if let p = peak, p.db > 6 { return L("Una nota rimbomba più delle altre.") }; if dip != nil { return L("Una nota quasi sparisce.") }; return rough > Sound.uneven ? L("Qualche nota esce più forte.") : L("Arrivano tutti allo stesso volume.") }
+}
 extension Project {
     /// Le mosse che fanno salire il punteggio, prima quelle gratis, poi dalla più utile.
     func climbs(_ f: [Fix], from now: Score) -> [(fix: Fix, gain: Int)] { f.map { ($0, Score($0).total - now.total) }.filter { $0.1 > 0 }.sorted { $0.0.buy != $1.0.buy ? !$0.0.buy : $0.1 > $1.1 } }
@@ -119,5 +145,38 @@ extension Project {
     /// Il volume pulito che i woofer riescono a fare dove ascolti, a 60 Hz: 80 se i bassi li fa il sub. Due casse insieme, appoggiate al pavimento.
     var speakerPeak: Double {
         let f = subs.isEmpty ? 60.0 : max(60, filter.fc), w = 2 * Double.pi * f, one = 20 * log10(max(1e-9, Thing.air * w * w * speaker.moved / (4 * Double.pi) / 2.0.squareRoot() / 2e-5)); return one + (speakers.count > 1 ? 6 : 0) + 6 - 20 * log10(max(0.8, farthest))
+    }
+}
+extension Room {
+    /// Come si distribuiscono le risonanze. Dalle misure vere e da quanto la stanza trattiene i bassi si calcola l'energia di tutti i modi, nota per nota, fino a 140 Hz.
+    /// Ogni modo è largo 2,2 / T60: due sulla stessa nota si sommano in un picco e lasciano un vuoto accanto. `spread` è lo scarto in dB dalla linea che la stanza avrebbe con le note ben divise.
+    /// Vale per stanze rettangolari col soffitto piano, dove la formula è esatta. Per le altre resta la curva del motore.
+    var modal: (spread: Double, peak: Double, axes: [Int], alone: Bool)? {
+        let b = bounds, w = b.x1 - b.x0, l = b.y1 - b.y0, h = ceiling.high; guard ceiling.kind == .flat, poly.count == 4, abs(area - w * l) < 0.001, min(w, l, h) > 0.5, max(w, l, h) <= 40 else { return nil }
+        let c = soundSpeed, half = 1.1 / max(0.15, rumble), top = 200.0; var m: [(f: Double, i: Int, j: Int, k: Int)] = []
+        for i in 0...Int(2 * w * top / c) { for j in 0...Int(2 * l * top / c) { for k in 0...Int(2 * h * top / c) where i + j + k > 0 {
+            let x = Double(i) / w, y = Double(j) / l, z = Double(k) / h, f = c / 2 * (x * x + y * y + z * z).squareRoot(); if f < top { m.append((f, i, j, k)) } } } }
+        var hz: [Double] = [], v: [Double] = [], f = c / 2 / max(w, l, h); while f <= 140 { var e = 1 / (f * f); for q in m { let d = f * f - q.f * q.f, a = 2 * f * half; e += f * f / (d * d + a * a) }; hz.append(f); v.append(10 * log10(e)); f *= pow(2, 1.0 / 48) }
+        guard v.count > 24 else { return nil }; let n = Double(v.count), x = hz.map { log2($0) }, mx = x.reduce(0, +) / n, my = v.reduce(0, +) / n
+        var xy = 0.0, xx = 0.0; for i in v.indices { xy += (x[i] - mx) * (v[i] - my); xx += (x[i] - mx) * (x[i] - mx) }
+        var sum = 0.0, peak = (-1e9, hz[0]); for i in v.indices { let r = v[i] - my - xy / xx * (x[i] - mx); sum += r * r; if r > peak.0 { peak = (r, hz[i]) } }
+        // Chi suona su quella nota: i modi dentro la sua larghezza. I lati si nominano solo se lo spingono da soli.
+        let near = m.filter { abs($0.f - peak.1) <= max(half, peak.1 * 0.03) }; var axes: [Int] = []; for q in near { let o = [q.i, q.j, q.k]; if o.filter({ $0 > 0 }).count == 1, let a = o.firstIndex(where: { $0 > 0 }), !axes.contains(a) { axes.append(a) } }
+        return ((sum / n).squareRoot(), peak.1, axes.sorted(), near.count < 2)
+    }
+    var resonance: (points: Int, say: String)? {
+        guard let t = modal else { return nil }; let points = Score.ramp(t.spread, [(1.2, 100), (1.8, 88), (2.5, 72), (3.5, 50), (5, 28), (6.5, 15)]), hz = Int(t.peak.rounded()), side = [L("larghezza"), L("profondità"), L("altezza")]
+        if points >= 88 { return (points, L("Le risonanze sono ben divise tra le note.")) }
+        if t.axes.count == 2 { return (points, L("A \(hz) Hz \(side[t.axes[0]]) e \(side[t.axes[1]]) risuonano insieme: quella nota si gonfia e accanto resta un vuoto.")) }
+        if t.axes.count == 3 { return (points, L("A \(hz) Hz tutti i lati risuonano insieme: quella nota si gonfia e accanto resta un vuoto.")) }
+        return (points, t.alone ? L("A \(hz) Hz una risonanza resta da sola e copre le note vicine.") : L("Più risonanze cadono intorno a \(hz) Hz: quella nota si gonfia."))
+    }
+}
+extension Project {
+    var rug: Bool { room.furniture.contains { $0.kind == .tappeto } }
+    /// Niente che trattenga il suono: né morbidi, né tende, né pannelli.
+    var bare: Bool {
+        let soft = room.furniture.contains { [.divano, .letto, .lettoDoppio, .poltrona, .tappeto, .libreria].contains($0.kind) }
+        return !soft && room.panels.isEmpty && room.clouds.isEmpty && room.floor != .moquette && !room.openings.contains { $0.curtain != nil && $0.drawn != false }
     }
 }

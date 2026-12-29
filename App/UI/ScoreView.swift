@@ -47,12 +47,28 @@ struct ScorePage: View {
                         HStack(alignment: .firstTextBaseline, spacing: 6) { Text("\(s.total)").font(.system(size: 76, weight: .bold)).tracking(-2).monospacedDigit().contentTransition(.numericText()); VStack(alignment: .leading, spacing: 0) { Text(L("su 100")).font(.title3); Text("± \(Trust.margin(store.project))").font(.title3.weight(.semibold)).monospacedDigit() }.foregroundStyle(Theme.soft) }.accessibilityElement(children: .combine)
                         ScoreBar(value: s.total).frame(height: 8); Text(s.name).font(.title3.weight(.semibold)).padding(.top, 4); Text(trust).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true); Text(L("Conta la stanza, dove stanno le casse, i bassi e quanto le casse reggono il volume. Marca e prezzo no.")).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
                     }.foregroundStyle(Theme.ink).animation(.sala, value: s.total)
+                    if !s.faults.isEmpty {
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(L("Cosa toglie punti")).font(.title2.weight(.bold)).foregroundStyle(Theme.ink).padding(.bottom, 4)
+                            ForEach(s.faults.prefix(4), id: \.part.id) { l in
+                                HStack(alignment: .firstTextBaseline, spacing: 14) {
+                                    Text("−\(max(1, Int(l.points.rounded())))").font(.title3.weight(.bold)).monospacedDigit().foregroundStyle(Theme.ink).frame(width: 46, alignment: .leading)
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text(l.part.name).font(.body.weight(.semibold)).foregroundStyle(Theme.ink)
+                                        Text(l.part.say).font(.subheadline).foregroundStyle(Theme.soft)
+                                        Text(l.part.todo).font(.subheadline.weight(.medium)).foregroundStyle(Theme.ink)
+                                    }.fixedSize(horizontal: false, vertical: true)
+                                    Spacer(minLength: 0)
+                                }.padding(.vertical, 10).overlay(alignment: .bottom) { Theme.line.frame(height: 1) }.accessibilityElement(children: .combine)
+                            }
+                        }
+                    }
                     VStack(alignment: .leading, spacing: 0) {
                         Text(L("Come salire")).font(.title2.weight(.bold)).foregroundStyle(Theme.ink).padding(.bottom, 4)
                         if let up {
                             ForEach(up, id: \.fix.id) { u in climb(u.gain, u.fix.act.isEmpty ? u.fix.name : u.fix.act, u.fix.buy ? L("Da comprare") : L("Gratis")) { close(); withAnimation { store.pick(u.fix) } } }
                             if let amp { climb(amp.gain, L("Un ampli da circa \(amp.watt) W"), L("Il tuo non basta per queste casse a questa distanza")) { store.panel = .pickAmp } }
-                            if up.isEmpty, amp == nil { Text(L("Con quello che hai è già messo al meglio.")).font(.callout).foregroundStyle(Theme.soft).padding(.vertical, 10) }
+                            if up.isEmpty, amp == nil { Text(s.total < 80 ? L("Spostando le cose non si guadagna altro. Resta quello che leggi qui sopra.") : L("Con quello che hai è già messo al meglio.")).font(.callout).foregroundStyle(Theme.soft).padding(.vertical, 10) }
                         } else { HStack(spacing: 10) { ProgressView(); Text(L("Provo ogni mossa nella tua stanza")).font(.callout).foregroundStyle(Theme.soft) }.padding(.vertical, 14) }
                     }
                     ExamList(toMove: { close(); store.go(.better) })

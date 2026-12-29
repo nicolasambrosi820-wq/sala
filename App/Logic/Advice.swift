@@ -22,12 +22,12 @@ struct Sound: Equatable {
         dip = k.filter { v[$0] <= v[$0 - 1] && v[$0] <= v[$0 + 1] && v[$0] < -7 }.min { v[$0] < v[$1] }.map { (f[$0], v[$0]) }
     }
     private static func hz(_ f: Double) -> String { "\(Int(f.rounded())) Hz" }
-    var title: String { if low > enough { return L("Mancano i bassi sotto \(Self.hz(low))") }; if let p = peak, p.db > 6 { return L("Rimbombano i \(Self.hz(p.f))") }; if let d = dip { return L("Spariscono i \(Self.hz(d.f))") }; return rough > 4.5 ? L("Bassi un po' irregolari") : L("Bassi regolari") }
+    var title: String { if low > enough { return L("Mancano i bassi sotto \(Self.hz(low))") }; if let p = peak, p.db > 6 { return L("Rimbombano i \(Self.hz(p.f))") }; if let d = dip { return L("Spariscono i \(Self.hz(d.f))") }; return rough > Sound.uneven ? L("Bassi un po' irregolari") : L("Bassi regolari") }
     /// La stessa cosa spiegata a chi non sa cosa siano gli hertz.
     var meaning: String {
         var o: [String] = []; if low > enough { o.append(low > 50 ? L("La cassa della batteria e il basso perdono corpo.") : L("Nei film e nella musica elettronica manca la parte che si sente nella pancia.")) }
         if let p = peak, p.db > 6 { o.append(L("Alcune note di basso suonano molto più forti delle altre.")) }; if let d = dip, o.count < 2 { o.append(L("Intorno a \(Self.hz(d.f)) alcune note quasi non si sentono da dove ascolti.")) }
-        return o.isEmpty ? rough > 4.5 ? L("Qualche nota esce un po' più forte delle altre.") : L("Le note basse arrivano tutte più o meno allo stesso volume.") : o.joined(separator: " ")
+        return o.isEmpty ? rough > Sound.uneven ? L("Qualche nota esce un po' più forte delle altre.") : L("Le note basse arrivano tutte più o meno allo stesso volume.") : o.joined(separator: " ")
     }
     /// Cosa cambia passando a un'altra curva, le due cose più importanti.
     func change(_ now: [Double], _ after: [Double]) -> String {

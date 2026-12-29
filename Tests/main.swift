@@ -533,7 +533,7 @@ do { let a = Pose(Pt(x: 0, y: 0), Pt(x: 4, y: 0), seen: Pt(x: 1, y: 2), Pt(x: 1,
 do {
     typealias C = (String?, String?, String?, Sync); let v: [C] = [("a", "a", nil, .nothing), ("a", nil, nil, .push), (nil, "a", nil, .pull), ("a", "b", "a", .pull), ("b", "a", "a", .push), ("b", "c", "a", .both), ("a", "b", nil, .both), (nil, "a", "a", .nothing), (nil, "b", "a", .pull), ("a", nil, "a", .push)]
     check("cartella condivisa: dieci casi", v.allSatisfy { Sync.decide(here: $0.0, there: $0.1, last: $0.2) == $0.3 })
-    var p = Project(); p.done = []; let tutto = Trust.margin(p); p.done = ["stanza", "posto", "casse"]; check("margine: più cose sai, più si stringe", Trust.margin(p) == 4 && tutto == 15, tutto)
+    var p = Project(); p.done = []; let tutto = Trust.margin(p); p.done = ["stanza", "posto", "casse"]; check("margine: più cose sai, più si stringe", Trust.margin(p) == 4 && tutto == 18, tutto)
 }
 // Le stanze dove il consiglio sbagliava: peggiorava il voto, metteva una cassa davanti alla porta o il sub in un mobile, o ne ignorava uno molto migliore.
 for n in [988, 1986, 2084, 4301, 4415, 5102, 5418, 5932, 5980, 6010, 7348, 7819, 8347, 9026, 9121, 9948] {
@@ -658,4 +658,18 @@ do {
     }
     var w = Project.start; w.units = ["dac": "cd6007", "cd": "boh"]; check("vero: un modello sbagliato non conta", w.unit(.dac) == nil && w.unit(.cd) == nil, 0)
 }
+// Il voto: una stanza vuota o quasi quadrata non può sembrare a posto, e quello che toglie punti torna con il totale.
+do {
+    func stanza(_ w: Double, _ l: Double, vuota: Bool = false) -> Project { var p = Project.fresh; p.ask = nil; p.resize(w, l, 2.7); if vuota { p.room.furniture = [] }; p.tidy(); return p }
+    let a = stanza(4, 4), v = stanza(4, 4, vuota: true), n = stanza(3.9, 4), k = [a, v, n].map { p in Score(p, p.curve(Sim.solve(p)!)) }
+    check("4x4 vuota: da sistemare", k[1].total < 40 && k[1].total < k[0].total - 10, k.map(\.total)); check("3,90x4 di partenza non è a posto", k[2].total < 65, k[2].total)
+    // Nessuna regola sulla forma: deve venire fuori dal calcolo dei modi.
+    let q4 = a.room.modal!, r58 = stanza(4.2, 5.8).room.modal!, doppia = stanza(2.7, 5.4).room.modal!; var smorzata = a; smorzata.addTraps(); smorzata.addReflections()
+    check("4x4: i modi si ammucchiano da soli", q4.spread > r58.spread + 0.5 && abs(q4.peak - 42.9) < 1.5 && q4.axes == [0, 1], (q4, r58)); check("lunga il doppio: peggio ancora", doppia.spread > r58.spread + 0.8, doppia.spread); check("le trappole smorzano i modi", smorzata.room.modal!.spread < q4.spread - 0.2, smorzata.room.modal!.spread)
+    check("i punti tolti tornano", k.allSatisfy { s in let r = s.losses.reduce(0) { $0 + $1.points }; return abs(100 - s.exact - r) < 3 && s.losses.allSatisfy { !$0.part.say.isEmpty && !$0.part.todo.isEmpty } }, k.map { $0.losses.map(\.points) })
+    // Bassi irregolari: anche con tutto il resto perfetto il voto non arriva a "Quasi al meglio".
+    var s = k[2]; for i in s.parts.indices { s.parts[i].points = s.parts[i].id == "regolari" ? 70 : 100 }; check("un difetto serio mette un tetto", s.total < 82 && s.total > 65, s.total)
+    let ondeggia = Sim.freqs.map { f in f < 45 ? -20.0 : 8 * sin(log2(f) * 9) }, piatta = Sim.freqs.map { f in f < 45 ? -20.0 : 0.0 }; check("bassi irregolari pesano", Score.bass(ondeggia, Audio.flatness(ondeggia)) < 60 && Score.bass(piatta, Audio.flatness(piatta)) > 85, (Score.bass(ondeggia, Audio.flatness(ondeggia)), Score.bass(piatta, Audio.flatness(piatta))))
+}
+
 print(bad == 0 ? "TUTTO BENE" : "\(bad) ERRORI"); exit(bad == 0 ? 0 : 1)

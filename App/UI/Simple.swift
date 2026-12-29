@@ -67,6 +67,8 @@ struct SoundCard: View {
             else { now }
         }.transition(.swap)
     }
+    /// Nessuna mossa aiuta ma un difetto resta: si dice quale e cosa fare. Vuoto se va davvero bene.
+    private var stuck: String? { guard let s = store.score, s.total < 90, let l = s.faults.first(where: { !["profondi", "casse"].contains($0.part.id) }), l.points >= 3 else { return nil }; return l.part.say + (l.part.say.hasSuffix(".") ? " " : ". ") + (l.part.id == "regolari" ? L("Aiutano trappole grandi negli angoli.") : l.part.todo) }
     /// Quanto suona bene, cosa fare, un pulsante.
     @ViewBuilder private var now: some View {
         if let c = store.curve {
@@ -85,9 +87,10 @@ struct SoundCard: View {
                 if let q, !steps.isEmpty { Todos(steps: steps, note: store.climb(q), skip: q.id == "dsp" ? { withAnimation { store.cannot(q) } } : nil).transition(.swap) }
                 else {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(!ready ? L("Cerco la mossa migliore") : q.map(store.move) ?? (store.refused ? L("Hai scartato le mosse che contano di più") : L("Non c'è niente da spostare"))).font(.body.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(4)
+                        Text(!ready ? L("Cerco la mossa migliore") : q.map(store.move) ?? (store.refused ? L("Hai scartato le mosse che contano di più") : stuck == nil ? L("Non c'è niente da spostare") : L("Spostare non basta"))).font(.body.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(4)
                         if !ready { TimelineView(.periodic(from: .now, by: 0.3)) { _ in Text(store.tried > 0 ? L("Posizioni provate: \(store.tried)") : L("Comincio a provare")).monospacedDigit().contentTransition(.numericText()) }.font(.subheadline).foregroundStyle(Theme.soft) }
                         else if let g = q.flatMap(store.climb) { Text(g).font(.subheadline).foregroundStyle(Theme.soft) }
+                        else if q == nil, !store.refused, let t = stuck { Text(t).font(.subheadline).foregroundStyle(Theme.soft).lineLimit(type.isAccessibilitySize ? 8 : 4) }
                         else if let t = store.spot { Text(t).font(.subheadline).foregroundStyle(Theme.soft).lineLimit(3) }
                     }.fixedSize(horizontal: false, vertical: true).transition(.swap)
                 }
