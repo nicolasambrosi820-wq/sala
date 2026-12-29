@@ -75,12 +75,12 @@ struct GearPage: View {
             Section {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 10)], spacing: 10) {
                     Tile(title: L("Rack"), value: L("Componi i ripiani"), icon: "cabinet") { store.openRack() }
-                    PictureTile(title: L("Cavi"), value: L("Guarda dietro"), icon: "cable.connector") { store.openRack(back: true) }
-                    PictureTile(title: L("Collezione"), value: notes.book.records.isEmpty ? L("La tua libreria") : L("\(notes.book.records.count) in libreria"), icon: "opticaldisc") { store.open(.records) }
-                    PictureTile(title: L("Serata"), value: L("Luci e atmosfera"), icon: "moon.stars") { store.open(.mood) }
-                    PictureTile(title: L("Sogni"), value: p.other == nil ? L("Senza limiti") : p.wishes.isEmpty ? L("Uguale al tuo") : p.wishes.count == 1 ? L("1 desiderio") : L("\(p.wishes.count) desideri"), icon: "sparkles") { store.open(.dream) }
-                    PictureTile(title: L("Esplora"), value: L("Impianti pronti"), icon: "safari") { store.open(.explore) }
-                    PictureTile(title: L("Scopri"), value: L("Come funziona il suono"), icon: "book") { store.open(.discover) }
+                    Tile(title: L("Cavi"), value: L("Guarda dietro"), icon: "cable.connector") { store.openRack(back: true) }
+                    Tile(title: L("Collezione"), value: notes.book.records.isEmpty ? L("La tua libreria") : L("\(notes.book.records.count) in libreria"), icon: "opticaldisc") { store.open(.records) }
+                    Tile(title: L("Serata"), value: L("Luci e atmosfera"), icon: "moon.stars") { store.open(.mood) }
+                    Tile(title: L("Sogni"), value: p.other == nil ? L("Senza limiti") : p.wishes.isEmpty ? L("Uguale al tuo") : p.wishes.count == 1 ? L("1 desiderio") : L("\(p.wishes.count) desideri"), icon: "sparkles") { store.open(.dream) }
+                    Tile(title: L("Esplora"), value: L("Impianti pronti"), icon: "safari") { store.open(.explore) }
+                    Tile(title: L("Scopri"), value: L("Come funziona il suono"), icon: "book") { store.open(.discover) }
                 }.listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
             }
             if RackAR.can, p.rack != nil { Section { MoreRow(title: L("Il rack a casa tua"), detail: L("Con la fotocamera, a grandezza vera"), icon: "arkit") { store.panel = nil; store.rackAR = true } } }
