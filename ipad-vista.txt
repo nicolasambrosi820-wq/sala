@@ -1,0 +1,15 @@
+26495 RoomView nuovo spazio spazio 354 lato 0 misure (0.0, 0.0) zoom 1.0 lontano 9.0 ora 9.0 molla 0.0 orologio false
+26498 RoomView nella finestra spazio 354 lato 0 misure (820.0, 1180.0) zoom 1.0 lontano 4.031658824663386e+19 ora 4.031658824663386e+19 molla 0.0 orologio false
+27520 RoomView nuovo spazio spazio 588 lato 0 misure (0.0, 0.0) zoom 1.0 lontano 9.0 ora 9.0 molla 0.0 orologio false
+27526 RoomView nella finestra spazio 588 lato 0 misure (820.0, 1180.0) zoom 1.0 lontano 4.338849057618793e+25 ora 4.338849057618793e+25 molla 0.0 orologio false
+27845 RoomView nuovo spazio spazio 354 lato 0 misure (0.0, 0.0) zoom 1.0 lontano 9.0 ora 9.0 molla 0.0 orologio false
+27847 RoomView nella finestra spazio 354 lato 0 misure (820.0, 1180.0) zoom 1.0 lontano 4.031658824663386e+19 ora 4.031658824663386e+19 molla 0.0 orologio false
+27933 RoomView nuovo spazio spazio 500 lato 0 misure (820.0, 1180.0) zoom 1.0 lontano 120.9376465398859 ora 100.29866336468439 molla -0.1871227264176225 orologio true
+27945 RoomView arrivata spazio 500 lato 0 misure (820.0, 1180.0) zoom 1.0 lontano 120.9376465398859 ora 120.9376465398859 molla 0.0 orologio false
+28024 RoomView nuovo spazio spazio 534 lato 0 misure (820.0, 1180.0) zoom 1.0 lontano 128.70540213363807 ora 120.93764653988586 molla -0.06225099341883222 orologio true
+28035 RoomView arrivata spazio 534 lato 0 misure (820.0, 1180.0) zoom 1.0 lontano 128.70540213363807 ora 128.70540213363807 molla 0.0 orologio false
+28174 RoomView nuovo spazio spazio 354 lato 0 misure (0.0, 0.0) zoom 1.0 lontano 9.0 ora 9.0 molla 0.0 orologio false
+28176 RoomView nella finestra spazio 354 lato 0 misure (820.0, 1180.0) zoom 1.0 lontano 4.031658824663386e+19 ora 4.031658824663386e+19 molla 0.0 orologio false
+28227 RoomView arrivata spazio 354 lato 0 misure (820.0, 1180.0) zoom 1.0 lontano 171.73787981222634 ora 171.73787981222634 molla 0.0 orologio false
+28500 RoomView nuovo spazio spazio 355 lato 0 misure (820.0, 1180.0) zoom 1.0 lontano 171.73787981222634 ora 171.73787981222637 molla 0.0 orologio true
+28504 RoomView arrivata spazio 355 lato 0 misure (820.0, 1180.0) zoom 1.0 lontano 171.73787981222634 ora 171.73787981222634 molla 0.0 orologio false
