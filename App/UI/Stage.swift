@@ -61,7 +61,7 @@ class StageView: SCNView {
     /// Giorno o sera: cambiano fondo, luci e quello che si riflette.
     @discardableResult func night(_ on: Bool) -> Bool {
         guard dim != on else { return false }; dim = on; Surf.night = on; let paper = Theme.stage(on); backgroundColor = paper; isOpaque = true; scene?.background.contents = paper; scene?.lightingEnvironment.contents = on ? Surf.evening : Surf.studio; scene?.lightingEnvironment.intensity = on ? 0.5 : 1.05
-        fill.intensity = on ? 50 : 120; sun.light?.intensity = on ? 110 : 430; sun.light?.color = UIColor(hex: on ? 0xC3D0F0 : 0xFFF8F0); sun.light?.shadowColor = UIColor(hex: on ? 0x000000 : 0x20242A, on ? 0.4 : 0.27); setNeedsDisplay(); return true
+        fill.intensity = on ? 85 : 120; sun.light?.intensity = on ? 110 : 430; sun.light?.color = UIColor(hex: on ? 0xC3D0F0 : 0xFFF8F0); sun.light?.shadowColor = UIColor(hex: on ? 0x000000 : 0x20242A, on ? 0.4 : 0.27); setNeedsDisplay(); return true
     }
 
     init() {

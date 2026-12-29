@@ -94,8 +94,8 @@ enum TrialAnalysis {
         var sources = [[Double]]()
         if r.channel != .sub {
             for i in project.speakers.indices where r.channel.source == nil || r.channel.source == i {
-                let v = project.speakers[i]
-                sources.append([v.x-bounds.x0,v.y-bounds.y0,project.base(.speaker(i))+project.speaker.h*0.0006])
+                let v = project.bassPoint(i)
+                sources.append([v.at.x-bounds.x0,v.at.y-bounds.y0,v.z])
             }
         }
         if r.channel == .sub || r.channel == .all {

@@ -27,7 +27,7 @@ enum Wave {
     static func slice(_ g: Sim.Grid, _ z: Double) -> (Slice, [Sim.Ear]) {
         let l = g.layer(z); return (Slice(nx: g.nx, ny: g.ny, sx: g.sx, sy: g.sy, x0: g.x0, y0: g.y0, z: z, map: l.map, count: l.ears.count), l.ears)
     }
-    private static func sources(_ p: Project, _ g: Sim.Grid) -> [[(Int32, Float)]] { p.speakers.indices.map { g.spread(p.speakers[$0].x, p.speakers[$0].y, p.base(.speaker($0)) + p.speaker.h / 1000 * 0.6) } }
+    private static func sources(_ p: Project, _ g: Sim.Grid) -> [[(Int32, Float)]] { p.speakers.indices.map { let b = p.bassPoint($0); return g.spread(b.at.x, b.at.y, b.z) } }
     /// Il film della pressione: tutte le sorgenti insieme, la cella più vicina a ogni punto.
     static func movie(_ g: Sim.Grid, _ src: [[(Int32, Float)]], _ rec: [Int32], every: Int, frames: Int, _ out: inout [Float]) -> Double {
         let s = src.flatMap(g.fed); return sala_movie(Int32(g.cells.count), g.nb, g.K, g.loss, Int32(g.odd.count), g.odd, g.oddW, g.sides, Int32(s.count), s.map(\.0), s.map(\.1), Int32(rec.count), rec, Int32(every), Int32(frames), &out)
@@ -124,7 +124,7 @@ enum Wave {
         }
         let convex = r.poly.indices.allSatisfy { i in let a = r.poly[i], b = r.poly[r.next(i)], c = r.poly[r.next(r.next(i))]; return ((b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x)) * turn >= -1e-9 }
         for n in p.speakers.indices {
-            let s = SIMD3(p.speakers[n].x, p.speakers[n].y, p.base(.speaker(n)) + p.speaker.h / 1000 * 0.8), direct = len(s - ear); live = blocks.filter { !inside(s, $0) && !inside(ear, $0) }
+            let s = p.treblePoint(n), direct = len(s - ear); live = blocks.filter { !inside(s, $0) && !inside(ear, $0) }
             func push(_ name: String, _ hit: SIMD3<Double>, _ alpha: Double, _ wall: Int? = nil, _ along: Double = 0, calm: Bool = false) {
                 // Le casse mandano voci e alti in avanti: quello che va dietro o di lato parte già più debole.
                 let d = len(hit - s) + len(ear - hit), u = hit - s, w = ear - s, turn = (u * w).sum() / max(1e-6, len(u) * len(w)), aim = p.speaker.beam(turn); o.append(Echo(speaker: n, place: name, wall: wall, along: along, from: s, hit: hit, ms: (d - direct) / r.soundSpeed * 1000, db: 20 * log10(direct / d) + 10 * log10(max(0.001, 1 - alpha)) + aim, calm: calm)) }
@@ -290,7 +290,7 @@ struct Exam {
         o.append(Item(id: "rimbalzi", icon: "arrow.triangle.branch", title: L("Primi rimbalzi"), value: bad.map { n0($0.db) + " dB" } ?? L("Deboli"), ok: bad == nil, near: (bad?.db ?? 0) <= -8, tip: bad.map { p.placeName($0) + L(": arriva dopo ") + n1($0.ms) + L(" ms. Sopra i -10 dB sporca voci e strumenti. ") + p.cure($0).say } ?? L("Arrivano già attenuati.")))
         // Simmetria
         if let s, pair {
-            let two = p.speakers.indices.prefix(2).map { s.tone(s.spot(min(1 + $0, s.layers.count - 1), p.speakers[$0])) }, d = Learn.soft((0..<Sim.nf).map { dB(two[0][$0].abs) - dB(two[1][$0].abs) }, 8), k = Sim.freqs.indices.filter { Sim.freqs[$0] > 80 }, m = k.map { abs(d[$0]) }.reduce(0, +) / Double(max(1, k.count))
+            let two = p.speakers.indices.prefix(2).map { s.tone(p.speakerSpot(s, $0)) }, d = Learn.soft((0..<Sim.nf).map { dB(two[0][$0].abs) - dB(two[1][$0].abs) }, 8), k = Sim.freqs.indices.filter { Sim.freqs[$0] > 80 }, m = k.map { abs(d[$0]) }.reduce(0, +) / Double(max(1, k.count))
             o.append(Item(id: "simmetria", icon: "arrow.left.and.right", title: L("Simmetria"), value: n1(m) + " dB", ok: m < 3.5, near: m < 5, tip: m < 3.5 ? L("Sinistra e destra suonano simili tra 80 e 200 Hz.") : L("Sinistra e destra suonano diverse tra 80 e 200 Hz: di solito una è più vicina a un muro o a un angolo. Cerca la stessa distanza dai lati.")))
         }
         // Note che restano

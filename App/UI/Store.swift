@@ -103,7 +103,7 @@ struct Favorite: Codable, Identifiable {
     private(set) var field: Tones?
     @ObservationIgnored private var fieldKey = ""
     @ObservationIgnored private var fieldJob = 0
-    @ObservationIgnored private var touched = false
+    @ObservationIgnored private(set) var touched = false
     var hz = 45.0 { didSet { touched = true } }
     var pickedStamp: String { "\(fieldJob)-\(Int(hz * 4))-\(Int((curve?.mean ?? 0) * 10))" }
     var picked: NoteMap? { guard let f = field, let c = curve else { return nil }; let k = Sim.freqs.indices.min { abs(log(Sim.freqs[$0] / hz)) < abs(log(Sim.freqs[$1] / hz)) } ?? 0; return NoteMap(f, hz).level(c.mean + c.sum[k] - c.level[k]) }

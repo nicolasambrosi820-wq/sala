@@ -177,7 +177,7 @@ final class RoomView: StageView {
             let nu = max(16, min(260, Int(w / 0.02))), nv = max(16, min(260, Int(l / 0.02))), sky = sun == nil ? nil : ready?.sky ?? Glow.sky(r, b, nu, nv)
             let kept = (key: stay, floor: floor, walls: skins, sky: sky)
             if fast, !move.isEmpty { floor = Glow.over(floor, ground(move, 0.045, 120, 14)); skins = zip(sides, skins).map { Glow.over($1, side($0, move, 0.06, 90, 12, lamp)) } }
-            let ground = Surf.shade(floor, 0.5), faces = skins.map { Surf.shade($0, 0.68) }, beam = sun.flatMap { s -> CGImage? in sky.flatMap { Surf.sun(Glow.rays(b, nu, nv, box, s), Glow.over($0, floor)) } }
+            let ground = Surf.shade(floor, 0.45), faces = skins.map { Surf.shade($0, 0.68) }, beam = sun.flatMap { s -> CGImage? in sky.flatMap { Surf.sun(Glow.rays(b, nu, nv, box, s), Glow.over($0, floor)) } }
             DispatchQueue.main.async {
                 self.lightBusy = false; if self.walls.count == stamp { self.still = kept; SCNTransaction.begin(); SCNTransaction.disableActions = true; if let ground { self.soil?.multiply.contents = ground }; for (i, k) in faces.enumerated() where i < self.walls.count { if let k { self.walls[i].skin.multiply.contents = k } }; self.shine(beam, r); self.aimed = beam == nil ? nil : sun.map { ($0.dir, $0.win) }; self.aim(); SCNTransaction.commit(); self.setNeedsDisplay(); if self.onReady != nil, let p = self.current?() { self.gloss.mirror(RoomView.tiles(p)) { self.warm() } } else if !fast { self.mirrorSoon() } }
                 if let w = self.waiting { self.waiting = nil; self.relight(w.0, fast: w.1) }
@@ -274,7 +274,7 @@ final class RoomView: StageView {
         let r = p.room, night = Surf.night, high = r.ceiling.high, k = night ? 0.32 : 1.0, c = SIMD3((r.bounds.x0 + r.bounds.x1) / 2, 1.05, (r.bounds.y0 + r.bounds.y1) / 2); func dim(_ h: UInt32, _ v: Double) -> UInt32 { Objects3D.shade(h, min(1, v * k)) }
         var o: [Gloss.Tile] = [Gloss.Tile(p: r.poly.map { SIMD3($0.x, 0, $0.y) }, c: dim(r.floorColor ?? r.floor.hex, 0.85)), Gloss.Tile(p: r.poly.map { SIMD3($0.x, high, $0.y) }, c: dim(0xF6F6F5, 0.97))]
         for i in r.poly.indices { let a = r.poly[i], b = r.poly[r.next(i)], m = r.walls.indices.contains(i) ? r.walls[i] : .muro; o.append(Gloss.Tile(p: [SIMD3(a.x, 0, a.y), SIMD3(b.x, 0, b.y), SIMD3(b.x, high, b.y), SIMD3(a.x, high, a.y)], c: dim(r.paint(i) ?? m.hex, i % 2 == 0 ? 0.92 : 0.8))) }
-        for q in r.openings where r.poly.indices.contains(q.wall) { let a = r.poly[q.wall], b = r.poly[r.next(q.wall)], l = max(0.01, r.length(q.wall)), ux = (b.x - a.x) / l, uy = (b.y - a.y) / l; func at(_ s: Double, _ y: Double) -> SIMD3<Double> { let x: Double = a.x + ux * s, z: Double = a.y + uy * s; return SIMD3(x + (c.x - x) * 0.01, y, z + (c.z - z) * 0.01) }; let z0 = q.kind != .finestra ? 0 : q.z; o.append(Gloss.Tile(p: [at(q.s - q.w / 2, z0), at(q.s + q.w / 2, z0), at(q.s + q.w / 2, z0 + q.h), at(q.s - q.w / 2, z0 + q.h)], c: q.kind != .finestra ? dim(0xD9D3CA, 0.9) : night ? 0x1B2738 : 0xFFFFFF)) }
+        for q in r.openings where r.poly.indices.contains(q.wall) { let a = r.poly[q.wall], b = r.poly[r.next(q.wall)], l = max(0.01, r.length(q.wall)), ux = (b.x - a.x) / l, uy = (b.y - a.y) / l; func at(_ s: Double, _ y: Double) -> SIMD3<Double> { let x: Double = a.x + ux * s, z: Double = a.y + uy * s; return SIMD3(x + (c.x - x) * 0.01, y, z + (c.z - z) * 0.01) }; let z0 = q.kind != .finestra ? 0 : q.z; o.append(Gloss.Tile(p: [at(q.s - q.w / 2, z0), at(q.s + q.w / 2, z0), at(q.s + q.w / 2, z0 + q.h), at(q.s - q.w / 2, z0 + q.h)], c: q.kind != .finestra ? dim(0xD9D3CA, 0.9) : night ? 0x1B2738 : 0xDCE1E6)) }
         var solid: [(Double, [Gloss.Tile])] = []
         func block(_ x: Double, _ z: Double, _ w: Double, _ d: Double, _ y0: Double, _ y1: Double, _ hex: UInt32) {
             let a = x - w / 2, b = x + w / 2, e = z - d / 2, f = z + d / 2; func q(_ v: [SIMD3<Double>], _ s: Double) -> Gloss.Tile { Gloss.Tile(p: v, c: dim(hex, s)) }
@@ -306,7 +306,7 @@ final class RoomView: StageView {
         guard let m, let r = room, let c = m.image(r) else { if let n = tintNode, let k = tintSkin { tintNode = nil; tintSkin = nil; RoomView.wash(n, k, to: 0, then: .removeFromParentNode()) }; setNeedsDisplay(); return }
         if tintNode == nil || tintNode?.name != "\(r.poly)" {
             tintNode?.removeFromParentNode(); let k = RoomView.film(); k.diffuse.contents = c
-            let n = SCNNode(Mesh.floor(r.poly, y: 0.03, k, scale: 1)); n.name = "\(r.poly)"; n.castsShadow = false; n.renderingOrder = 5; world.addChildNode(n); tintNode = n; tintSkin = k; RoomView.wash(n, k, to: 0.7)
+            let n = SCNNode(Mesh.floor(r.poly, y: 0.03, k, scale: 1)); n.name = "\(r.poly)"; n.castsShadow = false; n.renderingOrder = 5; world.addChildNode(n); tintNode = n; tintSkin = k; RoomView.wash(n, k, to: 0.45)
         }
         SCNTransaction.begin(); SCNTransaction.disableActions = true; tintSkin?.diffuse.contents = c; SCNTransaction.commit(); setNeedsDisplay()
     }
@@ -443,28 +443,35 @@ final class RoomView: StageView {
         return Surf.bitmap(px, N, N)
     }
     /// Dove stanno casse e sub sullo schermo: un numero scritto lì sopra non si legge e le sporca.
-    private func busy() -> [CGRect] {
-        guard let p = current?() else { return [] }; var all: [CGRect] = []
-        for (i, n) in nodes { switch i { case .speaker, .sub: break; case .extra where i == closeUp: break; default: continue }
-            let (b, z) = shape(i, p), r = max(b.w, b.d) / 2, at = n.node.position; var o = CGRect.null
-            for x in [-r, r] { for k in [-r, r] { for y in [z, z + b.h] { let q = projectPoint(SCNVector3(Double(at.x) + x, y, Double(at.z) + k)); guard q.x.isFinite, q.y.isFinite else { continue }; o = o.union(CGRect(x: CGFloat(q.x), y: CGFloat(q.y), width: 1, height: 1)) } } }; if !o.isNull { all.append(o.insetBy(dx: 4, dy: 2)) } }
+    private func busy() -> [(CGRect, CGFloat)] {
+        guard let p = current?() else { return [] }; var all: [(CGRect, CGFloat)] = []
+        for (i, n) in nodes {
+            // Una cassa non si copre mai, stativo compreso; un mobile si copre solo se intorno non c'è posto.
+            var weight = CGFloat(20); switch i { case .speaker, .sub: break; case .extra where i == closeUp: break; case .furniture(let id): guard !veiled.contains(id), let f = p.room.furniture.first(where: { $0.id == id }), f.kind != .tappeto else { continue }; weight = 5; default: continue }
+            var (b, z) = shape(i, p); if case .speaker = i, p.support(i) == nil { b.h += z; z = 0 }; let r = max(b.w, b.d) / 2, at = n.node.position; var o = CGRect.null
+            for x in [-r, r] { for k in [-r, r] { for y in [z, z + b.h] { let q = projectPoint(SCNVector3(Double(at.x) + x, y, Double(at.z) + k)); guard q.x.isFinite, q.y.isFinite else { continue }; o = o.union(CGRect(x: CGFloat(q.x), y: CGFloat(q.y), width: 1, height: 1)) } } }; if !o.isNull { all.append((o.insetBy(dx: 4, dy: 2), weight)) } }
         return all
     }
-    private static let spots: [(Double, Double)] = [(0.0, 0.0), (0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (-1, 1), (1, -1), (-1, -1), (0, 2), (0, -2), (1, 2), (-1, 2), (1, -2), (-1, -2), (0, 3), (0, -3)]
+    private static let spots: [(Double, Double)] = [(0.0, 0.0), (0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (-1, 1), (1, -1), (-1, -1), (0, 2), (0, -2), (1, 2), (-1, 2), (1, -2), (-1, -2), (0, 3), (0, -3), (2, 0), (-2, 0), (2, 2), (-2, 2), (2, -2), (-2, -2), (0, 5), (0, -5), (2, 4), (-2, 4)]
+    /// Il filo tra un cartellino spostato e il punto di cui parla.
+    private let thread = CAShapeLayer()
     /// Prima che la vista abbia una misura i conti danno numeri impossibili: lì non si scrive niente, se no l'app si chiude.
     private func label() {
-        guard !tags.isEmpty || !hintSigns.isEmpty else { return }; var taken = busy(); let W = bounds.width, H = bounds.height - CGFloat(sunk)
+        guard !tags.isEmpty || !hintSigns.isEmpty else { thread.path = nil; return }; var taken = busy(); let W = bounds.width, H = bounds.height - CGFloat(sunk), wire = CGMutablePath()
         func put(_ v: UIView, _ t: UILabel, _ at: SIMD3<Double>, _ off: Bool) {
             let q = projectPoint(SCNVector3(at.x, at.y, at.z)); guard !off, q.x.isFinite, q.y.isFinite, W > 80, H > 160 else { v.isHidden = true; return }
             let s = t.intrinsicContentSize, w = s.width + 16, h = s.height + 8; var best = CGRect.zero, cost = CGFloat.infinity
             // Il posto più vicino al suo punto dove non copre niente e non esce dallo schermo.
             for (n, k) in RoomView.spots.enumerated() {
                 let x = min(max(6, CGFloat(q.x) - w / 2 + CGFloat(k.0) * (w * 0.6 + 6)), max(6, W - w - 6)), y = min(max(96, CGFloat(q.y) - h / 2 + CGFloat(k.1) * (h * 0.9)), max(96, H - h - 6)), f = CGRect(x: x, y: y, width: w, height: h)
-                let over = taken.reduce(CGFloat(0)) { let c = $1.intersection(f); return $0 + (c.isNull ? 0 : c.width * c.height) } / (w * h), v = over * 20 + CGFloat(n) * 0.3; if v < cost { cost = v; best = f }
+                var over = CGFloat(0); for (box, weight) in taken { let c = box.intersection(f); if !c.isNull { over += weight * c.width * c.height / (w * h) } }; let v: CGFloat = over + CGFloat(n) * 0.18; if v < cost { cost = v; best = f }
             }
-            v.frame = best; t.frame = v.bounds; v.isHidden = false; taken.append(best)
+            v.frame = best; t.frame = v.bounds; v.isHidden = false; taken.append((best, 40))
+            let spot = CGPoint(x: CGFloat(q.x), y: CGFloat(q.y)), edge = CGPoint(x: min(max(spot.x, best.minX), best.maxX), y: min(max(spot.y, best.minY), best.maxY)); if hypot(spot.x - edge.x, spot.y - edge.y) > 12 { wire.move(to: edge); wire.addLine(to: spot) }
         }
         for h in hintSigns { put(h.0, h.1, h.2, seated || closeUp != nil || bounds.height < 210) }; let hide = bulk(); for t in tags { let q = projectPoint(SCNVector3(t.2.x, t.2.y, t.2.z)); put(t.0, t.1, t.2, seated || hide.contains(CGPoint(x: CGFloat(q.x), y: CGFloat(q.y)))) }
+        if thread.superlayer == nil { thread.lineWidth = 1.5; thread.lineCap = .round; layer.addSublayer(thread) }
+        CATransaction.begin(); CATransaction.setDisableActions(true); thread.strokeColor = UIColor(hex: Surf.night ? 0xF07A45 : 0xB84212).cgColor; thread.path = wire; CATransaction.commit()
     }
     /// Dove l'oggetto guardato da vicino copre lo schermo: una misura che gli cade addosso sembrerebbe la sua, e i centimetri stanno già nella scheda.
     private func bulk() -> CGRect {
@@ -483,7 +490,7 @@ final class RoomView: StageView {
         }
         for q in corners where seen.indices.contains(q.a) && seen.indices.contains(q.b) { let o = min(seen[q.a], seen[q.b]); q.node.opacity = CGFloat(o); q.node.isHidden = o < 0.002 }
         if closeUp != nil { clear() } else if !ghosts.isEmpty, toGo < 0.6, let p = current?() { aside(nil, p) }; doll(seen); dress(); if let g = hintNode, g.isHidden != (closeUp != nil) { g.isHidden = closeUp != nil }
-        if !tags.isEmpty || !hintSigns.isEmpty { label() }
+        if !tags.isEmpty || !hintSigns.isEmpty || thread.path != nil { label() }
     }
     /// Come in una casa delle bambole: quando un muro sparisce, spariscono anche i mobili alti e i quadri che ci stavano appoggiati, se no coprono tutto.
     private var veiled: Set<UUID> = [], veilJob: DispatchWorkItem?
@@ -511,8 +518,8 @@ final class RoomView: StageView {
         weather(m.outside, late); let bad = m.outside == .pioggia || m.outside == .neve; sunNode?.isHidden = bad; aim()
         if late != dusk { dusk = late; sunNode?.geometry?.materials.first?.multiply.contents = UIColor(hex: late ? 0xFF9A55 : 0xFFFFFF) }
         sun.light?.color = UIColor(hex: Surf.night ? 0xC3D0F0 : bad ? 0xE2E9F2 : late ? 0xFFB070 : 0xFFF8F0); gloss.tint(cosy ? SCNVector3(1.0, 0.86, 0.70) : bad && !Surf.night ? SCNVector3(0.90, 0.94, 1.0) : late ? SCNVector3(1.0, 0.85, 0.70) : SCNVector3(1, 1, 1)); stripNode?.removeFromParentNode(); stripNode = nil
-        // Di sera, senza una striscia tua, dietro l'impianto resta un chiarore caldo: è la luce della serata, non un oggetto.
-        guard let c = m.strip ?? (cosy ? 0xFFA24A : nil) else { gloss.strip(nil); return }; let a = SCNVector3(l.p.x - l.along.x * l.w / 2, l.z, l.p.y - l.along.y * l.w / 2), b = SCNVector3(l.p.x + l.along.x * l.w / 2, l.z, l.p.y + l.along.y * l.w / 2), k = Double(Surf.night ? 1.0 : 0.22), rgb = SCNVector3(Double(c >> 16 & 255) / 255, Double(c >> 8 & 255) / 255, Double(c & 255) / 255)
+        // Di sera, senza una striscia tua, dietro l'impianto resta un chiarore caldo: casse e sub si staccano dal buio. È la luce della serata, non un oggetto.
+        guard let c = m.strip ?? (cosy ? 0xFFA24A : Surf.night ? 0xFFC48A : nil) else { gloss.strip(nil); return }; let a = SCNVector3(l.p.x - l.along.x * l.w / 2, l.z, l.p.y - l.along.y * l.w / 2), b = SCNVector3(l.p.x + l.along.x * l.w / 2, l.z, l.p.y + l.along.y * l.w / 2), k = Double(!Surf.night ? 0.22 : m.strip != nil || cosy ? 1.0 : 0.6), rgb = SCNVector3(Double(c >> 16 & 255) / 255, Double(c >> 8 & 255) / 255, Double(c & 255) / 255)
         gloss.strip((a, b, SCNVector4(rgb.x, rgb.y, rgb.z, Float(k)))); guard m.strip != nil else { return }; let q = SCNMaterial(); q.lightingModel = .constant; q.diffuse.contents = UIColor(hex: c); q.emission.contents = UIColor(white: 0.25, alpha: 1); let n = SCNNode(Mesh.tube([SIMD3(Double(a.x), Double(a.y), Double(a.z)), SIMD3(Double(b.x), Double(b.y), Double(b.z))], 0.006, q, sides: 8)); n.castsShadow = false; world.addChildNode(n); stripNode = n
     }
     // Fuori dalla finestra

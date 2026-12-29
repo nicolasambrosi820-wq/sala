@@ -99,7 +99,7 @@ enum RoomAudit {
         let margin = min(0.09,max(0,tolerance))
         var out = [Mode]()
         let sources = p.speakers.indices.map { n in
-            SIMD3(p.speakers[n].x-b.x0, p.speakers[n].y-b.y0, p.base(.speaker(n)) + p.speaker.h*0.0006)
+            let q = p.bassPoint(n); return SIMD3(q.at.x-b.x0, q.at.y-b.y0, q.z)
         }
         let ear = SIMD3(p.ear.x-b.x0,p.ear.y-b.y0,p.earZ)
         for i in 0...Int(2*w*limit/c) {

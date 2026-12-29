@@ -146,7 +146,7 @@ enum Sight3D {
                 for (i, l) in legs.enumerated() { if q <= l { let v = way[i] + (way[i + 1] - way[i]) * (q / max(1e-6, l)); n.position = SCNVector3(v.x, v.y, v.z); return }; q -= l }
             }))
         }
-        for k in p.speakers.indices { path([SIMD3(p.speakers[k].x, p.base(.speaker(k)) + p.speaker.h / 1000 * 0.8, p.speakers[k].y), ear], dark ? 0x7DBBFF : 0x0A6CFF, 0.014) }
+        for k in p.speakers.indices { let t = p.treblePoint(k); path([SIMD3(t.x, t.z, t.y), ear], dark ? 0x7DBBFF : 0x0A6CFF, 0.014) }
         for q in list {
             let hex: UInt32 = q.calm ? (dark ? 0x3DDC74 : 0x1F9D4C) : q.dirty ? (q.db > -8 ? (dark ? 0xFF6259 : 0xE5352B) : (dark ? 0xFFAA33 : 0xE07A00)) : (dark ? 0xAEB6C2 : 0x8792A2)
             path([up(q.from), up(q.hit), ear], hex, q.dirty ? 0.010 : 0.005, dashed: q.calm)

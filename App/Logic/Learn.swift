@@ -21,7 +21,7 @@ struct MeasurementSetup: Codable, Equatable {
     let eq: [Band]
     init(_ p: Project) {
         survey = p.survey; room = p.room; speaker = p.speaker; sub = p.subModel
-        heights = p.heights; filter = p.filter; box = p.box; woofer = p.woofer
+        heights = p.markHeights; filter = p.filter; box = p.box; woofer = p.woofer
         eq = p.eqOn ? p.eq : []
     }
 }

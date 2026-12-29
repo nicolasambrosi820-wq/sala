@@ -70,9 +70,8 @@ struct Setup118: Codable, Equatable {
         copy.speaker = p.speaker.brand+" "+p.speaker.name
         copy.volume = p.room.volume
         if let n = c.source,p.speakers.indices.contains(n) {
-            let a = p.speakers[n]
-            let h = p.base(.speaker(n))+p.speaker.h*0.0006
-            copy.distance = hypot(hypot(a.x-p.ear.x,a.y-p.ear.y),h-p.earZ)
+            let a = p.bassPoint(n)
+            copy.distance = hypot(hypot(a.at.x-p.ear.x,a.at.y-p.ear.y),a.z-p.earZ)
         }
         return copy
     }

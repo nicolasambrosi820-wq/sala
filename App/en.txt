@@ -2640,3 +2640,9 @@ Questa nota in tutta la stanza. Rosso pieno: rimbomba. Blu vuoto, solo il contor
 La linea più spessa arriva diretta a te. Le altre toccano qualcosa prima: quelle rosse e arancioni sporcano voci e strumenti, quelle grigie non disturbano, quelle verdi tratteggiate le hai già calmate.	The thickest line reaches you directly. The others touch something first: red and orange ones blur voices and instruments, grey ones do no harm, dashed green ones you've already tamed.
 Prima il suono arriva a te. Poi tornano i rimbalzi dai muri.	First the sound reaches you. Then the reflections come back from the walls.
 Sei fuori dalla mappa: controlla dove sei seduto.	You're off the map: check where you're sitting.
+Mostra come si fa	Show how to do it
+, girate verso di te	, turned toward you
+, girata verso di te	, turned toward you
+. È un ritocco: prova e ascolta	. It's a small tweak: try it and listen
+Resta un piccolo buco nei bassi.	A small dip in the bass remains.
+Resta una nota un po' forte.	One note is still a little loud.

@@ -77,7 +77,7 @@ struct SoundCard: View {
                 HStack(spacing: 14) {
                     if let v = store.score { Button { store.back = nil; store.panel = .score } label: { Ring(value: v.total).contentShape(.circle) }.buttonStyle(.plain).accessibilityHint(Text(L("Il voto"))) }
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(bad?.title ?? (store.expert ? s.title : s.plain)).font(.title3.weight(.bold)).foregroundStyle(Theme.ink).lineLimit(2).minimumScaleFactor(0.8)
+                        Text(bad?.title ?? (store.expert ? s.title : (store.score?.total ?? 0) >= 90 ? L("Suona molto bene") : s.plain)).font(.title3.weight(.bold)).foregroundStyle(Theme.ink).lineLimit(2).minimumScaleFactor(0.8)
                         if let g = store.gained { Text(g).font(.subheadline.weight(.medium)).foregroundStyle(Theme.good).lineLimit(2) }
                         else if store.sample { Button { store.panel = .pickSpeaker } label: { Text(L("Casse d'esempio. Scegli le tue")).font(.subheadline.weight(.medium)).foregroundStyle(Theme.blue).lineLimit(1).minimumScaleFactor(0.8).frame(minHeight: 28).contentShape(.rect) }.buttonStyle(.plain) }
                         else { Text(bad?.say ?? (store.expert ? s.meaning : store.cause(q, s))).font(.subheadline).foregroundStyle(Theme.soft).lineLimit(type.isAccessibilitySize ? 5 : 2) }
@@ -114,12 +114,20 @@ struct Todos: View {
     var note: String?, skip: (() -> Void)? = nil
     @Environment(Store.self) private var store
     @ScaledMetric(relativeTo: .body) private var side = 26.0
+    /// Una mossa aperta per volta: delle altre si legge il titolo, così la stanza resta grande.
+    @State private var chosen: String?
+    private var shown: String? { steps.contains { $0.id == chosen } ? chosen : steps.first?.id }
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            VStack(alignment: .leading, spacing: 14) { ForEach(steps) { row($0) } }.frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: steps.count > 1 ? 4 : 14) { ForEach(steps) { s in if s.id == shown { row(s).padding(.vertical, steps.count > 1 ? 4 : 0) } else { brief(s) } } }.frame(maxWidth: .infinity, alignment: .leading)
             if let note { Text(note).font(.subheadline).foregroundStyle(Theme.soft) }
             if let skip { Button(action: skip) { Text(L("Non ho un equalizzatore")).font(.subheadline.weight(.medium)).foregroundStyle(Theme.blue).frame(minHeight: 36).contentShape(.rect) }.buttonStyle(.plain) }
         }
+    }
+    private func brief(_ s: Step) -> some View {
+        Button { withAnimation(.sala) { chosen = s.id } } label: {
+            HStack(spacing: 12) { Image(systemName: icon(s)).font(.body.weight(.medium)).foregroundStyle(Theme.blue).frame(width: side); Text(s.what).font(.body.weight(.medium)).foregroundStyle(Theme.ink).multilineTextAlignment(.leading); Spacer(minLength: 0); Image(systemName: "chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(Theme.soft) }.frame(minHeight: 44).contentShape(.rect)
+        }.buttonStyle(.plain).accessibilityHint(Text(L("Mostra come si fa")))
     }
     private func icon(_ s: Step) -> String { s.id.hasPrefix("cass") || s.id == "altezza" ? "hifispeaker" : s.id.hasPrefix("sub") ? "dot.square" : s.id == "posto" ? "sofa" : s.id == "regola" ? "dial.medium" : s.id == "eq" ? "slider.vertical.3" : "square.grid.2x2" }
     /// Quanto conta essere precisi col metro.
@@ -147,7 +155,7 @@ extension Store {
     func sound(_ c: Curve) -> Sound { var s = Sound(c.sum); if project.speaker.form == "f", project.subs.isEmpty { s.enough = 45 }; return s }
     /// La mossa in una frase.
     func move(_ q: Project.Fix) -> String { let m = q.id == "insieme" ? project.moves(to: q.project) : [], t = m.count > 1 ? m[0].0 : q.act.isEmpty ? q.name : q.act; return t.hasSuffix(".") ? String(t.dropLast()) : t }
-    func climb(_ q: Project.Fix) -> String? { let a = score?.total ?? 0, b = Score(q).total; return b > a ? (q.buy ? L("Da comprare. ") : "") + L("Voto da \(a) a \(b)") : q.buy ? L("Da comprare. ") : nil }
+    func climb(_ q: Project.Fix) -> String? { let a = score?.total ?? 0, b = Score(q).total; return b > a ? (q.buy ? L("Da comprare. ") : "") + L("Voto da \(a) a \(b)") + (b - a <= 2 ? L(". È un ritocco: prova e ascolta") : "") : q.buy ? L("Da comprare. ") : nil }
     /// Quanti passi, quanto tempo e quanto è sicuro.
     func effort(_ q: Project.Fix) -> String {
         let s = q.project.steps(from: project), a = score, b = Score(q); return (s.isEmpty ? "" : s.size + ". ") + (b.total > (a?.total ?? 0) ? L("Voto da \(a?.total ?? 0) a \(b.total), \(Project.Fix.sure(b.exact - (a?.exact ?? 0))).") : "")
@@ -177,6 +185,7 @@ extension Store {
         let p = project
         if q?.id == "posto", let b = p.subs.first { let d = p.room.poly.indices.map { Sim.segment(b.x, b.y, p.room.poly[$0], p.room.poly[p.room.next($0)]) }.sorted(); if d.count > 1, d[1] < 0.75 { return L("Il sub è troppo vicino all'angolo.") }; return L("Il sub non è nel punto giusto.") }
         if q?.id == "siediti" { return L("Sei seduto in un punto sfortunato della stanza.") }; if q?.id == "altezza" { return p.lift < 0 ? L("Gli alti puntano sotto le tue orecchie.") : L("Gli alti passano sopra la tua testa.") }; if q?.id == "casse" { return L("Le casse non sono alla distanza giusta dal muro.") }
+        if (score?.total ?? 0) >= 90 { return s.dip != nil ? L("Resta un piccolo buco nei bassi.") : s.peak != nil ? L("Resta una nota un po' forte.") : L("Le note basse arrivano tutte più o meno allo stesso volume.") }
         return s.meaning.components(separatedBy: ". ").first.map { $0.hasSuffix(".") ? $0 : $0 + "." } ?? ""
     }
 }

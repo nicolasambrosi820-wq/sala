@@ -779,4 +779,18 @@ do {
     let d = p.drivers(0); check("altoparlanti sul frontale", !d.isEmpty && d.allSatisfy { hypot($0.at.x - p.speakers[0].x, $0.at.y - p.speakers[0].y) > p.speaker.d / 2000 - 0.01 && $0.at.z > p.base(.speaker(0)) && $0.at.z < p.base(.speaker(0)) + p.speaker.h / 1000 }, d.map(\.at))
     for hz in [100.0, 1000, 8000] { let b = Beam.balloon(p, 0, hz); check("palloncino dentro la stanza a \(hz)", b.v.allSatisfy { let q = $0 + b.at; return q.y > -0.01 && q.y < p.room.ceiling.high + 0.01 && q.x > -0.05 && q.x < 5.25 && q.z > -0.05 && q.z < 4.15 }) }
 }
+// I bassi escono dai woofer, sul frontale: anche nel voto.
+do {
+    func len2(_ v: SIMD3<Double>) -> Double { (v * v).sum() }
+    var p = Project.start; p.resize(5.2, 4.1, 2.6); p.tidy(); let m = Catalog.all.first { $0.name == "RP-600M" } ?? p.speaker; p.speaker = m; p.tidy()
+    for n in p.speakers.indices { let b = p.bassPoint(n), w = p.drivers(n).filter { !$0.high }; check("bassi dal frontale \(n)", abs(hypot(b.at.x - p.speakers[n].x, b.at.y - p.speakers[n].y) - m.d / 2000) < 0.001 && w.contains { abs($0.at.z - b.z) < 0.02 }, b) }
+    let l = p.bassPoint(0), r = p.bassPoint(1); check("bassi verso di te", hypot(l.at.x - p.ear.x, l.at.y - p.ear.y) < hypot(p.speakers[0].x - p.ear.x, p.speakers[0].y - p.ear.y) && l.z == r.z)
+    var q = p; q.speaker.cones = []; check("bassi senza coni noti", abs(q.bassPoint(0).z - q.base(.speaker(0)) - q.speaker.h / 1000 * 0.6) < 1e-9)
+    // Un centimetro alla volta il voto non salta.
+    var last: Double?, jump = 0.0; let s = Sim.solve(p)!; for k in 0..<12 { var v = p; v.speakers[0].y += Double(k) * 0.01; let e = Score(v, v.curve(s)).exact; if let l = last { jump = max(jump, abs(e - l)) }; last = e }; check("casse avanti di un centimetro: niente salti", jump < 2, jump)
+    // Il primo rimbalzo sul muro dietro, a mano: parte dal tweeter sul frontale.
+    var e = p; e.room.furniture = []; e.room.openings = []; e.room.panels = []; let t = e.treblePoint(0); check("alti dal tweeter", e.drivers(0).contains { $0.high && len2($0.at - t) < 1e-9 }, t)
+    let hear = SIMD3(e.ear.x, e.ear.y, e.earZ), wall = SIMD3(t.x, -t.y, t.z), late = (len2(hear - wall).squareRoot() - len2(hear - t).squareRoot()) / 343 * 1000; check("rimbalzo dietro come a mano", Wave.echoes(e).contains { abs($0.ms - late) < 0.05 }, "\(late) \(Wave.echoes(e).map { $0.ms })")
+    let u = MeasurementSetup(p); check("le misure già fatte restano valide", abs(u.heights[1] - p.base(.speaker(0)) - m.h / 1000 * 0.6) < 1e-9)
+}
 print(bad == 0 ? "TUTTO BENE" : "\(bad) ERRORI"); exit(bad == 0 ? 0 : 1)

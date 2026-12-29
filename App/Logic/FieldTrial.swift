@@ -212,8 +212,8 @@ struct LFCheck: Codable {
         return gain.reduce(0,+) > 0.02*Double(gain.count) ? o : nil
     }
     static func source(_ p:Project,_ n:Int,_ g:Sim.Grid) -> [(Int32,Float)] {
-        let s = p.speakers[n]
-        return g.spread(s.x,s.y,p.base(.speaker(n))+p.speaker.h*0.0006)
+        let b = p.bassPoint(n)
+        return g.spread(b.at.x,b.at.y,b.z)
     }
     static func priorDecay(_ p:Project,_ n:Int) -> Double? {
         let g = Sim.grid(p.room)

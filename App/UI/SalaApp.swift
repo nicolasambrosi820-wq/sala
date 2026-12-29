@@ -263,7 +263,7 @@ struct HomeView: View {
             VStack(spacing: 8) {
                 VStack(spacing: 0) {
                     if fold, folds { grip } else { Color.clear.frame(height: 14) }
-                    if !(fold && folds) { card.environment(\.cardRoom, asking || store.arranging ? high * 0.62 : high * 0.52) }
+                    if !(fold && folds) { card.environment(\.cardRoom, asking || store.arranging ? high * 0.62 : high * 0.46) }
                 }.clipShape(.rect(cornerRadius: Theme.round)).glassEffect(.regular, in: .rect(cornerRadius: Theme.round))
                 if plain {
                     HStack(spacing: 0) { tab(auto ? L("Consigli") : L("Suono"), "speaker.wave.2", .better); tab(auto ? L("Auto") : L("Stanza"), auto ? "car.side" : "square.split.bottomrightquarter", .room); tab(L("Costruisci"), "wrench.and.screwdriver", .build) }
@@ -544,7 +544,7 @@ struct RoomStage: UIViewRepresentable {
         v.film(store.film.show, store.project); v.evening(store.evening && !store.project.speakers.isEmpty, store.project)
         v.arranging = store.arranging
         switch store.selected { case .speaker, .sub, .extra: v.movable = store.arranging ? store.selected : nil; v.focus(store.seat || store.top || store.arranging ? nil : store.selected, store.project, animated: true); default: v.movable = store.arranging ? store.selected : nil; v.focus(nil, store.project, animated: true) }
-        let calm = store.tab == .better && store.project.ask == nil && store.panel == nil && store.sight == nil && store.film.show == nil && !store.seat && !store.arranging && v.closeUp == nil; Mark.time("nota") { v.tint(calm ? store.picked : nil, calm ? store.pickedStamp : "") }
+        let calm = store.tab == .better && store.project.ask == nil && store.panel == nil && store.sight == nil && store.film.show == nil && !store.seat && !store.arranging && v.closeUp == nil; Mark.time("nota") { let tinted = calm && store.touched; v.tint(tinted ? store.picked : nil, tinted ? store.pickedStamp : "") }
         v.sound(store.sight, store.project)
         v.probe(store.project.ask == 5 && store.panel == nil ? store.asked : nil, store.project.room)
         v.hint(store.panel == nil && !store.arranging && !store.seat ? store.trail : nil)

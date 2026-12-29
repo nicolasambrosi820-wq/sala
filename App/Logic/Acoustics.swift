@@ -242,7 +242,7 @@ enum Sim {
         var done: [Int: [Int32]] = [:]
         for z in p.heights {
             let k = Int((z * 1000).rounded()); if let m = done[k] { layers.append(m); continue }
-            let (m, ears) = g.layer(z, only: only ? p.speakers + p.subs.map { Pt(x: $0.x, y: $0.y) } : nil), map = m.map { $0 < 0 ? $0 : $0 + Int32(rec.count) }; rec += ears; done[k] = map; layers.append(map)
+            let (m, ears) = g.layer(z, only: only ? p.speakers.indices.map { p.bassPoint($0).at } + p.subs.map { Pt(x: $0.x, y: $0.y) } : nil), map = m.map { $0 < 0 ? $0 : $0 + Int32(rec.count) }; rec += ears; done[k] = map; layers.append(map)
         }
         for i in layers.indices.dropFirst() where layers[i].allSatisfy({ $0 < 0 }) { layers[i] = layers[0] }
         guard !rec.isEmpty else { return nil }
@@ -384,10 +384,35 @@ struct Curve { var sum: [Double]; var sub: [Double]; var main: [Double]
 
 extension Project {
     /// Quote da simulare, nell'ordine usato da `layer`.
-    var heights: [Double] { [subLook.h / 2000] + speakers.indices.map { base(.speaker($0)) + speaker.h / 1000 * 0.6 } + subs.indices.map { base(.sub($0)) + subLook.h / 2000 } }
+    var heights: [Double] { [subLook.h / 2000] + speakers.indices.map { bassPoint($0).z } + subs.indices.map { base(.sub($0)) + subLook.h / 2000 } }
     func subSpot(_ s: Solution, _ n: Int) -> [(Int, Double)] { let l = 1 + speakers.count + n; return s.spot(l < s.layers.count && base(.sub(n)) > 0.01 ? l : 0, Pt(x: subs[n].x, y: subs[n].y)) }
     /// Tutte le casse insieme in un punto della soluzione, con i loro pesi. Così spostare una cassa di un centimetro cambia il calcolo di un centimetro.
-    func speakerSpot(_ s: Solution) -> [(Int, Double)] { speakers.indices.flatMap { s.spot(min(1 + $0, s.layers.count - 1), speakers[$0]) } }
+    func speakerSpot(_ s: Solution) -> [(Int, Double)] { speakers.indices.flatMap { speakerSpot(s, $0) } }
+    func speakerSpot(_ s: Solution, _ n: Int) -> [(Int, Double)] { s.spot(min(1 + n, s.layers.count - 1), bassPoint(n).at) }
+    /// Da dove escono i bassi della cassa: a metà tra i suoi woofer, sul frontale e non al centro del mobile. Senza coni noti, un po' sopra la metà.
+    func bassPoint(_ n: Int) -> (at: Pt, z: Double) {
+        let m = speaker, s = speakers[n], h: Double = m.h / 1000
+        let big = m.cones.filter { c in if let k = c.kind { return k == .coax || k == .panel }; return c.mm > 60 }
+        let top: Double = big.map { $0.mm }.max() ?? 0, low = big.filter { $0.mm > top * 0.9 }
+        var up = 0.6, side = 0.0
+        if !low.isEmpty {
+            let count = Double(low.count); var ys = 0.0, xs = 0.0
+            for c in low { ys += c.y; xs += c.x ?? 0.5 }
+            up = max(0.02, min(0.98, ys / count)); side = (xs / count - 0.5) * m.w / 1000
+        }
+        let a: Double = yaw(n), deep: Double = m.d / 2000, co: Double = cos(a), si: Double = sin(a)
+        let x: Double = s.x + co * side + si * deep, y: Double = s.y - si * side + co * deep
+        return (room.contains(x, y) ? Pt(x: x, y: y) : s, base(.speaker(n)) + up * h)
+    }
+    /// Da dove escono voci e alti: il tweeter, sul frontale. È il punto da cui partono i primi rimbalzi.
+    func treblePoint(_ n: Int) -> SIMD3<Double> {
+        let s = speakers[n], all = drivers(n), pick = all.filter { $0.high }, list = pick.isEmpty ? all.filter { $0.whole } : pick
+        guard !list.isEmpty else { return SIMD3(s.x, s.y, base(.speaker(n)) + speaker.h / 1000 * 0.8) }
+        var c = SIMD3<Double>(0, 0, 0); for d in list { c += d.at }; c /= Double(list.count)
+        return room.contains(c.x, c.y) ? c : SIMD3(s.x, s.y, c.z)
+    }
+    /// La stessa quota di riferimento di sempre, per riconoscere le misure già fatte.
+    var markHeights: [Double] { [subLook.h / 2000] + speakers.indices.map { base(.speaker($0)) + speaker.h / 1000 * 0.6 } + subs.indices.map { base(.sub($0)) + subLook.h / 2000 } }
     func subResponse() -> [Cx] {
         Sim.freqs.map { f in guard let m = subModel else { return Audio.response(woofer, box, f) }; return m.order == 4 ? Audio.filter(.lr4, high: true, m.f3 * 0.88, f) : Audio.filter(.lr2, high: true, m.f3 * 0.8, f) }
     }

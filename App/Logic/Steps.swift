@@ -66,7 +66,9 @@ extension Project {
         var o: [Step] = []; let many = subs.count > 1
         func far(_ a: Pt?, _ b: Pt?) -> Bool { guard let a, let b else { return true }; return hypot(a.x - b.x, a.y - b.y) > 0.03 }
         let both = speakers.indices.allSatisfy { far(position(.speaker($0)), old.position(.speaker($0))) }
-        if both, let t = pair { o.append(Step(id: "casse", what: L("Sposta le due casse"), how: t)) } else { for n in speakers.indices where far(position(.speaker(n)), old.position(.speaker(n))) { o.append(Step(id: "cassa\(n)", what: angle(speakers[n]) < 0 ? L("Sposta la cassa sinistra") : L("Sposta la cassa destra"), how: tape(.speaker(n)))) } }
+        // Una cassa spostata va anche girata: il voto la conta puntata verso di te, se non hai scelto altro.
+        let turn = speakers.count > 1 && speaker.form != "b" && flush != true && (aim ?? .verso) == .verso
+        if both, let t = pair { o.append(Step(id: "casse", what: L("Sposta le due casse"), how: t + (turn ? L(", girate verso di te") : ""))) } else { for n in speakers.indices where far(position(.speaker(n)), old.position(.speaker(n))) { o.append(Step(id: "cassa\(n)", what: angle(speakers[n]) < 0 ? L("Sposta la cassa sinistra") : L("Sposta la cassa destra"), how: tape(.speaker(n)) + (turn ? L(", girata verso di te") : ""))) } }
         if abs(base(.speaker(0)) - old.base(.speaker(0))) > 0.04, speaker.form != "f", support(.speaker(0)) == nil { o.append(Step(id: "altezza", what: old.base(.speaker(0)) < 0.2 ? L("Metti le casse sugli stand") : base(.speaker(0)) > old.base(.speaker(0)) ? L("Alza le casse") : L("Abbassa le casse"), how: L("La base a \(Int((base(.speaker(0)) * 100).rounded())) cm da terra: il tweeter guarda le orecchie"))) }
         for n in subs.indices { let new = !old.subs.indices.contains(n); if new || far(position(.sub(n)), old.position(.sub(n))) { o.append(Step(id: "sub\(n)", what: (new ? L("Metti ") : L("Sposta ")) + (many ? L("il sub \(n + 1)") : L("il sub")), how: tape(.sub(n)))) } }
         if far(ear, old.ear) { o.append(Step(id: "posto", what: L("Siediti qui"), how: L("Testa a ") + tape(.ear))) }
