@@ -51,7 +51,7 @@ struct FiveHundredPage: View {
                 if let r = result { outcome(r).id("esito") }
                 Text(L("Prezzi visti in negozi italiani a dicembre 2026 e arrotondati, tappeto e tende a spanne. Cambiano spesso.")).font(.footnote).foregroundStyle(Theme.soft)
             }
-            .safeAreaInset(edge: .bottom) { till }
+            .safeAreaInset(edge: .bottom, spacing: 0) { till }
             .onChange(of: result?.mine) { _, n in if n != nil { withAnimation(.sala) { go.scrollTo("esito", anchor: .bottom) } } }
             .onAppear { if CommandLine.arguments.contains("budget_fatto") { cart.picks = ["R1700BT", "piatto", "tappeto"]; run() } else if CommandLine.arguments.contains("-shot") { cart.picks = ["R1280DB", "piatto"] } }
         }.sensoryFeedback(.selection, trigger: cart.picks)
@@ -70,7 +70,7 @@ struct FiveHundredPage: View {
             HStack(alignment: .firstTextBaseline) { Text("\(cart.sum) €").font(.title.weight(.bold)).foregroundStyle(over ? Theme.bad : Theme.ink).contentTransition(.numericText()); Text(L("su \(Spesa.cap) €")).foregroundStyle(Theme.soft); Spacer(); if let s = cart.missing ?? cart.waste { Text(s).font(.subheadline).foregroundStyle(Theme.near).multilineTextAlignment(.trailing).lineLimit(2).minimumScaleFactor(0.85) } }.monospacedDigit()
             GeometryReader { g in Capsule().fill(Theme.pill).overlay(alignment: .leading) { Capsule().fill(over ? Theme.bad : Theme.blue).frame(width: g.size.width * min(1, Double(cart.sum) / Double(Spesa.cap))) } }.frame(height: 8)
             BigButton(title: busy ? L("Le provo tutte…") : L("Prova l'impianto"), icon: "play.fill", busy: busy) { run() }.disabled(busy || cart.missing != nil).opacity(cart.missing == nil ? 1 : 0.45)
-        }.padding(16).glassEffect(.regular, in: .rect(cornerRadius: Theme.round)).padding(.horizontal, 12).padding(.bottom, 8).frame(maxWidth: 620).frame(maxWidth: .infinity)
+        }.padding(.top, 4).frame(maxWidth: 620).fixedBar119()
     }
     private func outcome(_ r: (mine: Int, top: Int, best: Spesa)) -> some View {
         VStack(alignment: .leading, spacing: 14) {

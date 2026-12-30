@@ -59,7 +59,7 @@ struct ReachCard: View {
     private func chip(_ k: String, _ t: String) -> some View {
         let on = store.project.keeps(k)
         return Button { withAnimation { store.edit("limiti") { $0.keep(k, !on) } } } label: {
-            HStack(spacing: 6) { if on { Image(systemName: "lock.fill").font(.footnote) }; Text(t).font(.subheadline.weight(.medium)).lineLimit(1).minimumScaleFactor(0.8) }.foregroundStyle(on ? Theme.onInk : Theme.ink).padding(.horizontal, 12).frame(maxWidth: .infinity, minHeight: 44).background(on ? Theme.ink : Theme.ink.opacity(0.05), in: .capsule).contentShape(.capsule)
+            HStack(spacing: 6) { if on { Image(systemName: "lock.fill").font(.footnote) }; Text(t).font(.subheadline.weight(.medium)).lineLimit(1).minimumScaleFactor(0.8) }.foregroundStyle(on ? Theme.onInk : Theme.ink).padding(.horizontal, 12).frame(maxWidth: .infinity, minHeight: 44).background(on ? Theme.blue : Theme.ink.opacity(0.05), in: .capsule).contentShape(.capsule)
         }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
     }
 }

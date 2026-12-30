@@ -663,7 +663,7 @@ enum Objects3D {
             }
             tracks.append((from, outX, sg))
         }
-        labels.append(("INGRESSO", inX + 0.06, 0, 38, true))
+        labels.append((L("INGRESSO"), inX + 0.06, 0, 38, true))
         let f = UIGraphicsImageRendererFormat.plain(); f.scale = 1; f.opaque = true
         let img = UIGraphicsImageRenderer(size: CGSize(width: W * S, height: D * S), format: f).image { c in
             let g = c.cgContext; func X(_ v: Double) -> Double { (v + W / 2) * S }; func Z(_ v: Double) -> Double { (v + D / 2) * S }

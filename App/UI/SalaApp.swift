@@ -251,7 +251,7 @@ struct HomeView: View {
     private var controls: some View {
         VStack(spacing: 0) {
             if folds { grip }
-            if !(fold && folds) { card.environment(\.cardRoom, asking || store.arranging ? high * 0.68 : steady ? framed - (folds ? 24 : 0) - 58 : high * 0.62) }
+            if !(fold && folds) { card.environment(\.cardRoom, asking || store.arranging ? high * 0.68 : steady ? framed - (folds ? 24 : 0) - 30 : high * 0.62) }
             if plain { tabs }
         }
         .background(alignment: .top) { LinearGradient(colors: [Theme.back.opacity(0), Theme.back], startPoint: .top, endPoint: .bottom).frame(height: 34).offset(y: -34).allowsHitTesting(false) }
@@ -405,7 +405,7 @@ struct HomeView: View {
             case "storia", "misurata": DispatchQueue.main.asyncAfter(deadline: .now() + 4) { store.rehearse(); store.panel = CommandLine.arguments[k + 1] == "storia" ? .story : .measure }
             case "subito": store.edit { $0 = .fresh }; store.quick()
             case "pdf": store.go(.better); DispatchQueue.main.asyncAfter(deadline: .now() + 5) { store.rehearse(); if let u = Report.make(store), let q = CGPDFDocument(u as CFURL)?.page(at: 1) { let r = q.getBoxRect(.mediaBox); paper = UIGraphicsImageRenderer(size: r.size).image { x in UIColor.white.setFill(); x.fill(r); x.cgContext.translateBy(x: 0, y: r.height); x.cgContext.scaleBy(x: 1, y: -1); x.cgContext.drawPDFPage(q) } } }
-            case "altro": store.go(.better); found { _ in store.panel = .more }
+            case "altro": store.go(.better); store.panel = .more
             case "altro_cassa": store.selected = .speaker(0); store.panel = .more
             case "altro_build": store.openShop(.casse); store.panel = .more
             case "ampli_zoom": store.edit { p in if let m = Amps.all.first(where: { $0.name == "PM6007" }) { p.pick(m) } }; DispatchQueue.main.asyncAfter(deadline: .now() + 1) { store.selected = .amp }

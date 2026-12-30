@@ -438,7 +438,7 @@ struct MoodPage: View {
     var body: some View {
         let m = store.project.air
         PanelForm {
-            Section {} footer: { Text(L("Luci basse, il disco che gira, i coni che si muovono. Metti la tua musica e lascia lo schermo acceso.")).font(.footnote).foregroundStyle(Theme.soft) }
+            Section { Text(L("Luci basse e il disco che gira. La musica la metti tu.")).font(.subheadline).foregroundStyle(Theme.soft) }
             Section {
                 Toggle(L("Segui l'ora vera"), isOn: Binding(get: { m.live == true }, set: { on in withAnimation(.sala) { store.setMood { $0.live = on ? true : nil } } }))
                 if m.live != true { Picker(L("Ora"), selection: Binding(get: { m.sky }, set: { v in withAnimation(.sala) { store.setMood { $0.sky = v } } })) { ForEach(Mood.Sky.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented) }

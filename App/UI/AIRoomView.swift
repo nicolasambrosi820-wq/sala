@@ -129,7 +129,7 @@ extension Store {
     var todo: [Todo] {
         let p = project, b = p.room.bounds; func d(_ k: String) -> Bool { p.done.contains(k) }
         return [
-            Todo(id: "stanza", title: L("Misure della stanza"), say: "\(num(b.x1 - b.x0, 2)) × \(num(b.y1 - b.y0, 2)) m", done: d("stanza")),
+            Todo(id: "stanza", title: L("Misure della stanza"), say: Units.turn("\(num(b.x1 - b.x0, 2)) × \(num(b.y1 - b.y0, 2)) m"), done: d("stanza")),
             Todo(id: "casse", title: L("Le tue casse"), say: d("casse") ? p.speaker.label : L("Da scegliere"), done: d("casse")),
             Todo(id: "sub", title: L("Subwoofer"), say: p.subs.isEmpty ? (d("sub") ? L("Nessuno") : L("Ce l'hai o no?")) : p.subModel?.label ?? L("Costruito da te"), done: d("sub")),
             Todo(id: "ampli", title: L("Amplificatore"), say: p.amp.model?.label ?? (p.speaker.active ? L("Dentro le casse") : L("Da scegliere")), done: p.amp.model != nil || p.speaker.active),

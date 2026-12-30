@@ -40,7 +40,7 @@ struct RecordsPage: View {
             if list.isEmpty, walls.isEmpty { empty } else {
                 if photo { WallView(walls: walls, list: list, now: list.indices.contains(now) ? list[now].id : nil) { id in if let k = list.firstIndex(where: { $0.id == id }) { withAnimation(.snappy(duration: 0.2)) { at = Double(k) } } }.frame(maxHeight: .infinity).padding(.vertical, 14) }
                 else { crate.frame(maxHeight: .infinity) }
-                if list.indices.contains(now) { foot(list[now]) } else { adder { Text(L("Aggiungi")).font(.body.weight(.semibold)).foregroundStyle(Theme.onInk).frame(maxWidth: .infinity, minHeight: 50).key(true).contentShape(.rect) }.padding(.horizontal, 20).padding(.bottom, 18) }
+                if list.indices.contains(now) { foot(list[now]) } else { adder { Text(L("Aggiungi")).font(.body.weight(.semibold)).foregroundStyle(Theme.onInk).frame(maxWidth: .infinity, minHeight: 50).key(true).contentShape(.rect) }.padding(.horizontal, Theme.rim).padding(.bottom, 10) }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity).background(Theme.form).overlay { if busy { ProgressView().controlSize(.large).padding(26).glassEffect(.regular, in: .rect(cornerRadius: Theme.mid)) } }
@@ -180,7 +180,7 @@ struct ScanSheet: View {
                     } header: { Text(L("Ho letto questi")) } footer: { Text(L("Letti da questo telefono, senza internet. Qualche dorso può essere sbagliato: correggilo o toglilo.")).font(.footnote) }
                 }
             }
-            .safeAreaInset(edge: .bottom) { BigButton(title: count == 0 ? L("Tieni solo la foto") : count == 1 ? L("Aggiungi 1 titolo") : L("Aggiungi \(count) titoli"), icon: count == 0 ? "photo" : "plus") { Self.keep(scan, scan.finds.filter(\.on), media); dismiss() }.padding(.horizontal, 20).padding(.vertical, 12).background(.bar) }
+            .safeAreaInset(edge: .bottom) { BigButton(title: count == 0 ? L("Tieni solo la foto") : count == 1 ? L("Aggiungi 1 titolo") : L("Aggiungi \(count) titoli"), icon: count == 0 ? "photo" : "plus") { Self.keep(scan, scan.finds.filter(\.on), media); dismiss() }.fixedBar119() }
             .navigationTitle(L("La tua collezione")).navigationBarTitleDisplayMode(.inline).toolbar { ToolbarItem(placement: .cancellationAction) { Button(L("Annulla")) { dismiss() } } }
         }
     }

@@ -205,7 +205,7 @@ final class RoomView: StageView {
         guard isHidden else { return }; isHidden = false; let go = whenReady ?? onReady; whenReady = nil; onReady = nil; setNeedsDisplay()
         if later, let p = current?() { objects(p) }
         // Sotto il disegno la stanza comincia già a girare davvero: il velo si toglie quando i fotogrammi escono regolari, non dopo un tempo a caso.
-        Calm.hold(1.2); let w = Watch { [weak self] in guard let self else { return }; self.delegate = nil; self.watch = nil; self.rendersContinuously = false; self.isPlaying = false; Calm.free(); go?() }
+        Calm.hold(1.2); let w = Watch { [weak self] in guard let self else { return }; self.delegate = nil; self.watch = nil; self.run(); Calm.free(); go?() }
         watch = w; delegate = w; rendersContinuously = true; isPlaying = true; DispatchQueue.main.asyncAfter(deadline: .now() + 2) { w.finish() }
     }
     private func warm() {
@@ -607,7 +607,7 @@ final class RoomView: StageView {
     """
     private var ampNode: SCNNode?, ampSig = "", settled = false
     /// All'apertura gli oggetti si montano pochi per volta, un fotogramma dopo l'altro: tutti insieme fermavano lo schermo per quasi un secondo.
-    private var later = false, owed = false, opened = false
+    private var later = false, owed = false, opened = false, burst = false
     /// Solo nelle prove: dice a chi scatta che la stanza è montata tutta.
     private static let proof = CommandLine.arguments.contains("-demo")
     private func objects(_ p: Project) {
@@ -617,7 +617,7 @@ final class RoomView: StageView {
         studio(p); Gloss.current = gloss; defer { Gloss.current = .studio }
         var alive = Set<Item>(), fresh = false
         // Tanti pezzi nuovi insieme sono una stanza che arriva: si montano e basta. Sfuma solo quello che aggiungi tu.
-        let many = p.items.filter { nodes[$0] == nil }.count > 2
+        let many = p.items.filter { nodes[$0] == nil }.count > 2; if many { burst = true }
         func put(_ i: Item, _ sig: String, _ at: Pt, _ rot: Double, _ make: () -> SCNNode) {
             alive.insert(i); let pos = SCNVector3(at.x, 0, at.y)
             // Si gira sempre dalla parte più corta: dal quarto scatto al primo faceva quasi un giro intero all'indietro.
@@ -652,8 +652,10 @@ final class RoomView: StageView {
         if later { DispatchQueue.main.async { if self.later, let q = self.current?() { self.objects(q) } }; return }
         // Chi si è montato dopo prende adesso quello che dipende dalla vista: il pallino nascosto, le lampade accese, le distanze.
         if !settled || fresh { moved(); lamps(p); if closeUp != nil { measure(p) } }
-        settled = true; setNeedsDisplay(); if RoomView.proof { try? Data((p.visit == true ? "visita" : "stanza").utf8).write(to: .documentsDirectory.appending(path: "pronta.txt")) }; if owed { owed = false; warm() }; if fresh { mirrorSoon() }
+        settled = true; setNeedsDisplay(); if RoomView.proof { try? Data((p.visit == true ? "visita" : "stanza").utf8).write(to: .documentsDirectory.appending(path: "pronta.txt")) }; if owed { owed = false; warm() }; if fresh { mirrorSoon(); if burst { burst = false; linger() } }
     }
+    /// Appena montata, la stanza si ridisegna ancora per un attimo: un solo fotogramma poteva fermarsi a metà, coi mobili ultimi arrivati non ancora in vista.
+    private func linger() { wet = max(wet, CACurrentMediaTime() + 1); run(); for t in [1.1, 3.0, 8.0] { DispatchQueue.main.asyncAfter(deadline: .now() + t) { [weak self] in self?.run() } } }
     private func mark(_ i: Item?, _ p: Project) {
         halo.removeFromParentNode(); guard let i, i != .ear, movable != nil, let o = nodes[i]?.node else { return }
         let m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = UIColor(hex: 0xD9531E); var w = p.speaker.w / 1000, d = p.speaker.d / 1000

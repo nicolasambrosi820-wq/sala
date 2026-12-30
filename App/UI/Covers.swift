@@ -58,7 +58,7 @@ struct ProductTile: View {
             ZStack { RoundedRectangle(cornerRadius: Theme.mid, style: .continuous).fill(Theme.cell); if let image { Image(uiImage: image).resizable().scaledToFit().padding(12) } else { Image(systemName: icon).font(.system(size: 34, weight: .light)).foregroundStyle(Theme.soft) } }
                 .frame(width: side, height: side).overlay { RoundedRectangle(cornerRadius: Theme.mid, style: .continuous).strokeBorder(on ? Theme.blue : Theme.line.opacity(0.6), lineWidth: on ? 3 : 1) }
                 .overlay(alignment: .topTrailing) { if on { Image(systemName: "checkmark").font(.footnote.weight(.bold)).foregroundStyle(.white).frame(width: 22, height: 22).background(Theme.blue, in: .circle).padding(8) } }
-            VStack(spacing: 1) { Text(name).font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(2, reservesSpace: true).multilineTextAlignment(.center); if !note.isEmpty { Text(note).font(.footnote).monospacedDigit().foregroundStyle(Theme.soft) } }
+            VStack(spacing: 1) { Text(name).font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(2).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true); if !note.isEmpty { Text(note).font(.footnote).monospacedDigit().foregroundStyle(Theme.soft) } }
         }.frame(width: side).contentShape(.rect).accessibilityElement(children: .combine).accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
     }
 }

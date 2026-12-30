@@ -445,7 +445,7 @@ struct FormatPage: View {
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                     ForEach(Format.allCases) { f in
                         let on = f == p.shownFormat
-                        Button { withAnimation { store.use(f) } } label: { VStack(spacing: 3) { Text(f.rawValue).font(.title3.weight(.semibold)).monospacedDigit(); Text(f.atmos ? "Atmos" : f.parts[0] <= 2 ? L("Musica") : L("Film")).font(.footnote).opacity(0.75) }.foregroundStyle(on ? Theme.onInk : Theme.ink).frame(maxWidth: .infinity, minHeight: 66).background(RoundedRectangle(cornerRadius: Theme.mid).fill(on ? Theme.ink : Theme.quiet)) }.buttonStyle(.plain)
+                        Button { withAnimation { store.use(f) } } label: { VStack(spacing: 3) { Text(f.rawValue).font(.title3.weight(.semibold)).monospacedDigit(); Text(f.atmos ? "Atmos" : f.parts[0] <= 2 ? L("Musica") : L("Film")).font(.footnote).opacity(0.75) }.foregroundStyle(on ? Theme.onInk : Theme.ink).frame(maxWidth: .infinity, minHeight: 66).background(RoundedRectangle(cornerRadius: Theme.mid).fill(on ? Theme.blue : Theme.quiet)) }.buttonStyle(.plain)
                     }
                 }
                 .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)).listRowBackground(Color.clear)
@@ -736,7 +736,7 @@ struct SubPage: View {
         let p = store.project
         Page(title: L("Sub")) {
             // Un comando solo: aprendo la pagina il pavimento mostra già dove suona meglio, il pulsante ci mette il sub.
-            Section {} footer: { Text(store.note ?? (p.subs.isEmpty ? L("Sceglie posto, livello e ritardo per dove ascolti.") : L("Sul pavimento, verde è dove il sub suona meglio per te. Il pulsante sceglie anche livello e ritardo."))).font(.footnote).foregroundStyle(Theme.soft) }
+            Section { Text(store.note ?? (p.subs.isEmpty ? L("Sceglie posto, livello e ritardo per dove ascolti.") : L("Verde è dove il sub suona meglio per te."))).font(.subheadline).foregroundStyle(Theme.soft) }
             Section {
                 Stepper(L("Quanti: \(p.subs.count)"), value: Binding(get: { store.project.subs.count }, set: setCount), in: 0...4)
                 if !p.subs.isEmpty { kind(p) }

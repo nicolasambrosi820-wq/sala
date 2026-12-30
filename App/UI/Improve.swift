@@ -136,7 +136,7 @@ struct DSPPanel: View {
         let p = store.project
         PanelForm {
             Section { CurveView(full: true) }
-            Section {} footer: { Text(source).font(.footnote).foregroundStyle(Theme.soft) }
+            Section { Text(source).font(.subheadline).foregroundStyle(Theme.soft) }
             if flat { Section { Text(L("Non ci sono rimbombi da abbassare.")) } }
             if !p.eq.isEmpty { Section { Toggle(L("Correzione attiva"), isOn: store.bind(\.eqOn)); Text(p.eq.count == 1 ? L("Abbassa un rimbombo.") : L("Abbassa \(p.eq.count) rimbombi.")).foregroundStyle(Theme.soft) } footer: { Text(L("Il DSP abbassa quello che c'è di troppo. I bassi che mancano non li crea.")).font(.footnote).foregroundStyle(Theme.soft) } }
             if !p.eq.isEmpty || !p.subs.isEmpty { export(p) }

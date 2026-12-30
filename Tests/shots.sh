@@ -13,7 +13,7 @@ run() { d=$1; n=$2; shift 2
   xcrun simctl launch $d $B -demo -shot home; sleep 20
   for s in "$@"; do
     case $s in *sera) xcrun simctl ui $d appearance dark; sleep 6;; *) xcrun simctl ui $d appearance light;; esac
-    xcrun simctl terminate $d $B 2>/dev/null; C=$(xcrun simctl get_app_container $d $B data); rm -f "$C/Documents/pronta.txt"; xcrun simctl launch $d $B -demo -shot $(echo $s | tr + " "); sleep ${ATTESA:-18}
+    xcrun simctl terminate $d $B 2>/dev/null; C=$(xcrun simctl get_app_container $d $B data); rm -f "$C/Documents/pronta.txt"; xcrun simctl launch $d $B -demo -shot $(echo $s | tr + " ") -lingua ${LINGUA:-it}; sleep ${ATTESA:-18}
     # Le stanze da visitare si montano un pezzo per volta: si aspetta che l'app dica che ci sono tutti.
     case $s in visita*|museo_*|difetto_*) k=0; until grep -q visita "$C/Documents/pronta.txt" 2>/dev/null || [ $k -gt 80 ]; do sleep 2; k=$((k+2)); done; [ $k -gt 80 ] && echo "$n $s: non finita" >> shots/errori.txt; sleep 14;; esac
     xcrun simctl io $d screenshot --type=jpeg shots/$n-$(echo $s | tr ' /.+' ____ | cut -c1-30).jpg
@@ -23,14 +23,14 @@ run() { d=$1; n=$2; shift 2
 # PARTE divide il lavoro tra piu' Mac (a, b, c, d); senza, fa tutto.
 fa() { [ -z "$PARTE" ] || [ "$PARTE" = "$1" ]; }
 # Le stanze senza comandi (vetrina) diventano anche le copertine.
-if fa a; then run $P iphone attacca attacca_male scopri lezione_onda lezione_bassi lezione_cassa lezione_valvola lezione_puntina banco_monta banco_mezzo banco_acceso banco_smonta banco_restauro museo esplora budget500 "budget500 budget_fatto" traguardi; fi
+if fa a; then run $P iphone attacca scopri lezione_puntina banco_mezzo esplora budget500 "budget500 budget_fatto" traguardi; fi
 if fa b; then run $P iphone $(for r in settanta essenziale valvole cinema jazz loft mansarda monolocale negozio anecoica riverberante normata; do echo visita_$r+vetrina; done) visita_jazz difetto_lato; fi
 if fa c; then run $P iphone $(for r in a50 a60 a70 a80 a90 a00 a10 oggi; do echo museo_$r+vetrina; done) $(for r in angolo lontano alte lato strette; do echo difetto_$r+vetrina; done); fi
 if fa a; then xcrun simctl boot $P; xcrun simctl bootstatus $P -b > /dev/null; C=$(xcrun simctl get_app_container $P $B data); cp "$C/Documents/cartolina.png" shots/; xcrun simctl shutdown $P; fi
 if fa d; then
-  run $P iphone home altro altro_cassa altro_build measure measure+punti measure+verifica improve voto trust x_correggi impostazioni gestisci impianto mobili porte misure g_casse g_sub ampli g_film pannelli materiali muro affidabile confronto compra budget abbinamenti todo listen luci sogno oggi indovina dischi scheda video storia mese suono3d onda sposta main p_cassa proposte templates xo carpick ask1 ask3 ask5
-  run $P iphone altro+-AppleLanguages+\(en\) measure+punti+-AppleLanguages+\(en\) measure+verifica+-AppleLanguages+\(en\) improve+-AppleLanguages+\(en\)
-  run $T ipad home altro measure measure+verifica improve luci impianto confronto
+  run $P iphone home altro improve luci g_sub video ask2 todo g_film measure+punti measure+verifica
+  LINGUA=en run $P iphone_en altro measure+punti measure+verifica improve gestisci listen
+  run $T ipad altro luci
 fi
 fa c || exit 0
 # La prima schermata, senza dati finti.

@@ -146,7 +146,7 @@ struct CarPanel: View {
     private func tile(_ k: CarKind) -> some View {
         let on: Bool = k == car.kind && car.spec == nil, icon: String = k == .suv ? "suv.side.fill" : k == .furgone ? "truck.box.fill" : "car.side.fill"
         return VStack(spacing: 6) { Image(systemName: icon).font(.title3); Text(k.name).font(.footnote.weight(.medium)).lineLimit(1).minimumScaleFactor(0.8) }
-            .foregroundStyle(on ? Theme.onInk : Theme.ink).frame(maxWidth: .infinity, minHeight: 64).background(RoundedRectangle(cornerRadius: Theme.mid).fill(on ? Theme.ink : Theme.quiet))
+            .foregroundStyle(on ? Theme.onInk : Theme.ink).frame(maxWidth: .infinity, minHeight: 64).background(RoundedRectangle(cornerRadius: Theme.mid).fill(on ? Theme.blue : Theme.quiet))
     }
     private var inside: some View {
         let q = Cabin.inside(car), size: String = num(q.l) + " × " + num(q.w) + " × " + num(q.h) + " m", trunk: String = L("circa ") + num(car.kind.trunk, 0) + L(" litri"), push: String = "+" + num(max(0, car.boost(30)), 0) + " dB"

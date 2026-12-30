@@ -27,13 +27,13 @@ enum Caso: String, CaseIterable, Identifiable {
         let ear = Pt(x: 2.1, y: Self.good.y), sy = Self.good.y + 0.2
         switch self {
         case .angolo:
-            m = base(0xCFDAD3, 0xB9A27E); m.f(.tappeto, 2.1, 1.95, 0, 2.6, 1.8, 0.02, 0xD98B2B); m.rack(.largo, 2.1, 0.36, [.vinili, .ampli, .giradischi, .tuner], 0x7A4B2A); m.s("divano60", .divano, 2.1, sy, 2, 2.1, 0.82, 0.81); m.muro("orologio_sole", 2.1, 0.02, 0, 0.78, 0.4, z: 1.75)
+            m = base(0xCFDAD3, 0xB9A27E); m.f(.tappeto, 2.1, 1.95, 0, 2.6, 1.8, 0.02, 0xB07A3A); m.rack(.largo, 2.1, 0.36, [.vinili, .ampli, .giradischi, .tuner], 0x7A4B2A); m.s("divano60", .divano, 2.1, sy, 2, 2.1, 0.82, 0.81); m.muro("orologio_sole", 2.1, 0.02, 0, 0.78, 0.4, z: 1.75)
         case .lontano:
             m = base(0x59635A, 0x8F867A); m.f(.tappeto, 2.1, 1.95, 0, 2.6, 1.8, 0.02, 0xC9B79C); m.rack(.basso, 2.1, 0.34, [.ampli, .giradischi], 0x2B2724); m.s("divano_oggi", .divano, 2.1, sy, 2, 2.4, 1.06, 0.76); m.muro("tela", 2.1, 0.02, 0, 1.84, 1.22, z: 1.2)
         case .alte:
-            m = base(0xE7D3C8, 0x9A8F96); m.f(.tappeto, 2.1, 1.95, 0, 2.6, 1.8, 0.02, 0x2FA39A); m.rack(.vetro, 2.1, 0.38, [.cd, .phono, .vuoto, .ampli]); m.s("divano80", .divano, 2.1, sy, 2, 2.39, 0.83, 0.77); m.muro("poster90", 2.1, 0.02, 0, 1.9, 0.93, z: 1.5)
+            m = base(0xE7D3C8, 0x9A8F96); m.f(.tappeto, 2.1, 1.95, 0, 2.6, 1.8, 0.02, 0x2B7F79); m.rack(.vetro, 2.1, 0.38, [.cd, .phono, .vuoto, .ampli]); m.s("divano80", .divano, 2.1, sy, 2, 2.39, 0.83, 0.77); m.muro("poster90", 2.1, 0.02, 0, 1.9, 0.93, z: 1.5)
         case .lato:
-            m = base(0xD9A566, 0x7D5236); m.s("persiano", .tappeto, 2.1, 1.95, 0, 2.96, 2.06, 0.014); m.rack(.largo, 2.1, 0.36, [.vinili, .vinili, .giradischi, .ampli], 0x6B4226); m.s("divano70", .divano, 2.1, sy, 2, 2.49, 0.97, 0.74); m.su("arco", 3.7, 4.6, 2.07)
+            m = base(0xD9A566, 0x7D5236); m.s("persiano", .tappeto, 2.1, 1.95, 0, 2.96, 2.06, 0.014); m.rack(.largo, 2.1, 0.36, [.vinili, .vinili, .giradischi, .ampli], 0x6B4226); m.s("divano70", .divano, 2.1, sy, 2, 2.49, 0.97, 0.74); m.su("arco", 1.2, 4.6, 2.07, 0)
         case .strette:
             m = base(0xEDEFF2, 0xA9B0B8); m.f(.tappeto, 2.1, 1.95, 0, 2.6, 1.8, 0.02, 0x5B3E48); m.rack(.basso, 2.1, 0.34, [.ampli, .giradischi], 0xEDEBE6); m.s("divano90", .divano, 2.1, sy, 2, 2.42, 1.02, 0.79); m.muro("macrame", 2.1, 0.02, 0, 0.8, 0.91, z: 1.3)
         }

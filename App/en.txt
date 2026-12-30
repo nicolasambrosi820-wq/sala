@@ -1562,7 +1562,7 @@ Con un ampli da {} W arriveresti a {} dB.	With a {} W amp you would reach {} dB.
 {}, musica	{}, music
 Grigia quella salvata, arancione quella di adesso.	Grey is the saved one, orange is the current one.
 Con la mossa consigliata: 	With the suggested move: 
-Con tutto	With everything
+Con tutto	All
 Con tutti i rimedi insieme, anche quelli da comprare.	With all the fixes together, including the ones to buy.
 Costa poche decine di euro. 	It costs a few tens of euros. 
 Anche piccolo, l'abitacolo lo aiuta. 	Even a small one, the cabin helps it. 
@@ -1612,7 +1612,7 @@ Metti una trappola per i bassi in un angolo.	Put a bass trap in one corner.
 Metti {} trappole per i bassi negli angoli.	Put {} bass traps in the corners.
 Metti un pannello dove il suono rimbalza.	Put a panel where the sound bounces.
 Metti {} pannelli dove il suono rimbalza.	Put {} panels where the sound bounces.
-Sul pavimento, verde è dove il sub suona meglio per te. Il pulsante sceglie anche livello e ritardo.	On the floor, green is where the sub sounds best for you. The button also picks level and delay.
+Verde è dove il sub suona meglio per te.	Green is where the sub sounds best for you.
 Colora il pavimento	Colour the floor
 Quasi uguale: la differenza sta dentro l'errore della misura.	About the same: the difference is within the measuring error.
 Misurato: i bassi sono più regolari, lo scarto passa da {} a {} dB.	Measured: the bass is more even, the spread goes from {} to {} dB.
@@ -1902,7 +1902,7 @@ Nessuno di questi pezzi alza il voto da solo: nella tua stanza oggi conta di pi�
 Provo un pezzo per volta nella tua stanza	Trying one piece at a time in your room
 Quale comprare per primo	Which to buy first
 Comincia la serata	Start the evening
-Luci basse, il disco che gira, i coni che si muovono. Metti la tua musica e lascia lo schermo acceso.	Low lights, the record spinning, the cones moving. Put on your music and leave the screen on.
+Luci basse e il disco che gira. La musica la metti tu.	Low lights and the record spinning. You bring the music.
 Ora	Time of day
 Dalla finestra	Through the window
 Spenta	Off
@@ -2211,7 +2211,7 @@ Lo sto disegnando: {}%	Drawing it: {}%
 Resta su questa pagina.	Stay on this page.
 Crea il video	Create the video
 Non è venuto: riprova.	It didn't work: try again.
-Dieci secondi in verticale: la tua sala che gira e, se hai un giradischi, il disco che si posa. Senza musica: aggiungila dove lo pubblichi.	Ten vertical seconds: your room turning and, if you have a turntable, the record being placed. No music: add it where you post it.
+Dieci secondi in verticale: la tua sala che gira. La musica la aggiungi dove lo pubblichi.	Ten vertical seconds of your room turning. Add the music where you post it.
 È a grandezza vera	It's life-size
 Tocca dove metterlo	Tap where to place it
 Trascinalo per spostarlo, giralo con due dita, poi giraci intorno.	Drag to move it, turn it with two fingers, then walk around it.
@@ -2238,7 +2238,7 @@ Bussa con le nocche	Knock with your knuckles
 Bussa e rispondi a due domande	Knock and answer two questions
 Bussa un colpo su ognuno. Se anche solo uno è diverso, rispondi di no.	Knock once on each. If even one is different, answer no.
 Cambia l'altra	Change the other one
-Che casse e ampli prendo?	Which speakers and amp should I get?
+Che casse e ampli prendo?	Which speakers and amp?
 Che muro hai?	What are your walls made of?
 Collega l'impianto	Connect your system
 Con la puntina sul disco il braccio deve stare parallelo al piatto. Se pende dietro il suono è cupo, se pende davanti è aspro.	With the stylus on the record the arm should be parallel to the platter. Low at the back sounds dull, low at the front sounds harsh.
@@ -3197,3 +3197,4 @@ Configura prima il sub nella stanza.	Set up the sub in the room first.
 Canale microfono assente	Microphone channel missing
 Sincronia non valida.	Sync not valid.
 Formato audio non disponibile	Audio format not available
+INGRESSO	INPUT

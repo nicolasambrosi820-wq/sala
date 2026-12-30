@@ -89,7 +89,7 @@ struct ClipPage: View {
             } else if clip.busy {
                 Section { VStack(alignment: .leading, spacing: 10) { Text(L("Lo sto disegnando: \(Int(clip.done * 100))%")).font(.body.weight(.semibold)).monospacedDigit(); ProgressView(value: clip.done).tint(Theme.blue); Text(L("Resta su questa pagina.")).font(.footnote).foregroundStyle(Theme.soft) }.padding(.vertical, 4) }
             } else {
-                Section {} footer: { Text(clip.failed ? L("Non è venuto: riprova.") : L("Dieci secondi in verticale: la tua sala che gira e, se hai un giradischi, il disco che si posa. Senza musica: aggiungila dove lo pubblichi.")).font(.footnote).foregroundStyle(clip.failed ? Theme.ember : Theme.soft) }
+                Section { Text(clip.failed ? L("Non è venuto: riprova.") : L("Dieci secondi in verticale: la tua sala che gira. La musica la aggiungi dove lo pubblichi.")).font(.subheadline).foregroundStyle(clip.failed ? Theme.ember : Theme.soft) }
             }
         }.foot { if clip.url == nil, !clip.busy { MainButton(title: L("Crea il video"), icon: "film") { clip.start(store) } } }
         .onChange(of: clip.url, initial: true) { _, u in player = u.map { AVPlayer(url: $0) }; player?.play() }.onDisappear { player?.pause(); clip.stop() }
