@@ -23,7 +23,9 @@ run() { d=$1; n=$2; shift 2
 # PARTE divide il lavoro tra piu' Mac (a, b, c, d); senza, fa tutto.
 fa() { [ -z "$PARTE" ] || [ "$PARTE" = "$1" ]; }
 # Le stanze senza comandi (vetrina) diventano anche le copertine.
-# Le schermate di oggi, su iPhone e iPad, chiare e scure.
+# Le schermate di oggi, su iPhone e iPad, chiare e scure. Una parte in piu' per Mac: finiscono prima.
 if fa e; then run $P iphone sala salagiu salamigliora salamigliora+miglioragiu salacassa salasub salaampli cambia scopri scoprigiu; fi
-if fa f; then run $P iphone salasera miglisera suono3d visita_jazz difetto_lato serata arrange build ask2 car; LINGUA=en run $P iphone_en salamigliora salacassa scopri cambia; fi
-if fa g; then run $T ipad sala salamigliora salacassa scopri cambia suono3d visita_jazz sala+orizzontale salamigliora+orizzontale salacassa+orizzontale scopri+orizzontale suono3d+orizzontale arrange+orizzontale; fi
+if fa f; then run $P iphone salasera miglisera suono3d visita_jazz difetto_lato serata arrange ask2; LINGUA=en run $P iphone_en salamigliora salacassa scopri cambia; fi
+if fa g; then run $T ipad sala salamigliora salacassa scopri cambia visita_jazz sala+orizzontale salamigliora+orizzontale salacassa+orizzontale scopri+orizzontale banco_monta+-passo+20; fi
+if fa h; then run $P iphone gioco_radio gioco_singolo gioco_bobina gioco_matita gioco_vhs gioco_popcorn fai_loft_vesti fai_riverberante_palloncino fai_normata_microfono fai_negozio_scaffale fai_jazz_parete; fi
+if fa i; then for k in 0 6 14 19 20 25 34 38 39; do run $P iphone banco_monta+-passo+$k; done; run $P iphone banco_acceso+-passo+39 fai_monolocale_cavi fai_oggi_accendi; LINGUA=en run $P iphone_en visita_jazz gioco_radio; fi

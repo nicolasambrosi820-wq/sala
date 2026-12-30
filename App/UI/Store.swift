@@ -16,6 +16,11 @@ struct Favorite: Codable, Identifiable {
     var rackAR = false
     /// Il banco dell'ampli a valvole, a tutto schermo.
     var bench: Officina?
+    /// Le cose da fare nelle stanze: il gioco aperto, la scheda in corso, il disco preso dalla parete e a che punto sei.
+    var game: Gioco?
+    var task: Cosa?
+    var vinyl: Finto?
+    var dressed = 0
     /// Il gioco del difetto: quale stanza, che mossa hai provato, i voti fatti dal motore.
     @ObservationIgnored var backShot: (() -> UIImage?)?
     var mystery: Caso?
@@ -263,14 +268,14 @@ struct Favorite: Codable, Identifiable {
     /// Entra in una stanza pronta. È solo una visita: uscendo si butta.
     func visit(_ r: Ready) { enter(r.name, r.project); Notebook.shared.edit { $0.feats.insert("stanza." + r.rawValue) } }
     func visit(_ d: Decade) { enter(d.name, d.project); Notebook.shared.edit { $0.feats.insert("museo." + d.rawValue) } }
-    private func enter(_ n: String, _ p: Project) { if visiting { home() }; flush(); let was = current; add(Saved(name: n, project: p)); came = was; tab = .room }
+    private func enter(_ n: String, _ p: Project) { if visiting { home() }; task = nil; vinyl = nil; flush(); let was = current; add(Saved(name: n, project: p)); came = was; tab = .room }
     func play(_ c: Caso) {
         enter(c.name, c.project); mystery = c; guess = nil; marks = nil
         Task { let m = await Task.detached(priority: .userInitiated) { Deep.run { c.marks } }.value; if mystery == c { withAnimation(.sala) { marks = m } } }
     }
     func attempt(_ n: Int?) { guard let c = mystery else { return }; guess = n; edit { $0 = n.map { c.after($0) } ?? c.project }; if n == 0 { Notebook.shared.edit { $0.feats.insert("difetto." + c.rawValue) } } }
     var visiting: Bool { project.visit == true }
-    func home() { guard visiting else { return }; mystery = nil; guess = nil; marks = nil; let k = copies, r = Impianto(project), was = came; came = nil; deleteCurrent(to: was); tab = nuova ? .better : .room; sala = true; if !k.isEmpty { edit { $0.copy(k, from: r) } } }
+    func home() { guard visiting else { return }; task = nil; vinyl = nil; game = nil; mystery = nil; guess = nil; marks = nil; let k = copies, r = Impianto(project), was = came; came = nil; deleteCurrent(to: was); tab = nuova ? .better : .room; sala = true; if !k.isEmpty { edit { $0.copy(k, from: r) } } }
     /// Cambia l'aspetto senza rifare i conti.
     func style(_ f: (inout Project) -> Void) { var p = project; f(&p); guard p != project else { return }; project = p; save() }
     func open(_ s: Famous) { add(Saved(name: free(s.name), project: s.project)) }

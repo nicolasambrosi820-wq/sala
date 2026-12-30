@@ -865,4 +865,20 @@ do {
 for p in Ready.allCases.map(\.project) + Decade.allCases.map(\.project) + Caso.allCases.map(\.project) + Famous.allCases.map(\.project) + [Project.start] {
     let l = p.lookout; check("vista da dentro", l.map { v in p.room.contains(v.x, v.y) && v.z < p.room.height(v.x, v.y) - 0.2 && v.span < 1.15 } ?? false, "\(p.room.bounds) \(String(describing: l))")
 }
+// Le cose da fare nelle stanze: ce n'è una ovunque, e quello che promettono succede davvero.
+do {
+    let l = Ready.allCases.map(\.rawValue) + Decade.allCases.map(\.rawValue); check("una cosa da fare in ogni stanza", l.allSatisfy { !Cosa.list($0).isEmpty }); check("cose senza doppioni", l.allSatisfy { a in Set(Cosa.list(a).map(\.id)).count == Cosa.list(a).count })
+    check("vetrina delle cose", Cosa.showcase.allSatisfy { Cosa.list($0.at).indices.contains($0.n) })
+    var p = Ready.loft.project; var t = [p.room.reverb]; for n in 0..<Project.dressing { p.dress(n); t.append(p.room.reverb) }; check("nel loft ogni mossa spegne l'eco", zip(t, t.dropFirst()).allSatisfy { $1 < $0 * 0.995 } && t.last! < t[0] * 0.8, t)
+    check("lo scaffale del negozio", Project.shelf.count == 4, Project.shelf.map(\.full))
+    for r in [Ready.anecoica, .essenziale, .riverberante] {
+        let room = r.project.room, s = Scoppio.make(room, 22050).l.map(Double.init); var c = [Double](repeating: 0, count: s.count + 1); for i in s.indices.reversed() { c[i] = c[i + 1] + s[i] * s[i] }
+        let n = Int(0.02 * 22050); let a = c[n], q = (n..<s.count).first { c[$0] < a * 0.003 } ?? s.count, e = Double(q - n) / 22050 * 60 / 25.2, lo = room.echoes.min() ?? 0, hi = room.echoes.max() ?? 0
+        check("scoppio pulito \(r)", s.allSatisfy { $0.isFinite && abs($0) <= 0.86 } && s.contains { abs($0) > 0.8 }); if r != .anecoica { check("la coda dura quanto l'eco \(r)", e > lo * 0.7 && e < hi * 1.3, "\(e) \(room.echoes)") }
+    }
+    check("i passi dell'ampli", Passo.all.count == 39 && Set(Passo.all).count == 39 && Passo.all[12] == .giu && Passo.all[31] == .su && Passo.parts.map(\.from) == [0, 6, 12, 17, 31, 38])
+    for (a, w) in [("monolocale", "cavi"), ("negozio", "cavi")] { let q = Ready(rawValue: a)!.project; check("\(w) da collegare: \(a)", q.room.furniture.contains { !q.pluggable($0).isEmpty }) }
+    for a in ["valvole", "essenziale", "oggi"] { let q = Ready(rawValue: a)?.project ?? Decade(rawValue: a)!.project; check("impianto da accendere: \(a)", q.room.furniture.contains { !$0.sleepers.isEmpty }) }
+    for a in l where Cosa.list(a).contains(where: { if case .disco(.vinile) = $0.fa { true } else { false } }) { let q = Ready(rawValue: a)?.project ?? Decade(rawValue: a)!.project; check("giradischi per il disco: \(a)", q.hasDeck) }
+}
 print(bad == 0 ? "TUTTO BENE" : "\(bad) ERRORI"); exit(bad == 0 ? 0 : 1)

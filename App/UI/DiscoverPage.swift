@@ -36,6 +36,10 @@ struct DiscoverPage: View {
                 }.contentShape(.rect)
             }.buttonStyle(Press()).accessibilityElement(children: .combine).accessibilityAddTraits(.isButton)
         }
+        VStack(alignment: .leading, spacing: 12) {
+            Text(L("Cose da fare")).font(.title3.weight(.bold)).foregroundStyle(Theme.ink)
+            Lane { ForEach(Cosa.showcase, id: \.at) { q in let l = Cosa.list(q.at); if l.indices.contains(q.n) { let c = l[q.n]; Button { withAnimation(.sala) { store.start(c, at: q.at) } } label: { PictureTile(title: c.title, detail: Ready(rawValue: q.at)?.name ?? Decade(rawValue: q.at)?.name ?? "", done: done.contains("cosa.\(q.at).\(c.id)")) { Plate(name: q.at) }.frame(width: 210) }.buttonStyle(Press()) } } }
+        }
         shelf(L("Altre stanze"), .explore) { ForEach(Ready.allCases.filter { $0 != one }) { r in Button { store.visit(r) } label: { PictureTile(title: r.name, detail: r.say, done: done.contains("stanza." + r.rawValue)) { Plate(name: r.rawValue) }.frame(width: 190) }.buttonStyle(Press()) } }
         shelf(L("Museo dell'hi-fi"), .museum) { ForEach(Decade.allCases) { d in Button { store.visit(d) } label: { PictureTile(title: d.name, detail: d.say, done: done.contains("museo." + d.rawValue)) { Plate(name: d.rawValue) }.frame(width: 190) }.buttonStyle(Press()) } }
         Block(title: L("Studi famosi"), say: L("Misure stimate da foto e articoli")) { Plaque { ForEach(Famous.allCases) { f in Line(title: f.name, value: "", icon: f.icon, last: f == Famous.allCases.last) { withAnimation { store.open(f) } } } } }

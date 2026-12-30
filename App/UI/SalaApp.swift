@@ -125,7 +125,8 @@ struct HomeView: View {
         .fullScreenCover(isPresented: Binding(get: { store.scan }, set: { store.scan = $0 })) { ScanView().environment(store) }
         .fullScreenCover(isPresented: Binding(get: { store.floor }, set: { store.floor = $0 })) { FloorView().environment(store) }
         .fullScreenCover(isPresented: Binding(get: { store.rackAR }, set: { store.rackAR = $0 })) { RackAR().environment(store) }
-        .fullScreenCover(item: Binding(get: { store.bench }, set: { store.bench = $0 })) { TubeRoom(kind: $0) }
+        .fullScreenCover(item: Binding(get: { store.bench }, set: { store.bench = $0 })) { if $0 == .monta { AmpRoom() } else { TubeRoom(kind: $0) } }
+        .fullScreenCover(item: Binding(get: { store.game }, set: { store.game = $0 })) { g in GameRoom(game: g) { store.after(g) } }
         // La scelta si esegue a schermata chiusa: due schermate insieme si danno fastidio.
         .fullScreenCover(isPresented: $welcome, onDismiss: begin) { WelcomeView { s in start = s; UserDefaults.standard.set(true, forKey: "benvenuto"); welcome = false } }
         .fileImporter(isPresented: Binding(get: { store.loading }, set: { store.loading = $0 }), allowedContentTypes: [.sala, .json]) { r in if case .success(let u) = r { store.receive(u) } }
@@ -252,7 +253,7 @@ struct HomeView: View {
     @ViewBuilder private var card: some View {
         if showsCard {
             Group {
-                if let id = store.rack, !building { RackCard(id: id) } else if let c = store.mystery, store.visiting { MysteryCard(at: c) } else if store.visiting { VisitCard() } else if asking, !(store.arranging && store.selected != nil) { SetupCard(at: store.project.ask ?? 0) } else if let i = focus { ItemCard(item: i) } else if store.arranging { arrange } else { switch store.tab { case .better: SoundCard(); case .room: if auto { CarCard() } else { RoomCard() }; case .build: BuildCard() } }
+                if let id = store.rack, !building { RackCard(id: id) } else if let c = store.mystery, store.visiting { MysteryCard(at: c) } else if let t = store.task, store.visiting { TaskCard(task: t).id(t.id) } else if store.visiting { VisitCard() } else if asking, !(store.arranging && store.selected != nil) { SetupCard(at: store.project.ask ?? 0) } else if let i = focus { ItemCard(item: i) } else if store.arranging { arrange } else { switch store.tab { case .better: SoundCard(); case .room: if auto { CarCard() } else { RoomCard() }; case .build: BuildCard() } }
             }
             .frame(maxWidth: 560).frame(maxWidth: .infinity).transition(.swap)
         }
@@ -414,6 +415,8 @@ struct HomeView: View {
             case "banco_restauro": store.go(.room); store.bench = .restauro
             case "scopri", "scoprigiu": if nuova { store.scopri = true } else { store.go(.room); store.panel = .discover }
             case "cambia": store.panel = .pickSpeaker
+            case let g where g.hasPrefix("gioco_"): store.game = Gioco(rawValue: String(g.dropFirst(6)))
+            case let g where g.hasPrefix("fai_"): let q = g.split(separator: "_").map(String.init); if q.count > 2, let c = Cosa.list(q[1]).first(where: { $0.id == q[2] }) { store.start(c, at: q[1]) }
             case "lezione_onda", "lezione_bassi", "lezione_cassa", "lezione_valvola", "lezione_puntina": store.go(.room); if let l = Lesson(rawValue: String(CommandLine.arguments[k + 1].dropFirst(8))) { store.panel = .lesson(l) }
             case let q where q.hasPrefix("visita_"): if let r = Ready(rawValue: String(CommandLine.arguments[k + 1].dropFirst(7))) { store.visit(r) }
             case "rack": store.edit { p in p.add(.rack); if let m = Amps.all.first(where: { $0.name == "C 3050" }) { p.pick(m) } }; store.go(.room)

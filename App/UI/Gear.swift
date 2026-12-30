@@ -20,7 +20,7 @@ extension Store {
     }
     func startPatch(_ f: Furniture, game: Bool) { withAnimation(.sala) { hint = nil; wire = nil; showing = false; behind = true; patch = game ? project.puzzle(f, Int.random(in: 0..<10_000)) : Patch(); start = game ? patch?.placed : nil } }
     func endRite() {
-        switch riteKind { case .metti: flipped = false; startEvening(); case .gira: flipped.toggle(); startEvening(); case .pulisci: if let i = Notebook.shared.book.on ?? Notebook.shared.book.playing { Notebook.shared.edit { $0.wash(i) } }; closeRack(); media = .vinile; panel = .records }
+        switch riteKind { case .metti: flipped = false; startEvening(); case .gira: flipped.toggle(); startEvening(); case .pulisci: if visiting { closeRack(); return }; if let i = Notebook.shared.book.on ?? Notebook.shared.book.playing { Notebook.shared.edit { $0.wash(i) } }; closeRack(); media = .vinile; panel = .records }
     }
     func startRite(_ m: Media, _ k: Rite = .metti) {
         if !project.room.furniture.contains(where: { $0.racks.contains(m.player) }) { edit { _ = $0.bring(m.player) } }
@@ -240,7 +240,7 @@ struct RackCard: View {
         }
     }
     private func playing(_ m: Media) -> some View {
-        let b = Notebook.shared.book, r = b.records.first { $0.id == b.on ?? b.playing }, name = r?.name ?? m.name
+        let b = Notebook.shared.book, r = b.records.first { $0.id == b.on ?? b.playing }, name = store.visiting ? store.vinyl.map { "\($0.title), \($0.who)" } ?? m.name : r?.name ?? m.name
         let say = switch (m, store.riteStep) { case (.vinile, 0) where store.riteKind == .gira: L("Tocca il disco per girarlo"); case (.vinile, 0) where store.riteKind == .pulisci: L("Passa la spazzola sul disco"); case (.vinile, 2) where store.riteKind == .pulisci: L("Pulito"); case (.vinile, 0): L("Trascina il disco sul piatto"); case (.vinile, 1): L("Porta la puntina sul disco"); case (.cd, 0): L("Trascina il CD nel cassettino"); case (.cd, 1): L("Spingi dentro il cassettino"); case (.cassetta, 0): L("Trascina la cassetta nella piastra"); default: L("Buon ascolto") }
         return Card { VStack(alignment: .leading, spacing: 4) { Text(say).font(.title3.weight(.bold)).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true).contentTransition(.opacity); Text(name).font(.subheadline).foregroundStyle(Theme.soft).lineLimit(1) } } foot: { if store.riteKind == .pulisci { BigButton(title: L("Annulla"), main: false) { store.closeRack() } } else { BigButton(title: L("Vai alla sala"), icon: "sofa", main: false) { store.startEvening() } } }
     }
@@ -470,9 +470,9 @@ struct EveningVeil: View {
             if shown {
                 VStack(spacing: 14) {
                     if let t = ears.say { Text(t).font(.footnote).foregroundStyle(.white.opacity(0.8)).multilineTextAlignment(.center).padding(.horizontal, 40) }
-                    if let r { VStack(spacing: 2) { Text(r.kind == .vinile ? r.name + " · " + (store.flipped ? L("Lato B") : L("Lato A")) : r.name).font(.title3.weight(.bold)); if !r.artist.isEmpty { Text(r.artist).font(.subheadline).opacity(0.7) } }.foregroundStyle(.white).lineLimit(1) }
+                    if store.visiting { if let v = store.vinyl { VStack(spacing: 2) { Text(verbatim: v.title).font(.title3.weight(.bold)); Text(verbatim: v.who).font(.subheadline).opacity(0.8) }.foregroundStyle(.white) } } else if let r { VStack(spacing: 2) { Text(r.kind == .vinile ? r.name + " · " + (store.flipped ? L("Lato B") : L("Lato A")) : r.name).font(.title3.weight(.bold)); if !r.artist.isEmpty { Text(r.artist).font(.subheadline).opacity(0.7) } }.foregroundStyle(.white).lineLimit(1) }
                     HStack(spacing: 12) {
-                    if r?.kind == .vinile, store.project.hasDeck { round("arrow.trianglehead.2.clockwise.rotate.90", L("Gira il disco"), false) { store.startRite(.vinile, .gira) } }
+                    if r?.kind == .vinile || store.vinyl != nil, store.project.hasDeck { round("arrow.trianglehead.2.clockwise.rotate.90", L("Gira il disco"), false) { store.startRite(.vinile, .gira) } }
                     if screens { round(ears.on ? "mic.fill" : "mic", ears.on ? L("Smetti di ascoltare") : L("Fai seguire la musica alle lancette"), ears.on) { ears.toggle() } }
                     Button { withAnimation(.sala) { store.evening = false } } label: { Text(L("Fine")).font(.body.weight(.semibold)).foregroundStyle(.white).padding(.horizontal, 34).frame(minHeight: 50).glassEffect(.regular.interactive(), in: .capsule) }.buttonStyle(.plain)
                     }
@@ -504,9 +504,20 @@ struct ExplorePage: View {
 /// Sei in visita: i pezzi si toccano per copiarli tra i tuoi sogni.
 struct VisitCard: View {
     @Environment(Store.self) private var store
-    var body: some View {
+    var body: some View { if store.nuova { nuova } else { prima } }
+    /// Prima cosa puoi fare, poi cosa puoi copiare.
+    private var nuova: some View {
         let l = store.project.pieces.filter { $0.kind != .cd && $0.kind != .surround }, n = store.copies.count
-        Card {
+        return Card {
+            VStack(alignment: .leading, spacing: 3) { Text(store.name).font(.title2.weight(.bold)).tracking(-0.4).foregroundStyle(Theme.ink); if let t = Decade.find(store.name)?.learn ?? Ready.allCases.first(where: { store.name.hasPrefix($0.name) })?.learn { Text(t).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) } }.padding(.horizontal, 4)
+            if let at = store.place { ThingsList(at: at) }
+            if !l.isEmpty { VStack(alignment: .leading, spacing: 8) { Text(L("Copia nel tuo impianto dei sogni")).font(.body.weight(.bold)).foregroundStyle(Theme.ink).padding(.horizontal, 4); pieces(l) } }
+        } foot: { BigButton(title: n == 0 ? L("Torna a casa") : L("Copia e torna a casa")) { withAnimation { store.home() } } }
+    }
+    private func pieces(_ l: [GearPiece]) -> some View { Lane(edge: Theme.rim) { ForEach(l) { g in let on = store.copies.contains(g.kind); Button { withAnimation(.snappy(duration: 0.2)) { if on { store.copies.remove(g.kind) } else { store.copies.insert(g.kind) } } } label: { ProductTile(name: g.name, image: Portrait.photo(g.name), icon: g.kind.icon, on: on, side: 104) }.buttonStyle(Press()) } }.sensoryFeedback(.selection, trigger: store.copies) }
+    private var prima: some View {
+        let l = store.project.pieces.filter { $0.kind != .cd && $0.kind != .surround }, n = store.copies.count
+        return Card {
             VStack(alignment: .leading, spacing: 3) { Text(store.name).font(.title3.weight(.bold)).foregroundStyle(Theme.ink); if let t = Decade.find(store.name)?.learn ?? Ready.allCases.first(where: { store.name.hasPrefix($0.name) })?.learn { Text(t).font(.subheadline).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true) }; Text(L("Tocca quello che vuoi copiare nel tuo impianto dei sogni.")).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) }
             Lane(edge: Theme.rim) { ForEach(l) { g in let on = store.copies.contains(g.kind); Button { withAnimation(.snappy(duration: 0.2)) { if on { store.copies.remove(g.kind) } else { store.copies.insert(g.kind) } } } label: { ProductTile(name: g.name, image: Portrait.photo(g.name), icon: g.kind.icon, on: on, side: 104) }.buttonStyle(Press()) } }.sensoryFeedback(.selection, trigger: store.copies)
         } foot: { BigButton(title: n == 0 ? L("Torna a casa") : L("Copia e torna a casa"), icon: n == 0 ? "house" : "sparkles") { withAnimation { store.home() } } }

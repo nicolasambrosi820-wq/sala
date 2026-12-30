@@ -3228,3 +3228,154 @@ Il voto è quello che avresti nella tua stanza, senza spostare niente.	The score
 adesso	now
 Regola	Adjust
 Scheda	Card
+Adesso il 45 giri	Now the 45
+Adesso il film.	Now the film.
+Adesso puoi metterla su.	Now you can play it.
+Adesso si parla	Now you can talk
+Alza la tensione di casa a centinaia di volt. È il pezzo più pesante.	Turns mains power into hundreds of volts. It's the heaviest part.
+Arreda il loft	Furnish the loft
+Bruciati! Riprova, togli il dito un po' prima.	Burnt! Try again and lift your finger a bit sooner.
+Cambia i tanti volt delle valvole nella corrente che vogliono le casse.	Turns the tubes' high voltage into the current speakers need.
+Cerca le stazioni alla radio	Find the radio stations
+Con l'adattatore al centro	With the adapter in the middle
+Con la manopola, tra i fruscii	With the dial, through the static
+Con la spazzola, mentre gira	With the brush, while it spins
+Condensatore a carta, {} di 2	Paper capacitor, {} of 2
+Condensatore, {} di 2	Capacitor, {} of 2
+Copia nel tuo impianto dei sogni	Copy to your dream system
+Costruisci un ampli a valvole	Build a tube amp
+Da zero: telaio, fili, saldature	From scratch: chassis, wires, solder
+Dal trasformatore al condensatore. Parti dal cerchio e tira il filo fino all'altro.	From the transformer to the capacitor. Start at the circle and pull the wire to the other one.
+Dal volume alla valvola piccola.	From the volume knob to the small tube.
+Dalle finali al trasformatore di uscita.	From the power tubes to the output transformer.
+Decide quanto segnale far entrare.	Sets how much signal gets in.
+Dischi inventati: nell'app non c'è musica, si sente solo la puntina.	Made-up records: there's no music in the app, you only hear the needle.
+E parte la scena	And the scene starts
+Fa da serbatoio: tiene ferma la tensione.	Works like a tank: it keeps the voltage steady.
+Fai dei cerchi: il nastro rientra.	Draw circles: the tape goes back in.
+Fai i popcorn	Make popcorn
+Fai tutto quello che c'è nelle stanze	Do everything in the rooms
+Fili e saldature	Wires and solder
+Filo bianco: l'ingresso	White wire: the input
+Filo blu: alle finali	Blue wire: to the power tubes
+Filo giallo: al primo stadio	Yellow wire: to the first stage
+Filo nero: alle casse	Black wire: to the speakers
+Filo rosso: all'uscita	Red wire: to the output
+Filo rosso: alta tensione	Red wire: high voltage
+Filo verde: i filamenti	Green wire: the heaters
+Fuori c'è il temporale	There's a storm outside
+Gira a 45	Spinning at 45
+Gira col dito	Turn it with your finger
+Gira la manopola	Turn the dial
+Gira la vite finché l'ago sta nel verde: così le valvole lavorano al punto giusto.	Turn the screw until the needle stays in the green: that's where the tubes work best.
+Giralo a pancia in su	Turn it upside down
+Guarda la scena	Watch the scene
+I 45 giri hanno il buco grande, per i juke-box. A casa serviva questo.	45s have a big hole, made for jukeboxes. At home you needed this.
+I piedini entrano in un verso solo. Fa crescere il segnale.	The pins fit one way only. It makes the signal grow.
+Il disco, la puntina, poi il lato B	The record, the needle, then side B
+Il fruscio prima della musica è la puntina che corre nel solco vuoto.	The hiss before the music is the needle running in the empty groove.
+Il lavoro vero è sotto. Toccalo.	The real work is underneath. Tap it.
+Il loft rimbomba	The loft echoes
+Il microfono è dove ti siedi. Spostalo e guarda i bassi cambiare: qui la stanza è curata, a casa tua cambia molto di più.	The mic is where you sit. Move it and watch the bass change: this room is treated, at home it changes much more.
+Il nastro scorre	The tape is rolling
+Il nastro è uscito tutto	The tape has all come out
+Il nastro è uscito. Con una matita si rimediava a tutto.	The tape came out. A pencil fixed everything.
+Il segnale cresciuto va alle valvole grandi.	The boosted signal goes to the big tubes.
+Infila il nastro	Thread the tape
+Infila la matita	Put the pencil in
+Infila la videocassetta	Put the videotape in
+Infilala nel suo zoccolo.	Push it into its socket.
+L'eco era di {}, adesso è di {}.	The echo was {}, now it's {}.
+L'elicottero ti gira intorno	The helicopter flies around you
+L'hai fatto tutto tu. Accendilo.	You built it all. Switch it on.
+L'ultima, in fondo alla scala	The last one, at the end of the scale
+L'ultimo tratto: dal trasformatore ai morsetti.	The last stretch: from the transformer to the terminals.
+La puntina la posi tu	You lower the needle
+La radio era il centro della casa. La FM arriva in Italia proprio negli anni 50.	The radio was the heart of the home. FM reached Italy right in the 50s.
+Lascia passare la musica e ferma la tensione continua.	Lets the music through and blocks the DC voltage.
+Lasciala sul bordo.	Drop it at the edge.
+Le prendi dallo scaffale e senti il voto	Take them off the shelf and see the score
+Le testine leggono il nastro mentre passa. Negli studi si registrava così.	The heads read the tape as it goes by. That's how studios recorded.
+Le valvole si cambiano, quindi non si saldano: si infilano qui. Trascinalo nel suo foro.	Tubes get replaced, so they aren't soldered: they plug in here. Drag it to its hole.
+Le valvole si scaldano piano	The tubes warm up slowly
+Mattoni, vetro e legno: niente ferma il suono.	Brick, glass and wood: nothing stops the sound.
+Metti l'adattatore sul perno	Put the adapter on the spindle
+Metti la bobina vuota	Put the empty reel on
+Metti su la cassetta	Play the cassette
+Metti su un LP	Play an LP
+Metti su un disco	Play a record
+Metti un 45 giri	Play a 45
+Metti un CD	Play a CD
+Metti un disco mentre piove	Play a record while it rains
+Mettila su	Play it
+Mezzo metro, e la curva cambia	Half a metre, and the curve changes
+Nastro salvato	Tape saved
+Nel cassettino, poi lo spingi dentro	On the tray, then push it in
+Nel registratore a bobine	On the reel-to-reel
+Nella piastra, col dito	Into the deck, with your finger
+Non finisce più	It never ends
+Parte da sola	It starts by itself
+Pezzi pesanti	Heavy parts
+Pochi volt, per scaldare le valvole. È quello che le fa diventare arancioni.	A few volts, to heat the tubes. That's what makes them glow orange.
+Popcorn pronti	Popcorn ready
+Porta in giro il microfono	Move the mic around
+Posalo sulle sue due linguette.	Rest it on its two tags.
+Prendi il capo e passa per i cerchi, davanti alle testine, fino alla bobina vuota.	Take the end through the circles, past the heads, to the empty reel.
+Prendi un disco dalla parete	Take a record off the wall
+Prova	Test
+Prova le casse in negozio	Try speakers in the shop
+Pulisci il vinile	Clean the record
+Questa era il segnale orario: ci si regolavano gli orologi.	That was the time signal: people set their clocks by it.
+Questo è codice Morse. Dice SALA.	This is Morse code. It says SALA.
+Qui entra la musica: dalla presa al volume.	Music comes in here: from the socket to the volume knob.
+Qui il suono si spegne in {}. In un salotto arredato ci mette circa mezzo secondo.	Here sound fades in {}. In a furnished living room it takes about half a second.
+Raccoglie il nastro che esce dall'altra.	It collects the tape coming off the other one.
+Resistenza, {} di 2	Resistor, {} of 2
+Riavvolgi la cassetta con la matita	Rewind the cassette with a pencil
+Rigiralo	Turn it back over
+Salda	Solder it
+Scegli la copertina e mettilo su	Pick one and play it
+Schema semplificato: quello vero ha più fili e più pezzi.	Simplified: a real one has more wires and parts.
+Scoppia il palloncino	Pop the balloon
+Scoppia un palloncino	Pop a balloon
+Scoppialo	Pop it
+Se invecchiano, senti un ronzio.	When they age, you hear a hum.
+Sono queste a spingere le casse.	These are what drive the speakers.
+Sotto è finito. Toccalo.	The underside is done. Tap it.
+Srotola il secondo tappeto	Roll out the second rug
+Srotola il tappeto grande	Roll out the big rug
+Taratura	Setting the bias
+Tiene la corrente al punto giusto.	Keeps the current just right.
+Tieni il dito sul punto finché lo stagno si scioglie.	Hold your finger there until the solder melts.
+Tira le tende	Draw the curtains
+Tocca il palloncino, meglio con le cuffie.	Tap the balloon, headphones are best.
+Tocca una copertina. Poi lo metti sul piatto tu.	Tap a cover. Then you put it on the platter.
+Tocca una coppia: il commesso la mette al posto dell'altra. Il voto vale per questa sala, non per casa tua.	Tap a pair and it replaces the other. The score is for this room, not your home.
+Togli il dito!	Lift your finger!
+Trascinalo nel suo foro.	Drag it to its hole.
+Un colpo secco, e basta	One dry snap, that's all
+Un'eco che si sente	An echo you can hear
+Un'eco corta	A short echo
+Uno per canale.	One per channel.
+Valvola finale, {} di 4	Power tube, {} of 4
+Valvola piccola, {} di 2	Small tube, {} of 2
+{} secondi	{} seconds
+Trovane un'altra	Find another one
+Trovate tutte e tre	You found all three
+Tieni il dito sulla padella	Hold your finger on the pan
+Tra una stazione e l'altra si sente solo fruscio. Vai piano.	Between stations there's only static. Go slowly.
+Una canzone per lato, e via.	One song per side, and off you go.
+Spingila nella fessura, dal lato giusto.	Push it into the slot, the right way round.
+Si riavvolgeva prima di riportarla al videonoleggio.	You rewound it before taking it back to the video store.
+Togli il dito quando gli scoppi rallentano, o si bruciano.	Lift your finger when the popping slows down, or they burn.
+Senti l'eco di questa stanza	Hear this room's echo
+Venti minuti per lato	Twenty minutes per side
+Senza bruciarli	Without burning it
+Spinotto per spinotto, dal retro	Plug by plug, from the back
+Tende e tappeti, e l'eco si spegne	Curtains and rugs, and the echo fades
+Un pezzo alla volta, nell'ordine giusto	One piece at a time, in the right order
+Zoccoli	Sockets
+Sotto il telaio	Under the chassis
+Zoccolo grande, {} di 4	Large socket, {} of 4
+Zoccolo piccolo, {} di 2	Small socket, {} of 2
+Trasformatore di uscita, {} di 2	Output transformer, {} of 2

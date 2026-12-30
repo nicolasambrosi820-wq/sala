@@ -16,9 +16,9 @@ final class TubeView: StageView {
         let t = TubeView.top; switch p { case .alimentazione, .uscite: return SCNVector3(0, t, -0.078); case .condensatori: return SCNVector3(0, t, 0.018); case .volume: return SCNVector3(0.13, 0.052, 0.131); case .segnale: return SCNVector3(0, t + 0.005, 0.085); case .finali: return SCNVector3(0, t + 0.005, 0.018) }
     }
     /// Un pezzo modellato apposta. Nel file sta dieci volte più grande.
-    private func piece(_ n: String, _ x: Double = 0, _ k: Double = 0.1) -> SCNNode { let g = SCNNode(); if let q = Cotta.piece("sc_b_" + n) { q.scale = SCNVector3(k, k, k); g.addChildNode(q) }; g.position = SCNVector3(x, 0, 0); return g }
-    private func tube(_ big: Bool, lit: Bool, burnt: Bool = false, _ x: Double = 0) -> SCNNode {
-        let r = big ? 0.0185 : 0.011, h = big ? 0.092 : 0.052, g = piece(big ? (burnt ? "finale_ko" : "finale") : "segnale", x), s = Gloss.studio, glass = s.skin(0xF3F6F8, 0.02); glass.transparency = 0.16
+    static func piece(_ n: String, _ x: Double = 0, _ k: Double = 0.1) -> SCNNode { let g = SCNNode(); if let q = Cotta.piece("sc_b_" + n) { q.scale = SCNVector3(k, k, k); g.addChildNode(q) }; g.position = SCNVector3(x, 0, 0); return g }
+    static func tube(_ big: Bool, lit: Bool, burnt: Bool = false, _ x: Double = 0) -> SCNNode {
+        let r = big ? 0.0185 : 0.011, h = big ? 0.092 : 0.052, g = TubeView.piece(big ? (burnt ? "finale_ko" : "finale") : "segnale", x), s = Gloss.studio, glass = s.skin(0xF3F6F8, 0.02); glass.transparency = 0.16
         // Il vetro sta fuori dal modello: deve lasciar vedere dentro.
         let v = SCNNode(Mesh.lathe([(r * 0.90, h * 0.17), (r, h * 0.27), (r * 1.01, h * 0.5), (r, h * 0.76), (r * 0.93, h * 0.84), (r * 0.80, h * 0.90), (r * 0.45, h * 0.975), (0.0001, h)], glass, sides: 56)); v.renderingOrder = 5; v.castsShadow = false; g.addChildNode(v)
         if lit { // Prima si scalda il filo, poi si vede l'alone.
@@ -32,16 +32,16 @@ final class TubeView: StageView {
     }
     /// L'alone arancione, morbido fino a sparire.
     private static let warm: UIImage = { let f = UIGraphicsImageRendererFormat.plain(); f.scale = 1; f.opaque = true; return UIGraphicsImageRenderer(size: CGSize(width: 128, height: 128), format: f).image { x in UIColor.black.setFill(); x.fill(CGRect(x: 0, y: 0, width: 128, height: 128)); if let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: [UIColor(hex: 0x8A4412).cgColor, UIColor(hex: 0x2E1505).cgColor, UIColor.black.cgColor] as CFArray, locations: [0, 0.45, 1]) { x.cgContext.drawRadialGradient(g, startCenter: CGPoint(x: 64, y: 64), startRadius: 0, endCenter: CGPoint(x: 64, y: 64), endRadius: 64, options: []) } } }()
-    private func can(_ x: Double, bad: Bool) -> SCNNode { piece(bad ? "cond_ko" : "cond", x) }
+    private func can(_ x: Double, bad: Bool) -> SCNNode { TubeView.piece(bad ? "cond_ko" : "cond", x) }
     private func make(_ p: AmpPart, lit: Bool) -> SCNNode {
         let g = SCNNode(); g.name = p.rawValue
         switch p {
-        case .alimentazione: g.addChildNode(piece("trafo"))
-        case .uscite: for x in [-0.125, 0.125] { g.addChildNode(piece("uscita", x)) }
+        case .alimentazione: g.addChildNode(TubeView.piece("trafo"))
+        case .uscite: for x in [-0.125, 0.125] { g.addChildNode(TubeView.piece("uscita", x)) }
         case .condensatori: for x in [-0.158, 0.158] { g.addChildNode(can(x, bad: false)) }
-        case .volume: g.addChildNode(piece("manopola"))
-        case .segnale: for x in [-0.034, 0.034] { g.addChildNode(tube(false, lit: lit, x)) }
-        case .finali: for x in TubeView.finals { g.addChildNode(tube(true, lit: lit, x)) }
+        case .volume: g.addChildNode(TubeView.piece("manopola"))
+        case .segnale: for x in [-0.034, 0.034] { g.addChildNode(TubeView.tube(false, lit: lit, x)) }
+        case .finali: for x in TubeView.finals { g.addChildNode(TubeView.tube(true, lit: lit, x)) }
         }
         return g
     }
@@ -52,7 +52,7 @@ final class TubeView: StageView {
         for (dx, r) in l where x == nil || x == dx { let g = SCNNode(Mesh.tube(Mesh.outline(r * 2, r * 2, r), 0.0015, c, sides: 8)); g.position = SCNVector3(Double(o.x) + dx, Double(o.y) + (p == .volume ? 0 : 0.004), Double(o.z) + (p == .volume ? 0.002 : 0)); if p == .volume { g.eulerAngles.x = .pi / 2 }; g.castsShadow = false; g.runAction(.repeatForever(.sequence([.fadeOpacity(to: 0.3, duration: 0.7), .fadeOpacity(to: 1, duration: 0.7)]))); world.addChildNode(g) }
     }
     private func build(_ b: Banco) {
-        world.childNodes.forEach { $0.removeFromParentNode() }; parts = [:]; carry = nil; gripped = false; dust = nil; last = nil; knob = nil; Gloss.current = .studio; scene?.rootNode.childNode(withName: "terra", recursively: false)?.position.y = -0.016; world.addChildNode(piece("telaio")); let table = piece("banco", 0, 0.2); table.position.y = -0.0002; world.addChildNode(table); let shadow = Objects3D.blob(0.40, 0.29, 0.05, 0.45); shadow.position = SCNVector3(0, -0.0005, 0); shadow.castsShadow = false; world.addChildNode(shadow)
+        world.childNodes.forEach { $0.removeFromParentNode() }; parts = [:]; carry = nil; gripped = false; dust = nil; last = nil; knob = nil; Gloss.current = .studio; scene?.rootNode.childNode(withName: "terra", recursively: false)?.position.y = -0.016; world.addChildNode(TubeView.piece("telaio")); let table = TubeView.piece("banco", 0, 0.2); table.position.y = -0.0002; world.addChildNode(table); let shadow = Objects3D.blob(0.40, 0.29, 0.05, 0.45); shadow.position = SCNVector3(0, -0.0005, 0); shadow.castsShadow = false; world.addChildNode(shadow)
         let focus = b.kind == .smonta && !b.on && AmpPart.path.indices.contains(b.look) ? AmpPart.path[b.look] : nil
         for p in b.placed { let n = make(p, lit: b.on); n.position = place(p); if let focus { if p == focus { n.runAction(.move(by: p == .volume ? SCNVector3(0, 0, 0.05) : SCNVector3(0, 0.05, 0), duration: 0.45)) } }; world.addChildNode(n); parts[p] = n }
         if let h = b.held { let n = make(h, lit: false), o = place(h); ghost(h); wait(n, o, SCNVector3(o.x, o.y + (h == .volume ? 0 : 0.03), 0.235)) }
@@ -72,10 +72,10 @@ final class TubeView: StageView {
         // I pezzi vecchi restano visibili finché non è il loro turno.
         let spare: (AmpPart, Int, Double)? = c == .condensatore ? (.condensatori, 1, 0.158) : c == .valvola ? (.finali, 2, TubeView.finals[2]) : nil, step = Cura.allCases.firstIndex(of: c) ?? 0
         func old(_ p: AmpPart, _ k: Int) -> SCNNode? { guard let g = parts[p], g.childNodes.indices.contains(k) else { return nil }; return g.childNodes[k] }
-        func bad(_ p: AmpPart, _ x: Double) -> SCNNode { let n = p == .condensatori ? can(0, bad: true) : tube(true, lit: false, burnt: true), o = place(p); n.position = SCNVector3(Double(o.x) + x, Double(o.y), Double(o.z)); return n }
+        func bad(_ p: AmpPart, _ x: Double) -> SCNNode { let n = p == .condensatori ? can(0, bad: true) : TubeView.tube(true, lit: false, burnt: true), o = place(p); n.position = SCNVector3(Double(o.x) + x, Double(o.y), Double(o.z)); return n }
         if step < 1 || c == .condensatore, let n = old(.condensatori, 1) { n.isHidden = true; if c != .condensatore || !b.swapped { let q = bad(.condensatori, 0.158); world.addChildNode(q); if c == .condensatore { carry = (q, q.position, true) } } }
         if step < 3 || c == .valvola, let n = old(.finali, 2) { n.isHidden = true; if c != .valvola || !b.swapped { let q = bad(.finali, TubeView.finals[2]); world.addChildNode(q); if c == .valvola { carry = (q, q.position, true) } } }
-        if let s = spare { ghost(s.0, s.2); if b.swapped { let n = s.0 == .condensatori ? can(0, bad: false) : tube(true, lit: false), o = place(s.0); wait(n, SCNVector3(Double(o.x) + s.2, Double(o.y), Double(o.z)), SCNVector3(Double(o.x) + s.2 * 0.6, Double(o.y) + 0.02, 0.21)) } }
+        if let s = spare { ghost(s.0, s.2); if b.swapped { let n = s.0 == .condensatori ? can(0, bad: false) : TubeView.tube(true, lit: false), o = place(s.0); wait(n, SCNVector3(Double(o.x) + s.2, Double(o.y), Double(o.z)), SCNVector3(Double(o.x) + s.2 * 0.6, Double(o.y) + 0.02, 0.21)) } }
         if c == .volume { knob = parts[.volume]; scrubbed = 0; ghost(.volume) }
     }
 
