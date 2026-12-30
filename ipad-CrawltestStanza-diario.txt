@@ -1,0 +1,11 @@
+== Improve: ["My room", "View and settings", "Sala", "Improve", "Discover", "Everything behind your score", "Try other spots for the speakers", "More"]
+  My room: ["New project"]
+  View and settings: ["In 3D", "From above", "From the sofa", "Room only", "Share and manage", "Settings"]
+  Everything behind your score: ["Move the right speaker", "Set up the sub", "Done", "Hear the difference", "I can\'t do it"]
+  Try other spots for the speakers: ["Move the right speaker", "Set up the sub", "Done", "Undo the move"]
+NON SI TOCCA: Improve > Try other spots for the speakers > Undo the move
+  More: ["Hear the difference", "I can\'t do it", "I can\'t do it, I\'ll look for another", "To do, 1 of 9", "Before you buy, Try rugs, curtains, speakers and amps"]
+NON SI TOCCA: Improve > More > I can't do it, I'll look for another
+NON SI TOCCA: Improve > More > To do, 1 of 9
+NON SI TOCCA: Improve > More > Before you buy, Try rugs, curtains, speakers and amps
+FINITO in 1214 s, 23 foto
