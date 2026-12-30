@@ -44,7 +44,7 @@ struct DiscoverPage: View {
         shelf(L("Museo dell'hi-fi"), .museum) { ForEach(Decade.allCases) { d in Button { store.visit(d) } label: { PictureTile(title: d.name, detail: d.say, done: done.contains("museo." + d.rawValue)) { Plate(name: d.rawValue) }.frame(width: 190) }.buttonStyle(Press()) } }
         Block(title: L("Studi famosi"), say: L("Misure stimate da foto e articoli")) { Plaque { ForEach(Famous.allCases) { f in Line(title: f.name, value: "", icon: f.icon, last: f == Famous.allCases.last) { withAnimation { store.open(f) } } } } }
     }
-    private func shelf<C: View>(_ t: String, _ p: Panel, @ViewBuilder _ c: () -> C) -> some View {
+    private func shelf<C: View>(_ t: String, _ p: Panel, @ViewBuilder _ c: @escaping () -> C) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Button { go(p) } label: { HStack(spacing: 5) { Text(t).font(.title3.weight(.bold)).foregroundStyle(Theme.ink); Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundStyle(Theme.soft) }.contentShape(.rect) }.buttonStyle(.plain)
             Lane { c() }
