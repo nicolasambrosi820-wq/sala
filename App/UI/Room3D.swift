@@ -498,7 +498,9 @@ final class RoomView: StageView {
     private var veiled: Set<UUID> = [], veilJob: DispatchWorkItem?
     private func unseen(_ i: Item) -> Bool { if case .furniture(let id) = i { return veiled.contains(id) }; return false }
     private func doll(_ seen: [Double]) {
-        guard let r = room, inside < 0.4, seen.count == walls.count else { return }; gone = [:]
+        guard let r = room, seen.count == walls.count else { return }; gone = [:]
+        // Da dentro i muri ci sono tutti, quindi anche quello che ci sta appeso.
+        if inside >= 0.4 { if !veiled.isEmpty { reveal([]) }; return }
         for f in r.furniture where f.h > 1.05 || f.kind.hung || f.made != nil && f.quiet != true && (current?().top(f) ?? 0) > 1.05 {
             guard f.kind != .lampada, f.kind != .piantana else { continue }; let deep = (f.turns % 2 == 0 ? f.d : f.w) / 2, wide = (f.turns % 2 == 0 ? f.w : f.d) / 2; var o = 1.0
             // Una cosa appesa segue solo il suo muro: un rivestimento largo quanto la parete tocca anche i due di fianco.
@@ -507,7 +509,10 @@ final class RoomView: StageView {
             if held?.0 == .furniture(f.id) || movable == .furniture(f.id) { o = 1 }; if o < 1 { gone[f.id] = o }
         }
         // Quello che non si vede non lascia ombra: la luce si rifà quando la vista si ferma.
-        let out = Set(gone.filter { $0.value < 0.05 }.keys); if out != veiled { veiled = out; veilJob?.cancel(); let j = DispatchWorkItem { [weak self] in guard let self, self.held == nil, let p = self.current?() else { return }; self.relight(p, fast: false) }; veilJob = j; DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: j) }
+        let out = Set(gone.filter { $0.value < 0.05 }.keys); if out != veiled { reveal(out) }
+    }
+    private func reveal(_ out: Set<UUID>) {
+        veiled = out; veilJob?.cancel(); let j = DispatchWorkItem { [weak self] in guard let self, self.held == nil, let p = self.current?() else { return }; self.relight(p, fast: false) }; veilJob = j; DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: j)
     }
     /// Mentre trascini un mobile cambia solo dove stanno lui e le cose appoggiate sopra: il resto non si ricontrolla.
     private func follow(_ p: Project, _ h: Item) { SCNTransaction.begin(); SCNTransaction.disableActions = true; for i in carried(p) where i != h { if let q = p.position(i), let n = nodes[i]?.node { n.position = SCNVector3(q.x, Double(n.position.y), q.y) } }; SCNTransaction.commit() }
