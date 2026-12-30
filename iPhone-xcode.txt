@@ -1,0 +1,150 @@
+    t =  2207.93s Find the StaticText (Element at index 18)
+    t =  2208.06s Find the "Set up the sub" StaticText
+    t =  2208.16s Find the "Set up the sub" StaticText
+    t =  2208.27s Find the "Set up the sub" StaticText
+    t =  2208.36s Checking existence of `StaticText (Element at index 19)`
+    t =  2208.46s Find the StaticText (Element at index 19)
+    t =  2208.56s Find the "Score" StaticText
+    t =  2208.67s Find the "Score" StaticText
+    t =  2208.77s Find the "Score" StaticText
+    t =  2208.87s Checking existence of `StaticText (Element at index 20)`
+    t =  2208.97s Find the StaticText (Element at index 20)
+    t =  2209.09s Find the "59 then 64" StaticText
+    t =  2209.19s Find the "59 then 64" StaticText
+    t =  2209.29s Find the "59 then 64" StaticText
+    t =  2209.39s Checking existence of `StaticText (Element at index 21)`
+    t =  2209.48s Find the StaticText (Element at index 21)
+    t =  2209.59s Find the "What you'll hear" StaticText
+    t =  2209.73s Find the "What you'll hear" StaticText
+    t =  2209.87s Find the "59 then 64" StaticText
+    t =  2209.99s Checking existence of `StaticText (Element at index 22)`
+    t =  2210.09s Find the StaticText (Element at index 22)
+    t =  2210.20s Find the "What you'll hear" StaticText
+    t =  2210.30s Find the "What you'll hear" StaticText
+    t =  2210.42s Find the "What you'll hear" StaticText
+    t =  2210.53s Checking existence of `StaticText (Element at index 23)`
+    t =  2210.62s Find the StaticText (Element at index 23)
+    t =  2210.81s Find the "The boom drops by about half" StaticText
+    t =  2210.92s Find the "The boom drops by about half" StaticText
+    t =  2211.04s Find the "The boom drops by about half" StaticText
+    t =  2211.14s Checking existence of `StaticText (Element at index 24)`
+    t =  2211.22s Find the StaticText (Element at index 24)
+    t =  2211.33s Find the "How sure it is" StaticText
+    t =  2211.42s Find the "How sure it is" StaticText
+    t =  2211.51s Find the "How sure it is" StaticText
+    t =  2211.61s Checking existence of `StaticText (Element at index 25)`
+    t =  2211.70s Find the StaticText (Element at index 25)
+    t =  2211.82s Find the "Almost certain" StaticText
+    t =  2211.91s Find the "Almost certain" StaticText
+    t =  2212.01s Find the "Almost certain" StaticText
+    t =  2212.10s Checking existence of `StaticText (Element at index 26)`
+    t =  2212.18s Find the StaticText (Element at index 26)
+    t =  2212.27s Find the "Hear the difference" StaticText
+    t =  2212.36s Find the "Hear the difference" StaticText
+    t =  2212.46s Find the "Hear the difference" StaticText
+    t =  2212.57s Checking existence of `StaticText (Element at index 27)`
+    t =  2212.67s Find the StaticText (Element at index 27)
+    t =  2212.77s Find the "I can't do it" StaticText
+    t =  2212.87s Find the "I can't do it" StaticText
+    t =  2213.00s Find the "I can't do it" StaticText
+    t =  2213.09s Checking existence of `StaticText (Element at index 28)`
+    t =  2213.21s Find the StaticText (Element at index 28)
+    t =  2213.31s Find the "Why this move" StaticText
+    t =  2213.41s Find the "Why this move" StaticText
+    t =  2213.51s Find the "Why this move" StaticText
+    t =  2213.62s Checking existence of `StaticText (Element at index 29)`
+    t =  2213.78s Find the StaticText (Element at index 29)
+    t =  2213.88s Find the "Put the sub against the wall, in front on the right" StaticText
+    t =  2213.97s Find the "Put the sub against the wall, in front on the right" StaticText
+    t =  2214.08s Find the "Put the sub against the wall, in front on the right" StaticText
+    t =  2214.18s Checking existence of `StaticText (Element at index 30)`
+    t =  2214.28s Find the StaticText (Element at index 30)
+    t =  2214.39s Find the "Free" StaticText
+    t =  2214.49s Find the "Free" StaticText
+    t =  2214.59s Find the "Free" StaticText
+    t =  2214.69s Checking existence of `StaticText (Element at index 31)`
+    t =  2214.79s Find the StaticText (Element at index 31)
+    t =  2214.91s Find the "Score up by 5" StaticText
+    t =  2215.00s Find the "Score up by 5" StaticText
+    t =  2215.11s Find the "Score up by 5" StaticText
+    t =  2215.21s Get all elements bound by index for: Descendants matching type Button
+    t =  2215.30s Checking existence of `Button (Element at index 0)`
+    t =  2215.36s Find the Button (Element at index 0)
+    t =  2215.46s Find the "My room" Button
+    t =  2215.53s Find the "My room" Button
+    t =  2215.62s Checking existence of `Button (Element at index 1)`
+    t =  2215.69s Find the Button (Element at index 1)
+    t =  2215.78s Find the "View and settings" Button
+    t =  2215.85s Find the "View and settings" Button
+    t =  2215.94s Checking existence of `Button (Element at index 2)`
+    t =  2216.03s Find the Button (Element at index 2)
+    t =  2216.15s Find the "Sala" Button
+    t =  2216.24s Find the "Sala" Button
+    t =  2216.32s Checking existence of `Button (Element at index 3)`
+    t =  2216.40s Find the Button (Element at index 3)
+    t =  2216.50s Find the "Improve" Button
+    t =  2216.58s Find the "Improve" Button
+    t =  2216.68s Checking existence of `Button (Element at index 4)`
+    t =  2216.76s Find the Button (Element at index 4)
+    t =  2216.86s Find the "Discover" Button
+    t =  2216.93s Find the "Discover" Button
+    t =  2217.01s Checking existence of `Button (Element at index 5)`
+    t =  2217.09s Find the Button (Element at index 5)
+    t =  2217.20s Checking existence of `Button (Element at index 6)`
+    t =  2217.30s Find the Button (Element at index 6)
+    t =  2217.42s Checking existence of `Button (Element at index 7)`
+    t =  2217.49s Find the Button (Element at index 7)
+    t =  2217.61s Find the "Move the right speaker" Button
+    t =  2217.72s Find the "Move the right speaker" Button
+    t =  2217.83s Checking existence of `Button (Element at index 8)`
+    t =  2217.93s Find the Button (Element at index 8)
+    t =  2218.07s Find the "Set up the sub" Button
+    t =  2218.16s Find the "Set up the sub" Button
+    t =  2218.26s Checking existence of `Button (Element at index 9)`
+    t =  2218.36s Find the Button (Element at index 9)
+    t =  2218.46s Checking existence of `Button (Element at index 10)`
+    t =  2218.53s Find the Button (Element at index 10)
+    t =  2218.63s Checking existence of `Button (Element at index 11)`
+    t =  2218.71s Find the Button (Element at index 11)
+    t =  2218.82s Checking existence of `Button (Element at index 12)`
+    t =  2218.91s Find the Button (Element at index 12)
+    t =  2219.01s Checking existence of `Button (Element at index 13)`
+    t =  2219.10s Find the Button (Element at index 13)
+    t =  2219.19s Checking existence of `Button (Element at index 14)`
+    t =  2219.27s Find the Button (Element at index 14)
+    t =  2219.36s Checking existence of `Button (Element at index 15)`
+    t =  2219.44s Find the Button (Element at index 15)
+    t =  2219.56s Checking existence of `Button (Element at index 16)`
+    t =  2219.65s Find the Button (Element at index 16)
+    t =  2219.75s Checking existence of `Button (Element at index 17)`
+    t =  2219.83s Find the Button (Element at index 17)
+    t =  2219.94s Checking existence of `Button (Element at index 18)`
+    t =  2220.03s Find the Button (Element at index 18)
+    t =  2220.13s Checking existence of `Button (Element at index 19)`
+    t =  2220.21s Find the Button (Element at index 19)
+    t =  2220.32s Checking existence of `Button (Element at index 20)`
+    t =  2220.41s Find the Button (Element at index 20)
+    t =  2220.53s Checking existence of `Button (Element at index 21)`
+    t =  2220.62s Find the Button (Element at index 21)
+    t =  2220.73s Get all elements bound by index for: Descendants matching type Switch
+    t =  2220.81s Get all elements bound by index for: Descendants matching type Button
+    t =  2220.88s Setting appearance mode to Light
+    t =  2220.90s     Wait for com.nicolasambrosi.sala to idle
+    t =  2222.53s Tear Down
+Test Case '-[Tocco.Crawl testSchermate]' passed (2224.165 seconds).
+Test Suite 'Crawl' passed at 2026-12-30 19:03:10.541.
+	 Executed 1 test, with 0 failures (0 unexpected) in 2224.165 (2224.167) seconds
+Test Suite 'Tocco.xctest' passed at 2026-12-30 19:03:10.543.
+	 Executed 1 test, with 0 failures (0 unexpected) in 2224.165 (2224.169) seconds
+Test Suite 'Selected tests' passed at 2026-12-30 19:03:10.543.
+	 Executed 1 test, with 0 failures (0 unexpected) in 2224.165 (2224.170) seconds
+2026-12-30 19:03:45.092 xcodebuild[1940:9158] [MT] IDETestOperationsObserverDebug: 2411.542 elapsed -- Testing started completed.
+2026-12-30 19:03:45.093 xcodebuild[1940:9158] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-30 19:03:45.093 xcodebuild[1940:9158] [MT] IDETestOperationsObserverDebug: 2411.542 sec, +2411.542 sec -- end
+
+Test session results, code coverage, and logs:
+	/tmp/dd/Logs/Test/Test-Tocco-2026.12.30_18-13-53-+0000.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started
