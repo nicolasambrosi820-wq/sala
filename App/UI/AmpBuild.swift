@@ -20,7 +20,7 @@ final class AmpView: StageView {
     private func shot(_ animated: Bool) {
         guard bounds.height > 60 else { return }; limits = 0.3...6; maxEl = 1.5
         if case .stagno(let q) = pass, let e = Filo.all[q].path.last { let c = AmpView.low(e); go(az: 0.15, el: 0.85, dist: fit(0.10), target: SIMD3(c.x, c.y, c.z), animated: animated) }
-        else if pass == .taratura { go(az: 0.10, el: 0.42, dist: fit(0.27), target: SIMD3(-0.05, 0.09, 0.03), animated: animated) }
+        else if pass == .taratura { go(az: 0.10, el: 0.42, dist: fit(0.345), target: SIMD3(-0.085, 0.09, 0.03), animated: animated) }
         else if AmpView.under(n) { go(az: 0.10, el: 1.02, dist: fit(0.215), target: SIMD3(0, 0.02, 0.02), animated: animated) }
         else { go(az: 0.30, el: lit ? 0.42 : 0.66, dist: fit(0.245), target: SIMD3(0, 0.06, 0.035), animated: animated) }
     }
