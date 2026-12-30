@@ -1,0 +1,9 @@
+== Sala: ["My room", "View and settings", "Sala", "Improve", "Discover", "61, The bass is boomy, With sample speakers", "Measure", "Listen", "Waves", "Arrange", "Next move, Looking for the best move, Positions tried: 72", "B&W 685 S2, Speakers", "Built by you, Sub", "Add the amp"]
+  My room: ["New project"]
+  View and settings: ["In 3D", "From above", "From the sofa", "Room only", "Share and manage", "Settings"]
+SENZA NOME: pulsante a (24.0, 53.0, 230.0, 50.33333333333333)
+  61, The bass is boomy, With sample speakers: ["Sheet Grabber", "Next move, Move the speakers 6 in towards you, 3 steps, about 10 minutes, Score up by 3", "Your system"]
+NON SI TOCCA: Sala > 61, The bass is boomy, With sample speakers > Next move, Move the speakers 6 in towards you, 3 steps, about 10 minutes, Score up by 3
+NON SI TOCCA: Sala > 61, The bass is boomy, With sample speakers > Your system
+  Measure: ["Sheet Grabber", "Measure step by step, Three measurements, one minute: I tell you which notes to trust", "Just one, quick", "Measure several spots, To see how close the simulation gets", "Acoustic check, Echoes, room notes, materials", "Room history, Moves and measurements, day by day", "Add the calibration file", "Cable doesn\'t reach?"]
+tempo finito
