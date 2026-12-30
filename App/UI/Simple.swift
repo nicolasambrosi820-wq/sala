@@ -267,7 +267,7 @@ struct ItemCard: View {
     var body: some View { if store.nuova { nuova } else { prima } }
     private var prima: some View {
         let p = store.project
-        Card {
+        return Card {
             VStack(alignment: .leading, spacing: 4) {
                 Text(name(p)).font(.title3.weight(.bold)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.7)
                 if item == .amp { Text(p.ampSay).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) } else { HStack(spacing: 6) {

@@ -510,7 +510,7 @@ struct VisitCard: View {
         let l = store.project.pieces.filter { $0.kind != .cd && $0.kind != .surround }, n = store.copies.count
         return Card {
             VStack(alignment: .leading, spacing: 3) { Text(store.name).font(.title2.weight(.bold)).tracking(-0.4).foregroundStyle(Theme.ink); if let t = Decade.find(store.name)?.learn ?? Ready.allCases.first(where: { store.name.hasPrefix($0.name) })?.learn { Text(t).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) } }.padding(.horizontal, 4)
-            if let at = store.place { ThingsList(at: at) }
+            if let at = store.hall { ThingsList(at: at) }
             if !l.isEmpty { VStack(alignment: .leading, spacing: 8) { Text(L("Copia nel tuo impianto dei sogni")).font(.body.weight(.bold)).foregroundStyle(Theme.ink).padding(.horizontal, 4); pieces(l) } }
         } foot: { BigButton(title: n == 0 ? L("Torna a casa") : L("Copia e torna a casa")) { withAnimation { store.home() } } }
     }

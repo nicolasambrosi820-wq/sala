@@ -72,10 +72,44 @@ struct HomeView: View {
     private let bare = CommandLine.arguments.contains("vetrina")
 
     var body: some View {
+        watched.modifier(Doors())
+        // La scelta si esegue a schermata chiusa: due schermate insieme si danno fastidio.
+        .fullScreenCover(isPresented: $welcome, onDismiss: begin) { WelcomeView { s in start = s; UserDefaults.standard.set(true, forKey: "benvenuto"); welcome = false } }
+        .fileImporter(isPresented: Binding(get: { store.loading }, set: { store.loading = $0 }), allowedContentTypes: [.sala, .json]) { r in if case .success(let u) = r { store.receive(u) } }
+        // Un file aperto da un messaggio al primo avvio: il benvenuto si toglie da solo.
+        .onChange(of: store.asked?.id) { _, n in if n != nil, welcome { UserDefaults.standard.set(true, forKey: "benvenuto"); welcome = false } }
+        .overlay { if store.evening { EveningVeil().transition(.opacity) } }.preferredColorScheme(night ? .dark : nil)
+        .overlay(alignment: .top) { if CommandLine.arguments.contains("scatti") { Hitches() } }
+        .overlay { if let paper { Image(uiImage: paper).resizable().scaledToFit().frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.gray) } }
+        .onAppear(perform: shot)
+    }
+    private var base: some View {
         ZStack(alignment: .trailing) {
-        GeometryReader { g in
+        GeometryReader { g in scene(g) }
+        .ignoresSafeArea(.keyboard)
+            // Su iPad il pannello galleggia sopra la stanza, che resta a tutto schermo.
+            if floats, let p = panel { PanelView(panel: p, close: close).frame(height: dock).frame(maxWidth: .infinity).background(Theme.form).clipShape(.rect(cornerRadius: Theme.round)).overlay { RoundedRectangle(cornerRadius: Theme.round).strokeBorder(Theme.line, lineWidth: 1) }.padding(.horizontal, 10).padding(.bottom, 6).frame(maxHeight: .infinity, alignment: .bottom).transition(.move(edge: .bottom).combined(with: .opacity)) }
+        }
+    }
+    private var watched: some View {
+        base
+        .animation(.sala, value: panel)
+        .inspector(isPresented: Binding(get: { compact && panel != nil }, set: { if !$0 { close() } })) {
+            PanelView(panel: panel ?? shown, close: close)
+                .inspectorColumnWidth(min: 340, ideal: 380, max: 440)
+                .presentationDetents(detents, selection: $detent).presentationBackgroundInteraction(.enabled(upThrough: .height(half))).presentationDragIndicator(.visible).presentationContentInteraction(.scrolls)
+        }
+        .sensoryFeedback(.selection, trigger: store.selected).sensoryFeedback(.selection, trigger: store.part)
+        .sensoryFeedback(.impact(weight: .light), trigger: panel)
+        .onChange(of: panel) { _, n in Calm.hold(0.5); if let n { need = 0; store.panelNeed = 0; shown = n; settle(true) } }
+        .onChange(of: store.panelNeed) { _, n in need = n; settle(false) }.onChange(of: high) { _, _ in settle(false) }
+        .onChange(of: store.fresh) { _, _ in Task { try? await Task.sleep(for: .milliseconds(700)); welcome = true } }
+        .onChange(of: phase) { _, n in if n != .active { store.flush() }; if n != .inactive { Folder.shared.run() } }
+        .alert(L("Non riesco ad aprirlo"), isPresented: Binding(get: { store.problem != nil }, set: { if !$0 { store.problem = nil } })) { Button("Ok") {} } message: { Text(store.problem ?? "") }
+    }
+    private func scene(_ g: GeometryProxy) -> some View {
             let side: Double = wide ? 0 : min(70, Double(g.safeAreaInsets.trailing)), low: Double = covered, p = store.project, full = Double(g.size.height + g.safeAreaInsets.top + g.safeAreaInsets.bottom), sheet = full * (1 - Scena.share)
-            ZStack {
+            return ZStack {
                 Theme.back.ignoresSafeArea()
                 if staged == store.current || auto { Group { if auto { CarStage(inset: low, side: side) } else { RoomStage(inset: low, side: side, vista: sala && Scena.dentro, ready: { [id = store.current] in unveil(id) }).offset(y: sala && Scena.dentro ? -sheet / 2 : store.seat ? -max(0, low - 40) / 2 : 0) } }.ignoresSafeArea().padding(.trailing, wide ? column : 0).opacity(building || racking || scopri ? 0 : 1).allowsHitTesting(!building && !racking && !scopri).id(store.current).transition(.opacity) }
                 // Finché la stanza non è pronta davvero, sopra c'è il suo disegno: i primi secondi non vanno a scatti.
@@ -90,52 +124,28 @@ struct HomeView: View {
                 if let id = store.rack, !building { RackStage(id: id, inset: low, side: side).ignoresSafeArea().padding(.trailing, wide ? column : 0).transition(.opacity) }
                 // Da vicino la cassa può finire sotto il titolo: un velo dello sfondo lo tiene leggibile.
                 if focus != nil || panel != nil && !sala { LinearGradient(colors: [Theme.back, Theme.back.opacity(0.92), Theme.back.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: panel == nil ? (Theme.fresh ? 56 : 74) : 132).frame(maxHeight: .infinity, alignment: .top).padding(.trailing, wide ? column : 0).ignoresSafeArea().allowsHitTesting(false).transition(.opacity) }
-                if sala, !wide { Group { if store.sala { SalaSheet() } else { MoveSheet() } }.transition(.swap).frame(height: sheet).frame(maxHeight: .infinity, alignment: .bottom).ignoresSafeArea(edges: .bottom).transition(.move(edge: .bottom).combined(with: .opacity)) }
-                VStack(spacing: 0) {
-                    bar; if !Rete.shared.going.isEmpty, !building { HStack(spacing: 9) { ProgressView().controlSize(.small); Text(L("Scarico il modello 3D")).font(.footnote.weight(.semibold)) }.foregroundStyle(Theme.ink).padding(.horizontal, 14).frame(height: 36).background(Theme.form, in: .capsule).padding(.top, 6).transition(.opacity) }; Spacer(minLength: 0)
-                    if !wide, panel == nil { Group { if sala { Dock().frame(maxWidth: 560).padding(.horizontal, 20) } else if store.nuova { carta } else if Theme.fresh { glass } else { controls } }.transition(.move(edge: .bottom).combined(with: .opacity)) }
-                }
-                .padding(.trailing, wide ? column : 0).opacity(bare || store.evening || scopri ? 0 : 1).allowsHitTesting(!store.evening && !scopri)
+                lowSheet(sheet)
+                front
                 if wide, !store.evening { rail.frame(width: column).frame(maxWidth: .infinity, alignment: .trailing).transition(.opacity) }
-                if scopri, !bare { NavigationStack { DiscoverPage(whole: true).toolbarVisibility(.hidden, for: .navigationBar).safeAreaInset(edge: .bottom) { if panel == nil || !floats { Dock().frame(maxWidth: 560).padding(.horizontal, 20) } } }.background(Theme.form.ignoresSafeArea()).padding(.trailing, wide && panel != nil ? column : 0).transition(.opacity) }
+                discover
             }
             .task(id: store.current) { await raise(store.current) }
             .task(id: phase) { while phase == .active, !Task.isCancelled { store.hour += 1; try? await Task.sleep(for: .seconds(300)) } }
             .animation(.sala, value: panel).animation(.sala, value: Rete.shared.going.isEmpty).animation(.sala, value: store.board).animation(.sala, value: store.rack).animation(.sala, value: store.evening).animation(.sala, value: sala).animation(.sala, value: scopri)
             .onAppear { flip(g.size) }.onChange(of: g.size) { _, n in flip(n) }
-        }
-        .ignoresSafeArea(.keyboard)
-            // Su iPad il pannello galleggia sopra la stanza, che resta a tutto schermo.
-            if floats, let p = panel { PanelView(panel: p, close: close).frame(height: dock).frame(maxWidth: .infinity).background(Theme.form).clipShape(.rect(cornerRadius: Theme.round)).overlay { RoundedRectangle(cornerRadius: Theme.round).strokeBorder(Theme.line, lineWidth: 1) }.padding(.horizontal, 10).padding(.bottom, 6).frame(maxHeight: .infinity, alignment: .bottom).transition(.move(edge: .bottom).combined(with: .opacity)) }
-        }
-        .animation(.sala, value: panel)
-        .inspector(isPresented: Binding(get: { compact && panel != nil }, set: { if !$0 { close() } })) {
-            PanelView(panel: panel ?? shown, close: close)
-                .inspectorColumnWidth(min: 340, ideal: 380, max: 440)
-                .presentationDetents(detents, selection: $detent).presentationBackgroundInteraction(.enabled(upThrough: .height(half))).presentationDragIndicator(.visible).presentationContentInteraction(.scrolls)
-        }
-        .sensoryFeedback(.selection, trigger: store.selected).sensoryFeedback(.selection, trigger: store.part)
-        .sensoryFeedback(.impact(weight: .light), trigger: panel)
-        .onChange(of: panel) { _, n in Calm.hold(0.5); if let n { need = 0; store.panelNeed = 0; shown = n; settle(true) } }
-        .onChange(of: store.panelNeed) { _, n in need = n; settle(false) }.onChange(of: high) { _, _ in settle(false) }
-        .onChange(of: store.fresh) { _, _ in Task { try? await Task.sleep(for: .milliseconds(700)); welcome = true } }
-        .onChange(of: phase) { _, n in if n != .active { store.flush() }; if n != .inactive { Folder.shared.run() } }
-        .alert(L("Non riesco ad aprirlo"), isPresented: Binding(get: { store.problem != nil }, set: { if !$0 { store.problem = nil } })) { Button("Ok") {} } message: { Text(store.problem ?? "") }
-        .fullScreenCover(isPresented: Binding(get: { store.photo }, set: { store.photo = $0; if !$0 { store.photoNew = false } })) { PhotoRoomView().environment(store) }
-        .fullScreenCover(isPresented: Binding(get: { store.scan }, set: { store.scan = $0 })) { ScanView().environment(store) }
-        .fullScreenCover(isPresented: Binding(get: { store.floor }, set: { store.floor = $0 })) { FloorView().environment(store) }
-        .fullScreenCover(isPresented: Binding(get: { store.rackAR }, set: { store.rackAR = $0 })) { RackAR().environment(store) }
-        .fullScreenCover(item: Binding(get: { store.bench }, set: { store.bench = $0 })) { if $0 == .monta { AmpRoom() } else { TubeRoom(kind: $0) } }
-        .fullScreenCover(item: Binding(get: { store.game }, set: { store.game = $0 })) { g in GameRoom(game: g) { store.after(g) } }
-        // La scelta si esegue a schermata chiusa: due schermate insieme si danno fastidio.
-        .fullScreenCover(isPresented: $welcome, onDismiss: begin) { WelcomeView { s in start = s; UserDefaults.standard.set(true, forKey: "benvenuto"); welcome = false } }
-        .fileImporter(isPresented: Binding(get: { store.loading }, set: { store.loading = $0 }), allowedContentTypes: [.sala, .json]) { r in if case .success(let u) = r { store.receive(u) } }
-        // Un file aperto da un messaggio al primo avvio: il benvenuto si toglie da solo.
-        .onChange(of: store.asked?.id) { _, n in if n != nil, welcome { UserDefaults.standard.set(true, forKey: "benvenuto"); welcome = false } }
-        .overlay { if store.evening { EveningVeil().transition(.opacity) } }.preferredColorScheme(night ? .dark : nil)
-        .overlay(alignment: .top) { if CommandLine.arguments.contains("scatti") { Hitches() } }
-        .overlay { if let paper { Image(uiImage: paper).resizable().scaledToFit().frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.gray) } }
-        .onAppear(perform: shot)
+    }
+    @ViewBuilder private func lowSheet(_ sheet: Double) -> some View {
+                if sala, !wide { Group { if store.sala { SalaSheet() } else { MoveSheet() } }.transition(.swap).frame(height: sheet).frame(maxHeight: .infinity, alignment: .bottom).ignoresSafeArea(edges: .bottom).transition(.move(edge: .bottom).combined(with: .opacity)) }
+    }
+    @ViewBuilder private var discover: some View {
+                if scopri, !bare { NavigationStack { DiscoverPage(whole: true).toolbarVisibility(.hidden, for: .navigationBar).safeAreaInset(edge: .bottom) { if panel == nil || !floats { Dock().frame(maxWidth: 560).padding(.horizontal, 20) } } }.background(Theme.form.ignoresSafeArea()).padding(.trailing, wide && panel != nil ? column : 0).transition(.opacity) }
+    }
+    private var front: some View {
+                VStack(spacing: 0) {
+                    bar; if !Rete.shared.going.isEmpty, !building { HStack(spacing: 9) { ProgressView().controlSize(.small); Text(L("Scarico il modello 3D")).font(.footnote.weight(.semibold)) }.foregroundStyle(Theme.ink).padding(.horizontal, 14).frame(height: 36).background(Theme.form, in: .capsule).padding(.top, 6).transition(.opacity) }; Spacer(minLength: 0)
+                    if !wide, panel == nil { Group { if sala { Dock().frame(maxWidth: 560).padding(.horizontal, 20) } else if store.nuova { carta } else if Theme.fresh { glass } else { controls } }.transition(.move(edge: .bottom).combined(with: .opacity)) }
+                }
+                .padding(.trailing, wide ? column : 0).opacity(bare || store.evening || scopri ? 0 : 1).allowsHitTesting(!store.evening && !scopri)
     }
     /// Con il pannello aperto restano solo i nomi: la curva è già lì.
     /// Gli elenchi con le foto si aprono grandi.
@@ -598,4 +608,18 @@ struct BoardStage: UIViewRepresentable {
     @Environment(\.colorScheme) private var scheme
     func makeUIView(context: Context) -> BoardView { let v = BoardView(), s = store; v.topInset = context.environment.dynamicTypeSize.isAccessibilitySize ? 132 : 100; v.setInset(inset, side: side, animated: false); v.onPart = { s.part = $0 }; return v }
     func updateUIView(_ v: BoardView, context: Context) { v.night(scheme == .dark); v.show(passive, selected: store.part); if v.setInset(inset, side: side, animated: true) { v.frame(animated: true) } }
+}
+
+/// Le schermate intere che si aprono sopra la stanza.
+struct Doors: ViewModifier {
+    @Environment(Store.self) private var store
+    func body(content: Content) -> some View {
+        content
+        .fullScreenCover(isPresented: Binding(get: { store.photo }, set: { store.photo = $0; if !$0 { store.photoNew = false } })) { PhotoRoomView().environment(store) }
+        .fullScreenCover(isPresented: Binding(get: { store.scan }, set: { store.scan = $0 })) { ScanView().environment(store) }
+        .fullScreenCover(isPresented: Binding(get: { store.floor }, set: { store.floor = $0 })) { FloorView().environment(store) }
+        .fullScreenCover(isPresented: Binding(get: { store.rackAR }, set: { store.rackAR = $0 })) { RackAR().environment(store) }
+        .fullScreenCover(item: Binding(get: { store.bench }, set: { store.bench = $0 })) { if $0 == .monta { AmpRoom() } else { TubeRoom(kind: $0) } }
+        .fullScreenCover(item: Binding(get: { store.game }, set: { store.game = $0 })) { g in GameRoom(game: g) { store.after(g) } }
+    }
 }

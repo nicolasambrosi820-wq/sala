@@ -4,14 +4,14 @@ import SwiftUI
 
 extension Store {
     /// Il nome interno della stanza o del decennio in cui sei.
-    var place: String? { guard visiting, mystery == nil else { return nil }; return Decade.find(name)?.rawValue ?? Ready.allCases.first { name.hasPrefix($0.name) }?.rawValue }
+    var hall: String? { guard visiting, mystery == nil else { return nil }; return Decade.find(name)?.rawValue ?? Ready.allCases.first { name.hasPrefix($0.name) }?.rawValue }
     /// Entra e comincia subito.
     func start(_ c: Cosa, at: String) {
-        if place != at { if let r = Ready(rawValue: at) { visit(r) } else if let d = Decade(rawValue: at) { visit(d) } }; scopri = false; panel = nil
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { [weak self] in guard let self, self.place == at else { return }; withAnimation(.sala) { self.begin(c) } }
+        if hall != at { if let r = Ready(rawValue: at) { visit(r) } else if let d = Decade(rawValue: at) { visit(d) } }; scopri = false; panel = nil
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { [weak self] in guard let self, self.hall == at else { return }; withAnimation(.sala) { self.begin(c) } }
     }
     func begin(_ c: Cosa) {
-        guard let at = place else { return }; vinyl = nil; task = nil
+        guard let at = hall else { return }; vinyl = nil; task = nil
         switch c.fa {
         case .gioco(let g): game = g
         case .disco(let m): if m == .vinile { task = c } else { finish(c); startRite(m) }
@@ -24,10 +24,10 @@ extension Store {
         case .vesti, .palloncino, .microfono, .scaffale: task = c; dressed = 0
         }
     }
-    func finish(_ c: Cosa) { guard let at = place else { return }; Notebook.shared.edit { $0.feats.insert("cosa.\(at).\(c.id)") } }
+    func finish(_ c: Cosa) { guard let at = hall else { return }; Notebook.shared.edit { $0.feats.insert("cosa.\(at).\(c.id)") } }
     /// Finito un gioco sull'oggetto, si torna nella stanza: qualche volta con il seguito.
     func after(_ g: Gioco) {
-        if let at = place, let c = Cosa.list(at).first(where: { $0.fa == .gioco(g) }) { finish(c) }
+        if let at = hall, let c = Cosa.list(at).first(where: { $0.fa == .gioco(g) }) { finish(c) }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
             guard let self, self.visiting else { return }
             switch g { case .matita: self.startRite(.cassetta); case .vhs: self.sit(true); self.film.play(.esplosione, self.project); case .popcorn: self.sit(true); self.film.play(.elicottero, self.project); default: break }
@@ -95,7 +95,7 @@ struct TaskCard: View {
     private func leave(_ t: String = L("Finito")) -> some View { BigButton(title: t, main: false) { withAnimation(.sala) { store.task = nil } } }
     private func secs(_ v: Double) -> String { L("\(num(v, v < 1 ? 2 : 1)) secondi") }
     private var shelf: some View {
-        let l = Finto.wall(store.place ?? "")
+        let l = Finto.wall(store.hall ?? "")
         return Card { head(task.title, L("Tocca una copertina. Poi lo metti sul piatto tu.")); Lane(edge: Theme.rim) { ForEach(l) { d in Button { store.vinyl = d; store.finish(task); withAnimation(.sala) { store.task = nil; store.startRite(.vinile) } } label: { VStack(alignment: .leading, spacing: 5) { FakeSleeve(d: d).frame(width: 132); Text(verbatim: "\(d.year)").font(.footnote).foregroundStyle(Theme.soft) } }.buttonStyle(Press()).accessibilityLabel(Text(verbatim: "\(d.title), \(d.who), \(d.year)")) } }; Text(L("Dischi inventati: nell'app non c'è musica, si sente solo la puntina.")).font(.footnote).foregroundStyle(Theme.soft).padding(.horizontal, 4) } foot: { leave(L("Indietro")) }
     }
     private func balloon(_ r: Room) -> some View {
