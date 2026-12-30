@@ -328,6 +328,14 @@ struct HomeView: View {
         // Il simulatore è lentissimo: per le foto basta il calcolo a maglie larghe.
         if CommandLine.arguments.contains("svelta") { Sim.detail = 0.5 }
         guard let k = CommandLine.arguments.firstIndex(of: "-shot"), CommandLine.arguments.count > k + 1 else { return }
+        if CommandLine.arguments.contains("-esporta") {
+            let famous = CommandLine.arguments[k + 1].hasPrefix("famosa_")
+            Task { @MainActor in
+                let docs = URL.documentsDirectory, file = docs.appending(path: "pronta.txt"); var waited = 0
+                while waited < 110 { try? await Task.sleep(for: .seconds(2)); waited += 2; if famous { if waited >= 60 { break } } else if (try? String(contentsOf: file, encoding: .utf8)) == "visita" { try? await Task.sleep(for: .seconds(14)); break } }
+                RoomView.live?.esporta(store.project, docs.appending(path: "stanza"))
+            }
+        }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
             switch CommandLine.arguments[k + 1] {
             case "room": store.panel = .room
@@ -396,6 +404,7 @@ struct HomeView: View {
             case "banco_restauro": store.go(.room); store.bench = .restauro
             case "scopri": store.go(.room); store.panel = .discover
             case "lezione_onda", "lezione_bassi", "lezione_cassa", "lezione_valvola", "lezione_puntina": store.go(.room); if let l = Lesson(rawValue: String(CommandLine.arguments[k + 1].dropFirst(8))) { store.panel = .lesson(l) }
+            case let q where q.hasPrefix("famosa_"): if let f = Famous(rawValue: String(q.dropFirst(7))) { store.open(f) }
             case let q where q.hasPrefix("visita_"): if let r = Ready(rawValue: String(CommandLine.arguments[k + 1].dropFirst(7))) { store.visit(r) }
             case "rack": store.edit { p in p.add(.rack); if let m = Amps.all.first(where: { $0.name == "C 3050" }) { p.pick(m) } }; store.go(.room)
             case "card": store.selected = .speaker(0)
@@ -537,7 +546,7 @@ struct RoomStage: UIViewRepresentable {
     final class Memo { var heat: Double?; var ready = false }
     func makeCoordinator() -> Memo { Memo() }
     func makeUIView(context: Context) -> RoomView {
-        let v = Mark.time("vista") { RoomView() }, s = store; v.topInset = type.isAccessibilitySize ? 132 : 100; v.onReady = ready
+        let v = Mark.time("vista") { RoomView() }, s = store; RoomView.live = v; v.topInset = type.isAccessibilitySize ? 132 : 100; v.onReady = ready
         v.onGrab = { s.beginDrag($0) }; v.onDrag = { s.dragging($0, to: $1) }; v.onDrop = { s.endDrag() }; v.onLeaveTop = { s.top = false }; v.current = { s.project }
         s.portrait = { [weak v] in v?.portrait() }; s.stage = { [weak v] in v }
         v.onHold = { i in s.panel = nil; s.arranging = true; s.selected = i }

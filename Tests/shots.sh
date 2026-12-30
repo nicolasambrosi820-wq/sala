@@ -22,19 +22,12 @@ run() { d=$1; n=$2; shift 2
   find ~/Library/Logs/DiagnosticReports -name 'Sala*.ips' -exec cp {} shots/ \; 2>/dev/null; xcrun simctl shutdown $d; }
 # PARTE divide il lavoro tra piu' Mac (a, b, c, d); senza, fa tutto.
 fa() { [ -z "$PARTE" ] || [ "$PARTE" = "$1" ]; }
-# Le stanze senza comandi (vetrina) diventano anche le copertine.
-if fa a; then run $P iphone attacca scopri lezione_puntina banco_mezzo esplora budget500 "budget500 budget_fatto" traguardi; fi
-if fa b; then run $P iphone $(for r in settanta essenziale valvole cinema jazz loft mansarda monolocale negozio anecoica riverberante normata; do echo visita_$r+vetrina; done) visita_jazz difetto_lato; fi
-if fa c; then run $P iphone $(for r in a50 a60 a70 a80 a90 a00 a10 oggi; do echo museo_$r+vetrina; done) $(for r in angolo lontano alte lato strette; do echo difetto_$r+vetrina; done); fi
-if fa a; then xcrun simctl boot $P; xcrun simctl bootstatus $P -b > /dev/null; C=$(xcrun simctl get_app_container $P $B data); cp "$C/Documents/cartolina.png" shots/; xcrun simctl shutdown $P; fi
-if fa d; then
-  run $P iphone home altro improve luci g_sub video ask2 todo g_film measure+punti measure+verifica
-  LINGUA=en run $P iphone_en altro measure+punti measure+verifica improve gestisci listen
-  run $T ipad altro luci
-fi
-fa c || exit 0
-# La prima schermata, senza dati finti.
-xcrun simctl boot $P; xcrun simctl bootstatus $P -b > /dev/null; xcrun simctl uninstall $P $B; xcrun simctl install $P $APP; xcrun simctl launch $P $B; sleep 15; xcrun simctl io $P screenshot --type=jpeg shots/iphone-benvenuto.jpg; xcrun simctl shutdown $P
-run $T ipad attacca banco_mezzo scopri budget500 esplora
-
-xcrun simctl boot $T; xcrun simctl bootstatus $T -b > /dev/null; C=$(xcrun simctl get_app_container $T $B data); cp "$C/Documents/vista.txt" shots/ipad-vista.txt; xcrun simctl shutdown $T
+# Per i video: ogni stanza in 3D su file.
+stanze() { d=$P; xcrun simctl boot $d; xcrun simctl bootstatus $d -b > /dev/null; xcrun simctl install $d $APP; xcrun simctl ui $d appearance light
+  for s in "$@"; do xcrun simctl terminate $d $B 2>/dev/null; C=$(xcrun simctl get_app_container $d $B data); rm -rf "$C/Documents/pronta.txt" "$C/Documents/stanza"; xcrun simctl launch $d $B -demo -shot $s -esporta si -lingua it
+    k=0; until [ -f "$C/Documents/stanza/fatto.txt" ] || [ $k -gt 170 ]; do sleep 2; k=$((k+2)); done
+    if [ -f "$C/Documents/stanza/fatto.txt" ]; then tar -C "$C/Documents/stanza" -czf shots/$s.tgz .; else echo "$s: non esportata" >> shots/errori.txt; fi; done; }
+if fa a; then run $P iphone sala; stanze famosa_angeles famosa_lago famosa_londra famosa_cameretta visita_normata visita_essenziale; fi
+if fa b; then run $P iphone salasera; stanze visita_settanta visita_valvole visita_cinema visita_jazz visita_loft visita_mansarda; fi
+if fa c; then run $P iphone salagiu; stanze museo_a50 museo_a60 museo_a70 museo_a80 museo_a90 museo_a00; fi
+if fa d; then LINGUA=en run $P iphone_en sala; run $P iphone divano; stanze museo_a10 museo_oggi visita_monolocale visita_negozio visita_anecoica visita_riverberante; fi

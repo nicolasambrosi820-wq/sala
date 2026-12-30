@@ -695,6 +695,8 @@ final class RoomView: StageView {
     private func run() { let on = sightNode != nil || filmNode != nil || !partyKey.isEmpty || CACurrentMediaTime() < wet; rendersContinuously = on; isPlaying = on; setNeedsDisplay() }
     func seat(_ p: Project, _ on: Bool, animated: Bool) { if !on, vista, !watching { return }; let f = p.front; if on { span = p.speakers.map { q in let x = q.x - p.ear.x, y = q.y - p.ear.y, d = max(0.3, hypot(x, y)); return abs(near(atan2(x, y) - atan2(f.x, f.y))) + atan(p.speaker.w / 2000 / d) + 0.06 }.max() ?? 0 }; sit(on ? SIMD3(p.ear.x, p.earZ, p.ear.y) : nil, facing: atan2(f.x, f.y), again: vista, animated: animated); guard on != watching else { return }; watching = on; if on { gyro.start { [weak self] a, b in self?.look(a, b) } } else { gyro.stop() } }
     private let gyro = Gyro(); private var watching = false
+    static weak var live: RoomView?
+    func esporta(_ p: Project, _ dir: URL) { Esporta.room(self, p, names: Dictionary(nodes.map { (ObjectIdentifier($0.value.node), "\($0.key)") }, uniquingKeysWith: { a, _ in a }), to: dir) }
     /// La sala vista da dentro, in piedi in fondo alla stanza. Il punto si cerca solo quando cambia qualcosa.
     private var vista = false, spotted: (room: Room, at: [Pt], ear: Pt, eye: Lookout?)?
     func stand(_ p: Project, _ on: Bool, animated: Bool) {
