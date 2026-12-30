@@ -48,7 +48,7 @@ final class TubeView: StageView {
     private func ghost(_ p: AmpPart, _ x: Double? = nil) {
         // Dove va: un anello azzurro per ogni pezzo.
         let l: [(Double, Double)]; switch p { case .alimentazione: l = [(0, 0.058)]; case .uscite: l = [(-0.125, 0.048), (0.125, 0.048)]; case .condensatori: l = [(-0.158, 0.019), (0.158, 0.019)]; case .volume: l = [(0, 0.024)]; case .segnale: l = [(-0.034, 0.017), (0.034, 0.017)]; case .finali: l = TubeView.finals.map { ($0, 0.024) } }
-        let c = SCNMaterial(); c.lightingModel = .constant; c.diffuse.contents = UIColor(Theme.blue); let o = place(p)
+        let c = SCNMaterial(); c.lightingModel = .constant; c.diffuse.contents = UIColor(Theme.mark); let o = place(p)
         for (dx, r) in l where x == nil || x == dx { let g = SCNNode(Mesh.tube(Mesh.outline(r * 2, r * 2, r), 0.0015, c, sides: 8)); g.position = SCNVector3(Double(o.x) + dx, Double(o.y) + (p == .volume ? 0 : 0.004), Double(o.z) + (p == .volume ? 0.002 : 0)); if p == .volume { g.eulerAngles.x = .pi / 2 }; g.castsShadow = false; g.runAction(.repeatForever(.sequence([.fadeOpacity(to: 0.3, duration: 0.7), .fadeOpacity(to: 1, duration: 0.7)]))); world.addChildNode(g) }
     }
     private func build(_ b: Banco) {

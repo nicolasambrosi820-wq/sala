@@ -2,23 +2,63 @@ import SwiftUI
 
 /// Scopri: il banco, le stanze col difetto, il negozio e le lezioni.
 struct DiscoverPage: View {
+    /// Pagina intera della grafica nuova, con le stanze davanti; senza, il pannello di prima.
+    var whole = false
     @Environment(Store.self) private var store
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.horizontalSizeClass) private var width
+    private var wide: Bool { width != .compact }
     var body: some View {
         let done = Notebook.shared.book.feats
         func work(_ o: Officina, _ r: Double) -> some View { Button { store.panel = nil; store.bench = o } label: { PictureTile(title: o.title, detail: o.say, done: done.contains("officina." + o.rawValue), ratio: r) { Plate(name: o.rawValue) } }.buttonStyle(Press()) }
         return PicturePage {
+            if whole { rooms(done) }
             Block(title: L("Con le mani")) { VStack(spacing: 18) { work(.monta, 1.6); HStack(alignment: .top, spacing: 14) { work(.smonta, 1.32); work(.restauro, 1.32) } } }
             Block(title: L("Indovina il difetto"), say: L("Una stanza suona male per una cosa sola. Trovala.")) { Lane { ForEach(Caso.allCases) { c in Button { store.panel = nil; store.play(c) } label: { PictureTile(title: c.name, detail: c.hint, done: done.contains("difetto." + c.rawValue)) { Plate(name: "c_" + c.rawValue) }.frame(width: 210) }.buttonStyle(Press()) } } }
-            Block(title: L("500 € da spendere bene"), say: L("Il miglior impianto con quei soldi")) { Button { store.panel = .fivehundred } label: { shop }.buttonStyle(Press()).accessibilityLabel(Text(L("500 € da spendere bene"))) }
-            Block(title: L("Lezioni"), say: L("Tocca e trascina: si capisce provando.")) { Tiles { ForEach(Lesson.allCases) { l in NavigationLink { LessonPage(lesson: l) } label: { PictureTile(title: l.title, done: done.contains("lezione." + l.rawValue), ratio: 1.42) { cover(l) } }.buttonStyle(Press()) } } }
+            Block(title: L("500 € da spendere bene"), say: L("Il miglior impianto con quei soldi")) { Button { go(.fivehundred) } label: { shop }.buttonStyle(Press()).accessibilityLabel(Text(L("500 € da spendere bene"))) }
+            Block(title: L("Lezioni"), say: L("Tocca e trascina: si capisce provando.")) { Tiles { ForEach(Lesson.allCases) { l in Lesson.Link(whole: whole, lesson: l) { PictureTile(title: l.title, done: done.contains("lezione." + l.rawValue), ratio: 1.42) { cover(l) } }.buttonStyle(Press()) } } }
             Block(title: L("Traguardi")) { Medals(goals: Notebook.shared.book.goals) }
+        }
+    }
+    private func go(_ p: Panel) { if whole { store.back = nil }; store.panel = p }
+    /// Una stanza grande davanti, diversa ogni giorno, poi tutte le altre.
+    @ViewBuilder private func rooms(_ done: Set<String>) -> some View {
+        let all = Ready.allCases.filter { !Ready.labs.contains($0) }, day = Calendar.current.ordinality(of: .day, in: .era, for: .now) ?? 0, one = CommandLine.arguments.contains("-shot") ? .jazz : all[day % all.count]
+        VStack(alignment: .leading, spacing: 14) {
+            Text(L("Scopri")).font(.largeTitle.weight(.bold)).tracking(-0.8).foregroundStyle(Theme.ink).accessibilityAddTraits(.isHeader)
+            Button { store.visit(one) } label: {
+                VStack(alignment: .leading, spacing: 14) {
+                    Color.clear.aspectRatio(wide ? 2.1 : 1.12, contentMode: .fit).overlay { Plate(name: one.rawValue) }.clipShape(.rect(cornerRadius: Theme.round, style: .continuous))
+                    HStack(spacing: 12) {
+                        VStack(alignment: .leading, spacing: 2) { Text(one.name).font(.title2.weight(.bold)).tracking(-0.4).foregroundStyle(Theme.ink); Text(one.say).font(.subheadline).foregroundStyle(Theme.soft) }.multilineTextAlignment(.leading)
+                        Spacer(minLength: 0); Text(L("Entra")).font(.body.weight(.semibold)).foregroundStyle(Theme.onInk).padding(.horizontal, 24).frame(minHeight: 46).background(Theme.touch, in: .capsule)
+                    }.padding(.horizontal, 2)
+                }.contentShape(.rect)
+            }.buttonStyle(Press()).accessibilityElement(children: .combine).accessibilityAddTraits(.isButton)
+        }
+        shelf(L("Altre stanze"), .explore) { ForEach(Ready.allCases.filter { $0 != one }) { r in Button { store.visit(r) } label: { PictureTile(title: r.name, detail: r.say, done: done.contains("stanza." + r.rawValue)) { Plate(name: r.rawValue) }.frame(width: 190) }.buttonStyle(Press()) } }
+        shelf(L("Museo dell'hi-fi"), .museum) { ForEach(Decade.allCases) { d in Button { store.visit(d) } label: { PictureTile(title: d.name, detail: d.say, done: done.contains("museo." + d.rawValue)) { Plate(name: d.rawValue) }.frame(width: 190) }.buttonStyle(Press()) } }
+        Block(title: L("Studi famosi"), say: L("Misure stimate da foto e articoli")) { Plaque { ForEach(Famous.allCases) { f in Line(title: f.name, value: "", icon: f.icon, last: f == Famous.allCases.last) { withAnimation { store.open(f) } } } } }
+    }
+    private func shelf<C: View>(_ t: String, _ p: Panel, @ViewBuilder _ c: () -> C) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Button { go(p) } label: { HStack(spacing: 5) { Text(t).font(.title3.weight(.bold)).foregroundStyle(Theme.ink); Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundStyle(Theme.soft) }.contentShape(.rect) }.buttonStyle(.plain)
+            Lane { c() }
         }
     }
     private func cover(_ l: Lesson) -> some View { let dark = scheme == .dark; return Canvas { c, s in LessonArt(lesson: l, a: l == .valvola ? 0.8 : l == .bassi ? 0.62 : 0.35, pick: 1, t: 0.31, dark: dark).draw(c, s) }.padding(8).background(LessonArt.stage(dark)) }
     private var shop: some View {
         let l = ["R1700BT", "piatto", "tappeto"].map { Merce.find($0) }
         return HStack(spacing: 6) { ForEach(Array(l.enumerated()), id: \.offset) { i, m in if i > 0 { Image(systemName: "plus").font(.footnote.weight(.bold)).foregroundStyle(Theme.soft) }; if let p = m.picture { Image(uiImage: p).resizable().scaledToFit().frame(maxWidth: .infinity) } } }.padding(16).frame(maxWidth: .infinity).frame(height: 128).background(Theme.cell, in: .rect(cornerRadius: Theme.mid, style: .continuous))
+    }
+}
+extension Lesson {
+    /// Nella pagina intera la lezione si apre sopra, col suo pulsante in basso; nel pannello è una pagina dentro l'altra.
+    struct Link<C: View>: View {
+        var whole: Bool, lesson: Lesson
+        @ViewBuilder var label: () -> C
+        @Environment(Store.self) private var store
+        var body: some View { if whole { Button { store.back = nil; store.panel = .lesson(lesson) } label: { label() } } else { NavigationLink { LessonPage(lesson: lesson) } label: { label() } } }
     }
 }
 struct LessonPage: View {

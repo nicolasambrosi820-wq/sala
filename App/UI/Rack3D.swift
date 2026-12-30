@@ -239,7 +239,7 @@ final class RackView: StageView {
     private func ready(_ m: Media) {
         guard let f, let p, let n = f.racks.firstIndex(of: m.player), let o = nodes[n] else { after(0.1) { [weak self] in self?.finished() }; return }
         func wait(_ d: SCNNode, _ at: SCNVector3) { home = d.position; piece = d; d.removeAllActions(); d.opacity = 0; d.position = at; d.runAction(.sequence([.wait(duration: 0.5), .fadeIn(duration: 0.4)])) }
-        func halo(_ w: Double, _ h: Double, _ r: Double, _ at: SCNVector3, up: Bool = false) { let c = SCNMaterial(); c.lightingModel = .constant; c.diffuse.contents = UIColor(Theme.blue); let g = SCNNode(Mesh.tube(Mesh.outline(w, h, r), 0.0018, c, sides: 8)); g.position = at; if up { g.eulerAngles.x = .pi / 2 }; g.castsShadow = false; g.opacity = 0; g.runAction(.sequence([.wait(duration: 0.8), .repeatForever(.sequence([.fadeOpacity(to: 1, duration: 0.8), .fadeOpacity(to: 0.25, duration: 0.8)]))])); o.addChildNode(g); ring = g }
+        func halo(_ w: Double, _ h: Double, _ r: Double, _ at: SCNVector3, up: Bool = false) { let c = SCNMaterial(); c.lightingModel = .constant; c.diffuse.contents = UIColor(Theme.mark); let g = SCNNode(Mesh.tube(Mesh.outline(w, h, r), 0.0018, c, sides: 8)); g.position = at; if up { g.eulerAngles.x = .pi / 2 }; g.castsShadow = false; g.opacity = 0; g.runAction(.sequence([.wait(duration: 0.8), .repeatForever(.sequence([.fadeOpacity(to: 1, duration: 0.8), .fadeOpacity(to: 0.25, duration: 0.8)]))])); o.addChildNode(g); ring = g }
         switch m {
         case .vinile:
             guard let d = o.childNode(withName: "disco", recursively: true), let a = o.childNode(withName: "braccio", recursively: true) else { after(0.1) { [weak self] in self?.finished() }; return }
@@ -351,7 +351,7 @@ final class RackView: StageView {
         guard let f, let p, let n = f.racks.firstIndex(of: h.gear), let o = nodes[n], let c = p.sockets(h.gear).first(where: { $0.0 == h.key })?.1 else { return nil }; let d = Socket.shift(h.part)
         return SIMD3(Double(o.position.x) + c.x + d.x, Double(o.position.y) + c.y + d.y, Double(o.position.z) - p.bulk(h.gear).d / 2 - 0.006)
     }
-    private func ring(_ at: SIMD3<Double>, _ r: Double) -> SCNNode { let c = SCNMaterial(); c.lightingModel = .constant; c.diffuse.contents = UIColor(Theme.blue); let g = SCNNode(Mesh.tube(Mesh.outline(r * 2, r * 2, r), 0.0009, c, sides: 8)); g.position = SCNVector3(at.x, at.y, at.z - 0.004); g.eulerAngles.x = .pi / 2; g.castsShadow = false; return g }
+    private func ring(_ at: SIMD3<Double>, _ r: Double) -> SCNNode { let c = SCNMaterial(); c.lightingModel = .constant; c.diffuse.contents = UIColor(Theme.mark); let g = SCNNode(Mesh.tube(Mesh.outline(r * 2, r * 2, r), 0.0009, c, sides: 8)); g.position = SCNVector3(at.x, at.y, at.z - 0.004); g.eulerAngles.x = .pi / 2; g.castsShadow = false; return g }
     private func patch(_ s: Patch, _ help: Bool) {
         cables.childNodes.forEach { $0.removeFromParentNode() }; spine = [:]; free = [:]; halo = nil; hand = nil; helping = help; guard let f, let p else { return }; Gloss.current = .studio; let l = pending(s), homes = p.wired(f)
         if !s.game, let t = l.first, let h = homes[t.id], h.gear != focus, !p.wires.contains(where: { $0.id == t.wire && s.placed[$0.id + "." + $0.parts[0].rawValue] != nil }) { focus = h.gear; if framed { frame(animated: true) } }
@@ -390,7 +390,7 @@ final class RackView: StageView {
         wireSig = ""; if let s = patching { patch(s, helping) }; setNeedsDisplay()
     }
     private func mark(_ n: Int?) {
-        glow?.removeFromParentNode(); glow = nil; guard let n, let f, f.slots.indices.contains(n) else { return }; let q = f.slots[n], m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = UIColor(Theme.blue); let g = SCNNode(Mesh.tube(Mesh.outline(q.w - 0.01, f.d - 0.01, 0.02), 0.0045, m, sides: 8), q.x, q.y + 0.004, 0); g.castsShadow = false; world.addChildNode(g); glow = g
+        glow?.removeFromParentNode(); glow = nil; guard let n, let f, f.slots.indices.contains(n) else { return }; let q = f.slots[n], m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = UIColor(Theme.mark); let g = SCNNode(Mesh.tube(Mesh.outline(q.w - 0.01, f.d - 0.01, 0.02), 0.0045, m, sides: 8), q.x, q.y + 0.004, 0); g.castsShadow = false; world.addChildNode(g); glow = g
     }
     func frame(animated: Bool) {
         guard let f else { return }; if let m = riting, aim(m) { return }; if closeUp() { return }; limits = 1...14; maxEl = 1.2; let tall = f.h + 0.26, half = max(f.w + (behind ? 0.42 : 0.12), tall) / 2, wide = Double(bounds.width), free = max(80, Double(bounds.height) - sunk - topInset), k = min(1, max(0.72, free / max(1, wide))); _ = k

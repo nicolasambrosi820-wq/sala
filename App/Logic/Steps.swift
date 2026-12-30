@@ -50,7 +50,7 @@ extension Project {
         guard a.count == 2, b.count == 2, a[0].0 == b[0].0, abs(cm(a[0].1) - cm(b[0].1)) <= 1, a[1].0 != b[1].0, abs(cm(a[1].1) - cm(b[1].1)) <= 1 else { return nil }
         return L("\(cm(a[0].1)) cm \(near(.speaker(0), a[0].0)), \(cm(a[1].1)) cm di lato, tutte e due")
     }
-    private func reach(_ i: Item) -> [(Side, Double)] {
+    func reach(_ i: Item) -> [(Side, Double)] {
         guard let q = position(i) else { return [] }; let (a, b) = half(i); var best: [(Side, Double)] = []
         for k in room.poly.indices {
             let p = room.poly[k], n = room.poly[room.next(k)], l = room.length(k); if l < 0.05 { continue }; let ex = (n.x - p.x) / l, ey = (n.y - p.y) / l, t = (q.x - p.x) * ex + (q.y - p.y) * ey; if t < -0.02 || t > l + 0.02 { continue }

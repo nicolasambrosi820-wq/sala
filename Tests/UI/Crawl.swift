@@ -32,14 +32,14 @@ final class Crawl: XCTestCase {
     func look(_ at: String) {
         let w = app.windows.firstMatch.frame; for t in app.staticTexts.allElementsBoundByIndex.prefix(90) where t.exists { let f = t.frame; if f.width > 2, f.minX < -2 || f.maxX > w.maxX + 2, f.minY >= 0, f.maxY <= w.maxY { note("FUORI: \(at): \"\(t.label.prefix(60))\" \(f)") }; if t.label.contains(" nan") || t.label.contains("inf ") || t.label.contains("Optional(") { note("TESTO ROTTO: \(at): \(t.label)") } }
     }
-    func testSuono() { ogniPagina(["Sound"]) }
-    func testStanza() { ogniPagina(["Room"]) }
-    func testCostruisci() { ogniPagina(["Build"]) }
+    func testSuono() { ogniPagina(["Sala"]) }
+    func testStanza() { ogniPagina(["Improve"]) }
+    func testCostruisci() { ogniPagina(["Discover"]) }
     private func ogniPagina(_ tabs: [String]) {
         start = Date(); let skip = ["Delete", "Reset", "Start measuring", "Listen for 20", "Start over"]
         for tab in tabs {
             open([]); guard tap(tab) else { note("MANCA la scheda \(tab)"); continue }; sleep(2); shot(tab); let first = targets(); note("== \(tab): \(first)")
-            for l in first where !["Sound", "Room", "Build"].contains(l) && !skip.contains(where: l.contains) {
+            for l in first where !["Sala", "Improve", "Discover"].contains(l) && !skip.contains(where: l.contains) {
                 if Date().timeIntervalSince(start) > limit { note("tempo finito"); return }
                 open([]); _ = tap(tab); sleep(1); guard tap(l) else { note("NON SI TOCCA: \(tab) > \(l)"); continue }; sleep(2)
                 guard alive else { note("CHIUSA: \(tab) > \(l)"); continue }; shot("\(tab) \(l)"); look("\(tab) > \(l)")

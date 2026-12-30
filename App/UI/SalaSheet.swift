@@ -21,10 +21,9 @@ struct SalaSheet: View {
                 list(L("La stanza"), [Voice(L("Misure"), size, "ruler", .room), Voice(L("Porte e finestre"), store.project.room.openings.isEmpty ? L("Nessuna") : "\(store.project.room.openings.count)", "door.left.hand.closed", .doors), Voice(L("Mobili"), "\(store.project.room.furniture.count)", "sofa", .things)])
                 build
                 list(L("Altro"), [Voice(L("Cose da fare"), "", "checklist", .todo), Voice(L("Prima di comprare"), "", "cart", .spot(.buy)), Voice(L("Stanze da visitare"), "", "safari", .explore), Voice(L("Storia della stanza"), "", "clock.arrow.circlepath", .story)])
-            }.padding(.top, 22).padding(.bottom, 104)
+            }.padding(.top, 22).padding(.bottom, 104).frame(maxWidth: 760).frame(maxWidth: .infinity)
         }
-        .defaultScrollAnchor(CommandLine.arguments.contains("salagiu") ? .bottom : .top).scrollIndicators(.hidden).background(Theme.form).clipShape(.rect(topLeadingRadius: Theme.round, topTrailingRadius: Theme.round, style: .continuous))
-        .shadow(color: .black.opacity(0.08), radius: 16, y: -3)
+        .defaultScrollAnchor(CommandLine.arguments.contains("salagiu") ? .bottom : .top).foglio(store.wide)
         .task(id: found) { let now = store.score?.total ?? 0, top = (store.fixes ?? []).map { Score($0).total }.max() ?? 0; withAnimation(.sala) { reach = top > now + 2 ? top : nil } }
     }
 
@@ -150,9 +149,9 @@ struct Dock: View {
     @Environment(Store.self) private var store
     var body: some View {
         HStack(spacing: 0) {
-            item("Sala", "cube", store.tab == .better && store.sala) { store.go(.better); store.sala = true }
-            item(L("Migliora"), "slider.vertical.3", store.tab == .better && !store.sala) { store.go(.better) }
-            item(L("Scopri"), "safari", false) { store.back = nil; store.panel = .discover }
+            item("Sala", "cube", store.tab == .better && store.sala && !store.scopri) { store.go(.better); store.sala = true }
+            item(L("Migliora"), "slider.vertical.3", store.tab == .better && !store.sala && !store.scopri) { store.go(.better) }
+            item(L("Scopri"), "safari", store.scopri) { store.panel = nil; store.back = nil; store.scopri = true }
         }.padding(.vertical, 5).dynamicTypeSize(...DynamicTypeSize.xLarge).glassEffect(.regular, in: .capsule)
     }
     private func item(_ t: String, _ icon: String, _ on: Bool, _ f: @escaping () -> Void) -> some View {

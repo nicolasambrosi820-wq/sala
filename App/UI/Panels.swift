@@ -407,7 +407,7 @@ struct PlanEditor: View {
                     let p = at(r.poly[i]), q = at(r.poly[r.next(i)]), m = CGPoint(x: (p.x + q.x) / 2, y: (p.y + q.y) / 2), l = max(1, hypot(q.x - p.x, q.y - p.y)), s = outward(r.poly), n = CGPoint(x: (q.y - p.y) / l * s, y: -(q.x - p.x) / l * s)
                     // I muri corti stanno più in fuori, così le scritte non si toccano.
                     if l > 26 { Text(Units.turn("\(num(r.length(i), 2)) m")).font((l < 60 ? Font.caption2 : .footnote).weight(.medium)).monospacedDigit().foregroundStyle(.secondary).position(x: m.x + n.x * 38, y: m.y + n.y * 17) }
-                    if l > 70 { Button { split(i) } label: { Image(systemName: "plus.circle.fill").font(.body).foregroundStyle(.white, Theme.touch).frame(width: 40, height: 40).contentShape(.rect) }.buttonStyle(.plain).position(m).accessibilityLabel(Text(L("Aggiungi un angolo sulla parete \(i + 1)"))) }
+                    if l > 70 { Button { split(i) } label: { Image(systemName: "plus.circle.fill").font(.body).foregroundStyle(Theme.onInk, Theme.touch).frame(width: 40, height: 40).contentShape(.rect) }.buttonStyle(.plain).position(m).accessibilityLabel(Text(L("Aggiungi un angolo sulla parete \(i + 1)"))) }
                 }
                 ForEach(r.poly.indices, id: \.self) { i in
                     Circle().fill(.white).stroke(Theme.touch, lineWidth: 3).frame(width: active == i ? 24 : min(18, max(11, near(i) * k * 0.55))).shadow(color: .black.opacity(0.15), radius: 3, y: 1).frame(width: 44, height: 44).contentShape(.circle)
@@ -611,6 +611,8 @@ struct SpeakersPage: View {
     private func triangle() { store.edit { p in let a = p.speakers[0], b = p.speakers[1], mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, h = 3.0.squareRoot() / 2, ax = -(b.y - a.y) * h, ay = (b.x - a.x) * h, u = Pt(x: mx + ax, y: my + ay), v = Pt(x: mx - ax, y: my - ay); p.ear = p.placed(.ear, d(u, p.ear) < d(v, p.ear) ? u : v) } }
 }
 /// Le tue casse, riconosciute a occhio: foto grandi, una scelta, un pulsante.
+/// Dice al conto in corso di fermarsi, quando chiudi la pagina.
+final class Halted: @unchecked Sendable { var on = false }
 struct CatalogView: View {
     let title: String, list: [SpeakerModel], current: SpeakerModel?
     let pick: (SpeakerModel) -> Void
@@ -620,6 +622,10 @@ struct CatalogView: View {
     @State private var query = ""
     @State private var brand: String?
     @State private var chosen: String?
+    /// Il voto che avresti con ogni modello nella tua stanza.
+    @State private var votes: [String: Int] = [:]
+    private var rows: Bool { store.nuova }
+    private var judged: Bool { rows && role == .cassa && store.project.ask == nil && store.project.car == nil && !store.visiting }
     var body: some View {
         let shown = found, on = chosen ?? current?.id
         ScrollView {
@@ -634,13 +640,40 @@ struct CatalogView: View {
                 }
                 if query.isEmpty, brand == nil, let r = role { mine(r) }
                 if shown.isEmpty { Text(L("Non c'è. Scegline una simile, poi correggi le misure nella sua pagina.")).foregroundStyle(Theme.soft) }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 16)], spacing: 26) { ForEach(shown) { m in cell(m, m.id == on) } }
+                if judged { Text(L("Il voto è quello che avresti nella tua stanza, senza spostare niente.")).font(.subheadline).foregroundStyle(Theme.soft).padding(.bottom, -8) }
+                if rows { LazyVStack(spacing: 0) { ForEach(shown) { m in line(m, m.id == on) } }.padding(.horizontal, 14).background(Theme.cell, in: .rect(cornerRadius: 22, style: .continuous)) } else { LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 16)], spacing: 26) { ForEach(shown) { m in cell(m, m.id == on) } } }
                 Text(L("Il segno indica le misure ricontrollate sulla scheda. Le immagini sono disegni, non foto del prodotto.")).font(.footnote).foregroundStyle(Theme.soft)
                 Shelf()
             }.padding(.horizontal, Theme.rim).padding(.top, 8).padding(.bottom, 20)
         }
+        .task { await judge() }
         .onAppear { store.panelNeed = 0 }.background(Theme.form).navigationTitle(title).navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom, spacing: 0) { if let m = list.first(where: { $0.id == on }) { BigButton(title: role == .sub ? L("È questo") : L("Sono queste")) { pick(m); dismiss() }.fixedBar119() } }
+    }
+    private func judge() async {
+        guard judged, votes.isEmpty else { return }; let p = store.project, l = list, flag = Halted()
+        await withTaskCancellationHandler {
+            for await some in AsyncStream<[String: Int]> { c in DispatchQueue.global(qos: .utility).async { p.votes(l, stop: { flag.on }) { c.yield($0) }; c.finish() } } { votes.merge(some) { $1 } }
+        } onCancel: { flag.on = true }
+    }
+    /// Un modello in una riga: com'è fatto, quanto è grande e il voto nella tua stanza.
+    private func line(_ m: SpeakerModel, _ on: Bool) -> some View {
+        let mine = m.id == current?.id, now = store.score?.total, v = mine ? now : votes[m.id]
+        return Button { withAnimation(.snappy(duration: 0.2)) { chosen = m.id }; Rete.shared.want(Cotta.slug(m)) } label: {
+            HStack(spacing: 13) {
+                Portrait(m: m).frame(width: 62, height: 72)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(Ld(m.name)).font(.body.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(Ld(m.brand)).font(.subheadline).foregroundStyle(Theme.soft)
+                    HStack(spacing: 4) { Text(Units.turn("\(num(m.h / 10, 0)) × \(num(m.w / 10, 0)) × \(num(m.d / 10, 0)) cm")); if m.seen == true { Image(systemName: "checkmark.seal").accessibilityLabel(Text(L("Misure controllate"))) } }.font(.footnote).foregroundStyle(Theme.soft)
+                }
+                Spacer(minLength: 4)
+                if judged {
+                    if let v { VStack(alignment: .trailing, spacing: 0) { Text("\(v)").font(.title3.weight(.bold)).foregroundStyle(Theme.ink); if mine { Text(L("adesso")).font(.footnote).foregroundStyle(Theme.soft) } else if let now, v != now { Text(v > now ? "+\(v - now)" : "−\(now - v)").font(.footnote.weight(.semibold)).foregroundStyle(v > now ? Theme.good : Theme.soft) } }.monospacedDigit().transition(.opacity) } else { ProgressView().controlSize(.small) }
+                }
+                Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.title3).foregroundStyle(on ? Theme.ink : Theme.line)
+            }.padding(.vertical, 8).contentShape(.rect).overlay(alignment: .bottom) { Theme.line.opacity(0.7).frame(height: 1).padding(.leading, 75) }
+        }.buttonStyle(.plain).accessibilityElement(children: .combine).accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
     }
     private func cell(_ m: SpeakerModel, _ on: Bool) -> some View {
         Button { chosen = m.id; Rete.shared.want(Cotta.slug(m)) } label: {

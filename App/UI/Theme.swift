@@ -5,11 +5,17 @@ enum Theme {
     static func pair(_ light: UInt32, _ dark: UInt32) -> UIColor { UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: dark) : UIColor(hex: light) } }
     /// Il vestito bianco e di vetro, in tutta l'app. Quello di prima resta a disposizione solo per confrontarli nelle prove.
     static let fresh = !CommandLine.arguments.contains("-vecchio")
+    /// La grafica nuova, la stessa scelta di `Store.nuova`: qui per i colori.
+    static var nuova = !CommandLine.arguments.contains("-prima") && (UserDefaults.standard.object(forKey: "grafica") as? Bool ?? true)
     /// Il colore delle cose che si toccano o si trascinano.
-    static let touch = fresh ? blue : ink
+    static var touch: Color { fresh ? blue : ink }
     static func look(_ a: UInt32, _ b: UInt32, _ c: UInt32, _ d: UInt32) -> UIColor { fresh ? pair(c, d) : pair(a, b) }
-    /// L'unico colore che dice "tocca qui".
-    static let blue = Color(uiColor: pair(0x0A62DE, 0x5AA2FF))
+    /// Quello che si tocca: nero nella grafica nuova, blu in quella di prima.
+    static var blue: Color { nuova ? ink : azure }
+    /// Il blu delle curve e dei disegni.
+    static let azure = Color(uiColor: pair(0x0A62DE, 0x5AA2FF))
+    /// Il segno sulle cose in 3D, dove il nero non si vedrebbe.
+    static var mark: Color { nuova ? Color(uiColor: pair(0xFF6B35, 0xFF8A5E)) : azure }
     /// Le misure di tutta l'app, solo qui. Uno spazio tra le cose e uno dal bordo.
     static let gap = 12.0, rim = 20.0, round = 28.0
     /// Gli angoli sono tre: piccolo per i riquadri dentro una scheda, medio per figure e riquadri che si toccano, `round` per schede e pulsanti.

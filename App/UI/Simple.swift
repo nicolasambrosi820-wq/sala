@@ -67,8 +67,7 @@ struct SoundCard: View {
             else { now }
         }.transition(.swap)
     }
-    /// Nessuna mossa aiuta ma un difetto resta: si dice quale e cosa fare. Vuoto se va davvero bene.
-    private var stuck: String? { guard let s = store.score, s.total < 90, let l = s.faults.first(where: { !["profondi", "casse"].contains($0.part.id) }), l.points >= 3 else { return nil }; return l.part.say + (l.part.say.hasSuffix(".") ? " " : ". ") + (l.part.id == "regolari" ? L("Aiutano trappole grandi negli angoli.") : l.part.todo) }
+    private var stuck: String? { store.stuck }
     /// Quanto suona bene, cosa fare, un pulsante.
     @ViewBuilder private var now: some View {
         if let c = store.curve {
@@ -150,6 +149,8 @@ struct Todos: View {
     }
 }
 extension Store {
+    /// Nessuna mossa aiuta ma un difetto resta: si dice quale e cosa fare. Vuoto se va davvero bene.
+    var stuck: String? { guard let s = score, s.total < 90, let l = s.faults.first(where: { !["profondi", "casse"].contains($0.part.id) }), l.points >= 3 else { return nil }; return l.part.say + (l.part.say.hasSuffix(".") ? " " : ". ") + (l.part.id == "regolari" ? L("Aiutano trappole grandi negli angoli.") : l.part.todo) }
     /// Le casse sono ancora quelle di partenza: il risultato c'è, ma non è il tuo.
     var sample: Bool { project.sample119 }
     func sound(_ c: Curve) -> Sound { var s = Sound(c.sum); if project.speaker.form == "f", project.subs.isEmpty { s.enough = 45 }; return s }
@@ -263,7 +264,8 @@ struct ItemCard: View {
     let item: Item
     @Environment(Store.self) private var store
     private var sub: Bool { if case .sub = item { true } else { false } }
-    var body: some View {
+    var body: some View { if store.nuova { nuova } else { prima } }
+    private var prima: some View {
         let p = store.project
         Card {
             VStack(alignment: .leading, spacing: 4) {
@@ -277,6 +279,49 @@ struct ItemCard: View {
         } foot: {
             Actions(title: L("Cambia modello"), trash: gone) { store.back = nil; store.panel = model }
         }
+    }
+    /// La scheda nuova: il nome, cosa puoi farci, le distanze col metro e un pulsante.
+    private var nuova: some View {
+        let p = store.project, l = p.reach(item), near = l.indices.min { l[$0].1 < l[$1].1 }
+        return Card {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(name(p)).font(.title2.weight(.bold)).tracking(-0.4).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.7)
+                Text(item == .amp ? p.ampSay : which(p)).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
+            }.padding(.horizontal, 4)
+            HStack(alignment: .top, spacing: 0) {
+                tool(L("Cambia"), "arrow.left.arrow.right") { open(model) }
+                SeatMenu(item: item) { face(L("Appoggia"), "square.stack.3d.down.right") }
+                if let g = page { tool(L("Regola"), "slider.horizontal.3") { open(g) } }
+                if let s = sheet { tool(L("Scheda"), "doc.text") { open(s) } }
+                if let gone { tool(L("Togli"), "trash", gone) }
+            }
+            if item != .amp, !l.isEmpty {
+                Plaque {
+                    ForEach(l.indices, id: \.self) { k in
+                        HStack(spacing: 6) {
+                            Text(l[k].0.from.capitalizedFirst).font(.body).foregroundStyle(Theme.soft).lineLimit(2).minimumScaleFactor(0.8); Spacer(minLength: 4)
+                            if k == near { key("minus", -0.05) }
+                            Text(Units.long(l[k].1)).font(.body.weight(.semibold)).monospacedDigit().contentTransition(.numericText()).foregroundStyle(Theme.ink).frame(minWidth: 70, alignment: k == near ? .center : .trailing)
+                            if k == near { key("plus", 0.05) }
+                        }.frame(minHeight: 56).overlay(alignment: .bottom) { if k != l.indices.last { Theme.line.frame(height: 1) } }
+                    }
+                }
+            }
+            if let t = warning(p) { Text(t).font(.subheadline).foregroundStyle(Theme.near).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4) }
+            else if let t = store.spot { Text(t).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4) }
+        } foot: {
+            if case .speaker = item { BigButton(title: L("Trova il posto migliore"), busy: store.placing) { store.bestPlace() } } else { BigButton(title: L("Cambia modello")) { open(model) } }
+        }
+    }
+    private func open(_ p: Panel) { store.back = nil; store.panel = p }
+    private func face(_ t: String, _ icon: String) -> some View { VStack(spacing: 7) { Image(systemName: icon).font(.title3.weight(.medium)).foregroundStyle(Theme.ink).frame(width: 52, height: 52).background(Theme.cell, in: .circle); Text(t).font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.75) }.frame(maxWidth: .infinity).contentShape(.rect) }
+    private func tool(_ t: String, _ icon: String, _ f: @escaping () -> Void) -> some View { Button(action: f) { face(t, icon) }.buttonStyle(Press()) }
+    private var page: Panel? { switch item { case .speaker: .speakers; case .sub: .sub; case .amp: .amp; case .extra: .format; default: nil } }
+    private var sheet: Panel? { switch item { case .speaker: .piece(.casse); case .sub: .piece(.sub); case .amp: .piece(.ampli); default: nil } }
+    private func which(_ p: Project) -> String { if case .speaker(let n) = item, p.speakers.count > 1, p.speakers.indices.contains(n) { return p.angle(p.speakers[n]) < 0 ? L("Cassa sinistra") : L("Cassa destra") }; return SeatMenu<EmptyView>.now(item, p) }
+    private func warning(_ p: Project) -> String? {
+        guard case .speaker = item else { return nil }
+        return p.steep > 9 ? L("Tweeter \(num(abs(p.lift) * 100, 0)) cm \(p.lift > 0 ? L("sopra") : L("sotto")) le orecchie") : p.airNeed.back - p.airAround.back > 0.06 ? L("Meglio almeno \(Int((p.airNeed.back * 20).rounded()) * 5) cm: più profondità e voci più pulite.") : nil
     }
     /// Il sub, l'ampli e il surround si possono togliere da qui; le due casse no, senza non c'è niente da ascoltare.
     private var gone: (() -> Void)? {

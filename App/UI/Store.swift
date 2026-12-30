@@ -70,9 +70,11 @@ struct Favorite: Codable, Identifiable {
     /// Guardi la stanza da dove ascolti.
     private(set) var seat = false
     /// La grafica nuova. Spenta, l'app torna com'era nella 16.6.
-    var nuova = !CommandLine.arguments.contains("-prima") && (UserDefaults.standard.object(forKey: "grafica") as? Bool ?? true) { didSet { UserDefaults.standard.set(nuova, forKey: "grafica") } }
+    var nuova = !CommandLine.arguments.contains("-prima") && (UserDefaults.standard.object(forKey: "grafica") as? Bool ?? true) { didSet { UserDefaults.standard.set(nuova, forKey: "grafica"); Theme.nuova = nuova; scopri = false } }
     /// Nella grafica nuova: sei nella sala, non fra le mosse.
     var sala = true
+    /// Nella grafica nuova: la pagina Scopri, che copre la stanza.
+    var scopri = false
     func sit(_ on: Bool) { guard project.car == nil, on != seat else { return }; if on { top = false; arranging = false; selected = nil }; seat = on }
     let film = FilmPlayer()
     // Onda nell'abitacolo
@@ -222,7 +224,7 @@ struct Favorite: Codable, Identifiable {
         if !Room.valid(project.room.poly) { project.room = Room() }
     }
     private func show(_ id: String) {
-        flush(); arranging = false; see(false); film.stop(); seat = false; seeCabin(false); panel = nil; tab = .better; sala = true; board = false; current = id; UserDefaults.standard.set(id, forKey: "progetto"); undoStack = []; undoShop = []; shopWas = nil; wanted = nil; designs = []; designJob += 1; designing = false; lastEdit = (0, .distantPast); selected = nil; heat = nil; fixes = nil; halt(); before = nil; note = nil; part = nil; step = nil; open = false; referenceCurve = nil; solution = nil; curve = nil; ghost = nil; solvedKey = nil; field = nil; fieldKey = ""; touched = false
+        flush(); arranging = false; see(false); film.stop(); seat = false; seeCabin(false); panel = nil; tab = .better; sala = true; scopri = false; board = false; current = id; UserDefaults.standard.set(id, forKey: "progetto"); undoStack = []; undoShop = []; shopWas = nil; wanted = nil; designs = []; designJob += 1; designing = false; lastEdit = (0, .distantPast); selected = nil; heat = nil; fixes = nil; halt(); before = nil; note = nil; part = nil; step = nil; open = false; referenceCurve = nil; solution = nil; curve = nil; ghost = nil; solvedKey = nil; field = nil; fieldKey = ""; touched = false
         rack = nil; slot = nil; behind = false; wire = nil; evening = false; copies = []
         load(); project.tidy(); solve()
     }
@@ -361,7 +363,7 @@ struct Favorite: Codable, Identifiable {
     private(set) var fresh = 0
     var feet = Units.feet { didSet { Units.feet = feet; UserDefaults.standard.set(feet, forKey: "piedi") } }
     func go(_ t: Tab) {
-        panel = nil; selected = nil; clearHeat(); arranging = false; board = false; step = nil; open = false; if t != .better { film.stop(); see(false); trail = nil }; if t == .build { sit(false) }; tab = t; sala = false; consult()
+        panel = nil; selected = nil; clearHeat(); arranging = false; board = false; step = nil; open = false; if t != .better { film.stop(); see(false); trail = nil }; if t == .build { sit(false) }; tab = t; sala = false; scopri = false; consult()
         if t == .build { let k = shop == .sub ? project.phaseSub : project.phaseMain, n = 3; if k == n { step = shop == .sub ? project.stepSub : project.stepMain }; board = false; prime() }
     }
     /// La prima volta la proposta si calcola davvero, per il tipo e la grandezza accesi. Una cassa già tua non si tocca.

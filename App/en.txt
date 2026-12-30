@@ -3214,3 +3214,17 @@ Voto più alto di {}	Score up by {}
 Aggiungi l'ampli	Add the amp
 Grafica nuova	New look
 Spegnila per tornare a quella di prima. Per ora è solo su iPhone.	Turn it off to go back to the previous one. iPhone only for now.
+Altre stanze	More rooms
+Studi famosi	Famous studios
+Voto	Score
+poi	then
+Cosa sentirai	What you'll hear
+Quanto è sicuro	How sure it is
+Senti la differenza	Hear the difference
+Altre mosse	Other moves
+Una per volta: i punti sono quelli di ogni mossa fatta da sola.	One at a time: the points are for each move on its own.
+Tutto quello che pesa sul voto	Everything behind your score
+Il voto è quello che avresti nella tua stanza, senza spostare niente.	The score is what you'd get in your room, without moving anything.
+adesso	now
+Regola	Adjust
+Scheda	Card

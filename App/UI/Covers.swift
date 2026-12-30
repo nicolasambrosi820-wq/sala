@@ -16,6 +16,7 @@ struct PicturePage<C: View>: View {
     @ViewBuilder var content: () -> C
     var body: some View {
         ScrollView { VStack(alignment: .leading, spacing: 28) { content() }.padding(.horizontal, Theme.rim).padding(.top, 8).padding(.bottom, 28).frame(maxWidth: 900).frame(maxWidth: .infinity) }
+            .defaultScrollAnchor(CommandLine.arguments.contains("scoprigiu") ? .bottom : .top)
             .onScrollGeometryChange(for: Double.self) { Double($0.contentSize.height + $0.contentInsets.top) } action: { _, n in own = n; Store.shared.panelNeed = n }.onAppear { if own > 0 { Store.shared.panelNeed = own } }
             .background(width != .compact ? Color.clear : Theme.form).containerBackground(.clear, for: .navigation)
     }
@@ -39,7 +40,7 @@ struct PictureTile<A: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Color.clear.aspectRatio(ratio, contentMode: .fit).overlay { art() }.clipShape(.rect(cornerRadius: Theme.mid, style: .continuous))
-                .overlay(alignment: .topTrailing) { if done { Image(systemName: "checkmark").font(.footnote.weight(.bold)).foregroundStyle(.white).frame(width: 26, height: 26).background(Theme.blue, in: .circle).padding(9) } }
+                .overlay(alignment: .topTrailing) { if done { Image(systemName: "checkmark").font(.footnote.weight(.bold)).foregroundStyle(Theme.onInk).frame(width: 26, height: 26).background(Theme.blue, in: .circle).padding(9) } }
             VStack(alignment: .leading, spacing: 2) { Text(title).font(.body.weight(.semibold)).foregroundStyle(Theme.ink); if !detail.isEmpty { Text(detail).font(.subheadline).foregroundStyle(Theme.soft) } }.multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 3)
         }.contentShape(.rect).accessibilityElement(children: .combine).accessibilityAddTraits(.isButton)
     }
@@ -57,7 +58,7 @@ struct ProductTile: View {
         VStack(spacing: 7) {
             ZStack { RoundedRectangle(cornerRadius: Theme.mid, style: .continuous).fill(Theme.cell); if let image { Image(uiImage: image).resizable().scaledToFit().padding(12) } else { Image(systemName: icon).font(.system(size: 34, weight: .light)).foregroundStyle(Theme.soft) } }
                 .frame(width: side, height: side).overlay { RoundedRectangle(cornerRadius: Theme.mid, style: .continuous).strokeBorder(on ? Theme.blue : Theme.line.opacity(0.6), lineWidth: on ? 3 : 1) }
-                .overlay(alignment: .topTrailing) { if on { Image(systemName: "checkmark").font(.footnote.weight(.bold)).foregroundStyle(.white).frame(width: 22, height: 22).background(Theme.blue, in: .circle).padding(8) } }
+                .overlay(alignment: .topTrailing) { if on { Image(systemName: "checkmark").font(.footnote.weight(.bold)).foregroundStyle(Theme.onInk).frame(width: 22, height: 22).background(Theme.blue, in: .circle).padding(8) } }
             VStack(spacing: 1) { Text(name).font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(2).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true); if !note.isEmpty { Text(note).font(.footnote).monospacedDigit().foregroundStyle(Theme.soft) } }
         }.frame(width: side).contentShape(.rect).accessibilityElement(children: .combine).accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
     }
