@@ -1,0 +1,46 @@
+SENZA NOME: pulsante a (16.0, 53.0, 230.0, 44.0)
+== Discover: ["61, The bass is boomy, With sample speakers", "Measure", "Waves", "Next move, Looking for the best move, Positions tried: 72", "Sala", "Improve", "Discover", "Seventies living room, Wood, records and big speakers, In", "More rooms", "Build a tube amp, The tube room", "Find the radio stations, The 50s"]
+  61, The bass is boomy, With sample speakers: ["Seventies living room", "Lower the card", "Back home", "Play an LP, The record, the needle, then side B", "Flip the record, Twenty minutes per side", "Pop a balloon, Hear this room\'s echo", "JBL L100 Classic", "Marantz MODEL 40n", "Thorens TD 1601"]
+NON SI TOCCA: Discover > 61, The bass is boomy, With sample speakers > Back home
+NON SI TOCCA: Discover > 61, The bass is boomy, With sample speakers > Play an LP, The record, the needle, then side B
+NON SI TOCCA: Discover > 61, The bass is boomy, With sample speakers > Flip the record, Twenty minutes per side
+NON SI TOCCA: Discover > 61, The bass is boomy, With sample speakers > Pop a balloon, Hear this room's echo
+NON SI TOCCA: Discover > 61, The bass is boomy, With sample speakers > JBL L100 Classic
+NON SI TOCCA: Discover > 61, The bass is boomy, With sample speakers > Marantz MODEL 40n
+NON SI TOCCA: Discover > 61, The bass is boomy, With sample speakers > Thorens TD 1601
+FUORI: Discover > Measure: "Phono preamp" (374.1666666666667, 827.3333333333334, 91.66666666666663, 15.666666666666629)
+  Measure: []
+FUORI: Discover > Waves: "FM radio" (392.5, 809.0, 55.0, 15.666666666666515)
+  Waves: []
+NON SI TOCCA: Discover > Next move, Looking for the best move, Positions tried: 72
+  Seventies living room, Wood, records and big speakers, In: ["Seventies living room", "Lower the card", "Back home", "Play an LP, The record, the needle, then side B", "Flip the record, Twenty minutes per side", "Pop a balloon, Hear this room\'s echo", "JBL L100 Classic", "Marantz MODEL 40n", "Thorens TD 1601"]
+NON SI TOCCA: Discover > Seventies living room, Wood, records and big speakers, In > Back home
+NON SI TOCCA: Discover > Seventies living room, Wood, records and big speakers, In > Play an LP, The record, the needle, then side B
+NON SI TOCCA: Discover > Seventies living room, Wood, records and big speakers, In > Flip the record, Twenty minutes per side
+NON SI TOCCA: Discover > Seventies living room, Wood, records and big speakers, In > Pop a balloon, Hear this room's echo
+NON SI TOCCA: Discover > Seventies living room, Wood, records and big speakers, In > JBL L100 Classic
+NON SI TOCCA: Discover > Seventies living room, Wood, records and big speakers, In > Marantz MODEL 40n
+NON SI TOCCA: Discover > Seventies living room, Wood, records and big speakers, In > Thorens TD 1601
+  More rooms: ["Sheet Grabber", "Hi-fi museum, One room per decade, from the 50s to today", "Seventies living room, Wood, records and big speakers", "Minimal, White, a few chosen pieces", "The tube room, Warm light and high-efficiency speakers", "Home cinema, Five speakers, a sub and a big screen"]
+FUORI: More rooms > Sheet Grabber: "Find the radio stations" (245.00000000000009, 717.0454545454545, 176.6666666666666, 20.33333333333337)
+FUORI: More rooms > Sheet Grabber: "Make popcorn" (467.00000000000006, 717.0454545454545, 113.66666666666669, 20.33333333333337)
+FUORI: More rooms > Sheet Grabber: "Home cinema" (467.00000000000006, 739.3787878787879, 94.33333333333343, 18.0)
+FUORI: More rooms > Sheet Grabber: "Rewind the cassette with a pencil" (689.06, 717.0, 203.0, 42.33333333333337)
+FUORI: More rooms > Sheet Grabber: "The 80s" (689.06, 761.3333333333334, 56.666666666666856, 18.0)
+FUORI: More rooms > Sheet Grabber: "Thread the tape" (911.0, 717.0454545454545, 126.33333333333348, 20.33333333333337)
+FUORI: More rooms > Sheet Grabber: "The 70s" (911.0, 739.3787878787879, 55.333333333333485, 18.0)
+FUORI: More rooms > Sheet Grabber: "Pop a balloon" (1133.0, 717.0454545454545, 106.66666666666697, 20.33333333333337)
+FUORI: More rooms > Sheet Grabber: "Reverberation chamber" (1133.0, 739.3787878787879, 160.33333333333348, 18.0)
+FUORI: More rooms > Sheet Grabber: "Play a 45" (1355.0, 717.0454545454545, 72.66666666666697, 20.33333333333337)
+FUORI: More rooms > Sheet Grabber: "The 60s" (1355.0, 739.3787878787879, 56.33333333333326, 18.0)
+SENZA NOME: pulsante a (16.0, 53.0, 230.0, 44.0)
+FUORI: More rooms > Hi-fi museum, One room per decade, from the 50s to today: "Find the radio stations" (245.00000000000009, 717.0454545454545, 176.6666666666666, 20.33333333333337)
+FUORI: More rooms > Hi-fi museum, One room per decade, from the 50s to today: "Make popcorn" (467.00000000000006, 717.0454545454545, 113.66666666666669, 20.33333333333337)
+SENZA NOME: pulsante a (16.0, 53.0, 230.0, 44.0)
+FUORI: More rooms > The tube room, Warm light and high-efficiency speakers: "Phono preamp" (374.1666666666667, 827.3333333333334, 91.66666666666663, 15.666666666666629)
+FUORI: More rooms > Home cinema, Five speakers, a sub and a big screen: "Blu-ray player" (375.6666666666667, 808.0, 88.66666666666663, 15.666666666666515)
+FUORI: Discover > Build a tube amp, The tube room: "Phono preamp" (374.1666666666667, 827.3333333333334, 91.66666666666663, 15.666666666666629)
+  Build a tube amp, The tube room: []
+FUORI: Discover > Find the radio stations, The 50s: "FM radio" (392.5, 809.0, 55.0, 15.666666666666515)
+  Find the radio stations, The 50s: []
+FINITO in 1207 s, 18 foto

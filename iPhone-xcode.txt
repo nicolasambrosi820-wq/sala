@@ -1,0 +1,150 @@
+    t =  1185.76s     Check for interrupting elements affecting "Find the radio stations, The 50s" Button
+    t =  1185.95s     Synthesize event
+    t =  1185.95s         Find the "Find the radio stations, The 50s" Button
+    t =  1186.16s         Find the "Find the radio stations, The 50s" Button
+    t =  1186.38s         Find the "Find the radio stations, The 50s" Button
+    t =  1186.86s     Wait for com.nicolasambrosi.sala to idle
+    t =  1192.26s Find the Window (First Match)
+    t =  1192.45s Get all elements bound by index for: Descendants matching type StaticText
+    t =  1192.71s Checking existence of `StaticText (Element at index 0)`
+    t =  1192.84s Find the StaticText (Element at index 0)
+    t =  1193.01s Find the "Turn the dial" StaticText
+    t =  1193.16s Find the "Turn the dial" StaticText
+    t =  1193.28s Find the "Turn the dial" StaticText
+    t =  1193.41s Checking existence of `StaticText (Element at index 1)`
+    t =  1193.54s Find the StaticText (Element at index 1)
+    t =  1193.69s Find the "Between stations there's only static. Go slowly." StaticText
+    t =  1193.95s Find the "Between stations there's only static. Go slowly." StaticText
+    t =  1194.14s Find the "Between stations there's only static. Go slowly." StaticText
+    t =  1194.29s Checking existence of `StaticText (Element at index 2)`
+    t =  1194.41s Find the StaticText (Element at index 2)
+    t =  1194.55s Find the "The 50s" StaticText
+    t =  1194.67s Find the "The 50s" StaticText
+    t =  1194.83s Find the "The 50s" StaticText
+    t =  1194.93s Checking existence of `StaticText (Element at index 3)`
+    t =  1195.04s Find the StaticText (Element at index 3)
+    t =  1195.22s Find the "13 ft 9 in × 15 ft 1 in" StaticText
+    t =  1195.32s Find the "13 ft 9 in × 15 ft 1 in" StaticText
+    t =  1195.44s Find the "13 ft 9 in × 15 ft 1 in" StaticText
+    t =  1195.58s Checking existence of `StaticText (Element at index 4)`
+    t =  1195.72s Find the StaticText (Element at index 4)
+    t =  1195.93s Find the "The 50s" StaticText
+    t =  1196.11s Find the "The 50s" StaticText
+    t =  1196.22s Find the "The 50s" StaticText
+    t =  1196.36s Checking existence of `StaticText (Element at index 5)`
+    t =  1196.50s Find the StaticText (Element at index 5)
+    t =  1196.78s Find the "People listened in mono: one speaker was enough, here you see two. Stereo records reach the shops in 1958." StaticText
+    t =  1196.95s Find the "People listened in mono: one speaker was enough, here you see two. Stereo records reach the shops in 1958." StaticText
+    t =  1197.08s Find the "People listened in mono: one speaker was enough, here you see two. Stereo records reach the shops in 1958." StaticText
+    t =  1197.19s Checking existence of `StaticText (Element at index 6)`
+    t =  1197.33s Find the StaticText (Element at index 6)
+    t =  1197.48s Find the "Copy to your dream system" StaticText
+    t =  1197.58s Find the "Copy to your dream system" StaticText
+    t =  1197.70s Find the "Copy to your dream system" StaticText
+    t =  1197.82s Checking existence of `StaticText (Element at index 7)`
+    t =  1197.96s Find the StaticText (Element at index 7)
+    t =  1198.10s Find the "Find the radio stations" StaticText
+    t =  1198.21s Find the "Find the radio stations" StaticText
+    t =  1198.35s Find the "Find the radio stations" StaticText
+    t =  1198.46s Checking existence of `StaticText (Element at index 8)`
+    t =  1198.60s Find the StaticText (Element at index 8)
+    t =  1198.88s Find the "With the dial, through the static" StaticText
+    t =  1199.09s Find the "With the dial, through the static" StaticText
+    t =  1199.21s Find the "With the dial, through the static" StaticText
+    t =  1199.29s Checking existence of `StaticText (Element at index 9)`
+    t =  1199.53s Find the StaticText (Element at index 9)
+    t =  1199.76s Find the "Pop a balloon" StaticText
+    t =  1199.88s Find the "Pop a balloon" StaticText
+    t =  1200.03s Find the "Pop a balloon" StaticText
+    t =  1200.15s Checking existence of `StaticText (Element at index 10)`
+    t =  1200.27s Find the StaticText (Element at index 10)
+    t =  1200.43s Find the "Hear this room's echo" StaticText
+    t =  1200.57s Find the "Hear this room's echo" StaticText
+    t =  1200.72s Find the "Hear this room's echo" StaticText
+    t =  1200.86s Checking existence of `StaticText (Element at index 11)`
+    t =  1200.97s Find the StaticText (Element at index 11)
+    t =  1201.22s Find the "Klipsch Heresy IV" StaticText
+    t =  1201.44s Find the "Klipsch Heresy IV" StaticText
+    t =  1201.58s Find the "Klipsch Heresy IV" StaticText
+    t =  1201.67s Checking existence of `StaticText (Element at index 12)`
+    t =  1201.79s Find the StaticText (Element at index 12)
+    t =  1201.93s Find the "Luxman L-505Z" StaticText
+    t =  1202.04s Find the "Luxman L-505Z" StaticText
+    t =  1202.18s Find the "Luxman L-505Z" StaticText
+    t =  1202.28s Checking existence of `StaticText (Element at index 13)`
+    t =  1202.39s Find the StaticText (Element at index 13)
+    t =  1202.53s Find the "Thorens TD 1601" StaticText
+    t =  1202.65s Find the "Thorens TD 1601" StaticText
+    t =  1202.79s Find the "Thorens TD 1601" StaticText
+    t =  1202.91s Checking existence of `StaticText (Element at index 14)`
+    t =  1203.03s Find the StaticText (Element at index 14)
+    t =  1203.17s Find the "FM radio" StaticText
+    t =  1203.35s Find the "FM radio" StaticText
+    t =  1203.48s Find the "FM radio" StaticText
+    t =  1203.60s Find the "FM radio" StaticText
+    t =  1203.71s Get all elements bound by index for: Descendants matching type Button
+    t =  1203.82s Checking existence of `Button (Element at index 0)`
+    t =  1203.95s Find the Button (Element at index 0)
+    t =  1204.07s Find the Window (First Match)
+    t =  1204.10s Find the "xmark" Button
+    t =  1204.38s Find the "xmark" Button
+    t =  1204.54s Find the "xmark" Button
+    t =  1204.66s Checking existence of `Button (Element at index 1)`
+    t =  1204.76s Find the Button (Element at index 1)
+    t =  1204.88s Find the Window (First Match)
+    t =  1204.92s Find the "The 50s" Button
+    t =  1205.08s Checking existence of `Button (Element at index 2)`
+    t =  1205.18s Find the Button (Element at index 2)
+    t =  1205.31s Find the Window (First Match)
+    t =  1205.37s Find the "Lower the card" Button
+    t =  1205.53s Checking existence of `Button (Element at index 3)`
+    t =  1205.61s Find the Button (Element at index 3)
+    t =  1205.73s Find the Window (First Match)
+    t =  1205.77s Find the "Back home" Button
+    t =  1205.91s Checking existence of `Button (Element at index 4)`
+    t =  1206.00s Find the Button (Element at index 4)
+    t =  1206.12s Find the Window (First Match)
+    t =  1206.15s Find the Button at {{24.0, 53.0}, {230.0, 50.3}}
+    t =  1206.33s Checking existence of `Button (Element at index 5)`
+    t =  1206.47s Find the Button (Element at index 5)
+    t =  1206.57s Find the Window (First Match)
+    t =  1206.59s Find the "Find the radio stations, With the dial, through the static" Button
+    t =  1206.73s Checking existence of `Button (Element at index 6)`
+    t =  1206.81s Find the Button (Element at index 6)
+    t =  1206.93s Find the Window (First Match)
+    t =  1206.96s Find the "Pop a balloon, Hear this room's echo" Button
+    t =  1207.08s Checking existence of `Button (Element at index 7)`
+    t =  1207.16s Find the Button (Element at index 7)
+    t =  1207.28s Find the Window (First Match)
+    t =  1207.33s Find the "Klipsch Heresy IV" Button
+    t =  1207.59s Checking existence of `Button (Element at index 8)`
+    t =  1207.80s Find the Button (Element at index 8)
+    t =  1207.91s Find the Window (First Match)
+    t =  1207.94s Find the "Luxman L-505Z" Button
+    t =  1208.08s Checking existence of `Button (Element at index 9)`
+    t =  1208.17s Find the Button (Element at index 9)
+    t =  1208.28s Find the Window (First Match)
+    t =  1208.31s Find the "Thorens TD 1601" Button
+    t =  1208.47s Checking existence of `Button (Element at index 10)`
+    t =  1208.57s Find the Button (Element at index 10)
+    t =  1208.70s Find the Window (First Match)
+    t =  1208.72s Get all elements bound by index for: Descendants matching type Switch
+    t =  1208.82s Get all elements bound by index for: Descendants matching type Button
+    t =  1209.84s Tear Down
+Test Case '-[Tocco.Crawl testCostruisci]' passed (1211.260 seconds).
+Test Suite 'Crawl' passed at 2026-12-30 19:04:51.102.
+	 Executed 1 test, with 0 failures (0 unexpected) in 1211.260 (1211.263) seconds
+Test Suite 'Tocco.xctest' passed at 2026-12-30 19:04:51.105.
+	 Executed 1 test, with 0 failures (0 unexpected) in 1211.260 (1211.266) seconds
+Test Suite 'Selected tests' passed at 2026-12-30 19:04:51.105.
+	 Executed 1 test, with 0 failures (0 unexpected) in 1211.260 (1211.268) seconds
+2026-12-30 19:05:23.841 xcodebuild[2090:9934] [MT] IDETestOperationsObserverDebug: 1411.769 elapsed -- Testing started completed.
+2026-12-30 19:05:23.842 xcodebuild[2090:9934] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-30 19:05:23.842 xcodebuild[2090:9934] [MT] IDETestOperationsObserverDebug: 1411.769 sec, +1411.769 sec -- end
+
+Test session results, code coverage, and logs:
+	/tmp/dd/Logs/Test/Test-Tocco-2026.12.30_18-31-04-+0000.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started
