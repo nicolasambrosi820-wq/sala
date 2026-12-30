@@ -1,0 +1,150 @@
+    t =  1100.16s Find the StaticText (Element at index 38)
+    t =  1100.28s Find the "Score up by 3" StaticText
+    t =  1100.39s Find the "Score up by 3" StaticText
+    t =  1100.50s Find the "Score up by 3" StaticText
+    t =  1100.62s Checking existence of `StaticText (Element at index 39)`
+    t =  1100.74s Find the StaticText (Element at index 39)
+    t =  1100.87s Find the "Tame the boom with an equaliser" StaticText
+    t =  1100.97s Find the "Tame the boom with an equaliser" StaticText
+    t =  1101.05s Find the "Tame the boom with an equaliser" StaticText
+    t =  1101.15s Checking existence of `StaticText (Element at index 40)`
+    t =  1101.24s Find the StaticText (Element at index 40)
+    t =  1101.33s Find the "To buy" StaticText
+    t =  1101.43s Find the "To buy" StaticText
+    t =  1101.53s Find the "To buy" StaticText
+    t =  1101.62s Checking existence of `StaticText (Element at index 41)`
+    t =  1101.73s Find the StaticText (Element at index 41)
+    t =  1101.85s Find the "Score up by 3" StaticText
+    t =  1101.96s Find the "Score up by 3" StaticText
+    t =  1102.06s Find the "Score up by 3" StaticText
+    t =  1102.17s Checking existence of `StaticText (Element at index 42)`
+    t =  1102.27s Find the StaticText (Element at index 42)
+    t =  1102.36s Find the "Put 3 panels where the sound bounces" StaticText
+    t =  1102.46s Find the "Put 3 panels where the sound bounces" StaticText
+    t =  1102.55s Find the "Put 3 panels where the sound bounces" StaticText
+    t =  1102.63s Checking existence of `StaticText (Element at index 43)`
+    t =  1102.72s Find the StaticText (Element at index 43)
+    t =  1102.82s Find the "To buy" StaticText
+    t =  1102.91s Find the "To buy" StaticText
+    t =  1103.02s Find the "To buy" StaticText
+    t =  1103.11s Checking existence of `StaticText (Element at index 44)`
+    t =  1103.20s Find the StaticText (Element at index 44)
+    t =  1103.29s Find the "Score up by 8" StaticText
+    t =  1103.38s Find the "Score up by 8" StaticText
+    t =  1103.47s Find the "Score up by 8" StaticText
+    t =  1103.55s Checking existence of `StaticText (Element at index 45)`
+    t =  1103.63s Find the StaticText (Element at index 45)
+    t =  1103.72s Find the "Everything behind your score" StaticText
+    t =  1103.80s Find the "Everything behind your score" StaticText
+    t =  1103.88s Find the "Everything behind your score" StaticText
+    t =  1103.97s Checking existence of `StaticText (Element at index 46)`
+    t =  1104.05s Find the StaticText (Element at index 46)
+    t =  1104.13s Find the StaticText at {{inf, inf}, {0.0, 0.0}}
+    t =  1104.23s Find the StaticText
+    t =  1104.32s Find the StaticText
+    t =  1104.41s Checking existence of `StaticText (Element at index 47)`
+    t =  1104.48s Find the StaticText (Element at index 47)
+    t =  1104.57s Find the "Try other spots for the speakers" StaticText
+    t =  1104.66s Find the "Try other spots for the speakers" StaticText
+    t =  1104.74s Find the "Try other spots for the speakers" StaticText
+    t =  1104.82s Checking existence of `StaticText (Element at index 48)`
+    t =  1104.90s Find the StaticText (Element at index 48)
+    t =  1104.98s Find the StaticText at {{inf, inf}, {0.0, 0.0}}
+    t =  1105.07s Find the StaticText
+    t =  1105.15s Find the StaticText
+    t =  1105.23s Checking existence of `StaticText (Element at index 49)`
+    t =  1105.31s Find the StaticText (Element at index 49)
+    t =  1105.40s Find the "More" StaticText
+    t =  1105.49s Find the "More" StaticText
+    t =  1105.57s Find the "More" StaticText
+    t =  1105.65s Checking existence of `StaticText (Element at index 50)`
+    t =  1105.73s Find the StaticText (Element at index 50)
+    t =  1105.83s Find the StaticText at {{inf, inf}, {0.0, 0.0}}
+    t =  1105.93s Find the StaticText
+    t =  1106.01s Find the StaticText
+    t =  1106.10s Checking existence of `Button (Element at index 0)`
+    t =  1106.16s Get all elements bound by index for: Descendants matching type Button
+    t =  1106.23s Checking existence of `Button (Element at index 0)`
+    t =  1106.28s Find the Button (Element at index 0)
+    t =  1106.35s Find the "My room" Button
+    t =  1106.42s Find the "My room" Button
+    t =  1106.48s Checking existence of `Button (Element at index 1)`
+    t =  1106.54s Find the Button (Element at index 1)
+    t =  1106.62s Find the "View and settings" Button
+    t =  1106.69s Find the "View and settings" Button
+    t =  1106.76s Checking existence of `Button (Element at index 2)`
+    t =  1106.81s Find the Button (Element at index 2)
+    t =  1106.88s Find the "Sala" Button
+    t =  1106.94s Find the "Sala" Button
+    t =  1107.00s Checking existence of `Button (Element at index 3)`
+    t =  1107.05s Find the Button (Element at index 3)
+    t =  1107.13s Find the "Improve" Button
+    t =  1107.21s Find the "Improve" Button
+    t =  1107.27s Checking existence of `Button (Element at index 4)`
+    t =  1107.33s Find the Button (Element at index 4)
+    t =  1107.41s Find the "Discover" Button
+    t =  1107.47s Find the "Discover" Button
+    t =  1107.53s Checking existence of `Button (Element at index 5)`
+    t =  1107.58s Find the Button (Element at index 5)
+    t =  1107.65s Checking existence of `Button (Element at index 6)`
+    t =  1107.70s Find the Button (Element at index 6)
+    t =  1107.77s Checking existence of `Button (Element at index 7)`
+    t =  1107.86s Find the Button (Element at index 7)
+    t =  1107.97s Checking existence of `Button (Element at index 8)`
+    t =  1108.04s Find the Button (Element at index 8)
+    t =  1108.11s Checking existence of `Button (Element at index 9)`
+    t =  1108.18s Find the Button (Element at index 9)
+    t =  1108.29s Checking existence of `Button (Element at index 10)`
+    t =  1108.36s Find the Button (Element at index 10)
+    t =  1108.49s Checking existence of `Button (Element at index 11)`
+    t =  1108.56s Find the Button (Element at index 11)
+    t =  1108.69s Checking existence of `Button (Element at index 12)`
+    t =  1108.77s Find the Button (Element at index 12)
+    t =  1108.89s Checking existence of `Button (Element at index 13)`
+    t =  1108.96s Find the Button (Element at index 13)
+    t =  1109.09s Checking existence of `Button (Element at index 14)`
+    t =  1109.16s Find the Button (Element at index 14)
+    t =  1109.25s Find the "Move the speakers 6 in towards you, Free, Score up by 3" Button
+    t =  1109.33s Find the "Move the speakers 6 in towards you, Free, Score up by 3" Button
+    t =  1109.41s Checking existence of `Button (Element at index 15)`
+    t =  1109.48s Find the Button (Element at index 15)
+    t =  1109.57s Find the "Bring the speakers 6 in towards you, Free, Score up by 3" Button
+    t =  1109.65s Find the "Bring the speakers 6 in towards you, Free, Score up by 3" Button
+    t =  1109.71s Checking existence of `Button (Element at index 16)`
+    t =  1109.78s Find the Button (Element at index 16)
+    t =  1109.87s Find the "Sit 24 in further forward, Free, Score up by 3" Button
+    t =  1109.96s Find the "Sit 24 in further forward, Free, Score up by 3" Button
+    t =  1110.04s Checking existence of `Button (Element at index 17)`
+    t =  1110.10s Find the Button (Element at index 17)
+    t =  1110.34s Find the "Tame the boom with an equaliser, To buy, Score up by 3" Button
+    t =  1110.46s Find the "Tame the boom with an equaliser, To buy, Score up by 3" Button
+    t =  1110.63s Checking existence of `Button (Element at index 18)`
+    t =  1110.72s Find the Button (Element at index 18)
+    t =  1110.83s Find the "Put 3 panels where the sound bounces, To buy, Score up by 8" Button
+    t =  1110.95s Find the "Put 3 panels where the sound bounces, To buy, Score up by 8" Button
+    t =  1111.21s Checking existence of `Button (Element at index 19)`
+    t =  1111.40s Find the Button (Element at index 19)
+    t =  1111.57s Checking existence of `Button (Element at index 20)`
+    t =  1111.70s Find the Button (Element at index 20)
+    t =  1111.82s Checking existence of `Button (Element at index 21)`
+    t =  1111.90s Find the Button (Element at index 21)
+    t =  1112.01s Get all elements bound by index for: Descendants matching type Switch
+    t =  1112.09s Get all elements bound by index for: Descendants matching type Button
+    t =  1112.90s Tear Down
+Test Case '-[Tocco.Crawl testStanza]' passed (1114.720 seconds).
+Test Suite 'Crawl' passed at 2026-12-30 18:30:23.128.
+	 Executed 1 test, with 0 failures (0 unexpected) in 1114.720 (1114.721) seconds
+Test Suite 'Tocco.xctest' passed at 2026-12-30 18:30:23.129.
+	 Executed 1 test, with 0 failures (0 unexpected) in 1114.720 (1114.723) seconds
+Test Suite 'Selected tests' passed at 2026-12-30 18:30:23.130.
+	 Executed 1 test, with 0 failures (0 unexpected) in 1114.720 (1114.726) seconds
+2026-12-30 18:30:55.835 xcodebuild[1427:7854] [MT] IDETestOperationsObserverDebug: 1361.195 elapsed -- Testing started completed.
+2026-12-30 18:30:55.851 xcodebuild[1427:7854] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-30 18:30:55.851 xcodebuild[1427:7854] [MT] IDETestOperationsObserverDebug: 1361.195 sec, +1361.195 sec -- end
+
+Test session results, code coverage, and logs:
+	/tmp/dd/Logs/Test/Test-Tocco-2026.12.30_17-56-54-+0000.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started

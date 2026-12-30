@@ -1,0 +1,10 @@
+== Improve: ["My room", "View and settings", "Sala", "Improve", "Discover", "Everything behind your score", "Try other spots for the speakers", "More"]
+  My room: ["New project"]
+  View and settings: ["In 3D", "From above", "From the sofa", "Room only", "Share and manage", "Settings"]
+SENZA NOME: pulsante a (24.0, 53.0, 230.0, 50.33333333333333)
+  Everything behind your score: ["Sheet Grabber", "Set up the sub"]
+NON SI TOCCA: Improve > Everything behind your score > Set up the sub
+  Try other spots for the speakers: ["Move the right speaker", "Set up the sub", "Done", "Undo the move"]
+NON SI TOCCA: Improve > Try other spots for the speakers > Undo the move
+  More: ["Tame the boom with an equaliser, To buy, Score up by 3", "Put 3 panels where the sound bounces, To buy, Score up by 8", "Put 4 bass traps in the corners, To buy, Score up by 15"]
+FINITO in 1111 s, 20 foto
