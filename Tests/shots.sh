@@ -22,19 +22,7 @@ run() { d=$1; n=$2; shift 2
   find ~/Library/Logs/DiagnosticReports -name 'Sala*.ips' -exec cp {} shots/ \; 2>/dev/null; xcrun simctl shutdown $d; }
 # PARTE divide il lavoro tra piu' Mac (a, b, c, d); senza, fa tutto.
 fa() { [ -z "$PARTE" ] || [ "$PARTE" = "$1" ]; }
-# Le stanze senza comandi (vetrina) diventano anche le copertine.
-if fa a; then run $P iphone attacca scopri lezione_puntina banco_mezzo esplora budget500 "budget500 budget_fatto" traguardi; fi
-if fa b; then run $P iphone $(for r in settanta essenziale valvole cinema jazz loft mansarda monolocale negozio anecoica riverberante normata; do echo visita_$r+vetrina; done) visita_jazz difetto_lato; fi
-if fa c; then run $P iphone $(for r in a50 a60 a70 a80 a90 a00 a10 oggi; do echo museo_$r+vetrina; done) $(for r in angolo lontano alte lato strette; do echo difetto_$r+vetrina; done); fi
-if fa a; then xcrun simctl boot $P; xcrun simctl bootstatus $P -b > /dev/null; C=$(xcrun simctl get_app_container $P $B data); cp "$C/Documents/cartolina.png" shots/; xcrun simctl shutdown $P; fi
-if fa d; then
-  run $P iphone home altro improve luci g_sub video ask2 todo g_film measure+punti measure+verifica
-  LINGUA=en run $P iphone_en altro measure+punti measure+verifica improve gestisci listen
-  run $T ipad altro luci
-fi
-fa c || exit 0
-# La prima schermata, senza dati finti.
-xcrun simctl boot $P; xcrun simctl bootstatus $P -b > /dev/null; xcrun simctl uninstall $P $B; xcrun simctl install $P $APP; xcrun simctl launch $P $B; sleep 15; xcrun simctl io $P screenshot --type=jpeg shots/iphone-benvenuto.jpg; xcrun simctl shutdown $P
-run $T ipad attacca banco_mezzo scopri budget500 esplora
-
-xcrun simctl boot $T; xcrun simctl bootstatus $T -b > /dev/null; C=$(xcrun simctl get_app_container $T $B data); cp "$C/Documents/vista.txt" shots/ipad-vista.txt; xcrun simctl shutdown $T
+if fa a; then run $P iphone sala salagiu salacassa; fi
+if fa b; then run $P iphone salasera salamigliora sposta visita_jazz; fi
+if fa c; then run $P iphone sala+-prima divano; fi
+if fa d; then LINGUA=en run $P iphone_en sala salagiu; run $T ipad home; fi
