@@ -3,12 +3,12 @@ name: Foto
 on:
   push: { branches: [scatta] }
 permissions: { contents: write }
-concurrency: { group: foto-schermate, cancel-in-progress: true }
+concurrency: { group: "foto-${{ github.sha }}", cancel-in-progress: false }
 jobs:
   scatta:
     strategy:
       fail-fast: false
-      matrix: { parte: [e, f, g, h, i], os: [macos-26, macos-15] }
+      matrix: { parte: [h, g, f], os: [macos-26, macos-15, macos-15-intel] }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     env: { GH_TOKEN: "${{ github.token }}", PARTE: "${{ matrix.parte }}" }
