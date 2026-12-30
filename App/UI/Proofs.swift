@@ -19,7 +19,7 @@ struct ProofSection: View {
             Section {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text(p.gain >= 0 ? "−\(num(p.gain))" : "+\(num(-p.gain))").font(.largeTitle.weight(.bold)).monospacedDigit().foregroundStyle(p.gain > Proof.noise ? Theme.good : p.gain < -Proof.noise ? Theme.bad : Theme.ink); Text(L("dB di scarto")).font(.subheadline).foregroundStyle(Theme.soft)
+                        Text(p.gain >= 0 ? "−\(num(p.gain))" : "+\(num(-p.gain))").font(.title.weight(.bold)).monospacedDigit().foregroundStyle(p.gain > Proof.noise ? Theme.good : p.gain < -Proof.noise ? Theme.bad : Theme.ink); Text(L("dB di scarto")).font(.subheadline).foregroundStyle(Theme.soft)
                     }
                     Text(p.say).font(.subheadline).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
                 }.padding(.vertical, 6).accessibilityElement(children: .combine)
@@ -125,9 +125,9 @@ struct SofaSection: View {
     private func seat(_ q: Sofa.Seat, _ n: Sofa.Seat?, _ count: Int) -> some View {
         VStack(spacing: 4) {
             Text(q.id == 0 ? L("Sinistra") : q.id == count - 1 ? L("Destra") : count == 3 ? L("Centro") : "\(q.id + 1)").font(.footnote).foregroundStyle(Theme.soft)
-            Text("\(q.points)").font(.title2.weight(.bold)).monospacedDigit().foregroundStyle(q.points < 45 ? Theme.ember : Theme.ink)
+            Text("\(q.points)").font(.title.weight(.bold)).monospacedDigit().foregroundStyle(q.points < 45 ? Theme.ember : Theme.ink)
             if let n { Label("\(n.points)", systemImage: n.points >= q.points ? "arrow.up" : "arrow.down").font(.footnote.weight(.semibold)).foregroundStyle(n.points >= q.points ? Theme.good : Theme.bad) }
-        }.frame(maxWidth: .infinity).padding(.vertical, 12).background(Theme.cell, in: .rect(cornerRadius: 16)).accessibilityElement(children: .combine)
+        }.frame(maxWidth: .infinity).padding(.vertical, 12).background(Theme.cell, in: .rect(cornerRadius: Theme.mid)).accessibilityElement(children: .combine)
     }
     private func run() {
         busy = true; let p = store.project, f = store.fixes ?? [], score = store.score

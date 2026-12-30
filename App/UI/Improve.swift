@@ -37,7 +37,7 @@ struct PadsPage: View {
         let p = store.project
         Page(title: L("Pannelli acustici")) {
             Section { Text(p.room.reverb > 0.6 ? L("La stanza è viva: l'eco copre le voci. Servono materiali morbidi.") : p.room.reverb < 0.25 ? L("La stanza è già molto spenta.") : L("L'eco è giusta per ascoltare musica.")); LabeledContent(L("Durata dell'eco")) { Text(L("\(num(p.room.reverb)) s, bene tra 0,3 e 0,5")).foregroundStyle(p.room.reverb > 0.6 ? Theme.ember : Color.secondary) }; EchoBars(room: p.room); Text(p.room.extra == nil ? L("Stimata da materiali e mobili. La misura col telefono la rende la tua.") : L("Misurata nella tua stanza.")).font(.footnote).foregroundStyle(Theme.soft); WallAsk() }
-            Section { MainButton(title: L("Mettili nei punti migliori"), icon: "sparkles", busy: busy) { place() }.disabled(store.solution == nil) } footer: { Text(L("Provo tipi e misure diversi nella tua stanza e tengo i più piccoli tra quelli che rendono di più.")).font(.footnote).foregroundStyle(Theme.soft) }
+            Section {} footer: { Text(L("Provo tipi e misure diversi nella tua stanza e tengo i più piccoli tra quelli che rendono di più.")).font(.footnote).foregroundStyle(Theme.soft) }
             Section {
                 if !p.room.recipes.isEmpty { NavigationLink { RecipesPage() } label: { IconRow(title: L("Costruiscili da te"), detail: L("La spesa e i tagli, uno per uno"), icon: "hammer") } }
                 ForEach(p.room.panels) { q in NavigationLink { PadEditor(id: q.id) } label: { VStack(alignment: .leading, spacing: 2) { Text(q.name); Text((q.kind.corner ? L("Angolo \(q.wall + 1)") : L("Parete \(q.wall + 1)")) + ", " + q.measure).font(.footnote).foregroundStyle(Theme.soft) } } }.onDelete { s in store.edit { $0.room.panels.remove(atOffsets: s) } }
@@ -46,7 +46,7 @@ struct PadsPage: View {
             }
             Section(L("Aggiungi per voci e alti")) { ForEach([PanelKind.spesso, .sottile, .doghe, .diffusore]) { card($0) }; if p.room.ceiling.kind == .flat { Button { withAnimation { store.edit { $0.addClouds() } } } label: { PadCard(kind: nil) }.buttonStyle(.plain) } }
             Section { ForEach([PanelKind.trappola, .tubo, .profondo, .accordato]) { card($0) } } header: { Text(L("Aggiungi per i bassi")) } footer: { Text(L("Toccane uno per metterlo in stanza, poi scegli le misure.")).font(.footnote).foregroundStyle(Theme.soft) }
-        }
+        }.foot { MainButton(title: L("Mettili nei punti migliori"), icon: "sparkles", busy: busy) { place() }.disabled(store.solution == nil) }
     }
     private func card(_ k: PanelKind) -> some View { Button { add(k) } label: { PadCard(kind: k) }.buttonStyle(.plain).disabled(k.corner && !store.project.room.poly.indices.contains { store.project.room.trapFits($0) }) }
     /// Lo mette in un posto libero e apre subito le sue misure.
@@ -67,7 +67,7 @@ struct PadCard: View {
         HStack(spacing: 14) {
             Canvas { x, s in draw(x, s) }.frame(width: 46, height: 62).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) { Text(kind?.name ?? L("Pannelli a soffitto")).fontWeight(.semibold); Text(kind?.info ?? L("Fermano il rimbalzo dall'alto, tra te e le casse")).font(.footnote).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) }
-            Spacer(minLength: 4); Image(systemName: "plus.circle.fill").font(.title2).foregroundStyle(Theme.ink)
+            Spacer(minLength: 4); Image(systemName: "plus.circle.fill").font(.title3).foregroundStyle(Theme.ink)
         }.padding(.vertical, 4).contentShape(.rect)
     }
     private func draw(_ x: GraphicsContext, _ s: CGSize) {
@@ -136,12 +136,12 @@ struct DSPPanel: View {
         let p = store.project
         PanelForm {
             Section { CurveView(full: true) }
-            Section { MainButton(title: p.eq.isEmpty ? L("Calcola la correzione") : L("Ricalcola"), icon: "wand.and.sparkles") { flat = !store.correct() }.disabled(store.solution == nil) } footer: { Text(source).font(.footnote).foregroundStyle(Theme.soft) }
+            Section {} footer: { Text(source).font(.footnote).foregroundStyle(Theme.soft) }
             if flat { Section { Text(L("Non ci sono rimbombi da abbassare.")) } }
             if !p.eq.isEmpty { Section { Toggle(L("Correzione attiva"), isOn: store.bind(\.eqOn)); Text(p.eq.count == 1 ? L("Abbassa un rimbombo.") : L("Abbassa \(p.eq.count) rimbombi.")).foregroundStyle(Theme.soft) } footer: { Text(L("Il DSP abbassa quello che c'è di troppo. I bassi che mancano non li crea.")).font(.footnote).foregroundStyle(Theme.soft) } }
             if !p.eq.isEmpty || !p.subs.isEmpty { export(p) }
             Details { details(p) }
-        }
+        }.foot { MainButton(title: p.eq.isEmpty ? L("Calcola la correzione") : L("Ricalcola"), icon: "wand.and.sparkles") { flat = !store.correct() }.disabled(store.solution == nil) }
         .navigationTitle("DSP").navigationBarTitleDisplayMode(.inline)
     }
     private var source: String { store.measured != nil ? L("Dalla tua misura, per il punto in cui sei.") : L("Dal calcolo, per il punto in cui sei. Con una misura è più precisa.") }

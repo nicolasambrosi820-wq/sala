@@ -10,7 +10,7 @@ struct ShapeKey: View {
             VStack(spacing: 6) {
                 line.fill(Theme.blue.opacity(0.14)).overlay { line.stroke(Theme.blue, style: StrokeStyle(lineWidth: 2, lineJoin: .round)) }.frame(width: 40, height: 32)
                 Text(shape.name).font(.footnote.weight(.medium)).foregroundStyle(Theme.ink).lineLimit(1).fixedSize()
-            }.padding(.horizontal, 12).frame(minWidth: 84, minHeight: 74).background(Theme.ink.opacity(0.05), in: .rect(cornerRadius: 16)).contentShape(.rect)
+            }.padding(.horizontal, 12).frame(minWidth: 84, minHeight: 74).background(Theme.ink.opacity(0.05), in: .rect(cornerRadius: Theme.mid)).contentShape(.rect)
         }.buttonStyle(.plain)
     }
 }

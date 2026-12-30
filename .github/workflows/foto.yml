@@ -8,7 +8,7 @@ jobs:
   scatta:
     strategy:
       fail-fast: false
-      matrix: { parte: [a, b, c], os: [macos-26, macos-15] }
+      matrix: { parte: [a, b, c, d], os: [macos-26, macos-15] }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     env: { GH_TOKEN: "${{ github.token }}", PARTE: "${{ matrix.parte }}" }
@@ -27,7 +27,7 @@ jobs:
       - name: Scatta
         if: steps.turno.outputs.mio == 'si'
         continue-on-error: true
-        timeout-minutes: 45
+        timeout-minutes: 52
         run: bash Tests/shots.sh
       - name: Salva
         if: always() && steps.turno.outputs.mio == 'si'

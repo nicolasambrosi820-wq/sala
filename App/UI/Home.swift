@@ -5,13 +5,12 @@ enum Tab: Hashable { case better, room, build }
 
 /// Il pulsante che dice cosa fare adesso. Uno pieno per schermata, sempre in basso a portata di pollice.
 struct BigButton: View {
-    @Environment(\.horizontalSizeClass) private var size
     var title: String, icon: String? = nil, main = true, busy = false
     let action: () -> Void
     var body: some View {
         Button(action: action) {
             HStack(spacing: 8) { if busy { ProgressView().tint(main ? Theme.onInk : Theme.ink) } else if let icon { Image(systemName: icon) }; Text(title).lineLimit(1).minimumScaleFactor(0.75) }
-                .font(.body.weight(.semibold)).foregroundStyle(main ? Theme.onInk : Theme.ink).padding(.horizontal, 12).frame(maxWidth: .infinity, minHeight: size == .compact ? 48 : 54)
+                .font(.body.weight(.semibold)).foregroundStyle(main ? Theme.onInk : Theme.ink).padding(.horizontal, 12).frame(maxWidth: .infinity, minHeight: Theme.tall)
                 .key(main).contentShape(.rect)
         }.buttonStyle(.plain).disabled(busy)
     }
@@ -27,8 +26,8 @@ struct Line: View {
             HStack(spacing: 14) {
                 Image(systemName: icon).font(.body.weight(.regular)).foregroundStyle(Theme.ink).frame(width: 28)
                 Text(title).font(.body.weight(.semibold)).foregroundStyle(Theme.ink)
-                Spacer(minLength: 8); Text(value).font(.callout).foregroundStyle(Theme.soft).lineLimit(1).minimumScaleFactor(0.75)
-                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Theme.soft)
+                Spacer(minLength: 8); Text(value).font(.subheadline).foregroundStyle(Theme.soft).lineLimit(1).minimumScaleFactor(0.75)
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.soft)
             }.frame(minHeight: size == .compact ? 44 : 54).contentShape(.rect).overlay(alignment: .bottom) { if !last { Theme.line.frame(height: 1).padding(.leading, 42) } }
         }.buttonStyle(.plain)
     }
@@ -55,7 +54,7 @@ struct Sheetlet<C: View, F: View>: View {
         VStack(alignment: .leading, spacing: slim ? 11 : 16) {
             HStack(alignment: .top, spacing: 10) {
                 VStack(alignment: .leading, spacing: slim ? 3 : 6) {
-                    Text(title).font((slim ? Font.title2 : .title).weight(.bold)).tracking(-0.6).foregroundStyle(Theme.ink).lineLimit(2).minimumScaleFactor(0.75).fixedSize(horizontal: false, vertical: true)
+                    Text(title).font((slim ? Font.title3 : .title).weight(.bold)).tracking(-0.6).foregroundStyle(Theme.ink).lineLimit(2).minimumScaleFactor(0.75).fixedSize(horizontal: false, vertical: true)
                     if !say.isEmpty { Text(say).font(slim ? .subheadline : .body).foregroundStyle(Theme.soft).lineLimit(4).fixedSize(horizontal: false, vertical: true) }
                 }
                 Spacer(minLength: 0)

@@ -49,4 +49,14 @@ struct Loc: ExpressibleByStringInterpolation {
 }
 func L(_ s: Loc) -> String { Units.turn(s.text) }
 /// Per un testo già pronto, di solito una parola sola.
+/// Per una frase già composta con dei numeri dentro: li toglie, cerca il modello ("Inizio tra {} s") e li rimette. Se non lo trova prova pezzo per pezzo.
+func Lx(_ s: String) -> String {
+    guard !Lingua.italian, !s.isEmpty else { return s }; if let t = Lingua.table[s] { return t }
+    var key = "", nums: [String] = [], now = ""
+    func shut() { var tail = ""; while let l = now.last, !l.isNumber { tail = String(l) + tail; now.removeLast() }; nums.append(now); key += "{}" + tail; now = "" }
+    for c in s { if c.isNumber || (c == "," || c == ".") && now.last?.isNumber == true { now.append(c) } else { if !now.isEmpty { shut() }; key.append(c) } }; if !now.isEmpty { shut() }
+    if let t = Lingua.table[key] { var o = "", k = 0; for p in t.components(separatedBy: "{}") { o += p; if k < nums.count { o += nums[k] }; k += 1 }; return o }
+    for cut in ["\n", " · ", ". "] where s.contains(cut) { return s.components(separatedBy: cut).map { p in Lingua.table[p + "."].map { String($0.dropLast()) } ?? Lx(p) }.joined(separator: cut) }
+    return s
+}
 func Ld(_ s: String) -> String { Lingua.italian ? s : Lingua.table[s] ?? s }

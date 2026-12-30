@@ -2,7 +2,7 @@ import Foundation
 
 enum IT119 {
     static func format(_ pattern: String, _ values: CVarArg...) -> String {
-        String(format: pattern, locale: Locale(identifier: "it_IT"), arguments: values)
+        String(format: pattern, locale: Lingua.locale, arguments: values)
     }
     static func frequency(_ hz: Int) -> String {
         if hz == 1 { return "l’1 Hz" }
@@ -15,12 +15,12 @@ enum IT119 {
 
 extension Project {
     var sample119: Bool { !done.contains("casse") && speaker.id == Project.start.speaker.id }
-    var speaker119: String { sample119 ? "Esempio · " + speaker.name : speaker.label }
+    var speaker119: String { sample119 ? L("Esempio") + " · " + speaker.name : speaker.label }
 }
 extension Room {
     var temperature119: Double { airCelsius ?? 20 }
     var temperatureLabel119: String {
-        IT119.format("%.1f °C", temperature119) + (airCelsius == nil ? " · proposta" : "")
+        IT119.format("%.1f °C", temperature119) + (airCelsius == nil ? " · " + L("proposta") : "")
     }
 }
 extension NoteMap {

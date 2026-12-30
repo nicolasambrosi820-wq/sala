@@ -31,12 +31,12 @@ struct ScanView: View {
                 }.padding(16).glassEffect(.regular, in: .rect(cornerRadius: Theme.round)).padding(16)
             }
         }
-        .overlay(alignment: .topTrailing) { Button { dismiss() } label: { Image(systemName: "xmark").font(.body.weight(.semibold)).foregroundStyle(Theme.ink).frame(width: 44, height: 44).glassEffect(.regular.interactive(), in: .circle) }.buttonStyle(.plain).padding(16).accessibilityLabel(Text(L("Chiudi"))) }
+        .overlay(alignment: .topTrailing) { CloseKey { dismiss() }.padding(16).accessibilityLabel(Text(L("Chiudi"))) }
     }
     private func result(_ f: (plan: Recipe.Plan, exact: Bool)) -> some View {
         let z = f.plan.size, r = f.plan.room
         return VStack(alignment: .leading, spacing: 14) {
-            Spacer(); Text("\(Units.long(z.w)) × \(Units.long(z.d))").font(.largeTitle.weight(.bold)).foregroundStyle(Theme.ink); Text(L("Soffitto a \(Units.long(z.h)), \(r.openings.count) fra porte e finestre, \(r.furniture.count) mobili.")).foregroundStyle(Theme.soft)
+            Spacer(); Text("\(Units.long(z.w)) × \(Units.long(z.d))").font(.title.weight(.bold)).foregroundStyle(Theme.ink); Text(L("Soffitto a \(Units.long(z.h)), \(r.openings.count) fra porte e finestre, \(r.furniture.count) mobili.")).foregroundStyle(Theme.soft)
             if !f.exact { Label(L("Non ho visto tutti gli angoli: ho messo il rettangolo che li contiene. Controlla la forma in Stanza."), systemImage: "exclamationmark.triangle").font(.subheadline).foregroundStyle(Theme.near) }
             Spacer(); BigButton(title: L("Usa questa stanza"), icon: "checkmark") { store.edit { $0.adopt(f.plan) }; store.mark("stanza"); if store.project.ask == 0 { store.ask(1) }; dismiss() }
             BigButton(title: L("Rifai la scansione"), main: false) { withAnimation { found = nil }; ending = false }
@@ -105,7 +105,7 @@ struct FloorView: View {
                 if !got.isEmpty { BigButton(title: L("Ricomincia"), main: false) { withAnimation { got = []; say = nil } } }
             }.padding(20).frame(maxWidth: 560, alignment: .leading).glassEffect(.regular, in: .rect(cornerRadius: Theme.round)).padding(16)
         }
-        .overlay(alignment: .topTrailing) { Button { dismiss() } label: { Image(systemName: "xmark").font(.body.weight(.semibold)).foregroundStyle(Theme.ink).frame(width: 44, height: 44).glassEffect(.regular.interactive(), in: .circle) }.buttonStyle(.plain).padding(16).accessibilityLabel(Text(L("Chiudi"))) }
+        .overlay(alignment: .topTrailing) { CloseKey { dismiss() }.padding(16).accessibilityLabel(Text(L("Chiudi"))) }
         .sensoryFeedback(.impact(weight: .medium), trigger: got.count)
     }
     private var pose: Pose? { guard got.count == 2, let w = wall else { return nil }; return Pose(w.a, w.b, seen: got[0], got[1]) }

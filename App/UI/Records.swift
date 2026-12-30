@@ -43,7 +43,7 @@ struct RecordsPage: View {
                 if list.indices.contains(now) { foot(list[now]) } else { adder { Text(L("Aggiungi")).font(.body.weight(.semibold)).foregroundStyle(Theme.onInk).frame(maxWidth: .infinity, minHeight: 50).key(true).contentShape(.rect) }.padding(.horizontal, 20).padding(.bottom, 18) }
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity).background(Theme.form).overlay { if busy { ProgressView().controlSize(.large).padding(26).glassEffect(.regular, in: .rect(cornerRadius: 20)) } }
+        .frame(maxWidth: .infinity, maxHeight: .infinity).background(Theme.form).overlay { if busy { ProgressView().controlSize(.large).padding(26).glassEffect(.regular, in: .rect(cornerRadius: Theme.mid)) } }
         .sensoryFeedback(.selection, trigger: now).onChange(of: picks) { _, n in load(n) }.onChange(of: wide) { _, n in if let n { read(n) } }
         .onAppear { store.panelNeed = 0; if let k = list.firstIndex(where: { $0.id == notes.book.on ?? notes.book.playing }) { at = Double(k) } }
         .photosPicker(isPresented: $gallery, selection: $picks, maxSelectionCount: 20, matching: .images).photosPicker(isPresented: $shelf, selection: $wide, matching: .images)
@@ -57,7 +57,7 @@ struct RecordsPage: View {
     private func foot(_ r: Record) -> some View {
         let on = media == .vinile && notes.book.playing == r.id
         return VStack(spacing: 0) {
-            HStack(spacing: 6) { Text(r.name).font(.title2.weight(.bold)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.7); if r.loved == true { Image(systemName: "heart.fill").font(.subheadline).foregroundStyle(Theme.blue).accessibilityLabel(Text(L("Preferito"))) } }
+            HStack(spacing: 6) { Text(r.name).font(.title3.weight(.bold)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.7); if r.loved == true { Image(systemName: "heart.fill").font(.subheadline).foregroundStyle(Theme.blue).accessibilityLabel(Text(L("Preferito"))) } }
             Text(sub(r)).font(.subheadline).foregroundStyle(r.dusty >= notes.book.washAfter ? Theme.near : Theme.soft).lineLimit(1).padding(.top, 3).padding(.bottom, 16)
             HStack(spacing: 10) {
                 BigButton(title: on ? L("Guardalo girare") : media == .vinile ? L("Metti sul piatto") : media == .cd ? L("Metti nel lettore") : L("Metti nella piastra"), icon: on ? "play.fill" : media.icon) { if on { store.startEvening() } else { play(r) } }
@@ -72,7 +72,7 @@ struct RecordsPage: View {
     private var empty: some View {
         VStack(spacing: 14) {
             Spacer(); Image(systemName: media.icon).font(.system(size: 54, weight: .light)).foregroundStyle(Theme.blue)
-            Text(media == .vinile ? L("La tua libreria di dischi") : media == .cd ? L("I tuoi CD") : L("Le tue cassette")).font(.title2.weight(.bold)).foregroundStyle(Theme.ink)
+            Text(media == .vinile ? L("La tua libreria di dischi") : media == .cd ? L("I tuoi CD") : L("Le tue cassette")).font(.title3.weight(.bold)).foregroundStyle(Theme.ink)
             Text(L("Fotografali tutti in fila: leggo i titoli dai dorsi. Poi tocchi un dorso nella foto e lo metti su.")).foregroundStyle(Theme.soft).multilineTextAlignment(.center); Spacer()
             Button { if Snap.can { lens = .all } else { shelf = true } } label: { Label(L("Fotografa la collezione"), systemImage: "camera").font(.body.weight(.semibold)).foregroundStyle(Theme.onInk).frame(maxWidth: .infinity, minHeight: 50).key(true).contentShape(.rect) }.buttonStyle(.plain)
             adder { Text(L("Altri modi")).font(.body.weight(.medium)).foregroundStyle(Theme.blue).frame(minHeight: 44).contentShape(.rect) }; Text(L("Le foto restano su questo telefono.")).font(.footnote).foregroundStyle(Theme.soft)
@@ -145,7 +145,7 @@ struct WallView: View {
             ForEach(mine) { r in if let b = r.spot, b.count == 4 { let on = r.id == now
                 RoundedRectangle(cornerRadius: 5).strokeBorder(Theme.blue, lineWidth: on ? 3 : 0).background(on ? Theme.blue.opacity(0.16) : .clear, in: .rect(cornerRadius: 5)).frame(width: max(14, b[2] * W + 8), height: max(14, b[3] * h + 8)).id(r.id).offset(x: b[0] * W - 4, y: b[1] * h - 4).allowsHitTesting(false).accessibilityElement().accessibilityLabel(Text(r.name + ", " + r.artist)).accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton).accessibilityAction { pick(r.id) } } }
         }
-        .clipShape(.rect(cornerRadius: 18)).contentShape(.rect)
+        .clipShape(.rect(cornerRadius: Theme.mid)).contentShape(.rect)
         .onTapGesture(coordinateSpace: .local) { p in
             // Il dorso sotto il dito, o il più vicino: sono sottili.
             func far(_ r: Record) -> Double { guard let b = r.spot, b.count == 4 else { return .infinity }; let x = Double(p.x), y = Double(p.y), dx = max(0, b[0] * W - x, x - (b[0] + b[2]) * W), dy = max(0, b[1] * h - y, y - (b[1] + b[3]) * h); return hypot(dx, dy * 0.5) }
@@ -165,7 +165,7 @@ struct ScanSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                if scan.finds.isEmpty { Section { VStack(alignment: .leading, spacing: 6) { Text(L("Non leggo i titoli")).font(.headline); Text(L("Avvicinati, tieni i dorsi dritti e fai più luce. Meglio due foto di mezza parete che una da lontano.")).foregroundStyle(Theme.soft) } } }
+                if scan.finds.isEmpty { Section { VStack(alignment: .leading, spacing: 6) { Text(L("Non leggo i titoli")).font(.body.weight(.semibold)); Text(L("Avvicinati, tieni i dorsi dritti e fai più luce. Meglio due foto di mezza parete che una da lontano.")).foregroundStyle(Theme.soft) } } }
                 else {
                     Section {
                         ForEach($scan.finds) { $f in

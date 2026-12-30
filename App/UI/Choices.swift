@@ -41,7 +41,7 @@ struct EchoBars: View {
         return VStack(spacing: 4) {
             Text(num(s)).font(.footnote.weight(.semibold)).monospacedDigit().foregroundStyle(Theme.ink)
             RoundedRectangle(cornerRadius: 5).fill(ok ? Theme.good : Theme.ember).frame(height: tall)
-            Text(Bands.name(k)).font(.caption2).foregroundStyle(Theme.soft).lineLimit(1).minimumScaleFactor(0.6)
+            Text(Bands.name(k)).font(.footnote).foregroundStyle(Theme.soft).lineLimit(1).minimumScaleFactor(0.6)
         }.frame(maxWidth: .infinity)
     }
 }
@@ -180,7 +180,7 @@ struct BudgetPage: View {
                     Menu { Button(L("Altre casse")) { no.insert(m.speaker.id); run() }; if let a = m.amp { Button(L("Un altro ampli")) { no.insert(a.id); run() } } } label: { Label(L("Proponi altro"), systemImage: "arrow.triangle.2.circlepath") }
                 }
             }
-            Section { Button(L("Ricomincia"), systemImage: "arrow.counterclockwise") { withAnimation { step = 0; found = nil; no = [] } } } footer: { Text(L("In ordine di come suonano nella tua stanza: il timbro è gusto e non si calcola, ascoltale prima. I prezzi li scrivi tu: l'app non li conosce e guarda solo la fascia di marca e serie.")).font(.footnote).foregroundStyle(Theme.soft) }
+            Section { Button(L("Ricomincia"), systemImage: "arrow.counterclockwise") { withAnimation { step = 0; found = nil; no = [] } } } footer: { Text(L("In ordine di come suonano nella tua stanza. Il timbro è gusto: ascoltale prima. I prezzi li scrivi tu.")).font(.footnote).foregroundStyle(Theme.soft) }
         } else { Section { HStack(spacing: 10) { ProgressView(); Text(L("Le provo tutte nella tua stanza")).foregroundStyle(Theme.soft) }.frame(minHeight: 60) } }
     }
     private func price(_ id: String) -> Binding<Double> { Binding(get: { notes.book.prices[id] ?? 0 }, set: { v in notes.edit { $0.prices[id] = v > 0 ? v : nil } }) }
@@ -208,7 +208,7 @@ struct DuelPage: View {
     var body: some View {
         let now = store.project.speaker
         Page(title: L("Due modelli a confronto")) {
-            Section { HStack(alignment: .top, spacing: 12) { face(now); Text(L("o")).foregroundStyle(Theme.soft).padding(.top, 50); if let o = other { face(o) } else { Image(systemName: "questionmark").font(.largeTitle).foregroundStyle(Theme.soft).frame(maxWidth: .infinity, minHeight: 120) } } }
+            Section { HStack(alignment: .top, spacing: 12) { face(now); Text(L("o")).foregroundStyle(Theme.soft).padding(.top, 50); if let o = other { face(o) } else { Image(systemName: "questionmark").font(.title).foregroundStyle(Theme.soft).frame(maxWidth: .infinity, minHeight: 120) } } }
             Section { NavigationLink { CatalogView(title: L("Confronta con"), list: Catalog.speakers, current: other) { m in other = m; run(m) } } label: { IconRow(title: other == nil ? L("Scegli l'altra") : L("Cambia l'altra"), detail: "", icon: "arrow.left.arrow.right") } }
             if let o = other {
                 if let a, let b {
@@ -216,10 +216,9 @@ struct DuelPage: View {
                         line(L("Voto nella tua stanza"), a.score, b.score, "", 0, up: true); line(L("Bassi fino a"), a.low, b.low, " Hz", 0, up: false); line(L("Volume massimo"), a.peak, b.peak, " dB", 0, up: true); line(L("Altezza"), now.h / 10, o.h / 10, " cm", 0, up: nil); line(L("Larghezza"), now.w / 10, o.w / 10, " cm", 0, up: nil)
                     } footer: { Text(L("Stesso posto, stesso ampli, stessa stanza. Il timbro non si calcola: quello lo decidi ascoltando.")).font(.footnote).foregroundStyle(Theme.soft) }
                     if let v = b.amp { Section { Text(v.title + ". " + (v.why.first ?? "")).foregroundStyle(v.level == .good ? Theme.ink : Theme.ember) } header: { Text(L("\(o.label) col tuo ampli")) } }
-                    Section { MainButton(title: L("Metti queste nella stanza"), icon: "cube") { store.edit { $0.speaker = o; $0.speakerFinish = Dress.natural(o); $0.speakerZ = o.form == "f" ? 0 : max(0.5, $0.speakerZ); $0.tidy() }; other = nil; self.a = nil; self.b = nil } }
                 } else { Section { HStack(spacing: 10) { ProgressView(); Text(L("Le provo nella tua stanza")).foregroundStyle(Theme.soft) } } }
             }
-        }.onAppear { if let o = other, a == nil { run(o) } }
+        }.foot { if let o = other, a != nil, b != nil { MainButton(title: L("Metti queste nella stanza"), icon: "cube") { store.edit { $0.speaker = o; $0.speakerFinish = Dress.natural(o); $0.speakerZ = o.form == "f" ? 0 : max(0.5, $0.speakerZ); $0.tidy() }; other = nil; self.a = nil; self.b = nil } } }.onAppear { if let o = other, a == nil { run(o) } }
     }
     private func face(_ m: SpeakerModel) -> some View { VStack(spacing: 6) { Portrait(m: m).frame(height: 110); Text(m.label).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink).multilineTextAlignment(.center) }.frame(maxWidth: .infinity) }
     /// Vince il numero in grassetto; dove non c'è un meglio restano uguali.
@@ -276,8 +275,8 @@ struct MeasureGuide: View {
     var body: some View {
         Page(title: L("Misura affidabile")) {
             switch step {
-            case 0: card(L("Collega l'impianto"), L("Il suono deve uscire dalle tue casse, non dal telefono: cavo, AirPlay o Bluetooth. Volume come quando ascolti un po' forte."), "cable.connector", L("È collegato")) { step = 1 }
-            case 1: card(L("Metti il telefono dove tieni la testa"), L("Su un cavalletto o una pila di libri sul divano, microfono verso il soffitto. Non tenerlo in mano. Finestre chiuse, niente lavatrice."), "iphone", L("È a posto")) { step = 2; go() }
+            case 0: card(L("Collega l'impianto"), L("Il suono deve uscire dalle tue casse, non dal telefono: cavo, AirPlay o Bluetooth. Volume come quando ascolti un po' forte."), "cable.connector")
+            case 1: card(L("Metti il telefono dove tieni la testa"), L("Su un cavalletto o una pila di libri sul divano, microfono verso il soffitto. Non tenerlo in mano. Finestre chiuse, niente lavatrice."), "iphone")
             case 2:
                 Section {
                     VStack(alignment: .leading, spacing: 12) {
@@ -286,21 +285,27 @@ struct MeasureGuide: View {
                         else { Text(L("Resta fermo e in silenzio. Tre volte lo stesso suono: così si vede quali note sono sicure.")).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true); if case .running(let v) = meter.phase { ProgressView(value: v) } else { ProgressView(value: 0) } }
                     }.padding(.vertical, 6)
                 }
-                if case .failed = meter.phase { Section { MainButton(title: L("Riprova"), icon: "arrow.clockwise") { go() } } }
             default:
                 if let r = result {
                     Section {
                         VStack(alignment: .leading, spacing: 10) { Label(r.say, systemImage: r.good == nil ? "exclamationmark.triangle.fill" : "checkmark.seal.fill").font(.body.weight(.semibold)).foregroundStyle(r.good == nil ? Theme.ember : Theme.good).fixedSize(horizontal: false, vertical: true); SpreadBar(r: r).frame(height: 26) }.padding(.vertical, 6)
                     } footer: { Text(L("Verde: le tre misure dicono la stessa cosa. Grigio: non fidarti di quella zona della curva.")).font(.footnote).foregroundStyle(Theme.soft) }
-                    if r.good != nil { Section { CurveView(full: true) }; Section { MainButton(title: L("Usa questa misura"), icon: "checkmark") { dismiss() } } } else { Section { MainButton(title: L("Rifai le tre misure"), icon: "arrow.clockwise") { runs = []; result = nil; step = 2; go() } } }
+                    if r.good != nil { Section { CurveView(full: true) } }
                 }
             }
-        }.onDisappear { meter.cancel() }.sensoryFeedback(.success, trigger: runs.count)
+        }.foot { next }.onDisappear { meter.cancel() }.sensoryFeedback(.success, trigger: runs.count)
     }
-    private func card(_ t: String, _ s: String, _ icon: String, _ b: String, _ f: @escaping () -> Void) -> some View {
+    @ViewBuilder private var next: some View {
+        switch step {
+        case 0: MainButton(title: L("È collegato"), icon: "checkmark") { withAnimation { step = 1 } }
+        case 1: MainButton(title: L("È a posto"), icon: "checkmark") { withAnimation { step = 2; go() } }
+        case 2: if case .failed = meter.phase { MainButton(title: L("Riprova"), icon: "arrow.clockwise") { go() } }
+        default: if let r = result { if r.good != nil { MainButton(title: L("Usa questa misura"), icon: "checkmark") { dismiss() } } else { MainButton(title: L("Rifai le tre misure"), icon: "arrow.clockwise") { runs = []; result = nil; step = 2; go() } } }
+        }
+    }
+    private func card(_ t: String, _ s: String, _ icon: String) -> some View {
         Group {
-            Section { VStack(alignment: .leading, spacing: 10) { Image(systemName: icon).font(.largeTitle).foregroundStyle(Theme.blue); Text(t).font(.title3.weight(.bold)).foregroundStyle(Theme.ink); Text(s).font(.body).foregroundStyle(Theme.soft) }.fixedSize(horizontal: false, vertical: true).padding(.vertical, 6) }
-            Section { MainButton(title: b, icon: "checkmark") { withAnimation { f() } } }
+            Section { VStack(alignment: .leading, spacing: 10) { Image(systemName: icon).font(.title).foregroundStyle(Theme.blue); Text(t).font(.title3.weight(.bold)).foregroundStyle(Theme.ink); Text(s).font(.body).foregroundStyle(Theme.soft) }.fixedSize(horizontal: false, vertical: true).padding(.vertical, 6) }
         }
     }
     private func go() {
@@ -318,7 +323,7 @@ struct SpreadBar: View {
         Canvas { x, s in
             let n = r.spread.count, w: Double = Double(s.width) / Double(max(1, n)); guard n > 0 else { return }
             for k in 0..<n { let f = Audio.mf[k], ok = r.good.map { $0.contains(f) } ?? false; x.fill(Path(CGRect(x: Double(k) * w, y: 0, width: w + 0.6, height: 10)), with: .color(ok ? Theme.good : Theme.soft.opacity(0.35))) }
-            for f in [50.0, 200, 1000, 5000] { let u: Double = log(f / 20) / log(1000) * Double(s.width); x.draw(Text(f < 1000 ? "\(Int(f)) Hz" : "\(Int(f / 1000)) kHz").font(.caption2).foregroundStyle(Theme.soft), at: CGPoint(x: u, y: 19)) }
+            for f in [50.0, 200, 1000, 5000] { let u: Double = log(f / 20) / log(1000) * Double(s.width); x.draw(Text(f < 1000 ? "\(Int(f)) Hz" : "\(Int(f / 1000)) kHz").font(.footnote).foregroundStyle(Theme.soft), at: CGPoint(x: u, y: 19)) }
         }.accessibilityHidden(true)
     }
 }

@@ -150,7 +150,7 @@ struct PiecePage: View {
     }
     private func strip(_ l: Binding<[String]>, _ p: Binding<[PhotosPickerItem]>, _ add: String, _ to: String) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            if !l.wrappedValue.isEmpty { ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: 10) { ForEach(l.wrappedValue, id: \.self) { n in if let i = notes.image(n) { Button { big = Shot(id: n) } label: { Image(uiImage: i).resizable().scaledToFill().frame(width: 104, height: 104).clipShape(.rect(cornerRadius: 14)) }.buttonStyle(.plain).accessibilityLabel(Text(L("Foto"))) } } } } }
+            if !l.wrappedValue.isEmpty { ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: 10) { ForEach(l.wrappedValue, id: \.self) { n in if let i = notes.image(n) { Button { big = Shot(id: n) } label: { Image(uiImage: i).resizable().scaledToFill().frame(width: 104, height: 104).clipShape(.rect(cornerRadius: Theme.mid)) }.buttonStyle(.plain).accessibilityLabel(Text(L("Foto"))) } } } } }
             HStack(spacing: 18) { PhotosPicker(selection: p, maxSelectionCount: 6, matching: .images) { Label(add, systemImage: "photo") }; if Snap.can { Button(L("Scatta"), systemImage: "camera") { camera = to } } }.font(.subheadline.weight(.medium)).buttonStyle(.borderless).foregroundStyle(Theme.blue).frame(minHeight: 36)
         }.padding(.vertical, 4)
     }
@@ -327,7 +327,7 @@ struct RackCard: View {
         HStack(spacing: 8) { Text(L("Colore")).font(.subheadline).foregroundStyle(Theme.soft); Spacer(); ForEach(Array([(UInt32(0x222327), L("Nero")), (0xC3C2BD, L("Argento")), (0xCDB98C, L("Oro"))].enumerated()).filter { store.project.unit(q)?.tones.contains($0.offset) ?? true }, id: \.offset) { k, c in let on = store.project.tone(q, in: f) == k
             Button { withAnimation { store.edit { p in if let n = p.room.furniture.firstIndex(where: { $0.id == id }) { p.room.furniture[n].tones = (p.room.furniture[n].tones ?? [:]).merging([q.rawValue: k]) { $1 } } } } } label: { Circle().fill(Color(uiColor: UIColor(hex: c.0))).stroke(on ? Theme.blue : Color.primary.opacity(0.15), lineWidth: on ? 3 : 1).frame(width: 30, height: 30).frame(minWidth: 44, minHeight: 44).contentShape(.rect) }.buttonStyle(.plain).accessibilityLabel(Text(c.1)).accessibilityAddTraits(on ? .isSelected : []) } }
     }
-    private func chip(_ name: String, _ on: Bool, _ f: @escaping () -> Void) -> some View { Button(action: f) { Text(name).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.75).foregroundStyle(on ? Theme.onInk : Theme.ink).padding(.horizontal, 8).frame(maxWidth: .infinity, minHeight: 46).background(on ? Theme.touch : Theme.ink.opacity(0.06), in: .rect(cornerRadius: 14)).contentShape(.rect) }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : []) }
+    private func chip(_ name: String, _ on: Bool, _ f: @escaping () -> Void) -> some View { Button(action: f) { Text(name).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.75).foregroundStyle(on ? Theme.onInk : Theme.ink).padding(.horizontal, 8).frame(maxWidth: .infinity, minHeight: 46).background(on ? Theme.touch : Theme.ink.opacity(0.06), in: .rect(cornerRadius: Theme.mid)).contentShape(.rect) }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : []) }
     /// Uno solo per tipo: se sta già su un altro ripiano si sposta.
     private func put(_ q: Gear, _ s: Int) { withAnimation(.sala) { store.edit { $0.put(q, rack: id, at: s) } } }
 }
@@ -375,7 +375,7 @@ struct CabinetPage: View {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: 10)], spacing: 10) {
                         ForEach(Cabinet.allCases) { c in let on = f.frame == c
                             Button { withAnimation(.sala) { store.edit { p in if let k = p.room.furniture.firstIndex(where: { $0.id == id }), p.room.furniture[k].frame != c { lost = p.room.furniture[k].change(c); p.tidy() } } } } label: {
-                                VStack(spacing: 6) { Group { if let i = pics[c] { Image(uiImage: i).resizable().scaledToFit() } else { Color.clear } }.frame(height: 84); Text(c.name).font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.8); Text(L("\(num(c.size.w * 100, 0)) cm, \(c.slots.count) posti")).font(.caption).foregroundStyle(Theme.soft).lineLimit(1).minimumScaleFactor(0.8) }.frame(maxWidth: .infinity).padding(10).background(Theme.ink.opacity(0.05), in: .rect(cornerRadius: 18)).overlay { RoundedRectangle(cornerRadius: 18).strokeBorder(on ? Theme.blue : .clear, lineWidth: 2.5) }.contentShape(.rect)
+                                VStack(spacing: 6) { Group { if let i = pics[c] { Image(uiImage: i).resizable().scaledToFit() } else { Color.clear } }.frame(height: 84); Text(c.name).font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.8); Text(L("\(num(c.size.w * 100, 0)) cm, \(c.slots.count) posti")).font(.footnote).foregroundStyle(Theme.soft).lineLimit(1).minimumScaleFactor(0.8) }.frame(maxWidth: .infinity).padding(10).background(Theme.ink.opacity(0.05), in: .rect(cornerRadius: Theme.mid)).overlay { RoundedRectangle(cornerRadius: Theme.mid).strokeBorder(on ? Theme.blue : .clear, lineWidth: 2.5) }.contentShape(.rect)
                             }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
                         }
                     }.padding(.vertical, 6)
@@ -398,7 +398,6 @@ struct DreamPage: View {
         PanelForm {
             if p.other == nil {
                 Section { VStack(alignment: .leading, spacing: 8) { Text(L("L'impianto dei tuoi sogni, nella tua stanza")).font(.title3.weight(.bold)).foregroundStyle(Theme.ink); Text(L("Scegli le casse, l'ampli e il giradischi che vorresti, senza pensare al prezzo. Il tuo impianto vero resta al sicuro: torni indietro con un tocco.")).foregroundStyle(Theme.soft) }.fixedSize(horizontal: false, vertical: true).padding(.vertical, 4) }
-                Section { MainButton(title: L("Comincia a sognare"), icon: "sparkles") { withAnimation { store.dream(true) }; store.back = nil; store.panel = .gear } }
             } else {
                 Section { Switcher() }
                 if w.isEmpty { Section { Text(L("Per ora è uguale al tuo. Passa a Dei sogni e cambia casse, ampli o giradischi.")).foregroundStyle(Theme.soft) } }
@@ -410,7 +409,7 @@ struct DreamPage: View {
                     first
                 }
             }
-        }
+        }.foot { if p.other == nil { MainButton(title: L("Comincia a sognare"), icon: "sparkles") { withAnimation { store.dream(true) }; store.back = nil; store.panel = .gear } } }
         .task(id: w.map(\.id)) { guard !w.isEmpty else { worth = nil; return }; worth = nil; let q = store.project; let r = await Task.detached(priority: .userInitiated) { q.worth() }.value; if !Task.isCancelled { withAnimation { worth = r } } }
     }
     @ViewBuilder private var first: some View {
@@ -439,7 +438,7 @@ struct MoodPage: View {
     var body: some View {
         let m = store.project.air
         PanelForm {
-            Section { MainButton(title: L("Comincia la serata"), icon: "play.fill") { store.startEvening() } } footer: { Text(L("Luci basse, il disco che gira, i coni che si muovono. Metti la tua musica e lascia lo schermo acceso.")).font(.footnote).foregroundStyle(Theme.soft) }
+            Section {} footer: { Text(L("Luci basse, il disco che gira, i coni che si muovono. Metti la tua musica e lascia lo schermo acceso.")).font(.footnote).foregroundStyle(Theme.soft) }
             Section {
                 Toggle(L("Segui l'ora vera"), isOn: Binding(get: { m.live == true }, set: { on in withAnimation(.sala) { store.setMood { $0.live = on ? true : nil } } }))
                 if m.live != true { Picker(L("Ora"), selection: Binding(get: { m.sky }, set: { v in withAnimation(.sala) { store.setMood { $0.sky = v } } })) { ForEach(Mood.Sky.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented) }
@@ -457,7 +456,7 @@ struct MoodPage: View {
                 else { MoreRow(title: L("Aggiungi un camino"), detail: full ? L("Non c'è un muro libero abbastanza largo") : L("Il fuoco si muove e scalda la stanza"), icon: "flame") { hearth() } }
                 MoreRow(title: L("Aggiungi una lampada"), detail: L("Piantana, applique o lampadario"), icon: "lamp.floor") { store.open(.things) }
             } footer: { Text(L("Camino e lampade contano nel calcolo come gli altri mobili.")).font(.footnote).foregroundStyle(Theme.soft) }
-        }
+        }.foot { MainButton(title: L("Comincia la serata"), icon: "play.fill") { store.startEvening() } }
     }
 }
 /// Quello che resta sullo schermo durante la serata: niente, finché non tocchi.

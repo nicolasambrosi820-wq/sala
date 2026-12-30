@@ -35,16 +35,16 @@ struct ChamberPage: View {
                     LabeledContent(L("Su o giù di 15°, al taglio"), value: r.dip(c.passive.fc) < 0.5 ? L("non cala") : "−\(num(r.dip(c.passive.fc), 0)) dB")
                 }
                 Section(L("Cosa cambierei")) { ForEach(advice(c, r), id: \.self) { Text($0) } }
-                Section { Spread(side: r.side).frame(height: 170) } header: { Text(L("Dove va il suono")) } footer: { Text(L("In orizzontale le frequenze, in verticale i gradi di lato. Più è scuro, meno suono arriva: una cassa buona si scurisce piano, senza macchie.")).font(.footnote).foregroundStyle(Theme.soft) }
+                Section { Spread(side: r.side).frame(height: 170) } header: { Text(L("Dove va il suono")) } footer: { Text(L("Più è scuro, meno suono arriva di lato. Una cassa buona si scurisce piano, senza macchie.")).font(.footnote).foregroundStyle(Theme.soft) }
             }
             Section {
-                Text(L("Prova a cambiare")).font(.headline)
+                Text(L("Prova a cambiare")).font(.body.weight(.semibold))
                 NumberRow(label: L("Taglio"), unit: "Hz", value: store.number(\.passive.fc, 300...8000), digits: 0, range: 300...8000, quick: [1800, 2200, 2600, 3000])
                 Picker(L("Pendenza"), selection: store.bind(\.passive.slope)) { ForEach(Slope.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented)
                 Picker(L("Compensa il mobile"), selection: Binding(get: { c.passive.step ?? 0 }, set: { v in store.edit { $0.passive.step = v == 0 ? nil : v } })) { Text(L("No")).tag(0.0); ForEach([3.0, 4.5, 6], id: \.self) { Text("\(num($0, $0 == 4.5 ? 1 : 0)) dB").tag($0) } }
             } footer: { if let b = c.passive.baffle(c.step * 0.7) { Text(L("Una bobina da \(num(b.mH, 1)) mH e una resistenza da \(num(b.ohm, 1)) Ω in parallelo tra loro, in serie al woofer. La cassa suona \(num(c.passive.step ?? 0, 0)) dB più piano.")).font(.footnote).foregroundStyle(Theme.soft) } }
-            Section { real(false); real(true) } header: { Text(L("Altoparlanti veri")) } footer: { Text(L("Molti produttori danno il file .frd con la curva misurata: scaricalo dalla loro pagina e aprilo qui. Senza file, l'altoparlante è considerato perfetto.")).font(.footnote).foregroundStyle(Theme.soft) }
-            Section { if let u = URL(string: "https://www.spinorama.org") { Link(destination: u) { IconRow(title: L("Misure di casse vere"), detail: L("Su spinorama.org, si apre nel browser"), icon: "safari") } } } footer: { Text(L("Le curve della tua cassa sono calcolate, non misurate: altoparlanti ideali, della stessa forza, sul mobile che hai disegnato. Quella vera va misurata con un microfono.")).font(.footnote).foregroundStyle(Theme.soft) }
+            Section { real(false); real(true) } header: { Text(L("Altoparlanti veri")) } footer: { Text(L("Apri qui il file .frd del produttore. Senza, l'altoparlante è considerato perfetto.")).font(.footnote).foregroundStyle(Theme.soft) }
+            Section { if let u = URL(string: "https://www.spinorama.org") { Link(destination: u) { IconRow(title: L("Misure di casse vere"), detail: L("Su spinorama.org, si apre nel browser"), icon: "safari") } } } footer: { Text(L("Curve calcolate, non misurate, con altoparlanti ideali sul mobile che hai disegnato.")).font(.footnote).foregroundStyle(Theme.soft) }
         }
         .fileImporter(isPresented: $picking, allowedContentTypes: [.plainText, .commaSeparatedText, .data]) { load($0) }
         .alert(L("Non trovo una curva in questo file"), isPresented: $wrong) { Button("OK") {} } message: { Text(L("Serve un testo con due colonne: frequenza e livello in dB.")) }
@@ -85,7 +85,7 @@ struct ToneCurve: View {
             let l = 30.0, b = 20.0, W: Double = Double(s.width) - l, H: Double = Double(s.height) - b
             func X(_ f: Double) -> Double { l + W * log(f / 25) / log(800) }
             func Y(_ d: Double) -> Double { let t: Double = (10 - d) / 40; return 6 + (H - 6) * t }
-            for d in [10.0, 0, -10, -20, -30] { var p = Path(); p.move(to: CGPoint(x: l, y: Y(d))); p.addLine(to: CGPoint(x: Double(s.width), y: Y(d))); x.stroke(p, with: .color(.primary.opacity(d == 0 ? 0.22 : 0.08))); x.draw(Text("\(Int(d))").font(.caption).foregroundStyle(.secondary), at: CGPoint(x: l - 6, y: Y(d)), anchor: .trailing) }
+            for d in [10.0, 0, -10, -20, -30] { var p = Path(); p.move(to: CGPoint(x: l, y: Y(d))); p.addLine(to: CGPoint(x: Double(s.width), y: Y(d))); x.stroke(p, with: .color(.primary.opacity(d == 0 ? 0.22 : 0.08))); x.draw(Text("\(Int(d))").font(.footnote).foregroundStyle(.secondary), at: CGPoint(x: l - 6, y: Y(d)), anchor: .trailing) }
             for (f, t) in [(50.0, "50"), (200, "200"), (1000, "1k"), (5000, "5k")] { x.draw(Text(t).font(.caption).foregroundStyle(.secondary), at: CGPoint(x: X(f), y: Double(s.height)), anchor: .bottom) }; x.draw(Text("20 kHz").font(.caption).foregroundStyle(.secondary), at: CGPoint(x: s.width, y: s.height), anchor: .bottomTrailing)
             var c = x; c.clip(to: Path(CGRect(x: l, y: 0, width: W, height: H + 1)))
             func line(_ v: [Double], _ col: Color, _ w: Double, _ dash: [CGFloat] = []) { var p = Path(); for (i, d) in v.enumerated() { let q = CGPoint(x: X(Chamber.freqs[i]), y: Y(d)); if i == 0 { p.move(to: q) } else { p.addLine(to: q) } }; c.stroke(p, with: .color(col), style: StrokeStyle(lineWidth: w, lineCap: .round, lineJoin: .round, dash: dash)) }

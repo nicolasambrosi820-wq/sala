@@ -10,8 +10,13 @@ enum Theme {
     static func look(_ a: UInt32, _ b: UInt32, _ c: UInt32, _ d: UInt32) -> UIColor { fresh ? pair(c, d) : pair(a, b) }
     /// L'unico colore che dice "tocca qui".
     static let blue = Color(uiColor: pair(0x0A62DE, 0x5AA2FF))
-    /// Le misure del vestito nuovo: uno spazio tra le cose, uno dal bordo, un angolo per le schede.
+    /// Le misure di tutta l'app, solo qui. Uno spazio tra le cose e uno dal bordo.
     static let gap = 12.0, rim = 20.0, round = 28.0
+    /// Gli angoli sono tre: piccolo per i riquadri dentro una scheda, medio per figure e riquadri che si toccano, `round` per schede e pulsanti.
+    static let small: CGFloat = 10, mid: CGFloat = 18
+    /// Quanto è alto un pulsante pieno, ovunque.
+    static let tall: CGFloat = 50
+    // Le scritte sono quattro: title3 per i titoli, body per quello che si tocca, subheadline per spiegare, footnote per le note. In più title, per i nomi e i numeri grandi.
     static let back = Color(uiColor: look(0xF4F2EE, 0x141413, 0xF7F8FA, 0x0E0F11))
     static let ink = Color(uiColor: look(0x151515, 0xF3F0EA, 0x111214, 0xF4F5F7))
     static let onInk = Color(uiColor: pair(0xFFFFFF, 0x151515))
@@ -31,7 +36,7 @@ enum Theme {
 }
 extension View {
     /// Fondo dei pulsanti: pieno quello principale, chiaro col bordo gli altri. Uno solo per tutta l'app.
-    func key(_ main: Bool) -> some View { background { RoundedRectangle(cornerRadius: Theme.fresh ? 24 : 14, style: .continuous).fill(main ? Theme.touch : Theme.fresh ? Theme.ink.opacity(0.07) : Theme.quiet).strokeBorder(main || Theme.fresh ? Color.clear : Theme.edge, lineWidth: 1) }.contentShape(.rect) }
+    func key(_ main: Bool) -> some View { background { RoundedRectangle(cornerRadius: Theme.fresh ? Theme.round : 14, style: .continuous).fill(main ? Theme.touch : Theme.fresh ? Theme.ink.opacity(0.07) : Theme.quiet).strokeBorder(main || Theme.fresh ? Color.clear : Theme.edge, lineWidth: 1) }.contentShape(.rect) }
     /// Superficie della barra e delle schede sopra la stanza: quasi piena, non prende il colore di quello che c'è sotto.
     func plate<S: InsettableShape>(_ s: S) -> some View { background(s.fill(Theme.cell.opacity(0.96)).shadow(color: Color.black.opacity(0.14), radius: 16, y: 5)).overlay { s.strokeBorder(Theme.line.opacity(0.7), lineWidth: 0.5).allowsHitTesting(false) } }
 }
@@ -52,32 +57,34 @@ extension AnyTransition {
     static var swap: AnyTransition { .asymmetric(insertion: .opacity.animation(.smooth(duration: 0.24).delay(0.09)), removal: .opacity.animation(.easeOut(duration: 0.09))) }
 }
 
-extension Theme {
-    static let cardRadius: CGFloat = 20
-    static let primaryHeight: CGFloat = 54
-    static let primaryFont = Font.headline
-    static let elevation = Color.black.opacity(0.045)
+/// La croce per chiudere una pagina a tutto schermo: sempre in alto a destra, sempre uguale.
+struct CloseKey: View {
+    let action: () -> Void
+    var body: some View { Button(action: action) { Image(systemName: "xmark").font(.body.weight(.semibold)).foregroundStyle(Theme.ink).frame(width: 44, height: 44).glassEffect(.regular.interactive(), in: .circle) }.buttonStyle(.plain).accessibilityLabel(Text(L("Chiudi"))) }
 }
+/// Il pulsante pieno, per le pagine che usano i collegamenti.
 struct Primary119: ButtonStyle {
     @Environment(\.isEnabled) private var enabled
     func makeBody(configuration:Configuration) -> some View {
-        configuration.label.font(Theme.primaryFont)
+        configuration.label.font(.body.weight(.semibold))
             .multilineTextAlignment(.center).fixedSize(horizontal:false,vertical:true)
             .foregroundStyle(enabled ? Theme.onInk : Theme.ink)
             .padding(.horizontal,16).padding(.vertical,10)
-            .frame(maxWidth:.infinity,minHeight:Theme.primaryHeight,alignment:.center)
-            .background(enabled ? Theme.blue : Theme.quiet,in:Capsule())
-            .contentShape(Capsule()).opacity(configuration.isPressed ? 0.74 : 1)
+            .frame(maxWidth:.infinity,minHeight:Theme.tall,alignment:.center)
+            .background(enabled ? Theme.blue : Theme.quiet,in:.rect(cornerRadius:Theme.round))
+            .contentShape(.rect).opacity(configuration.isPressed ? 0.74 : 1)
     }
 }
 extension View {
     func cleanBar119() -> some View {
-        toolbarBackground(Theme.cell,for:.navigationBar)
-            .toolbarBackground(.visible,for:.navigationBar)
-            .navigationBarTitleDisplayMode(.inline).tint(Theme.blue)
+        navigationBarTitleDisplayMode(.inline).tint(Theme.blue)
     }
-    func fixedBar119() -> some View {
-        padding(.horizontal,Theme.rim).padding(.vertical,10)
-            .background(Theme.cell).overlay(alignment:.top) { Divider() }
-    }
+    /// Il pulsante pieno di una pagina: uno solo, fermo in basso, con sotto il fondo della pagina.
+    func foot<F: View>(@ViewBuilder _ f: () -> F) -> some View { safeAreaInset(edge: .bottom, spacing: 0) { f().fixedBar119() } }
+    func fixedBar119() -> some View { modifier(Bar119()) }
+}
+private struct Bar119: ViewModifier {
+    @Environment(\.horizontalSizeClass) private var width
+    /// Nel pannello di vetro dell'iPad il fondo è il vetro.
+    func body(content: Content) -> some View { content.padding(.horizontal, Theme.rim).padding(.vertical, 10).frame(maxWidth: .infinity).background { if width == .compact { Theme.form.ignoresSafeArea(edges: .bottom) } else { Rectangle().fill(.regularMaterial).ignoresSafeArea(edges: .bottom) } } }
 }

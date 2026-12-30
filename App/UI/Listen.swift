@@ -93,7 +93,7 @@ struct ListenPage: View {
         Page(title: L("Prima e dopo")) {
             Section {
                 VStack(spacing: 16) {
-                    Text(player.title).font(.headline).lineLimit(1)
+                    Text(player.title).font(.body.weight(.semibold)).lineLimit(1)
                     Button { player.toggle() } label: { Group { if player.busy { ProgressView().tint(.white) } else { Image(systemName: player.playing ? "pause.fill" : "play.fill").font(.title) } }.foregroundStyle(Theme.onInk).frame(width: 76, height: 76).background(Circle().fill(Theme.blue)).contentShape(.circle) }.buttonStyle(.plain).disabled(player.busy || player.ready == 0).accessibilityLabel(Text(player.playing ? L("Pausa") : L("Ascolta")))
                     if player.blind && player.ready >= 3 {
                         Picker("A/B",selection:$player.pick) {

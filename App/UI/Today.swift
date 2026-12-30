@@ -38,7 +38,7 @@ struct TodayPage: View {
         HStack(spacing: 13) {
             Sleeve(record: r, small: true).frame(width: 52 * r.kind.shape, height: 52).clipShape(.rect(cornerRadius: 4))
             VStack(alignment: .leading, spacing: 1) { Text(t).font(.subheadline).foregroundStyle(Theme.soft); Text(r.name).font(.body.weight(.semibold)).foregroundStyle(Theme.ink); if !r.artist.isEmpty { Text(r.artist).font(.subheadline).foregroundStyle(Theme.soft) } }
-            Spacer(minLength: 6); Image(systemName: "play.circle").font(.title2).foregroundStyle(Theme.blue)
+            Spacer(minLength: 6); Image(systemName: "play.circle").font(.title3).foregroundStyle(Theme.blue)
         }.contentShape(.rect).accessibilityElement(children: .combine)
     }
 }
@@ -54,15 +54,15 @@ struct QuizPage: View {
             if let q = quiz {
                 Section { picture(q) }.listRowBackground(Color.clear).listRowInsets(EdgeInsets())
                 Section { ForEach(q.options) { r in choice(r, q) } }
-                if done { Section { MainButton(title: L("Un altro"), icon: "arrow.right") { withAnimation(.sala) { next() } } } }
+                if done {  }
             } else { ContentUnavailableView(L("Servono quattro dischi"), systemImage: "questionmark.square", description: Text(L("Almeno uno con la foto della copertina."))) }
-        }.onAppear { if quiz == nil { next() } }.sensoryFeedback(.success, trigger: streak) { a, b in b > a }.sensoryFeedback(.error, trigger: wrong.count) { a, b in b > a }
+        }.foot { if quiz != nil, done { MainButton(title: L("Un altro"), icon: "arrow.right") { withAnimation(.sala) { next() } } } }.onAppear { if quiz == nil { next() } }.sensoryFeedback(.success, trigger: streak) { a, b in b > a }.sensoryFeedback(.error, trigger: wrong.count) { a, b in b > a }
     }
     private func next() { let seed: UInt64 = CommandLine.arguments.contains("-shot") ? 5 : UInt64.random(in: 1...UInt64.max); quiz = Notebook.shared.book.quiz(seed); wrong = []; done = false }
     private func picture(_ q: Taccuino.Quiz) -> some View {
         let zoom: Double = done ? 1 : max(1.6, 6 - Double(wrong.count) * 1.8), side = 250.0
         return VStack(spacing: 10) {
-            Sleeve(record: q.answer, small: true).frame(width: side, height: side).scaleEffect(zoom, anchor: UnitPoint(x: q.x, y: q.y)).frame(width: side, height: side).clipShape(.rect(cornerRadius: 10)).accessibilityLabel(Text(L("Un pezzo di copertina")))
+            Sleeve(record: q.answer, small: true).frame(width: side, height: side).scaleEffect(zoom, anchor: UnitPoint(x: q.x, y: q.y)).frame(width: side, height: side).clipShape(.rect(cornerRadius: Theme.small)).accessibilityLabel(Text(L("Un pezzo di copertina")))
             if streak > 1 { Text(L("\(streak) di fila")).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.blue) }
         }.frame(maxWidth: .infinity).padding(.vertical, 8)
     }
@@ -80,7 +80,7 @@ struct RecapPage: View {
     var body: some View {
         Page(title: L("Il tuo mese")) {
             if let r = Notebook.shared.book.recap() {
-                Section { RecapCard(recap: r).clipShape(.rect(cornerRadius: 20)).frame(maxWidth: .infinity) }.listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
+                Section { RecapCard(recap: r).clipShape(.rect(cornerRadius: Theme.mid)).frame(maxWidth: .infinity) }.listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
                 if let image { let i = Image(uiImage: image); Section { ShareLink(item: i, preview: SharePreview(L("Il tuo mese"), image: i)) { Label(L("Condividi"), systemImage: "square.and.arrow.up") } } }
             }
         }.task { if let r = Notebook.shared.book.recap() { let k = ImageRenderer(content: RecapCard(recap: r).frame(width: 360)); k.scale = 3; image = k.uiImage } }

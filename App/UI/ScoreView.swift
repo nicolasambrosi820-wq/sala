@@ -10,9 +10,9 @@ struct ScoreLine: View {
         if let s = store.score {
             Button { store.panel = .score } label: {
                 HStack(spacing: 10) {
-                    HStack(alignment: .firstTextBaseline, spacing: 3) { Text("\(s.total)").font(.title2.weight(.bold)).monospacedDigit().contentTransition(.numericText()).foregroundStyle(Theme.ink); Text(L("su 100")).font(.footnote).foregroundStyle(Theme.soft).lineLimit(1) }
+                    HStack(alignment: .firstTextBaseline, spacing: 3) { Text("\(s.total)").font(.title.weight(.bold)).monospacedDigit().contentTransition(.numericText()).foregroundStyle(Theme.ink); Text(L("su 100")).font(.footnote).foregroundStyle(Theme.soft).lineLimit(1) }
                     ScoreBar(value: s.total).frame(height: 6)
-                    Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Theme.soft)
+                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.soft)
                 }.frame(minHeight: 40).contentShape(.rect)
             }.buttonStyle(.plain).animation(.sala, value: s.total).accessibilityLabel(Text(L("Punteggio \(s.total) su 100, \(s.name)")))
         }
@@ -49,7 +49,7 @@ struct ScorePage: View {
                     }.foregroundStyle(Theme.ink).animation(.sala, value: s.total)
                     if !s.faults.isEmpty {
                         VStack(alignment: .leading, spacing: 0) {
-                            Text(L("Cosa toglie punti")).font(.title2.weight(.bold)).foregroundStyle(Theme.ink).padding(.bottom, 4)
+                            Text(L("Cosa toglie punti")).font(.title3.weight(.bold)).foregroundStyle(Theme.ink).padding(.bottom, 4)
                             ForEach(s.faults.prefix(4), id: \.part.id) { l in
                                 HStack(alignment: .firstTextBaseline, spacing: 14) {
                                     Text("−\(max(1, Int(l.points.rounded())))").font(.title3.weight(.bold)).monospacedDigit().foregroundStyle(Theme.ink).frame(width: 46, alignment: .leading)
@@ -64,12 +64,12 @@ struct ScorePage: View {
                         }
                     }
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(L("Come salire")).font(.title2.weight(.bold)).foregroundStyle(Theme.ink).padding(.bottom, 4)
+                        Text(L("Come salire")).font(.title3.weight(.bold)).foregroundStyle(Theme.ink).padding(.bottom, 4)
                         if let up {
                             ForEach(up, id: \.fix.id) { u in climb(u.gain, u.fix.act.isEmpty ? u.fix.name : u.fix.act, u.fix.buy ? L("Da comprare") : L("Gratis")) { close(); withAnimation { store.pick(u.fix) } } }
                             if let amp { climb(amp.gain, L("Un ampli da circa \(amp.watt) W"), L("Il tuo non basta per queste casse a questa distanza")) { store.panel = .pickAmp } }
-                            if up.isEmpty, amp == nil { Text(s.total < 80 ? L("Spostando le cose non si guadagna altro. Resta quello che leggi qui sopra.") : L("Con quello che hai è già messo al meglio.")).font(.callout).foregroundStyle(Theme.soft).padding(.vertical, 10) }
-                        } else { HStack(spacing: 10) { ProgressView(); Text(L("Provo ogni mossa nella tua stanza")).font(.callout).foregroundStyle(Theme.soft) }.padding(.vertical, 14) }
+                            if up.isEmpty, amp == nil { Text(s.total < 80 ? L("Spostando le cose non si guadagna altro. Resta quello che leggi qui sopra.") : L("Con quello che hai è già messo al meglio.")).font(.subheadline).foregroundStyle(Theme.soft).padding(.vertical, 10) }
+                        } else { HStack(spacing: 10) { ProgressView(); Text(L("Provo ogni mossa nella tua stanza")).font(.subheadline).foregroundStyle(Theme.soft) }.padding(.vertical, 14) }
                     }
                     ExamList(toMove: { close(); store.go(.better) })
                     Fold(title: L("Da cosa è fatto")) {
@@ -81,7 +81,7 @@ struct ScorePage: View {
                         }
                     }
                     if store.project.amp.model == nil, !store.project.speaker.active { Text(L("Scegli il tuo ampli per contare anche la potenza.")).font(.footnote).foregroundStyle(Theme.soft) }
-                }.padding(.horizontal, 24).padding(.top, 8).padding(.bottom, 32).frame(maxWidth: .infinity, alignment: .leading)
+                }.padding(.horizontal, Theme.rim).padding(.top, 8).padding(.bottom, 32).frame(maxWidth: .infinity, alignment: .leading)
             }.scrollIndicators(.hidden).background(Theme.form).onAppear { store.panelNeed = 0 }
         } else { ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity) }
     }

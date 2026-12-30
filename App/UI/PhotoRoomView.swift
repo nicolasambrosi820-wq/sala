@@ -31,7 +31,7 @@ struct PhotoRoomView: View {
         VStack(spacing: 0) {
             HStack {
                 Button(L("Indietro"), systemImage: "chevron.left") { back() }.labelStyle(.iconOnly).font(.title3.weight(.medium)).foregroundStyle(Theme.ink).frame(width: 44, height: 44).opacity(stage == .pick ? 0 : 1).disabled(stage == .pick).buttonStyle(.plain)
-                Spacer(); Text(L("Stanza da una foto")).font(.headline); Spacer()
+                Spacer(); Text(L("Stanza da una foto")).font(.body.weight(.semibold)); Spacer()
                 Button(L("Chiudi"), systemImage: "xmark") { dismiss() }.labelStyle(.iconOnly).font(.title3.weight(.medium)).foregroundStyle(Theme.ink).frame(width: 44, height: 44).buttonStyle(.plain)
             }
             .padding(.horizontal, 16).padding(.vertical, 8)
@@ -94,29 +94,29 @@ struct PhotoRoomView: View {
             switch stage {
             case .pick:
                 if let p = problem { Text(p).foregroundStyle(Color.orange) }
-                PhotosPicker(selection: $item, matching: .images) { HStack(spacing: 9) { if busy { ProgressView().tint(Theme.onInk) } else { Image(systemName: "photo") }; Text(L("Scegli la foto")) }.font(.body.weight(.semibold)).foregroundStyle(Theme.onInk).frame(maxWidth: .infinity, minHeight: 54).background(RoundedRectangle(cornerRadius: 14).fill(Theme.ink)).contentShape(.rect) }.buttonStyle(.plain).disabled(busy)
-                Button { smart = true } label: { HStack(spacing: 8) { Image(systemName: "sparkles"); Text(L("Fallo fare a un'IA, con più foto")); Text("beta").font(.caption.weight(.semibold)).foregroundStyle(Theme.ember) }.font(.body.weight(.semibold)).foregroundStyle(Theme.ink).frame(maxWidth: .infinity, minHeight: 54).key(false).contentShape(.rect) }.buttonStyle(.plain)
+                PhotosPicker(selection: $item, matching: .images) { HStack(spacing: 9) { if busy { ProgressView().tint(Theme.onInk) } else { Image(systemName: "photo") }; Text(L("Scegli la foto")) }.font(.body.weight(.semibold)).foregroundStyle(Theme.onInk).frame(maxWidth: .infinity, minHeight: 54).background(RoundedRectangle(cornerRadius: Theme.mid).fill(Theme.ink)).contentShape(.rect) }.buttonStyle(.plain).disabled(busy)
+                Button { smart = true } label: { HStack(spacing: 8) { Image(systemName: "sparkles"); Text(L("Fallo fare a un'IA, con più foto")); Text("beta").font(.footnote.weight(.semibold)).foregroundStyle(Theme.ember) }.font(.body.weight(.semibold)).foregroundStyle(Theme.ink).frame(maxWidth: .infinity, minHeight: 54).key(false).contentShape(.rect) }.buttonStyle(.plain)
             case .corners:
-                Text(L("Trascina i punti sui 4 angoli della parete di fondo")).font(.headline)
+                Text(L("Trascina i punti sui 4 angoli della parete di fondo")).font(.body.weight(.semibold))
                 Text(problem ?? L("Due in alto dove tocca il soffitto, due in basso dove tocca il pavimento. Se un mobile copre l'angolo, metti il punto dove sarebbe.")).font(.subheadline).foregroundStyle(problem == nil ? Color.secondary : Color.orange)
                 go(L("Avanti"), "arrow.right") { measure() }
             case .sizes:
-                Text(L("Controlla le misure")).font(.headline)
+                Text(L("Controlla le misure")).font(.body.weight(.semibold))
                 field(L("Altezza del soffitto"), $height) { solve(); }
                 field(L("Larghezza della parete"), $width) {}
                 field(L("Profondità"), $depth) {}
                 Text(L("Scrivi l'altezza vera: le altre si ricalcolano da quella. La profondità è la distanza da cui hai scattato, più lo spazio dietro di te.")).font(.subheadline).foregroundStyle(Theme.soft)
                 go(L("Aggiungi i mobili"), "sofa") { stage = .things }
             case .things:
-                Text(kind == nil ? L("Che mobile vedi?") : first == nil ? L("\(kind!.name): tocca l'angolo davanti in basso a sinistra") : L("Ora quello a destra")).font(.headline)
+                Text(kind == nil ? L("Che mobile vedi?") : first == nil ? L("\(kind!.name): tocca l'angolo davanti in basso a sinistra") : L("Ora quello a destra")).font(.body.weight(.semibold))
                 ScrollView(.horizontal) { HStack(spacing: 8) { ForEach(order) { k in Button { kind = kind == k ? nil : k; first = nil } label: { Label(k.name, systemImage: k.icon).font(.subheadline.weight(.medium)).padding(.horizontal, 13).frame(height: 38).foregroundStyle(kind == k ? Color.white : Color.primary).background(Capsule().fill(kind == k ? Theme.ember : Theme.cell)) }.buttonStyle(.plain) } } }.scrollIndicators(.hidden)
                 if let p = problem { Text(p).font(.subheadline).foregroundStyle(Color.orange) } else if !found.isEmpty, things.isEmpty { Text(L("Per primi quelli che mi sembra di riconoscere nella foto.")).font(.subheadline).foregroundStyle(Theme.soft) }
                 HStack(spacing: 12) { if !things.isEmpty { Button(L("Togli l'ultimo"), systemImage: "arrow.uturn.backward") { things.removeLast() }.buttonStyle(.plain) }; go(L("Crea la stanza"), "checkmark") { finish() } }
             }
         }
-        .padding(.horizontal, 24).padding(.vertical, 16).frame(maxWidth: 560)
+        .padding(.horizontal, Theme.rim).padding(.vertical, 16).frame(maxWidth: 560)
     }
-    private func go(_ t: String, _ i: String, _ f: @escaping () -> Void) -> some View { Button(action: f) { HStack(spacing: 9) { Text(t); Image(systemName: i) }.font(.body.weight(.semibold)).foregroundStyle(Theme.onInk).frame(maxWidth: .infinity, minHeight: 54).background(RoundedRectangle(cornerRadius: 14).fill(Theme.ink)).contentShape(.rect) }.buttonStyle(.plain) }
+    private func go(_ t: String, _ i: String, _ f: @escaping () -> Void) -> some View { Button(action: f) { HStack(spacing: 9) { Text(t); Image(systemName: i) }.font(.body.weight(.semibold)).foregroundStyle(Theme.onInk).frame(maxWidth: .infinity, minHeight: 54).background(RoundedRectangle(cornerRadius: Theme.mid).fill(Theme.ink)).contentShape(.rect) }.buttonStyle(.plain) }
     private func field(_ t: String, _ v: Binding<Double>, _ then: @escaping () -> Void) -> some View { NumberRow(label: t, unit: "m", value: Binding(get: { v.wrappedValue }, set: { v.wrappedValue = min(15, max(1.5, $0)); then() }), range: 1.5...15, quick: t.hasPrefix("Altezza") ? [2.4, 2.7, 3, 3.3] : []) }
     private var order: [FurnitureKind] { found + FurnitureKind.allCases.filter { !found.contains($0) } }
 

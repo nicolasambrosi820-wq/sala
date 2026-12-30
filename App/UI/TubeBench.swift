@@ -134,7 +134,7 @@ struct TubeRoom: View {
                 foot
             }.padding(18).glassEffect(.regular, in: .rect(cornerRadius: Theme.round)).environment(\.colorScheme, b.on ? .dark : scheme).padding(.horizontal, 12).padding(.bottom, 10).frame(maxWidth: 560).onGeometryChange(for: Double.self) { Double($0.size.height) } action: { high = $0 + 20 }
         }
-        .background(Theme.back.ignoresSafeArea()).overlay(alignment: .topTrailing) { Button { dismiss() } label: { Image(systemName: "xmark").font(.body.weight(.semibold)).foregroundStyle(Theme.ink).frame(width: 44, height: 44).glassEffect(.regular.interactive(), in: .circle) }.buttonStyle(.plain).padding(16).accessibilityLabel(Text(L("Chiudi"))) }
+        .background(Theme.back.ignoresSafeArea()).overlay(alignment: .topTrailing) { CloseKey { dismiss() }.padding(16).accessibilityLabel(Text(L("Chiudi"))) }
         .sensoryFeedback(.success, trigger: b.on) { _, on in on }
     }
     private var part: AmpPart { AmpPart.path[min(b.look, AmpPart.path.count - 1)] }
@@ -149,7 +149,7 @@ struct TubeRoom: View {
             HStack(spacing: 10) { if b.look > 0 { RoundKey(icon: "chevron.left", name: L("Indietro")) { withAnimation(.sala) { b.look -= 1 } } }; if b.look + 1 < AmpPart.path.count { BigButton(title: L("Segui il segnale"), icon: "arrow.right") { withAnimation(.sala) { b.look += 1 } } } else { BigButton(title: L("Accendilo"), icon: "power") { light() } } }
         } else if b.ready { BigButton(title: L("Accendilo"), icon: "power") { light() } }
         else if kind == .monta, b.held == nil {
-            HStack(alignment: .top, spacing: 10) { ForEach(b.choices) { p in Button { withAnimation(.sala) { hint = b.take(p) } } label: { VStack(spacing: 4) { if let i = Cover.image("p_" + p.rawValue) { Image(uiImage: i).resizable().scaledToFit().frame(height: 84) }; Text(p.short).font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink).multilineTextAlignment(.center).lineLimit(2, reservesSpace: true) }.padding(8).frame(maxWidth: .infinity).background(Theme.cell.opacity(0.85), in: .rect(cornerRadius: 18, style: .continuous)).contentShape(.rect) }.buttonStyle(Press()).accessibilityLabel(Text(p.name)) } }
+            HStack(alignment: .top, spacing: 10) { ForEach(b.choices) { p in Button { withAnimation(.sala) { hint = b.take(p) } } label: { VStack(spacing: 4) { if let i = Cover.image("p_" + p.rawValue) { Image(uiImage: i).resizable().scaledToFit().frame(height: 84) }; Text(p.short).font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink).multilineTextAlignment(.center).lineLimit(2, reservesSpace: true) }.padding(8).frame(maxWidth: .infinity).background(Theme.cell.opacity(0.85), in: .rect(cornerRadius: Theme.mid, style: .continuous)).contentShape(.rect) }.buttonStyle(Press()).accessibilityLabel(Text(p.name)) } }
         } else if UIAccessibility.isVoiceOverRunning { BigButton(title: L("Fatto")) { withAnimation(.sala) { b.settle() } } }
     }
     private func light() { withAnimation(.sala) { b.on = true }; Notebook.shared.edit { $0.feats.insert("officina." + kind.rawValue) } }

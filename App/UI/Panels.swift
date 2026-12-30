@@ -90,7 +90,7 @@ struct MainButton: View {
     var busy = false
     let action: () -> Void
     var body: some View {
-        Button(action: action) { HStack(spacing: 9) { if busy { ProgressView().tint(Theme.onInk) } else { Image(systemName: icon) }; Text(title) }.font(.body.weight(.semibold)).foregroundStyle(Theme.onInk).frame(maxWidth: .infinity, minHeight: 50).key(true).contentShape(.rect) }
+        Button(action: action) { HStack(spacing: 9) { if busy { ProgressView().tint(Theme.onInk) } else { Image(systemName: icon) }; Text(title) }.font(.body.weight(.semibold)).foregroundStyle(Theme.onInk).frame(maxWidth: .infinity, minHeight: Theme.tall).key(true).contentShape(.rect) }
             .buttonStyle(.plain).disabled(busy).opacity(busy ? 0.6 : 1).listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)).listRowBackground(Color.clear).listRowSeparator(.hidden)
     }
 }
@@ -104,7 +104,7 @@ struct PanelForm<C: View>: View {
     private var clear: Bool { width != .compact }
     @ViewBuilder var content: () -> C
     var body: some View { Form { Group { content() }.listRowBackground(Theme.cell).listRowSeparatorTint(Theme.line) }.scrollContentBackground(.hidden).contentMargins(.top, 6, for: .scrollContent).listSectionSpacing(16)
-        .onScrollGeometryChange(for: Double.self) { Double($0.contentSize.height + $0.contentInsets.top) } action: { _, n in own = n; Store.shared.panelNeed = n }.onAppear { if own > 0 { Store.shared.panelNeed = own } }.background(clear ? Color.clear : Theme.form).containerBackground(.clear, for: .navigation) }
+        .onScrollGeometryChange(for: Double.self) { Double($0.contentSize.height + $0.contentInsets.top + max(0, $0.contentInsets.bottom - 40)) } action: { _, n in own = n; Store.shared.panelNeed = n }.onAppear { if own > 0 { Store.shared.panelNeed = own } }.background(clear ? Color.clear : Theme.form).containerBackground(.clear, for: .navigation) }
 }
 
 /// Quanto vale uno scatto e fin dove si va, in base all'unità.
@@ -137,7 +137,7 @@ struct ValuePill: View {
     var body: some View {
         HStack(spacing: 0) {
             key("minus", -1)
-            Text(text).fontWeight(.medium).monospacedDigit().foregroundStyle(open || scrubbing ? Theme.onInk : Theme.ink).lineLimit(1).minimumScaleFactor(0.7).frame(minWidth: 66, minHeight: 34).padding(.horizontal, 4).background(RoundedRectangle(cornerRadius: 10).fill(open || scrubbing ? Theme.touch : Color.clear)).contentShape(.rect)
+            Text(text).fontWeight(.medium).monospacedDigit().foregroundStyle(open || scrubbing ? Theme.onInk : Theme.ink).lineLimit(1).minimumScaleFactor(0.7).frame(minWidth: 66, minHeight: 34).padding(.horizontal, 4).background(RoundedRectangle(cornerRadius: Theme.small).fill(open || scrubbing ? Theme.touch : Color.clear)).contentShape(.rect)
                 .onTapGesture(perform: tap)
                 .highPriorityGesture(DragGesture(minimumDistance: 6).updating($scrubbing) { _, s, _ in s = true }.onChanged { v in
                     guard abs(v.translation.width) > abs(v.translation.height) || from != nil else { return }
@@ -206,7 +206,7 @@ struct NumberRow: View {
             if open {
                 Ruler(tick: s.tick, range: r, major: 10, value: $value)
                 HStack(spacing: 6) {
-                    if typing { TextField(label, value: Binding(get: { value }, set: { value = min(r.upperBound, max(r.lowerBound, $0)) }), format: .number.precision(.fractionLength(0...digits))).keyboardType(.decimalPad).multilineTextAlignment(.center).focused($on).frame(height: 34).background(RoundedRectangle(cornerRadius: 10).fill(Theme.pill)); Button(L("Fine")) { on = false; typing = false }.fontWeight(.semibold).buttonStyle(.borderless) }
+                    if typing { TextField(label, value: Binding(get: { value }, set: { value = min(r.upperBound, max(r.lowerBound, $0)) }), format: .number.precision(.fractionLength(0...digits))).keyboardType(.decimalPad).multilineTextAlignment(.center).focused($on).frame(height: 34).background(RoundedRectangle(cornerRadius: Theme.small).fill(Theme.pill)); Button(L("Fine")) { on = false; typing = false }.fontWeight(.semibold).buttonStyle(.borderless) }
                     else {
                         ForEach(picks, id: \.self) { q in Button(show(q)) { withAnimation(.sala) { value = q } }.font(.footnote.weight(.medium)).buttonStyle(.bordered).controlSize(.small).lineLimit(1).minimumScaleFactor(0.7) }
                         Spacer(minLength: 0); Button(L("Scrivi il numero"), systemImage: "keyboard") { typing = true; on = true }.labelStyle(.iconOnly).buttonStyle(.borderless)
@@ -344,7 +344,7 @@ struct OpeningsPage: View {
         }.navigationDestination(item: $made) { OpeningEditor(id: $0) }
     }
     private func new(_ k: Opening.Kind, _ t: String, _ icon: String) -> some View {
-        Button { let old = Set(store.project.room.openings.map(\.id)); add(k); made = store.project.room.openings.first { !old.contains($0.id) }?.id } label: { VStack(spacing: 6) { Image(systemName: icon).font(.title2).foregroundStyle(Theme.blue).frame(height: 30); Text(t).font(.footnote.weight(.medium)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.8) }.frame(maxWidth: .infinity, minHeight: 78).background(Theme.ink.opacity(0.05), in: .rect(cornerRadius: 16)).contentShape(.rect) }.buttonStyle(.plain)
+        Button { let old = Set(store.project.room.openings.map(\.id)); add(k); made = store.project.room.openings.first { !old.contains($0.id) }?.id } label: { VStack(spacing: 6) { Image(systemName: icon).font(.title3).foregroundStyle(Theme.blue).frame(height: 30); Text(t).font(.footnote.weight(.medium)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.8) }.frame(maxWidth: .infinity, minHeight: 78).background(Theme.ink.opacity(0.05), in: .rect(cornerRadius: Theme.mid)).contentShape(.rect) }.buttonStyle(.plain)
     }
     private func add(_ k: Opening.Kind) { store.edit { p in let w = k == .porta ? 0.8 : 1.2; func free(_ i: Int) -> Double { p.room.length(i) - p.room.openings.filter { $0.wall == i }.map(\.w).reduce(0, +) }; let i = p.room.poly.indices.max { free($0) < free($1) } ?? 0, l = p.room.length(i); let s = stride(from: w / 2 + 0.1, through: max(w / 2 + 0.1, l - w / 2), by: 0.1).first { v in !p.room.openings.contains { $0.wall == i && abs($0.s - v) < ($0.w + w) / 2 + 0.1 } } ?? l / 2; p.room.openings.append(Opening(kind: k, wall: i, s: s, w: w, h: k == .finestra ? 1.2 : 2.1, z: k == .finestra ? 0.9 : 0)); p.tidy() } }
 }
@@ -383,7 +383,7 @@ struct WallPanel: View {
             Section {
                 ForEach(Mat.allCases) { m in
                     Button { store.edit { if $0.room.walls.indices.contains(index) { $0.room.walls[index] = m; $0.room.knock = true } } } label: {
-                        HStack(spacing: 12) { RoundedRectangle(cornerRadius: 8).fill(Color(uiColor: UIColor(hex: m.hex))).strokeBorder(.primary.opacity(0.12)).frame(width: 34, height: 34); Text(Ld(m.name)).foregroundStyle(Color.primary); Spacer(); if m == now { Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(Theme.ink) } }.contentShape(.rect)
+                        HStack(spacing: 12) { RoundedRectangle(cornerRadius: Theme.small).fill(Color(uiColor: UIColor(hex: m.hex))).strokeBorder(.primary.opacity(0.12)).frame(width: 34, height: 34); Text(Ld(m.name)).foregroundStyle(Color.primary); Spacer(); if m == now { Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(Theme.ink) } }.contentShape(.rect)
                     }.buttonStyle(.plain)
                 }
             }
@@ -445,7 +445,7 @@ struct FormatPage: View {
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                     ForEach(Format.allCases) { f in
                         let on = f == p.shownFormat
-                        Button { withAnimation { store.use(f) } } label: { VStack(spacing: 3) { Text(f.rawValue).font(.title3.weight(.semibold)).monospacedDigit(); Text(f.atmos ? "Atmos" : f.parts[0] <= 2 ? L("Musica") : L("Film")).font(.footnote).opacity(0.75) }.foregroundStyle(on ? Theme.onInk : Theme.ink).frame(maxWidth: .infinity, minHeight: 66).background(RoundedRectangle(cornerRadius: 16).fill(on ? Theme.ink : Theme.quiet)) }.buttonStyle(.plain)
+                        Button { withAnimation { store.use(f) } } label: { VStack(spacing: 3) { Text(f.rawValue).font(.title3.weight(.semibold)).monospacedDigit(); Text(f.atmos ? "Atmos" : f.parts[0] <= 2 ? L("Musica") : L("Film")).font(.footnote).opacity(0.75) }.foregroundStyle(on ? Theme.onInk : Theme.ink).frame(maxWidth: .infinity, minHeight: 66).background(RoundedRectangle(cornerRadius: Theme.mid).fill(on ? Theme.ink : Theme.quiet)) }.buttonStyle(.plain)
                     }
                 }
                 .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)).listRowBackground(Color.clear)
@@ -527,7 +527,7 @@ struct AmpPage: View {
             Section {
                 VStack(alignment: .leading, spacing: 8) {
                     if let m = p.amp.model, let i = Portrait.photo(m.full) { Image(uiImage: i).resizable().scaledToFit().frame(maxWidth: .infinity).frame(height: 150).accessibilityHidden(true) }
-                    Text(p.amp.model == nil ? (p.speaker.active ? L("Non ti serve") : L("Che ampli hai?")) : p.ampVerdict?.title ?? "").font(.title.weight(.bold)).tracking(-0.4).foregroundStyle(v == nil || v?.level == .good ? Theme.ink : Theme.ember)
+                    Text(p.amp.model == nil ? (p.speaker.active ? L("Non ti serve") : L("Che ampli hai?")) : p.ampVerdict?.title ?? "").font(.title3.weight(.bold)).tracking(-0.4).foregroundStyle(v == nil || v?.level == .good ? Theme.ink : Theme.ember)
                     if let v { ForEach(v.why, id: \.self) { Text($0).font(.body).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) }; Text(L("Il timbro è gusto: quello non si calcola.")).font(.footnote).foregroundStyle(Theme.soft) } else { Text(p.ampSay).font(.body).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) }
                 }.padding(.vertical, 4)
             }
@@ -564,15 +564,15 @@ struct AmpCatalog: View {
         let list = Amps.all.filter { m in words.allSatisfy { m.label.localizedCaseInsensitiveContains($0) } && (!fit || { var q = p; q.pick(m); return q.ampOK }()) }
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                HStack(spacing: 10) { Image(systemName: "magnifyingglass").foregroundStyle(Theme.soft); TextField(L("Marca o modello"), text: $query).font(.body).autocorrectionDisabled() }.padding(.horizontal, 14).frame(height: 50).overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.soft.opacity(0.6), lineWidth: 1) }
+                HStack(spacing: 10) { Image(systemName: "magnifyingglass").foregroundStyle(Theme.soft); TextField(L("Marca o modello"), text: $query).font(.body).autocorrectionDisabled() }.padding(.horizontal, 14).frame(height: 50).overlay { RoundedRectangle(cornerRadius: Theme.mid).strokeBorder(Theme.soft.opacity(0.6), lineWidth: 1) }
                 Toggle(L("Solo quelli che ti bastano"), isOn: $fit).font(.subheadline.weight(.semibold)).tint(Theme.touch)
                 if list.isEmpty { Text(L("Non c'è. Scrivi i watt a mano nella pagina dell'ampli.")).foregroundStyle(Theme.soft) }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 16)], spacing: 26) { ForEach(list) { m in cell(m, m.id == on) } }
                 Text(L("Watt e misure indicativi. Il segno indica quelli ricontrollati sulla scheda. Le immagini sono disegni.")).font(.footnote).foregroundStyle(Theme.soft)
-            }.padding(.horizontal, 24).padding(.top, 8).padding(.bottom, 20)
+            }.padding(.horizontal, Theme.rim).padding(.top, 8).padding(.bottom, 20)
         }
         .onAppear { store.panelNeed = 0 }.background(Theme.form).navigationTitle(L("Amplificatori")).navigationBarTitleDisplayMode(.inline)
-        .safeAreaInset(edge: .bottom, spacing: 0) { if let m = Amps.all.first(where: { $0.id == on }) { VStack(spacing: 0) { Theme.line.frame(height: 1); BigButton(title: L("È questo")) { store.edit { $0.pick(m) }; store.mark("ampli"); if let done { done() } else { dismiss() } }.padding(.horizontal, 24).padding(.vertical, 12) }.background(Theme.form) } }
+        .safeAreaInset(edge: .bottom, spacing: 0) { if let m = Amps.all.first(where: { $0.id == on }) { BigButton(title: L("È questo")) { store.edit { $0.pick(m) }; store.mark("ampli"); if let done { done() } else { dismiss() } }.fixedBar119() } }
     }
     /// Modelli che per ora usano il disegno di un fratello della stessa serie.
     private static let rough: Set<String> = ["Yamaha_A_S301", "Yamaha_A_S701", "Yamaha_A_S801", "Yamaha_RX_V4A", "Yamaha_RX_V6A", "Emotiva_BasX_A2", "Emotiva_BasX_A300", "Denon_AVR_X3800H", "Denon_AVC_X4800H"]
@@ -580,7 +580,7 @@ struct AmpCatalog: View {
         Button { chosen = m.id; Rete.shared.want(Cotta.slug(m.full)) } label: {
             VStack(spacing: 4) {
                 Group { if let i = Portrait.photo(m.full) { Image(uiImage: i).resizable().scaledToFit() } else { Image(systemName: "amplifier").font(.system(size: 40)).foregroundStyle(Theme.soft) } }.frame(height: 100).accessibilityHidden(true)
-                HStack(spacing: 7) { if on { Circle().fill(Theme.touch).frame(width: 9, height: 9) }; Text(Ld(m.name)).font(.callout.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.7) }
+                HStack(spacing: 7) { if on { Circle().fill(Theme.touch).frame(width: 9, height: 9) }; Text(Ld(m.name)).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.7) }
                 Text(Ld(m.brand)).font(.footnote).foregroundStyle(Theme.soft)
                 if Self.rough.contains(Cotta.slug(m.full)) { Text(L("Forma indicativa")).font(.footnote).foregroundStyle(Theme.soft) }
                 HStack(spacing: 4) { Text("\(m.channels) × \(num(m.w8, 0)) W"); if m.seen { Image(systemName: "checkmark.seal").accessibilityLabel(Text(L("Dati controllati"))) } }.font(.footnote).foregroundStyle(Theme.soft)
@@ -627,9 +627,9 @@ struct CatalogView: View {
                 HStack(spacing: 10) {
                     Image(systemName: "magnifyingglass").foregroundStyle(Theme.soft); TextField(L("Marca o modello"), text: $query).font(.body).autocorrectionDisabled()
                     if !query.isEmpty { Button { query = "" } label: { Image(systemName: "xmark").font(.footnote.weight(.semibold)).foregroundStyle(Theme.soft).frame(width: 36, height: 36).contentShape(.rect) }.buttonStyle(.plain).accessibilityLabel(Text(L("Cancella"))) }
-                }.padding(.horizontal, 14).frame(height: 50).overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.soft.opacity(0.6), lineWidth: 1) }
+                }.padding(.horizontal, 14).frame(height: 50).overlay { RoundedRectangle(cornerRadius: Theme.mid).strokeBorder(Theme.soft.opacity(0.6), lineWidth: 1) }
                 ScrollViewReader { q in
-                    ScrollView(.horizontal) { HStack(spacing: 8) { chip(L("Tutte"), nil); ForEach(brands, id: \.self) { chip($0, $0) } }.padding(.horizontal, 24) }.scrollIndicators(.hidden).padding(.horizontal, -24)
+                    ScrollView(.horizontal) { HStack(spacing: 8) { chip(L("Tutte"), nil); ForEach(brands, id: \.self) { chip($0, $0) } }.padding(.horizontal, Theme.rim) }.scrollIndicators(.hidden).padding(.horizontal, -Theme.rim)
                         .onAppear { if let b = brand { q.scrollTo(b, anchor: .center) } }
                 }
                 if query.isEmpty, brand == nil, let r = role { mine(r) }
@@ -637,16 +637,16 @@ struct CatalogView: View {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 16)], spacing: 26) { ForEach(shown) { m in cell(m, m.id == on) } }
                 Text(L("Il segno indica le misure ricontrollate sulla scheda. Le immagini sono disegni, non foto del prodotto.")).font(.footnote).foregroundStyle(Theme.soft)
                 Shelf()
-            }.padding(.horizontal, 24).padding(.top, 8).padding(.bottom, 20)
+            }.padding(.horizontal, Theme.rim).padding(.top, 8).padding(.bottom, 20)
         }
         .onAppear { store.panelNeed = 0 }.background(Theme.form).navigationTitle(title).navigationBarTitleDisplayMode(.inline)
-        .safeAreaInset(edge: .bottom, spacing: 0) { if let m = list.first(where: { $0.id == on }) { VStack(spacing: 0) { Theme.line.frame(height: 1); BigButton(title: role == .sub ? L("È questo") : L("Sono queste")) { pick(m); dismiss() }.padding(.horizontal, 24).padding(.vertical, 12) }.background(Theme.form) } }
+        .safeAreaInset(edge: .bottom, spacing: 0) { if let m = list.first(where: { $0.id == on }) { BigButton(title: role == .sub ? L("È questo") : L("Sono queste")) { pick(m); dismiss() }.fixedBar119() } }
     }
     private func cell(_ m: SpeakerModel, _ on: Bool) -> some View {
         Button { chosen = m.id; Rete.shared.want(Cotta.slug(m)) } label: {
             VStack(spacing: 4) {
                 Portrait(m: m).frame(height: 150)
-                HStack(spacing: 7) { if on { Circle().fill(Theme.touch).frame(width: 9, height: 9) }; Text(Ld(m.name)).font(.callout.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.7) }
+                HStack(spacing: 7) { if on { Circle().fill(Theme.touch).frame(width: 9, height: 9) }; Text(Ld(m.name)).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.7) }
                 Text(Ld(m.brand)).font(.footnote).foregroundStyle(Theme.soft)
                 HStack(spacing: 4) { Text(Units.turn("\(num(m.h / 10, 0)) × \(num(m.w / 10, 0)) × \(num(m.d / 10, 0)) cm")); if m.seen == true { Image(systemName: "checkmark.seal").accessibilityLabel(Text(L("Misure controllate"))) } }.font(.footnote).foregroundStyle(Theme.soft)
             }.frame(maxWidth: .infinity).contentShape(.rect)
@@ -736,7 +736,7 @@ struct SubPage: View {
         let p = store.project
         Page(title: L("Sub")) {
             // Un comando solo: aprendo la pagina il pavimento mostra già dove suona meglio, il pulsante ci mette il sub.
-            Section { MainButton(title: p.subs.isEmpty ? L("Aggiungi un sub al posto giusto") : L("Trova il posto migliore"), icon: "wand.and.sparkles") { withAnimation { store.optimize() } }.disabled(store.solution == nil) } footer: { Text(store.note ?? (p.subs.isEmpty ? L("Sceglie posto, livello e ritardo per dove ascolti.") : L("Sul pavimento, verde è dove il sub suona meglio per te. Il pulsante sceglie anche livello e ritardo."))).font(.footnote).foregroundStyle(Theme.soft) }
+            Section {} footer: { Text(store.note ?? (p.subs.isEmpty ? L("Sceglie posto, livello e ritardo per dove ascolti.") : L("Sul pavimento, verde è dove il sub suona meglio per te. Il pulsante sceglie anche livello e ritardo."))).font(.footnote).foregroundStyle(Theme.soft) }
             Section {
                 Stepper(L("Quanti: \(p.subs.count)"), value: Binding(get: { store.project.subs.count }, set: setCount), in: 0...4)
                 if !p.subs.isEmpty { kind(p) }
@@ -744,7 +744,7 @@ struct SubPage: View {
             if !p.subs.isEmpty {
                 Details { Toggle(L("Colora il pavimento"), isOn: Binding(get: { store.heat != nil }, set: { on in shown = on; store.toggleHeat() })).disabled(store.solution == nil); tuning; keep(p) }
             }
-        }
+        }.foot { MainButton(title: p.subs.isEmpty ? L("Aggiungi un sub al posto giusto") : L("Trova il posto migliore"), icon: "wand.and.sparkles") { withAnimation { store.optimize() } }.disabled(store.solution == nil) }
         .task(id: "\(store.solution == nil) \(p0)") { try? await Task.sleep(for: .milliseconds(450)); if !Task.isCancelled, shown, store.heat == nil, store.solution != nil, !store.project.subs.isEmpty { store.toggleHeat() } }
         .onDisappear { store.clearHeat() }
     }
@@ -790,7 +790,7 @@ struct LearnSection: View {
     var body: some View {
         Section {
             if let v = store.learning { VStack(alignment: .leading, spacing: 10) { Text(L("Confronto calcolo e realtà")); ProgressView(value: v) }.padding(.vertical, 4) } else { MainButton(title: tuned ? L("Impara di nuovo") : L("Impara dalla mia stanza"), icon: "brain") { store.learn() } }
-        } header: { Text(L("Rendi veri i consigli")) } footer: { Text(L("Il calcolo usa muri e casse da manuale, i tuoi sono diversi. Qui Sala li corregge finché la curva calcolata somiglia a quella misurata. Il suono in casa non cambia, cambiano i consigli.")).font(.footnote).foregroundStyle(Theme.soft) }
+        } header: { Text(L("Rendi veri i consigli")) } footer: { Text(L("Sala corregge muri e casse finché il calcolo somiglia alla tua misura. Cambiano i consigli, non il suono.")).font(.footnote).foregroundStyle(Theme.soft) }
         if store.learned != nil || tuned {
             Section {
                 if let t = store.learned { Text(t).foregroundStyle(tuned ? Theme.ink : Theme.ember) }
@@ -816,23 +816,25 @@ struct MeasurePanel: View {
     @Environment(Store.self) private var store
     @State private var meter = Meter()
     @State private var remote = false
+    // Solo per le foto di controllo: apre subito una delle due pagine.
+    @State private var spots = CommandLine.arguments.contains("punti")
+    @State private var audit = CommandLine.arguments.contains("verifica")
     var body: some View {
         Page(title: L("Misura la stanza")) {
             if store.measured != nil { Section { CurveView(full: true) } }
-            // La prova rapida resta disponibile. Il confronto multipunto usa un archivio separato.
-            Section {
-                NavigationLink { TrialPage().navigationTitle("Misure sul campo").cleanBar119() } label: {
-                    IconRow(title: "Misure sul campo", detail: "Scansione guidata e importazione da REW", icon: "waveform")
-                }
-            }
             Section {
                 if case .running(let v) = meter.phase { VStack(alignment: .leading, spacing: 10) { Label(L("Ascolto la stanza, resta in silenzio"), systemImage: "waveform").symbolEffect(.variableColor.iterative); ProgressView(value: v) }.padding(.vertical, 4) }
                 else { NavigationLink { MeasureGuide() } label: { IconRow(title: store.measured == nil ? L("Misura passo passo") : L("Misura di nuovo"), detail: L("Tre misure, un minuto: ti dico quali note sono sicure"), icon: "mic.fill") }; Button(L("Una sola, veloce"), systemImage: "bolt") { meter.start(play: true) } }
             } footer: { Text(L("Collega questo dispositivo all'impianto e tienilo dove tieni la testa. Volume medio, tutti zitti per 10 secondi.")).font(.footnote).foregroundStyle(Theme.soft) }
             if case .failed(let t) = meter.phase { Section { Label(t, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange) } }
+            // Tutto quello che misura o controlla la stanza sta qui: una voce sola in "Altro".
+            Section {
+                NavigationLink { TrialPage().cleanBar119() } label: { IconRow(title: L("Misura in più punti"), detail: L("Per vedere quanto ci prende la simulazione"), icon: "point.3.connected.trianglepath.dotted") }
+                NavigationLink { RoomAuditPage() } label: { IconRow(title: L("Verifica acustica"), detail: L("Echi, note della stanza, materiali"), icon: "waveform.path.ecg") }
+                NavigationLink { DiaryPage() } label: { IconRow(title: L("Storia della stanza"), detail: store.diary.isEmpty ? L("Mosse e misure, giorno per giorno") : L("\(store.diary.count) momenti"), icon: "clock.arrow.circlepath") }
+            }
             ProofSection(); MicSection()
             if store.takes.contains(where: { $0.holds(store.project) }) { LearnSection() }
-            Section { NavigationLink { DiaryPage() } label: { IconRow(title: L("Storia della stanza"), detail: store.diary.isEmpty ? L("Mosse e misure, giorno per giorno") : L("\(store.diary.count) momenti"), icon: "clock.arrow.circlepath") } }
             Section {
                 DisclosureGroup(L("Non arriva il cavo?"), isExpanded: $remote) {
                     Text(L("Manda il suono al PC o a un altro telefono collegato all'impianto. Poi tocca Ascolta e fallo partire subito.")).foregroundStyle(Theme.soft)
@@ -841,6 +843,7 @@ struct MeasurePanel: View {
             }
             if store.measured != nil { Section { Button(L("Cancella questa misura"), role: .destructive) { store.forget(); meter.phase = .idle } } }
         }
+        .navigationDestination(isPresented: $spots) { TrialPage().cleanBar119() }.navigationDestination(isPresented: $audit) { RoomAuditPage() }
         .sensoryFeedback(.success, trigger: meter.phase == .done).onDisappear { meter.cancel() }
     }
 }

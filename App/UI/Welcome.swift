@@ -11,7 +11,7 @@ struct WelcomeView: View {
             if let u = Bundle.main.url(forResource: scheme == .dark ? "inizio_s" : "inizio", withExtension: "webp"), let i = UIImage(contentsOfFile: u.path(percentEncoded: false)) { Image(uiImage: i).resizable().scaledToFit().frame(maxWidth: .infinity).accessibilityHidden(true) }
             Spacer(minLength: 0)
             VStack(alignment: .leading, spacing: 8) {
-                Text(L("Senti cosa fa la tua stanza")).font(.largeTitle.weight(.bold)).tracking(-0.7).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
+                Text(L("Senti cosa fa la tua stanza")).font(.title.weight(.bold)).tracking(-0.7).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
                 Text(L("Bastano le misure della stanza. Sala ti chiede com'è fatta, poi ti dice cosa cambiare.")).font(.body).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
             }.padding(.bottom, 18)
             VStack(spacing: 10) {
@@ -24,6 +24,6 @@ struct WelcomeView: View {
             }.padding(.top, 10)
             Text(L("Senza account. Resta tutto sul tuo dispositivo.")).font(.footnote).foregroundStyle(Theme.soft).padding(.top, 8)
         }
-        .padding(.horizontal, 24).padding(.vertical, 12).frame(maxWidth: 560).frame(maxWidth: .infinity, maxHeight: .infinity).background(Theme.back)
+        .padding(.horizontal, Theme.rim).padding(.vertical, 12).frame(maxWidth: 560).frame(maxWidth: .infinity, maxHeight: .infinity).background(Theme.back)
     }
 }

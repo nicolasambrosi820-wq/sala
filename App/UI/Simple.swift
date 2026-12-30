@@ -42,7 +42,7 @@ struct Tile: View {
                 Image(systemName: icon).font(.title3).foregroundStyle(Theme.blue).frame(height: 28, alignment: .leading).padding(.bottom, 4)
                 Text(title).font(.body.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(type.isAccessibilitySize ? 2 : 1).minimumScaleFactor(0.8)
                 Text(value).font(.subheadline).foregroundStyle(Theme.soft).lineLimit(1).minimumScaleFactor(0.8)
-            }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).padding(14).background(Theme.ink.opacity(0.05), in: .rect(cornerRadius: 20)).contentShape(.rect(cornerRadius: 20))
+            }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).padding(14).background(Theme.ink.opacity(0.05), in: .rect(cornerRadius: Theme.mid)).contentShape(.rect(cornerRadius: Theme.mid))
         }.buttonStyle(.plain).accessibilityElement(children: .combine).accessibilityAddTraits(.isButton)
     }
 }
@@ -145,8 +145,8 @@ struct Todos: View {
         }.accessibilityElement(children: s.id == "eq" ? .contain : .combine)
     }
     private func knob(_ k: Knob, both: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 1) { HStack(alignment: .firstTextBaseline, spacing: 4) { Text(k.name).font(.footnote); if both, k.mark != k.name { Text(k.mark).font(.caption2) } }.foregroundStyle(Theme.soft); Text(k.value).font(.body.weight(.bold)).monospacedDigit().foregroundStyle(Theme.ink) }
-            .lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 10).padding(.vertical, 7).background(Theme.ink.opacity(0.05), in: .rect(cornerRadius: 12))
+        VStack(alignment: .leading, spacing: 1) { HStack(alignment: .firstTextBaseline, spacing: 4) { Text(k.name).font(.footnote); if both, k.mark != k.name { Text(k.mark).font(.footnote) } }.foregroundStyle(Theme.soft); Text(k.value).font(.body.weight(.bold)).monospacedDigit().foregroundStyle(Theme.ink) }
+            .lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 10).padding(.vertical, 7).background(Theme.ink.opacity(0.05), in: .rect(cornerRadius: Theme.small))
     }
 }
 extension Store {
@@ -224,7 +224,7 @@ struct ThingsPage: View {
         PanelForm {
             Section {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 92), spacing: 10)], spacing: 10) {
-                    ForEach(list) { k in Button { add(k) } label: { VStack(spacing: 6) { Image(systemName: k.icon).font(.title2).foregroundStyle(Theme.blue).frame(height: 30); Text(k.name).font(.footnote.weight(.medium)).foregroundStyle(Theme.ink).lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.8) }.frame(maxWidth: .infinity, minHeight: 82).padding(.horizontal, 4).background(Theme.ink.opacity(0.05), in: .rect(cornerRadius: 16)).contentShape(.rect) }.buttonStyle(.plain) }
+                    ForEach(list) { k in Button { add(k) } label: { VStack(spacing: 6) { Image(systemName: k.icon).font(.title3).foregroundStyle(Theme.blue).frame(height: 30); Text(k.name).font(.footnote.weight(.medium)).foregroundStyle(Theme.ink).lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.8) }.frame(maxWidth: .infinity, minHeight: 82).padding(.horizontal, 4).background(Theme.ink.opacity(0.05), in: .rect(cornerRadius: Theme.mid)).contentShape(.rect) }.buttonStyle(.plain) }
                 }.padding(.vertical, 6)
                 if !all { Button(L("Tutti i mobili")) { withAnimation { all = true } } }
             } header: { Text(L("Tocca per aggiungere")) }
@@ -250,7 +250,7 @@ struct Tools: View {
             ForEach(list) { t in Button(action: t.act) { Tools.face(t.id, t.icon) }.buttonStyle(.plain) }
         }
     }
-    private static func face(_ t: String, _ icon: String) -> some View { VStack(spacing: 4) { Image(systemName: icon).font(.body.weight(.medium)).frame(height: 22); Text(t).font(.footnote.weight(.medium)).lineLimit(1).minimumScaleFactor(0.8) }.foregroundStyle(Theme.ink).frame(maxWidth: .infinity, minHeight: 56).background(Theme.ink.opacity(0.05), in: .rect(cornerRadius: 14)).contentShape(.rect) }
+    private static func face(_ t: String, _ icon: String) -> some View { VStack(spacing: 4) { Image(systemName: icon).font(.body.weight(.medium)).frame(height: 22); Text(t).font(.footnote.weight(.medium)).lineLimit(1).minimumScaleFactor(0.8) }.foregroundStyle(Theme.ink).frame(maxWidth: .infinity, minHeight: 56).background(Theme.ink.opacity(0.05), in: .rect(cornerRadius: Theme.mid)).contentShape(.rect) }
 }
 struct MoreRow: View {
     var title: String, detail = "", icon: String
@@ -294,7 +294,6 @@ struct ItemCard: View {
 // MARK: Altro
 /// Una pagina sola per tutto quello che non è la cosa da fare adesso. Cambia con dove sei.
 struct MorePage: View {
-    @State private var audit = false
     @Environment(Store.self) private var store
     let close: () -> Void
     var body: some View {
@@ -307,7 +306,6 @@ struct MorePage: View {
                 }
             } else { sound }
         }
-        .sheet(isPresented: $audit) { RoomAuditPage().environment(store) }
     }
     private var item: Item? { switch store.selected { case .speaker, .sub, .extra: store.tab == .build ? nil : store.selected; default: nil } }
 
@@ -332,20 +330,22 @@ struct MorePage: View {
             } header: { Text(L("Perché questa mossa")) }
         }
         Section {
-            MoreRow(title: L("Ascolta prima e dopo"), detail: L("Con un brano tuo, in cuffia"), icon: "headphones") { store.open(.listen) }
-            MoreRow(title: L("Misura la stanza"), detail: store.measured == nil ? L("Col microfono, 10 secondi") : L("Fatta in questo punto."), icon: "mic") { store.open(.measure) }
-            MoreRow(title: "Verifica acustica", detail: "Modi, riflessioni e materiali", icon: "waveform.path.ecg") { audit = true }
-            NavigationLink { TrialPage().navigationTitle("Misure sul campo").cleanBar119() } label: { IconRow(title: "Misure sul campo", detail: "Microfono e confronto in più punti", icon: "mic.badge.plus") }
-            NavigationLink { BuyPage() } label: { IconRow(title: L("Prima di comprare"), detail: L("Prova tappeti, tende, casse e ampli"), icon: "cart") }
-            MoreRow(title: L("Guarda le onde"), detail: L("Il suono che si muove nella stanza"), icon: "dot.radiowaves.left.and.right") { store.open(.sound) }
-            if p.places.count > 1 { NavigationLink { Page(title: L("Per tutto il divano")) { Section { SofaSection(close: close) } } } label: { IconRow(title: L("Per tutto il divano"), detail: L("Come suona a chi ti sta accanto"), icon: "person.3") } }
-        }
-        Section {
-            MoreRow(title: L("Cose da fare"), detail: n < l.count ? L("\(n) di \(l.count)") : L("Tutte fatte"), icon: "checklist") { store.open(.todo) }
-            MoreRow(title: L("Storia della stanza"), detail: L("Mosse e misure, giorno per giorno"), icon: "clock.arrow.circlepath") { store.open(.story) }
             MoreRow(title: L("Prova altri posti per le casse"), icon: "scope") { close(); store.bestPlace() }
+            MoreRow(title: L("Cose da fare"), detail: n < l.count ? L("\(n) di \(l.count)") : L("Tutte fatte"), icon: "checklist") { store.open(.todo) }
+            NavigationLink { BuyPage() } label: { IconRow(title: L("Prima di comprare"), detail: L("Prova tappeti, tende, casse e ampli"), icon: "cart") }
             if store.expert { MoreRow(title: L("Correggi"), detail: L("Curva, equalizzatore, pannelli"), icon: "slider.horizontal.3") { store.open(.improve) } }
-        }
+        } header: { Text(L("La tua stanza")) }
+        Section {
+            MoreRow(title: L("Ascolta prima e dopo"), detail: L("Con un brano tuo, in cuffia"), icon: "headphones") { store.open(.listen) }
+            MoreRow(title: L("Guarda le onde"), detail: L("Il suono che si muove nella stanza"), icon: "dot.radiowaves.left.and.right") { store.open(.sound) }
+            MoreRow(title: L("Misura la stanza"), detail: store.measured == nil ? L("Col microfono, 10 secondi") : L("Fatta in questo punto."), icon: "mic") { store.open(.measure) }
+            if p.places.count > 1 { NavigationLink { Page(title: L("Per tutto il divano")) { Section { SofaSection(close: close) } } } label: { IconRow(title: L("Per tutto il divano"), detail: L("Come suona a chi ti sta accanto"), icon: "person.3") } }
+        } header: { Text(L("Ascolta e misura")) }
+        Section {
+            MoreRow(title: L("Come funziona il suono"), detail: L("Lezioni da toccare e giochi"), icon: "book") { store.open(.discover) }
+            MoreRow(title: L("Stanze da visitare"), detail: L("Impianti già pronti, da girare"), icon: "safari") { store.open(.explore) }
+            MoreRow(title: L("Storia della stanza"), detail: L("Mosse e misure, giorno per giorno"), icon: "clock.arrow.circlepath") { store.open(.story) }
+        } header: { Text(L("Scopri")) }
     }
     @ViewBuilder private func thing(_ i: Item) -> some View {
         let p = store.project

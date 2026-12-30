@@ -20,7 +20,7 @@ struct MysteryCard: View {
         let m = store.marks, n = store.guess, won = n == 0
         Card {
             VStack(alignment: .leading, spacing: 4) {
-                Text(n == nil ? L("Cosa sposti?") : won ? L("Era quello") : L("Non era quello")).font(.title2.weight(.bold)).foregroundStyle(Theme.ink)
+                Text(n == nil ? L("Cosa sposti?") : won ? L("Era quello") : L("Non era quello")).font(.title3.weight(.bold)).foregroundStyle(Theme.ink)
                 if let m, let n { Jump(from: m.now, to: m.then[n]) }
                 Text(n.map { at.moves[$0].why } ?? at.hint).font(.body).foregroundStyle(Theme.soft)
             }.fixedSize(horizontal: false, vertical: true)
@@ -60,21 +60,21 @@ struct FiveHundredPage: View {
         let on = cart.who == w
         return Button { withAnimation(.snappy(duration: 0.2)) { cart = Spesa(who: w); result = nil } } label: {
             VStack(alignment: .leading, spacing: 4) { Text(w.title).font(.body.weight(.semibold)).foregroundStyle(Theme.ink); Text(w.say).font(.subheadline).foregroundStyle(Theme.soft) }.multilineTextAlignment(.leading).padding(16).frame(width: 232, alignment: .topLeading).frame(minHeight: 112, alignment: .topLeading)
-                .background(Theme.cell, in: .rect(cornerRadius: 20, style: .continuous)).overlay { RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(on ? Theme.blue : Theme.line.opacity(0.6), lineWidth: on ? 3 : 1) }
+                .background(Theme.cell, in: .rect(cornerRadius: Theme.mid, style: .continuous)).overlay { RoundedRectangle(cornerRadius: Theme.mid, style: .continuous).strokeBorder(on ? Theme.blue : Theme.line.opacity(0.6), lineWidth: on ? 3 : 1) }
         }.buttonStyle(Press()).accessibilityAddTraits(on ? .isSelected : [])
     }
     /// La cassa del negozio: quanto hai speso, cosa manca, e il pulsante. Resta sempre in vista.
     private var till: some View {
         let over = cart.sum > Spesa.cap
         return VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) { Text("\(cart.sum) €").font(.title2.weight(.bold)).foregroundStyle(over ? Theme.bad : Theme.ink).contentTransition(.numericText()); Text(L("su \(Spesa.cap) €")).foregroundStyle(Theme.soft); Spacer(); if let s = cart.missing ?? cart.waste { Text(s).font(.subheadline).foregroundStyle(Theme.near).multilineTextAlignment(.trailing).lineLimit(2).minimumScaleFactor(0.85) } }.monospacedDigit()
+            HStack(alignment: .firstTextBaseline) { Text("\(cart.sum) €").font(.title.weight(.bold)).foregroundStyle(over ? Theme.bad : Theme.ink).contentTransition(.numericText()); Text(L("su \(Spesa.cap) €")).foregroundStyle(Theme.soft); Spacer(); if let s = cart.missing ?? cart.waste { Text(s).font(.subheadline).foregroundStyle(Theme.near).multilineTextAlignment(.trailing).lineLimit(2).minimumScaleFactor(0.85) } }.monospacedDigit()
             GeometryReader { g in Capsule().fill(Theme.pill).overlay(alignment: .leading) { Capsule().fill(over ? Theme.bad : Theme.blue).frame(width: g.size.width * min(1, Double(cart.sum) / Double(Spesa.cap))) } }.frame(height: 8)
             BigButton(title: busy ? L("Le provo tutte…") : L("Prova l'impianto"), icon: "play.fill", busy: busy) { run() }.disabled(busy || cart.missing != nil).opacity(cart.missing == nil ? 1 : 0.45)
         }.padding(16).glassEffect(.regular, in: .rect(cornerRadius: Theme.round)).padding(.horizontal, 12).padding(.bottom, 8).frame(maxWidth: 620).frame(maxWidth: .infinity)
     }
     private func outcome(_ r: (mine: Int, top: Int, best: Spesa)) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(r.mine >= r.top - 1 ? L("Meglio di così non si può: \(r.mine)") : L("Il tuo fa \(r.mine), si arriva a \(r.top)")).font(.title2.weight(.bold)).foregroundStyle(Theme.ink)
+            Text(r.mine >= r.top - 1 ? L("Meglio di così non si può: \(r.mine)") : L("Il tuo fa \(r.mine), si arriva a \(r.top)")).font(.title3.weight(.bold)).foregroundStyle(Theme.ink)
             if r.mine < r.top - 1 { Text(L("La spesa migliore costa \(r.best.sum) €")).font(.subheadline).foregroundStyle(Theme.soft); Lane { ForEach(r.best.items) { m in ProductTile(name: m.name, note: "\(m.price) €", image: m.picture, side: 96) } } }
             Text(L("Nel voto contano casse, posto e stanza. Tappeto e tende spesso valgono più di una cassa più cara.")).font(.subheadline).foregroundStyle(Theme.soft)
         }

@@ -81,7 +81,7 @@ struct ImpulsePage: View {
                         }
                     }
                     ctx.stroke(Path(CGRect(x:0,y:CGFloat(cursor)*h,width:size.width,height:h)),with:.color(.white))
-                }.frame(height:165).clipShape(RoundedRectangle(cornerRadius:8))
+                }.frame(height:165).clipShape(RoundedRectangle(cornerRadius:Theme.small))
                 HStack { Text(String(format:"%.1f Hz",detail.lowBins.first ?? 0)); Spacer(); Text(String(format:"%.1f Hz",detail.lowBins.last ?? 0)) }
                 Text(L("Dall’alto in basso, un passo ogni 20 ms. Blu −60 dB, rosso 0 dB. Finestra di Hann in ms") + " " + String(format:"%.1f",detail.windowMS)).font(.footnote)
                 Stepper("\(cursor*20) ms",value:$cursor,in:0...max(0,detail.waterfall.count-1))

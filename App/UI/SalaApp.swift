@@ -98,7 +98,7 @@ struct HomeView: View {
         }
         .ignoresSafeArea(.keyboard)
             // Su iPad il pannello galleggia sopra la stanza, che resta a tutto schermo.
-            if floats, let p = panel { PanelView(panel: p, close: close).frame(height: dock).frame(maxWidth: .infinity).background(Theme.form).clipShape(.rect(cornerRadius: 26)).overlay { RoundedRectangle(cornerRadius: 26).strokeBorder(Theme.line, lineWidth: 1) }.padding(.horizontal, 10).padding(.bottom, 6).frame(maxHeight: .infinity, alignment: .bottom).transition(.move(edge: .bottom).combined(with: .opacity)) }
+            if floats, let p = panel { PanelView(panel: p, close: close).frame(height: dock).frame(maxWidth: .infinity).background(Theme.form).clipShape(.rect(cornerRadius: Theme.round)).overlay { RoundedRectangle(cornerRadius: Theme.round).strokeBorder(Theme.line, lineWidth: 1) }.padding(.horizontal, 10).padding(.bottom, 6).frame(maxHeight: .infinity, alignment: .bottom).transition(.move(edge: .bottom).combined(with: .opacity)) }
         }
         .animation(.sala, value: panel)
         .inspector(isPresented: Binding(get: { compact && panel != nil }, set: { if !$0 { close() } })) {
@@ -178,7 +178,7 @@ struct HomeView: View {
     }
     private func round(_ t: String, _ icon: String, _ f: @escaping () -> Void) -> some View { Button(action: f) { disc(icon) }.buttonStyle(.plain).accessibilityLabel(Text(t)) }
     /// Un'icona che da sola non si capisce porta scritto sotto cosa fa.
-    private func named(_ icon: String, _ t: String) -> some View { VStack(spacing: 2) { Image(systemName: icon).font(.body.weight(.medium)).frame(height: 24); Text(t).font(.caption.weight(.medium)).lineLimit(1) }.foregroundStyle(Theme.ink).frame(minWidth: 52, minHeight: 44).padding(.horizontal, Theme.fresh ? 7 : 0).padding(.vertical, Theme.fresh ? 2 : 0).contentShape(.rect).glassEffect(Theme.fresh ? .regular.interactive() : .identity, in: .rect(cornerRadius: 18)).dynamicTypeSize(...DynamicTypeSize.xLarge).accessibilityShowsLargeContentViewer() }
+    private func named(_ icon: String, _ t: String) -> some View { VStack(spacing: 2) { Image(systemName: icon).font(.body.weight(.medium)).frame(height: 24); Text(t).font(.caption.weight(.medium)).lineLimit(1) }.foregroundStyle(Theme.ink).frame(minWidth: 52, minHeight: 44).padding(.horizontal, Theme.fresh ? 7 : 0).padding(.vertical, Theme.fresh ? 2 : 0).contentShape(.rect).glassEffect(Theme.fresh ? .regular.interactive() : .identity, in: .rect(cornerRadius: Theme.mid)).dynamicTypeSize(...DynamicTypeSize.xLarge).accessibilityShowsLargeContentViewer() }
     /// Come nelle barre di iOS: qui le icone non crescono, ma tenendo premuto si vedono grandi.
     private func disc(_ icon: String) -> some View { Image(systemName: icon).font(.title3.weight(.medium)).foregroundStyle(Theme.ink).frame(width: 44, height: 44).contentShape(.rect).glassEffect(Theme.fresh ? .regular.interactive() : .identity, in: .circle).dynamicTypeSize(...DynamicTypeSize.xLarge).accessibilityShowsLargeContentViewer() }
     /// L'unico tasto in alto: come guardare la stanza, annullare, condividere, impostazioni.
@@ -216,7 +216,7 @@ struct HomeView: View {
             }
         } label: {
             VStack(alignment: .leading, spacing: 1) {
-                HStack(spacing: 6) { Text(store.name).font(.title.weight(.bold)).tracking(-0.5).minimumScaleFactor(0.7).lineLimit(1); Image(systemName: "chevron.down").font(.caption.weight(.bold)).foregroundStyle(Theme.soft) }.foregroundStyle(Theme.ink)
+                HStack(spacing: 6) { Text(store.name).font(.title.weight(.bold)).tracking(-0.5).minimumScaleFactor(0.7).lineLimit(1); Image(systemName: "chevron.down").font(.footnote.weight(.bold)).foregroundStyle(Theme.soft) }.foregroundStyle(Theme.ink)
                 if !auto { Text(store.dreaming ? L("Impianto dei sogni") : Units.area(r.x1 - r.x0, r.y1 - r.y0)).font(.footnote).monospacedDigit().foregroundStyle(store.dreaming ? Theme.blue : Theme.soft) }
             }.frame(maxWidth: 230, alignment: .leading).contentShape(.rect)
         }.buttonStyle(.plain).disabled(asking || store.visiting).accessibilityLabel(Text(store.name)).accessibilityHint(Text(L("Cambia stanza o creane una")))

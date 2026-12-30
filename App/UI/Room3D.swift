@@ -501,7 +501,9 @@ final class RoomView: StageView {
         guard let r = room, inside < 0.4, seen.count == walls.count else { return }; gone = [:]
         for f in r.furniture where f.h > 1.05 || f.kind.hung || f.made != nil && f.quiet != true && (current?().top(f) ?? 0) > 1.05 {
             guard f.kind != .lampada, f.kind != .piantana else { continue }; let deep = (f.turns % 2 == 0 ? f.d : f.w) / 2, wide = (f.turns % 2 == 0 ? f.w : f.d) / 2; var o = 1.0
-            for (k, w) in walls.enumerated() where seen[k] < 0.999 { let d = Sim.segment(f.x, f.y, w.a, w.b), half = abs(w.n.z) > abs(w.n.x) ? deep : wide; if d < half + 0.22 { o = min(o, seen[k]) } }
+            // Una cosa appesa segue solo il suo muro: un rivestimento largo quanto la parete tocca anche i due di fianco.
+            let own: Int? = f.kind.hung ? walls.indices.min { Sim.segment(f.x, f.y, walls[$0].a, walls[$0].b) < Sim.segment(f.x, f.y, walls[$1].a, walls[$1].b) } : nil
+            for (k, w) in walls.enumerated() where seen[k] < 0.999 && (own == nil || own == k) { let d = Sim.segment(f.x, f.y, w.a, w.b), half = abs(w.n.z) > abs(w.n.x) ? deep : wide; if d < half + 0.22 { o = min(o, seen[k]) } }
             if held?.0 == .furniture(f.id) || movable == .furniture(f.id) { o = 1 }; if o < 1 { gone[f.id] = o }
         }
         // Quello che non si vede non lascia ombra: la luce si rifà quando la vista si ferma.
@@ -516,10 +518,10 @@ final class RoomView: StageView {
     private var dusk = false, stripNode: SCNNode?, stripKey = ""
     /// Tramonto e striscia di luce. Di giorno la striscia si vede poco, come nella realtà.
     private func glowing(_ p: Project) {
-        let m = p.air, late = m.sky == .tramonto && !Surf.night, l = p.stripLine, cosy = !partyKey.isEmpty, key = "\(m)\(Surf.night)\(l.p)\(l.w)\(l.z)\(cosy)"; guard key != stripKey else { return }; stripKey = key
+        let m = p.air, late = m.sky == .tramonto && !Surf.night, l = p.stripLine, cosy = !partyKey.isEmpty, away = p.visit == true && Surf.night, key = "\(m)\(away)\(Surf.night)\(l.p)\(l.w)\(l.z)\(cosy)"; guard key != stripKey else { return }; stripKey = key
         weather(m.outside, late); let bad = m.outside == .pioggia || m.outside == .neve; sunNode?.isHidden = bad; aim()
         if late != dusk { dusk = late; sunNode?.geometry?.materials.first?.multiply.contents = UIColor(hex: late ? 0xFF9A55 : 0xFFFFFF) }
-        sun.light?.color = UIColor(hex: Surf.night ? 0xC3D0F0 : bad ? 0xE2E9F2 : late ? 0xFFB070 : 0xFFF8F0); gloss.tint(cosy ? SCNVector3(1.0, 0.86, 0.70) : bad && !Surf.night ? SCNVector3(0.90, 0.94, 1.0) : late ? SCNVector3(1.0, 0.85, 0.70) : SCNVector3(1, 1, 1)); stripNode?.removeFromParentNode(); stripNode = nil
+        sun.light?.color = UIColor(hex: Surf.night ? 0xC3D0F0 : bad ? 0xE2E9F2 : late ? 0xFFB070 : 0xFFF8F0); gloss.tint(cosy ? SCNVector3(1.0, 0.86, 0.70) : away ? SCNVector3(1.8, 1.62, 1.42) : bad && !Surf.night ? SCNVector3(0.90, 0.94, 1.0) : late ? SCNVector3(1.0, 0.85, 0.70) : SCNVector3(1, 1, 1)); stripNode?.removeFromParentNode(); stripNode = nil
         // Di sera, senza una striscia tua, dietro l'impianto resta un chiarore caldo: casse e sub si staccano dal buio. È la luce della serata, non un oggetto.
         guard let c = m.strip ?? (cosy ? 0xFFA24A : Surf.night ? 0xFFC48A : nil) else { gloss.strip(nil); return }; let a = SCNVector3(l.p.x - l.along.x * l.w / 2, l.z, l.p.y - l.along.y * l.w / 2), b = SCNVector3(l.p.x + l.along.x * l.w / 2, l.z, l.p.y + l.along.y * l.w / 2), k = Double(!Surf.night ? 0.22 : m.strip != nil || cosy ? 1.0 : 0.6), rgb = SCNVector3(Double(c >> 16 & 255) / 255, Double(c >> 8 & 255) / 255, Double(c & 255) / 255)
         gloss.strip((a, b, SCNVector4(rgb.x, rgb.y, rgb.z, Float(k)))); guard m.strip != nil else { return }; let q = SCNMaterial(); q.lightingModel = .constant; q.diffuse.contents = UIColor(hex: c); q.emission.contents = UIColor(white: 0.25, alpha: 1); let n = SCNNode(Mesh.tube([SIMD3(Double(a.x), Double(a.y), Double(a.z)), SIMD3(Double(b.x), Double(b.y), Double(b.z))], 0.006, q, sides: 8)); n.castsShadow = false; world.addChildNode(n); stripNode = n
@@ -606,12 +608,16 @@ final class RoomView: StageView {
     private var ampNode: SCNNode?, ampSig = "", settled = false
     /// All'apertura gli oggetti si montano pochi per volta, un fotogramma dopo l'altro: tutti insieme fermavano lo schermo per quasi un secondo.
     private var later = false, owed = false, opened = false
+    /// Solo nelle prove: dice a chi scatta che la stanza è montata tutta.
+    private static let proof = CommandLine.arguments.contains("-demo")
     private func objects(_ p: Project) {
         let start = CACurrentMediaTime(); var made = opened ? 0 : 1; later = false; defer { opened = true }
         /// Vero se questo pezzo va lasciato al prossimo fotogramma.
         func full() -> Bool { guard onReady != nil else { return false }; if made > 0, !opened || CACurrentMediaTime() - start > 0.008 { later = true; return true }; made += 1; return false }
         studio(p); Gloss.current = gloss; defer { Gloss.current = .studio }
         var alive = Set<Item>(), fresh = false
+        // Tanti pezzi nuovi insieme sono una stanza che arriva: si montano e basta. Sfuma solo quello che aggiungi tu.
+        let many = p.items.filter { nodes[$0] == nil }.count > 2
         func put(_ i: Item, _ sig: String, _ at: Pt, _ rot: Double, _ make: () -> SCNNode) {
             alive.insert(i); let pos = SCNVector3(at.x, 0, at.y)
             // Si gira sempre dalla parte più corta: dal quarto scatto al primo faceva quasi un giro intero all'indietro.
@@ -619,7 +625,7 @@ final class RoomView: StageView {
             if let o = nodes[i], o.sig == sig { let rot = near(rot, Double(o.node.eulerAngles.y)), still = abs(o.node.position.x - pos.x) + abs(o.node.position.z - pos.z) + abs(o.node.eulerAngles.y - Float(rot)) < 0.0005; if held?.0 != i, !still { SCNTransaction.begin(); SCNTransaction.animationDuration = 0.45; SCNTransaction.animationTimingFunction = CAMediaTimingFunction(name: .easeInEaseOut); o.node.position = pos; o.node.eulerAngles.y = Float(rot); SCNTransaction.commit() }; return }
             // Una cosa nuova appare con dolcezza; una che cambia aspetto parte da dov'era e va al suo posto.
             if full() { return }
-            fresh = true; let was = nodes[i]?.node, first = nodes.isEmpty || !settled, n = Mark.time("\(i)".prefix(9).description, make); was?.removeFromParentNode(); let end = near(rot, Double(was?.eulerAngles.y ?? Float(rot)))
+            fresh = true; let was = nodes[i]?.node, first = nodes.isEmpty || !settled || many, n = Mark.time("\(i)".prefix(9).description, make); was?.removeFromParentNode(); let end = near(rot, Double(was?.eulerAngles.y ?? Float(rot)))
             n.position = was?.position ?? pos; n.eulerAngles.y = was?.eulerAngles.y ?? Float(rot); world.addChildNode(n); nodes[i] = (sig, n)
             if was != nil, held?.0 != i, !first { SCNTransaction.begin(); SCNTransaction.animationDuration = 0.45; SCNTransaction.animationTimingFunction = CAMediaTimingFunction(name: .easeInEaseOut); n.position = pos; n.eulerAngles.y = Float(end); SCNTransaction.commit() } else { n.position = pos; n.eulerAngles.y = Float(end); if was == nil, !first, i != .ear { n.opacity = 0; SCNTransaction.begin(); SCNTransaction.animationDuration = 0.3; n.opacity = 1; SCNTransaction.commit(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in self?.setNeedsDisplay() } } }
         }
@@ -645,8 +651,8 @@ final class RoomView: StageView {
         for (i, o) in nodes where !alive.contains(i) { fresh = true; nodes[i] = nil; let gone = o.node; SCNTransaction.begin(); SCNTransaction.animationDuration = 0.22; SCNTransaction.completionBlock = { gone.removeFromParentNode() }; gone.opacity = 0; SCNTransaction.commit() }
         if later { DispatchQueue.main.async { if self.later, let q = self.current?() { self.objects(q) } }; return }
         // Chi si è montato dopo prende adesso quello che dipende dalla vista: il pallino nascosto, le lampade accese, le distanze.
-        if !settled { moved(); lamps(p); if closeUp != nil { measure(p) } }
-        settled = true; setNeedsDisplay(); if owed { owed = false; warm() }; if fresh { mirrorSoon() }
+        if !settled || fresh { moved(); lamps(p); if closeUp != nil { measure(p) } }
+        settled = true; setNeedsDisplay(); if RoomView.proof { try? Data((p.visit == true ? "visita" : "stanza").utf8).write(to: .documentsDirectory.appending(path: "pronta.txt")) }; if owed { owed = false; warm() }; if fresh { mirrorSoon() }
     }
     private func mark(_ i: Item?, _ p: Project) {
         halo.removeFromParentNode(); guard let i, i != .ear, movable != nil, let o = nodes[i]?.node else { return }

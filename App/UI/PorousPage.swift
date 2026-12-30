@@ -50,7 +50,7 @@ struct PorousPage: View {
                     let hi = alpha(model(perm*1.1e-9),thick,f)
                     VStack(alignment:.leading) {
                         Text("\(Int(f)) Hz · JCA "+a+" · JCAL "+b)
-                        Text("k′₀ −10% / +10%  "+lo+" / "+hi).font(.caption)
+                        Text("k′₀ −10% / +10%  "+lo+" / "+hi).font(.footnote)
                     }
                 }
             } header: { Text(L("Assorbimento e sensibilità")) }

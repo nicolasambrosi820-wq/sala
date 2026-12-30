@@ -84,14 +84,14 @@ struct ClipPage: View {
     var body: some View {
         Page(title: L("Video da condividere")) {
             if let u = clip.url {
-                Section { VideoPlayer(player: player).aspectRatio(9 / 16, contentMode: .fit).frame(maxHeight: 420).clipShape(.rect(cornerRadius: 16)).frame(maxWidth: .infinity) }.listRowBackground(Color.clear).listRowInsets(EdgeInsets())
+                Section { VideoPlayer(player: player).aspectRatio(9 / 16, contentMode: .fit).frame(maxHeight: 420).clipShape(.rect(cornerRadius: Theme.mid)).frame(maxWidth: .infinity) }.listRowBackground(Color.clear).listRowInsets(EdgeInsets())
                 Section { ShareLink(item: u) { Label(L("Condividi"), systemImage: "square.and.arrow.up") }; Button(L("Rifallo"), systemImage: "arrow.clockwise") { player?.pause(); player = nil; clip.start(store) } }
             } else if clip.busy {
                 Section { VStack(alignment: .leading, spacing: 10) { Text(L("Lo sto disegnando: \(Int(clip.done * 100))%")).font(.body.weight(.semibold)).monospacedDigit(); ProgressView(value: clip.done).tint(Theme.blue); Text(L("Resta su questa pagina.")).font(.footnote).foregroundStyle(Theme.soft) }.padding(.vertical, 4) }
             } else {
-                Section { MainButton(title: L("Crea il video"), icon: "film") { clip.start(store) } } footer: { Text(clip.failed ? L("Non è venuto: riprova.") : L("Dieci secondi in verticale: la tua sala che gira e, se hai un giradischi, il disco che si posa. Senza musica: aggiungila dove lo pubblichi.")).font(.footnote).foregroundStyle(clip.failed ? Theme.ember : Theme.soft) }
+                Section {} footer: { Text(clip.failed ? L("Non è venuto: riprova.") : L("Dieci secondi in verticale: la tua sala che gira e, se hai un giradischi, il disco che si posa. Senza musica: aggiungila dove lo pubblichi.")).font(.footnote).foregroundStyle(clip.failed ? Theme.ember : Theme.soft) }
             }
-        }
+        }.foot { if clip.url == nil, !clip.busy { MainButton(title: L("Crea il video"), icon: "film") { clip.start(store) } } }
         .onChange(of: clip.url, initial: true) { _, u in player = u.map { AVPlayer(url: $0) }; player?.play() }.onDisappear { player?.pause(); clip.stop() }
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true; if CommandLine.arguments.contains("video_fatto") { DispatchQueue.main.asyncAfter(deadline: .now() + 2) { clip.start(store) } } }.onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
     }
@@ -112,7 +112,7 @@ struct RackAR: View {
                 Text(!ready ? L("Muovi piano il telefono finché non lo riconosco.") : placed ? L("Trascinalo per spostarlo, giralo con due dita, poi giraci intorno.") : L("Un punto libero del pavimento, vicino al muro.")).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
             }.padding(20).frame(maxWidth: 560, alignment: .leading).glassEffect(.regular, in: .rect(cornerRadius: Theme.round)).padding(16)
         }
-        .overlay(alignment: .topTrailing) { Button { dismiss() } label: { Image(systemName: "xmark").font(.body.weight(.semibold)).foregroundStyle(Theme.ink).frame(width: 44, height: 44).glassEffect(.regular.interactive(), in: .circle) }.buttonStyle(.plain).padding(16).accessibilityLabel(Text(L("Chiudi"))) }
+        .overlay(alignment: .topTrailing) { CloseKey { dismiss() }.padding(16).accessibilityLabel(Text(L("Chiudi"))) }
         .sensoryFeedback(.impact(weight: .medium), trigger: placed)
     }
 }

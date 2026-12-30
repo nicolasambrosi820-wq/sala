@@ -8,7 +8,7 @@ struct CurveView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: full ? 8 : 6) {
             HStack(alignment: .firstTextBaseline) {
-                Text(title).font(full ? .headline : .subheadline.weight(.semibold)).contentTransition(.numericText()).lineLimit(1).minimumScaleFactor(0.8)
+                Text(title).font(full ? .body.weight(.semibold) : .subheadline.weight(.semibold)).contentTransition(.numericText()).lineLimit(1).minimumScaleFactor(0.8)
                 Spacer(minLength: 8)
                 if store.busy { ProgressView().controlSize(.mini) } else if full, let c = store.curve, cursor == nil, Sound(c.sum).low <= 36 { Text("\(num(c.flat)) dB").font(.subheadline).monospacedDigit().foregroundStyle(tone(c.flat)).lineLimit(1) }
             }
@@ -46,8 +46,8 @@ struct CurveView: View {
         func path(_ f: [Double], _ d: [Double], _ m: Double) -> Path { var p = Path(); for i in f.indices where f[i] <= 200 { let q = CGPoint(x: X(f[i]), y: Y(d[i] - m)); if p.isEmpty { p.move(to: q) } else { p.addLine(to: q) } }; return p }
         x.fill(Path(roundedRect: CGRect(x: l, y: Y(3), width: W, height: Y(-3) - Y(3)), cornerRadius: 5), with: .color(Theme.touch.opacity(0.09)))
         if full {
-            for d in [-10.0, 0, 10] { var p = Path(); p.move(to: CGPoint(x: l, y: Y(d))); p.addLine(to: CGPoint(x: s.width, y: Y(d))); x.stroke(p, with: .color(.primary.opacity(0.08))); x.draw(Text("\(Int(d))").font(.caption).foregroundStyle(.secondary), at: CGPoint(x: l - 6, y: Y(d)), anchor: .trailing) }
-            for f in [20.0, 30, 50, 80] { x.draw(Text("\(Int(f))").font(.caption).foregroundStyle(.secondary), at: CGPoint(x: X(f), y: s.height), anchor: .bottom) }
+            for d in [-10.0, 0, 10] { var p = Path(); p.move(to: CGPoint(x: l, y: Y(d))); p.addLine(to: CGPoint(x: s.width, y: Y(d))); x.stroke(p, with: .color(.primary.opacity(0.08))); x.draw(Text("\(Int(d))").font(.footnote).foregroundStyle(.secondary), at: CGPoint(x: l - 6, y: Y(d)), anchor: .trailing) }
+            for f in [20.0, 30, 50, 80] { x.draw(Text("\(Int(f))").font(.footnote).foregroundStyle(.secondary), at: CGPoint(x: X(f), y: s.height), anchor: .bottom) }
             x.draw(Text("200 Hz").font(.caption).foregroundStyle(.secondary), at: CGPoint(x: s.width, y: s.height), anchor: .bottomTrailing)
         }
         if let r = store.referenceCurve { x.stroke(path(Sim.freqs, soft(r.level), r.mean), with: .color(.gray), style: StrokeStyle(lineWidth: 1.6, lineJoin: .round, dash: [5, 4])) }
@@ -68,7 +68,7 @@ struct FilterCurve: View {
             func X(_ f: Double) -> Double { l + W * log(f / 100) / log(200) }
             x.clip(to: Path(CGRect(x: 0, y: 0, width: s.width, height: s.height))); var y = x; y.clip(to: Path(CGRect(x: l, y: 0, width: W, height: H)))
             func Y(_ d: Double) -> Double { let t: Double = (3 - max(-70, d)) / 43; return 6 + (H - 6) * t }
-            for d in [0.0, -20, -40] { var p = Path(); p.move(to: CGPoint(x: l, y: Y(d))); p.addLine(to: CGPoint(x: s.width, y: Y(d))); x.stroke(p, with: .color(.primary.opacity(0.08))); x.draw(Text("\(Int(d))").font(.caption).foregroundStyle(.secondary), at: CGPoint(x: l - 6, y: Y(d)), anchor: .trailing) }
+            for d in [0.0, -20, -40] { var p = Path(); p.move(to: CGPoint(x: l, y: Y(d))); p.addLine(to: CGPoint(x: s.width, y: Y(d))); x.stroke(p, with: .color(.primary.opacity(0.08))); x.draw(Text("\(Int(d))").font(.footnote).foregroundStyle(.secondary), at: CGPoint(x: l - 6, y: Y(d)), anchor: .trailing) }
             for (f, t) in [(100.0, "100"), (1000, "1k"), (10000, "10k")] { x.draw(Text(t).font(.caption).foregroundStyle(.secondary), at: CGPoint(x: X(f), y: s.height), anchor: f == 100 ? .bottomLeading : .bottom) }
             for (h, c) in [(false, Theme.touch), (true, Theme.ink)] { let ps = Audio.parts(passive, high: h); var p = Path(); for i in 0...140 { let f = 100 * pow(200, Double(i) / 140), q = CGPoint(x: X(f), y: Y(dB(Audio.ladder(ps, passive.ohm, f)))); if i == 0 { p.move(to: q) } else { p.addLine(to: q) } }; y.stroke(p, with: .color(c), style: StrokeStyle(lineWidth: 2.6, lineCap: .round, lineJoin: .round)) }
         }

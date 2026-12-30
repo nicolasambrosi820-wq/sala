@@ -6,11 +6,11 @@ struct SurveyPage: View {
     @State var survey: RoomSurvey
     private var room: Room { store.project.room }
     var body: some View {
-        Form {
+        PanelForm {
             let expected = survey.diagonals(room)
             if expected.count == 2 {
                 Section {
-                    Text("Parti dal primo angolo della pianta e segui le pareti in ordine. Misura tra angoli opposti.").font(.footnote).foregroundStyle(Theme.soft)
+                    Text(L("Parti dal primo angolo della pianta e segui le pareti in ordine. Misura tra angoli opposti.")).font(.footnote).foregroundStyle(Theme.soft)
                     diagonal("A", "1 ↔ 3", expected[0], $survey.first)
                     diagonal("B", "2 ↔ 4", expected[1], $survey.second)
                     Stepper(L("Tolleranza") + " \(Int((survey.tolerance*100).rounded())) cm",value:$survey.tolerance,in:0.01...0.08,step:0.01)
@@ -29,10 +29,10 @@ struct SurveyPage: View {
                     Picker(L("Orientamento del file"),selection:$survey.fileAngle) { Text("0°").tag(0); Text("90°").tag(90) }
                     if survey.micMismatch { Text(L("Scegli una calibrazione adatta all’orientamento.")).foregroundStyle(.orange) }
                 }
-            } header: { Text("Microfono") } footer: {
+            } header: { Text(L("Microfono")) } footer: {
                 VStack(alignment:.leading,spacing:6) {
-                    if !survey.onStand { Text("Allontanati dal microfono prima del suono di prova.") }
-                    if Mics.shared.cal == nil { Text("Senza calibrazione puoi confrontare i livelli tra loro.") }
+                    if !survey.onStand { Text(L("Allontanati dal microfono prima del suono di prova.")) }
+                    if Mics.shared.cal == nil { Text(L("Senza calibrazione puoi confrontare i livelli tra loro.")) }
                 }
             }
             if !store.project.subs.isEmpty {
@@ -62,9 +62,9 @@ struct SurveyPage: View {
     }
     private func diagonal(_ id:String,_ corners:String,_ distance:Double,_ value:Binding<Double?>) -> some View {
         VStack(alignment:.leading,spacing:8) {
-            Label("Diagonale " + id + "  ·  " + corners,systemImage:id == "A" ? "arrow.up.left.and.arrow.down.right" : "arrow.up.right.and.arrow.down.left").font(.headline)
-            Text(IT119.format("Sulla pianta %.2f m",distance)).foregroundStyle(Theme.soft)
-            TextField("Misura in metri",value:value,format:.number.locale(Locale(identifier:"it_IT"))).keyboardType(.decimalPad).textFieldStyle(.roundedBorder)
+            Label(L("Diagonale ") + id + "  ·  " + corners,systemImage:id == "A" ? "arrow.up.left.and.arrow.down.right" : "arrow.up.right.and.arrow.down.left").font(.body.weight(.semibold))
+            Text(L("Sulla pianta") + IT119.format(" %.2f m",distance)).foregroundStyle(Theme.soft)
+            TextField(L("Misura in metri"),value:value,format:.number.locale(Lingua.locale)).keyboardType(.decimalPad).textFieldStyle(.roundedBorder)
         }.padding(.vertical,6)
     }
 }

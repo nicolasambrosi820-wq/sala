@@ -220,7 +220,7 @@ struct SoundPage: View {
         if !ok, c.pad { Button(L("Metti un pannello qui"), systemImage: "plus.square.fill") { withAnimation { store.edit { $0.pad(e) } } } }
     }
     private func verdict(_ icon: String, _ c: Color, _ t: String, _ d: String) -> some View {
-        HStack(alignment: .top, spacing: 13) { Image(systemName: icon).font(.title3).foregroundStyle(c); VStack(alignment: .leading, spacing: 3) { Text(t).font(.headline); Text(d).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) } }.padding(.vertical, 4)
+        HStack(alignment: .top, spacing: 13) { Image(systemName: icon).font(.title3).foregroundStyle(c); VStack(alignment: .leading, spacing: 3) { Text(t).font(.body.weight(.semibold)); Text(d).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) } }.padding(.vertical, 4)
     }
 }
 /// La spiegazione lunga sta chiusa: chi la vuole tocca il punto di domanda.
@@ -247,16 +247,16 @@ struct ExamList: View {
         let rest = store.fixes != nil && !store.fixing && store.best == nil && !store.refused, list = Exam.items(store.project, store.solution, decay, move: store.best?.project, rest: rest), bad = list.filter { !$0.ok }, good = list.filter(\.ok)
         VStack(alignment: .leading, spacing: 0) {
             if !busy && decay.count < 3 {
-                Text("Decadimento inaffidabile nelle bande mancanti. Coda insufficiente o non lineare.").foregroundStyle(.orange)
+                Text(L("Quanto dura il suono non si calcola bene qui: qualche riga manca.")).font(.footnote).foregroundStyle(Theme.near)
             }
-            HStack { Text(L("Controllo completo")).font(.title2.bold()).foregroundStyle(Theme.ink); Spacer(); if busy { ProgressView() } }.padding(.bottom, 6)
+            HStack { Text(L("Controllo completo")).font(.title3.weight(.bold)).foregroundStyle(Theme.ink); Spacer(); if busy { ProgressView() } }.padding(.bottom, 6)
             VStack(spacing: 0) {
                 ForEach(bad) { row($0, last: $0.id == bad.last?.id && good.isEmpty) }
                 if !good.isEmpty {
                     Button { withAnimation(.sala) { all.toggle() } } label: { HStack(spacing: 12) { mark(.good); Text(L("A posto: \(good.count)")).font(.body.weight(.medium)); Spacer(); Image(systemName: "chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(Theme.soft).rotationEffect(.degrees(all ? 180 : 0)) }.foregroundStyle(Theme.ink).frame(minHeight: 52).contentShape(.rect) }.buttonStyle(.plain)
                     if all { ForEach(good) { row($0, last: $0.id == good.last?.id) } }
                 }
-            }.padding(.horizontal, 16).background(RoundedRectangle(cornerRadius: 18).fill(Theme.cell))
+            }.padding(.horizontal, 16).background(RoundedRectangle(cornerRadius: Theme.mid).fill(Theme.cell))
         }
         .onAppear { let p = store.project; busy = true; DispatchQueue.global(qos: .userInitiated).async { let d = Wave.decay(p); DispatchQueue.main.async { decay = d; busy = false } } }
     }

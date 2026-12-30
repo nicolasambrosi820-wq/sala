@@ -521,7 +521,7 @@ abitacolo +{} dB a 30 Hz	cabin +{} dB at 30 Hz
 Arancione il totale, arancio il sub, grigio le porte	Total in dark orange, sub in orange, doors in grey
 Non c'è? Scegli il tipo	Not listed? Choose the type
 Porte insonorizzate	Sound-deadened doors
-Chiudere i buchi della lamiera e mettere l'antivibrante: è la spesa che rende di più, gli altoparlanti davanti ritrovano i bassi.	Sealing the holes in the metal and adding damping mats gives the most for your money: the front speakers get their bass back.
+Chiudi i buchi della lamiera e metti l'antivibrante: è la spesa che rende di più.	Seal the holes in the metal and add damping mats: it gives the most for your money.
 Scegli la tua auto	Choose your car
 {} modelli, con gli altoparlanti di serie	{} models, with factory speakers
  cm, nelle porte	 cm, in the doors
@@ -536,7 +536,7 @@ circa 	about
 Abitacolo	Cabin
 Bagagliaio	Boot
 Spinta a 30 Hz	Boost at 30 Hz
-Interno stimato dalle misure esterne. Il calcolo tratta l'abitacolo come una piccola stanza, con ogni altoparlante al suo posto e te al volante.	Interior estimated from the outside size. The cabin is treated as a small room, with every speaker in its place and you at the wheel.
+Interno stimato dalle misure esterne. Il calcolo ti mette al volante.	Interior estimated from the outside size. The calculation puts you at the wheel.
  Misure esterne: vehicle-makes-models, licenza ODbL.	 Outside size: vehicle-makes-models, ODbL licence.
 Marca o modello	Brand or model
 Auto	Car
@@ -991,7 +991,7 @@ Confronto calcolo e realtà	Comparing calculation and reality
 Impara di nuovo	Learn again
 Impara dalla mia stanza	Learn from my room
 Rendi veri i consigli	Make the advice real
-Il calcolo usa muri e casse da manuale, i tuoi sono diversi. Qui Sala li corregge finché la curva calcolata somiglia a quella misurata. Il suono in casa non cambia, cambiano i consigli.	The calculation uses textbook walls and speakers, yours are different. Here Sala corrects them until the calculated curve looks like the measured one. The sound at home doesn't change, the advice does.
+Sala corregge muri e casse finché il calcolo somiglia alla tua misura. Cambiano i consigli, non il suono.	Sala corrects walls and speakers until the calculation matches your measurement. The advice changes, not the sound.
 Cosa mi conviene fare	What should I do
 più del previsto	more than expected
 come previsto	as expected
@@ -1168,7 +1168,7 @@ Inizia	Start
 Costruisco un sub	Build a sub
 Senza account. Resta tutto sul tuo dispositivo.	No account. Everything stays on your device.
 Dati di driver-base (github.com/JonathanDCohen/driver-base), licenza CC BY 4.0, presi dai siti dei produttori. Prima di comprare controlla la scheda.	Data from driver-base (github.com/JonathanDCohen/driver-base), CC BY 4.0 licence, taken from manufacturers' sites. Check the datasheet before buying.
-Sostituisce quello che hai in Costruisci, la stanza non cambia. Misure calcolate dall'app: prima di tagliare fai una prova a secco.	Replaces what you have in Build, the room doesn't change. Sizes calculated by the app: do a dry fit before cutting.
+Sostituisce quello che hai in Costruisci. Prima di tagliare fai una prova a secco.	Replaces what you have in Build. Do a dry fit before cutting.
 Per ispirarti	For inspiration
 Paul Carmody, piani gratuiti	Paul Carmody, free plans
 Trombe per bassi, raccolta diyAudio	Bass horns, diyAudio collection
@@ -1219,7 +1219,7 @@ In auto	In the car
 limite: corsa	limit: excursion
 limite: tubo	limit: port
 limite: ampli	limit: amp
-Volume massimo restando piatto fino a quella frequenza, con {} W. Per i film a volume alto servono circa 105 dB, per la musica in camera ne bastano 90.	Maximum volume while staying flat down to that frequency, with {} W. Films at high volume need about 105 dB, music in a bedroom only 90.
+Volume massimo con {} W. Per i film servono circa 105 dB, per la musica ne bastano 90.	Maximum volume with {} W. Films need about 105 dB, music only 90.
 Spingilo in basso	Push it lower
 Fino a	Down to
 Spinta massima	Maximum boost
@@ -1365,7 +1365,7 @@ Setti e sopra	Partitions and top
 Incolla i {} setti: il primo tocca il pannello sopra e lascia aperto sotto, il secondo al contrario, e così via. Lascia sempre {} cm di passaggio. Poi chiudi sopra.	Glue in the {} partitions: the first touches the top panel and leaves the bottom open, the second is the other way round, and so on. Always leave {} cm of passage. Then close the top.
 Fibra sulle pareti della prima metà del condotto, senza chiudere il passaggio.	Fibre on the walls of the first half of the duct, without blocking the passage.
 Nota da rinforzare	Note to reinforce
-Il condotto è lungo un quarto dell'onda: più bassa è la nota, più è lungo. Metti la fibra sulle pareti della prima metà. La bocca è sul retro: lascia almeno 15 cm dal muro.	The duct is a quarter of the wavelength: the lower the note, the longer it gets. Put fibre on the walls of the first half. The opening is at the back: leave at least 15 cm from the wall.
+Metti la fibra sulla prima metà del condotto. La bocca è sul retro: lascia almeno 15 cm dal muro.	Put fibre along the first half of the duct. The opening is at the back: leave at least 15 cm from the wall.
 Confronta i tipi	Compare box types
 Quanto suona ogni cassa a 1 metro con 2,83 volt, senza la stanza. Ogni cassa ha le misure giuste per il tuo altoparlante.	How loud each box plays at 1 metre with 2.83 volts, without the room. Each box is sized for your driver.
 Scende a {} Hz, {} dB a {} Hz	Reaches {} Hz, {} dB at {} Hz
@@ -1468,11 +1468,11 @@ Su o giù di 15°, al taglio	15° up or down, at the crossover
 non cala	no drop
 Cosa cambierei	What I'd change
 Dove va il suono	Where the sound goes
-In orizzontale le frequenze, in verticale i gradi di lato. Più è scuro, meno suono arriva: una cassa buona si scurisce piano, senza macchie.	Frequencies across, degrees to the side down. Darker means less sound: a good speaker darkens gradually, without patches.
+Più è scuro, meno suono arriva di lato. Una cassa buona si scurisce piano, senza macchie.	Darker means less sound to the side. A good speaker darkens gradually, without patches.
 Prova a cambiare	Try changing
 Misure di casse vere	Measurements of real speakers
 Su spinorama.org, si apre nel browser	On spinorama.org, opens in the browser
-Le curve della tua cassa sono calcolate, non misurate: altoparlanti ideali, della stessa forza, sul mobile che hai disegnato. Quella vera va misurata con un microfono.	Your speaker's curves are calculated, not measured: ideal drivers, equally loud, on the cabinet you designed. The real one has to be measured with a microphone.
+Curve calcolate, non misurate, con altoparlanti ideali sul mobile che hai disegnato.	Curves are calculated, not measured, with ideal drivers on the cabinet you designed.
 Il woofer è largo: sopra {} Hz stringe il suono. Taglia più in basso, se il tweeter lo regge.	The woofer is wide: above {} Hz it narrows the sound. Cross lower, if the tweeter can take it.
 Il taglio è troppo basso per il tweeter: resta sopra {} Hz o rischi di rovinarlo.	The crossover is too low for the tweeter: stay above {} Hz or you risk damaging it.
 Tieni il tweeter all'altezza delle orecchie: alzandoti o abbassandoti il suono al taglio cala molto.	Keep the tweeter at ear height: above or below it, the sound at the crossover drops a lot.
@@ -1484,7 +1484,7 @@ Pannello	Panel
 Compensa il mobile	Compensate the cabinet
 Una bobina da {} mH e una resistenza da {} Ω in parallelo tra loro, in serie al woofer. La cassa suona {} dB più piano.	A {} mH coil and a {} Ω resistor in parallel with each other, in series with the woofer. The speaker plays {} dB quieter.
 Altoparlanti veri	Real drivers
-Molti produttori danno il file .frd con la curva misurata: scaricalo dalla loro pagina e aprilo qui. Senza file, l'altoparlante è considerato perfetto.	Many makers offer an .frd file with the measured curve: download it from their page and open it here. Without a file, the driver is treated as perfect.
+Apri qui il file .frd del produttore. Senza, l'altoparlante è considerato perfetto.	Open the maker's .frd file here. Without it, the driver is treated as perfect.
 Perfetto	Perfect
 Curva vera	Real curve
 Apri il file .frd	Open the .frd file
@@ -1557,7 +1557,7 @@ Dove sei, i {} Hz si sentono bene	At your seat, {} Hz sounds right
 Dove sei, i {} Hz rimbombano	At your seat, {} Hz booms
 Dove sei, i {} Hz spariscono	At your seat, {} Hz disappears
 Vai alla mossa	Go to the move
-Ho provato ogni altoparlante del catalogo nella grandezza che hai scelto, per una stanza da {} m³. Tante arrivano allo stesso volume perché a fermarle è l'aria nel tubo, non il cono. I prezzi non li conosco.	I tried every driver in the catalogue at the size you chose, for a {} m³ room. Many reach the same volume because the air in the port stops them, not the cone. I don't know the prices.
+Provati tutti gli altoparlanti del catalogo, per una stanza da {} m³. I prezzi non li conosco.	Tried every driver in the catalogue, for a {} m³ room. I don't know the prices.
 Con un ampli da {} W arriveresti a {} dB.	With a {} W amp you would reach {} dB.
 {}, musica	{}, music
 Grigia quella salvata, arancione quella di adesso.	Grey is the saved one, orange is the current one.
@@ -2356,7 +2356,7 @@ o	or
 {} col tuo ampli	{} with your amp
 È a posto	It's in place
 È collegato	It's connected
-In ordine di come suonano nella tua stanza: il timbro è gusto e non si calcola, ascoltale prima. I prezzi li scrivi tu: l'app non li conosce e guarda solo la fascia di marca e serie.	Ranked by how they sound in your room. Tone is taste and can't be calculated, so listen first. You enter the prices: the app doesn't know them and only goes by brand and series tier.
+In ordine di come suonano nella tua stanza. Il timbro è gusto: ascoltale prima. I prezzi li scrivi tu.	Ranked by how they sound in your room. Tone is taste: listen first. You enter the prices.
 Altre casse	Other speakers
 Un altro ampli	Another amp
 Proponi altro	Suggest something else
@@ -2911,3 +2911,289 @@ Griglia	Grid
 Filo caldo	Hot wire
 Fitta	Dense
 Rada	Thin
+ Hz · min 	 Hz · min 
+ destro	 right
+ rispetto a P0	 from P0
+ sinistro	 left
+ · Sabine	 · Sabine
+ · vertice {}	 · corner {}
+0 Hz indica nessun taglio. Usa il valore impostato sull’amplificatore.	0 Hz means no crossover. Use the value set on your amp.
+20 cm più in alto	20 cm higher
+20 cm più in basso	20 cm lower
+3 s per allontanarti, 5 s di silenzio, poi il suono.	3 s to step away, 5 s of silence, then the sound.
+A destra	To the right
+A sinistra	To the left
+A sinistra e più in alto	To the left and higher
+Alcune frequenze o riflessioni non tornano. Controlla le quote e riprova con la cassa spostata di 30 cm.	Some frequencies or reflections don't match. Check the heights and try again with the speaker moved 30 cm.
+Allontanati dal microfono prima del suono di prova.	Step away from the microphone before the test sound.
+Analizzo la misura…	Analysing the measurement…
+Angolo anteriore	Front corner,
+Angolo posteriore	Rear corner,
+Appoggia il dorso al muro. Il colpetto non determina l’assorbimento.	Rest the back of the phone on the wall. A tap doesn't tell how much it absorbs.
+Approfondisci	Go deeper
+Ascolta e misura	Listen and measure
+Ascolta il segnale esterno	Listen for an external signal
+Avanti e più in basso	Forward and lower
+Avanzate · quote della cassa	Advanced · driver heights
+Avvia il file solo quando richiesto.	Start the file only when asked.
+Avvia misura	Start measuring
+Azzera orientamento e inclinazione	Reset direction and tilt
+Azzera sul riferimento frontale. Tieni il telefono lontano dai magneti delle casse.	Reset while facing forward. Keep the phone away from the speaker magnets.
+Bluetooth spento · ampli acceso · silenzio	Bluetooth off · amp on · silence
+Cambia punto	Change spot
+Cambiando impianto inizi una nuova serie. Lo storico resta disponibile.	Changing the system starts a new series. Your history stays.
+Cambiare percorso o altezza inizia una nuova serie.	Changing route or height starts a new series.
+Campo non disponibile. Controlla la seduta.	Not available. Check the seat.
+Canale	Channel
+Carica .txt o .cal	Load a .txt or .cal file
+Casse · Davanti	Speakers · Front
+Cavi, volume e subwoofer	Cables, volume and subwoofer
+Cerca seduta entro 60 cm	Find a better seat within 60 cm
+Colpetto · 3 s	Tap · 3 s
+Come vuoi misurare?	How do you want to measure?
+Completa i punti di controllo per confrontare previsione e misura.	Finish the check spots to compare prediction and measurement.
+Con mobili	Furnished
+Conferma 20 °C	Confirm 20 °C
+Conferma la temperatura in Stanza.	Confirm the temperature under Room.
+Confermo parete {} · {}	Confirm wall {} · {}
+Confronti rapidi da 60 Hz in su.	Quick comparisons from 60 Hz up.
+Confronto · 	Comparison · 
+Controlla la stanza	Check the room
+Controlla la temperatura	Check the temperature
+Controlla le diagonali	Check the diagonals
+Controlla le due casse in Stanza.	Check the two speakers under Room.
+Cosa fare adesso	What to do now
+Curve PRE/POST disponibili dopo una verifica L o R valida.	Before and after curves appear once an L or R check is valid.
+Da sinistra	From the left
+Da verificare	To be checked
+Dal bordo alto	From the top edge
+Dal fondo del mobile al centro di ogni elemento, in metri. Lascia 0 se non lo conosci. Le quote sono annotate e non cambiano la simulazione.	From the bottom of the cabinet to the centre of each driver, in metres. Leave 0 if you don't know. These are notes and don't change the simulation.
+Dettagli scientifici	Scientific details
+Diagonale 	Diagonal 
+Dietro la seduta	Behind the seat
+Dimensioni	Size
+Distanze tra gli angoli e supporto del microfono	Corner distances and microphone stand
+Echi, note della stanza, materiali	Echoes, room notes, materials
+Esempio	Example
+Esporta originale	Export the original
+Esporta scheda con UUID	Export the record with its UUID
+Ferma sensori	Stop sensors
+Frequenze e riverbero	Frequencies and reverb
+Fuori banda affidabile	Outside the reliable range
+Fuori stanza	Outside the room
+Gestisci le aperture	Manage openings
+Ho controllato posizione, uscita e volume	I checked position, output and volume
+Il segnale è stereo. Seleziona il sub sull’impianto. Per confrontare il modello misura prima L e R separatamente.	The signal is stereo. Select the sub on your system. To compare the model, measure L and R separately first.
+Impianti già pronti, da girare	Ready-made systems to walk around
+Importa risposta WAV	Import a WAV response
+In diagonale	Diagonally
+Inclinazione, pareti e seduta	Tilt, walls and seat
+Indizio in conflitto con {}. Conferma solo se conosci la struttura. Si avvierà una nuova serie.	This doesn't match {}. Confirm only if you know how the wall is built. A new series will start.
+Ingresso	Input
+Interrompi	Stop
+Ipotesi di ascolto per una cassa. I livelli non sono misurati dal telefono.	Listening assumptions for one speaker. The phone doesn't measure these levels.
+La correzione peggiora almeno un punto di controllo. Verifica le distanze e riprova.	The correction makes at least one check spot worse. Check the distances and try again.
+La tua stanza	Your room
+Lezioni da toccare e giochi	Hands-on lessons and games
+Livello medio	Average level
+Mancano le casse. Scegli una stanza stereo.	Speakers are missing. Choose a stereo room.
+Mantieni materiale	Keep the material
+Mappa indicativa con casse davanti e P0 al centro	Rough map with the speakers in front and P0 in the centre
+Meglio il modello originale	The original model is better
+Metti il microfono dove tieni la testa quando ascolti.	Put the microphone where your head is when you listen.
+Microfono a P0. Sposta la cassa di 30 cm 	Microphone at P0. Move the speaker 30 cm 
+Microfono calibrato	Calibrated microphone
+Microfono iPhone	iPhone microphone
+Miglioramento verificato	Improvement confirmed
+Misura in metri	Size in metres
+Misura in più punti	Measure several spots
+Misura interrotta	Measurement stopped
+Misura non valida	Measurement not valid
+Misura non valida, riprova	Measurement not valid, try again
+Misurata blu · originale grigia · calibrata tratteggiata	Measured blue · original grey · calibrated dashed
+Misure sul campo	Measure several spots
+Mobili, porte e tende	Furniture, doors and curtains
+Modalità attiva	Active mode
+Modalità non registrata	Mode not recorded
+Modello materiali porosi	Porous material model
+Modifica la pianta	Edit the floor plan
+Nei punti di controllo la curva calcolata è più vicina a quella misurata, in media.	At the check spots the predicted curve is closer to the measured one, on average.
+Non ci sono ancora prove sufficienti per cambiare il modello. Resta attiva la stanza originale.	There isn't enough evidence yet to change the model. The original room stays active.
+Non ho spazio in altezza · usa il piano	No room above or below · stay level
+Nuova serie · conserva lo storico	New series · keep the history
+Orecchie	Ears
+Parete {} · {}	Wall {} · {}
+Parti dal primo angolo della pianta e segui le pareti in ordine. Misura tra angoli opposti.	Start from the first corner of the plan and follow the walls in order. Measure between opposite corners.
+Parti dal punto base. I risultati precedenti sono nello storico.	Start from the base spot. Earlier results are in the history.
+Passa alla cassa destra	Go to the right speaker
+Per i bassi profondi, con file di calibrazione o registrazione.	For deep bass, with a calibration file or a recording.
+Per il confronto registra le casse una alla volta.	To compare, record one speaker at a time.
+Per il file indica il rapporto segnale/rumore nelle impostazioni. Per registrare carica la calibrazione in Ingresso.	For a file, enter the signal-to-noise ratio in the settings. To record, load the calibration under Input.
+Per tarare la stanza usa Stereo o Direct. Spegni Audyssey e Dynamic EQ.	To calibrate the room use Stereo or Direct. Turn off Audyssey and Dynamic EQ.
+Per vedere quanto ci prende la simulazione	To see how close the simulation gets
+Percorso	Route
+Picchi (Hz)  	Peaks (Hz)  
+Picchi oltre la media	Peaks above average
+Pilotaggio e sorgenti	Drive and sources
+Poco spazio dietro? Usa la diagonale	Not much space behind? Use the diagonal
+Porte, finestre e passaggi	Doors, windows and passages
+Posizioni sulla pianta	Positions on the plan
+Prepara file WAV	Prepare the WAV file
+Prepara la misura	Prepare the measurement
+Prima di registrare	Before recording
+Progetta un trattamento	Design a treatment
+Prova extra	Extra test
+Prova extra · sposta la cassa	Extra test · move the speaker
+Punto	Spot
+Punto base	Base spot
+Puoi anche importare una risposta WAV nella schermata Misura. I livelli sono relativi.	You can also import a WAV response on the Measure screen. Levels are relative.
+Quanto dura il suono non si calcola bene qui: qualche riga manca.	How long sound lasts can't be worked out well here: some rows are missing.
+Quanto è affidabile il modello?	How reliable is the model?
+Rapida (3 misure)	Quick (3 measurements)
+Rapporto segnale/rumore in dB	Signal-to-noise ratio in dB
+Resta fermo fino alla fine.	Stay still until the end.
+Ricerca…	Searching…
+Ricontrolla le diagonali della stanza.	Check the room's diagonals again.
+Ripeti	Repeat
+Ripeti al centro	Repeat at the centre
+Ripeti questo punto	Repeat this spot
+Risposta REW senza normalizzazione. Mantieni il riferimento temporale.	REW response without normalisation. Keep the time reference.
+Risposta della stanza	Room response
+Risultati	Results
+Scala log · ±30 dB relativi	Log scale · ±30 dB relative
+Scansione completa (6 misure)	Full scan (6 measurements)
+Scarto (20–200 Hz)	Difference (20–200 Hz)
+Scegli	Choose
+Scegli la modalità dell’ampli	Choose the amp mode
+Scegli la modalità in Ingresso.	Choose the mode under Input.
+Scegli la modalità per continuare	Choose the mode to continue
+Scegli stanza salvata	Choose a saved room
+Se il vetro riflette molto, prova anche con le tende chiuse.	If the glass reflects a lot, try with the curtains closed too.
+Seduta	Seat
+Seduta e prime riflessioni	Seat and first reflections
+Senza calibrazione puoi confrontare i livelli tra loro.	Without calibration you can only compare levels with each other.
+Si parte tra	Starting in
+Sostituisci calibrazione	Replace the calibration
+Sotto 60 Hz il microfono dell’iPhone è poco affidabile. Questa parte è esclusa.	Below 60 Hz the iPhone microphone isn't reliable. That part is left out.
+Sposta la cassa	Move the speaker
+Stanza vuota	Empty room
+Stanze da visitare	Rooms to visit
+Storico · {}	History · {}
+Sulla pianta	On the plan
+Supporto	Stand
+Temperatura	Temperature
+Tempi per frequenza	Times by frequency
+Torna a P0 alla stessa altezza e allo stesso volume.	Go back to P0 at the same height and volume.
+Torna alla misura	Back to measuring
+Torna dietro alla seduta	Go back behind the seat
+Trasferisci il file al lettore. Avvialo entro 6 secondi dal messaggio.	Move the file to your player. Start it within 6 seconds of the message.
+Tweeter	Tweeter
+Una misura singola mostra quanto dura il suono dopo che le casse si fermano.	One measurement shows how long sound lasts after the speakers stop.
+Usa 20 °C e continua	Use 20 °C and continue
+Vai a 	Go to 
+Valida · salvata	Valid · saved
+Vedi risultati	See results
+Velocità del suono	Speed of sound
+Verso le casse	Towards the speakers
+Woofer	Woofer
+proposta	suggested
+verso il davanti.	towards the front.
+verso la seduta.	towards the seat.
+{} cm 	{} cm 
+{} cm a 	{} cm to the 
+sinistra	left
+destra	right
+Microfono a {} m da terra	Microphone {} m off the floor
+Potenza richiesta × {}	Power needed × {}
+Inizio tra {} s	Starting in {} s
+Accesso al microfono…	Opening the microphone…
+Accesso al microfono negato	Microphone access denied
+Silenzio per {} secondi	Silence for {} seconds
+Avvia ora il file esterno	Start the external file now
+Suono di prova	Test sound
+Ascolto la coda	Listening to the tail
+Ascolto il file e la coda	Listening to the file and the tail
+Acquisizione conclusa	Recording finished
+Acquisizione salvata	Recording saved
+Acquisizione incompleta	Recording incomplete
+Acquisizione incompleta. Ripeti.	Recording incomplete. Repeat.
+Misura non valida, riprova.	Measurement not valid, try again.
+Taratura congelata. Avvia una nuova serie per modificarla.	Calibration is locked. Start a new series to change it.
+Completa prima tutti i punti di taratura con un segnale chiaro.	First finish all calibration spots with a clear signal.
+Archivio non disponibile	Storage not available
+Quota fuori stanza. Usa la scansione in piano.	Height outside the room. Use the level scan.
+Prova {} cm solo per L o R.	The {} cm test is only for L or R.
+Cassa fuori stanza dopo lo spostamento.	The speaker would end up outside the room.
+Punto fuori stanza. Sposta P{} prima di iniziare la serie.	Spot outside the room. Move P{} before starting the series.
+File di calibrazione illeggibile	Calibration file can't be read
+Scegli la modalità dell’amplificatore in Ingresso.	Choose the amp mode under Input.
+Conferma posizione, ingresso e canale.	Confirm position, input and channel.
+Importa la calibrazione del microfono.	Import the microphone calibration.
+Progetto o sorgente cambiati. Avvia una nuova serie.	Project or source changed. Start a new series.
+Perdita campioni o clock discontinuo. Ripeti.	Some audio was lost. Repeat.
+Collega il microfono USB o l’interfaccia XLR.	Connect the USB microphone or XLR interface.
+Microfono interno assente.	Built-in microphone missing.
+Ingresso diverso dal profilo o Bluetooth HFP. Verifica e riprova.	The input doesn't match, or it's Bluetooth. Check and try again.
+Collega l’impianto o scegli il segnale esterno.	Connect your system or choose the external signal.
+Formato o frequenza incompatibile con la misura.	Format or sample rate not suitable for measuring.
+Elaborazione vocale attiva. Disabilita i filtri.	Voice processing is on. Turn off the filters.
+Serve un’uscita stereo.	A stereo output is needed.
+Interruzione o cambio percorso. Ripeti lo sweep.	Interrupted, or the output changed. Repeat the sweep.
+Flusso audio fermo	Audio stopped
+Sensori non disponibili	Sensors not available
+Accelerometro non disponibile	Accelerometer not available
+Fermo {} s, poi {} colpi distanziati	Hold still {} s, then {} separate taps
+Il rumore copre il suono. Chiudi le finestre e riprova.	Noise covers the sound. Close the windows and try again.
+Il file è troppo forte. Esportalo di nuovo senza aumentare il volume.	The file is too loud. Export it again without raising the volume.
+Volume troppo alto. Abbassalo e riprova.	Volume too high. Lower it and try again.
+Non ho riconosciuto il suono di prova. Controlla il volume e l’avvio del file esterno.	I didn't recognise the test sound. Check the volume and when the external file starts.
+Indica il rapporto segnale/rumore del file prima di importarlo.	Enter the file's signal-to-noise ratio before importing it.
+Segnale troppo debole o disturbato. Riduci il rumore e riprova.	Signal too weak or noisy. Reduce the noise and try again.
+Completa la scansione per verificare il modello lontano dalla posizione di partenza.	Finish the scan to check the model away from the starting spot.
+Ripeti al centro allo stesso volume per controllare che il risultato sia stabile.	Repeat at the centre at the same volume to check the result is stable.
+Verifica lunghezza e sezione dei cavi per ridurre la perdita di livello.	Check cable length and thickness to reduce level loss.
+Abbassa il volume. Il margine stimato per i picchi è ridotto.	Lower the volume. There's little estimated headroom for peaks.
+Evita di alzare i bassi. La corrente disponibile sul carico minimo non è confermata.	Avoid boosting the bass. The amp's current at the lowest load isn't confirmed.
+Confronta le casse da sole e con il sub per controllare il passaggio dei bassi.	Compare the speakers alone and with the sub to check how the bass hands over.
+Prova una coperta dietro la testa e ripeti al centro. Se l’eco cala, hai individuato una superficie da trattare.	Try a blanket behind your head and repeat at the centre. If the echo drops, you've found a surface to treat.
+Non aumentare i bassi nel buco. Il margine è insufficiente o ignoto.	Don't boost the bass in the dip. Headroom is too low or unknown.
+Non amplificare il buco. Spostare la cassa può ridurre la cancellazione.	Don't boost the dip. Moving the speaker can reduce it.
+Solo se il picco rimane, riduci quella frequenza con l’equalizzatore.	Only if the peak stays, lower that frequency with the equaliser.
+Confronta sinistra e destra separatamente per capire se il problema riguarda una sola cassa.	Compare left and right separately to see if only one speaker has the problem.
+Controlla porte e tende. Mantieni la stessa posizione per rendere confrontabili le prove.	Check doors and curtains. Keep the same position so the tests can be compared.
+Verifica prima la misura	Check the measurement first
+Sotto {} Hz il telefono non è affidabile. Usa un microfono calibrato.	Below {} Hz the phone isn't reliable. Use a calibrated microphone.
+Frequenza non valida	Frequency not valid
+Ripeti a P{} mantenendo lo stesso volume e la stessa modalità.	Repeat at P{} with the same volume and mode.
+Niente EQ stretta sopra Schroeder o con transizione ignota.	No narrow EQ above the Schroeder frequency, or when it's unknown.
+Non aumentare il guadagno su un nullo o una cancellazione SBIR.	Don't raise the gain on a null or a wall cancellation.
+Margine insufficiente o ignoto inclusa la riserva di {} dB.	Headroom too low or unknown, including the {} dB reserve.
+P{} replica	P{} repeat
+P{} + cassa {} cm	P{} + speaker {} cm
+Modi abbinati {} su {}	Matched modes {} of {}
+Mediana PRE {}% → POST {}% · massimo {}% → {}%	Median before {}% → after {}% · highest {}% → {}%
+Scarto modale non stimabile	Mode error can't be estimated
+Modo teorico {} Hz · misurato {} Hz · {}%	Predicted mode {} Hz · measured {} Hz · {}%
+FDTD · errore medio relativo PRE {} → POST {} dB	FDTD · mean relative error before {} → after {} dB
+⚠ Non migliorativa / possibile overfitting. Mantieni il modello originale.	⚠ No improvement, possible overfitting. Keep the original model.
+Perdite invariate · T{} insufficiente o già coerente	Losses unchanged · T{} missing or already consistent
+⚠ FDTD non disponibile. Serve una nuova verifica L o R con segnale valido.	⚠ FDTD not available. A new L or R check with a valid signal is needed.
+Arrivi geometrici · massimo {} ms	Geometric arrivals · highest {} ms
+⚠ Controlla porte e quote. Sposta la cassa di {} cm e ripeti senza ritarare.	⚠ Check doors and heights. Move the speaker {} cm and repeat without recalibrating.
+⚠ Eventi non abbinati	⚠ Unmatched events
+Diretto {} s	Direct {} s
+Scarto T{} replica P{} {}%	T{} difference, P{} repeat, {}%
+Verde = ripetibile a P{} con SNR globale sufficiente, non accuratezza assoluta.	Green = repeatable at P{} with enough signal, not absolute accuracy.
+A/B · prova una coperta dietro la testa e ripeti P{}.	A/B · try a blanket behind your head and repeat P{}.
+🟡 Decadimento da verificare	🟡 Decay to be checked
+🟢 T{} ripetibile a P{}	🟢 T{} repeatable at P{}
+Decadimento non misurabile	Decay can't be measured
+Amplificatore non documentato	Amp not documented
+EPDR sconosciuta. Manca la curva di fase.	EPDR unknown. The phase curve is missing.
+Margine non stimabile con questo canale o profilo.	Headroom can't be estimated with this channel or profile.
+Stima per una cassa in campo libero. Riferimento FTC da scheda, nessuna misura assoluta.	Estimate for one speaker in free field, from FTC specs, not an absolute measurement.
+Banda calibrata insufficiente	Calibrated range too small
+Configura prima il sub nella stanza.	Set up the sub in the room first.
+Canale microfono assente	Microphone channel missing
+Sincronia non valida.	Sync not valid.
+Formato audio non disponibile	Audio format not available

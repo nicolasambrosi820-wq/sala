@@ -11,7 +11,7 @@ struct ChoiceRow: View {
             HStack(spacing: 12) {
                 Text(title).font(.body.weight(.medium)).foregroundStyle(Theme.ink).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true); Spacer(minLength: 8)
                 if on { Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(Theme.blue) }
-            }.padding(.horizontal, 16).padding(.vertical, 8).frame(maxWidth: .infinity, minHeight: 48).background(Theme.ink.opacity(on ? 0.1 : 0.05), in: .rect(cornerRadius: 16)).contentShape(.rect(cornerRadius: 16))
+            }.padding(.horizontal, 16).padding(.vertical, 8).frame(maxWidth: .infinity, minHeight: 48).background(Theme.ink.opacity(on ? 0.1 : 0.05), in: .rect(cornerRadius: Theme.mid)).contentShape(.rect(cornerRadius: Theme.mid))
         }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
     }
 }

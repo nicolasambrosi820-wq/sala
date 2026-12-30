@@ -104,7 +104,7 @@ struct CarCurveView: View {
     var body: some View {
         let p = store.project, c = p.car ?? Car(), q = c.curve(p.woofer, p.box), m = zip(Car.freqs, q.sum).filter { $0.0 > 40 && $0.0 < 200 }.map(\.1), mean = m.reduce(0, +) / Double(max(1, m.count))
         VStack(alignment: .leading, spacing: 6) {
-            HStack { Text(c.sub ? L("Bassi da \(num(c.depth(p.woofer, p.box), 0)) Hz") : L("Senza sub, da \(num(c.depth(p.woofer, p.box), 0)) Hz")).font(full ? .headline : .subheadline.weight(.semibold)); Spacer(); if full { Text(L("abitacolo +\(num(max(0, c.boost(30)), 0)) dB a 30 Hz")).font(.footnote).foregroundStyle(Theme.soft) } }
+            HStack { Text(c.sub ? L("Bassi da \(num(c.depth(p.woofer, p.box), 0)) Hz") : L("Senza sub, da \(num(c.depth(p.woofer, p.box), 0)) Hz")).font(full ? .body.weight(.semibold) : .subheadline.weight(.semibold)); Spacer(); if full { Text(L("abitacolo +\(num(max(0, c.boost(30)), 0)) dB a 30 Hz")).font(.footnote).foregroundStyle(Theme.soft) } }
             Canvas { x, s in
                 let l: Double = full ? 28 : 0, W: Double = Double(s.width) - l, H: Double = Double(s.height) - (full ? 20 : 0); func X(_ f: Double) -> Double { l + W * log(f / 16) / log(200.0 / 16) }; func Y(_ d: Double) -> Double { let t: Double = (16 - max(-26, min(16, d - mean))) / 42; return H * t }
                 if full { for d in [-20.0, -10, 0, 10] { var g = Path(); g.move(to: CGPoint(x: l, y: Y(d + mean))); g.addLine(to: CGPoint(x: Double(s.width), y: Y(d + mean))); x.stroke(g, with: .color(.primary.opacity(0.08))); x.draw(Text(num(d, 0)).font(.caption).foregroundStyle(.secondary), at: CGPoint(x: l - 6, y: Y(d + mean)), anchor: .trailing) }; for f in [30.0, 50, 100, 160] { x.draw(Text(num(f, 0)).font(.caption).foregroundStyle(.secondary), at: CGPoint(x: X(f), y: Double(s.height)), anchor: .bottom) } }
@@ -126,7 +126,7 @@ struct CarPanel: View {
             if let s = car.spec { stock(s) }
             Section { kinds } header: { Text(L("Non c'è? Scegli il tipo")) }
             inside
-            Section { Toggle(L("Porte insonorizzate"), isOn: silent) } footer: { Text(L("Chiudere i buchi della lamiera e mettere l'antivibrante: è la spesa che rende di più, gli altoparlanti davanti ritrovano i bassi.")).font(.footnote).foregroundStyle(Theme.soft) }
+            Section { Toggle(L("Porte insonorizzate"), isOn: silent) } footer: { Text(L("Chiudi i buchi della lamiera e metti l'antivibrante: è la spesa che rende di più.")).font(.footnote).foregroundStyle(Theme.soft) }
         }
     }
     private var silent: Binding<Bool> { Binding(get: { store.project.car?.silent ?? false }, set: { v in withAnimation { store.edit { $0.car?.silent = v } } }) }
@@ -145,12 +145,12 @@ struct CarPanel: View {
     }
     private func tile(_ k: CarKind) -> some View {
         let on: Bool = k == car.kind && car.spec == nil, icon: String = k == .suv ? "suv.side.fill" : k == .furgone ? "truck.box.fill" : "car.side.fill"
-        return VStack(spacing: 6) { Image(systemName: icon).font(.title2); Text(k.name).font(.footnote.weight(.medium)).lineLimit(1).minimumScaleFactor(0.8) }
-            .foregroundStyle(on ? Theme.onInk : Theme.ink).frame(maxWidth: .infinity, minHeight: 64).background(RoundedRectangle(cornerRadius: 16).fill(on ? Theme.ink : Theme.quiet))
+        return VStack(spacing: 6) { Image(systemName: icon).font(.title3); Text(k.name).font(.footnote.weight(.medium)).lineLimit(1).minimumScaleFactor(0.8) }
+            .foregroundStyle(on ? Theme.onInk : Theme.ink).frame(maxWidth: .infinity, minHeight: 64).background(RoundedRectangle(cornerRadius: Theme.mid).fill(on ? Theme.ink : Theme.quiet))
     }
     private var inside: some View {
         let q = Cabin.inside(car), size: String = num(q.l) + " × " + num(q.w) + " × " + num(q.h) + " m", trunk: String = L("circa ") + num(car.kind.trunk, 0) + L(" litri"), push: String = "+" + num(max(0, car.boost(30)), 0) + " dB"
-        return Section { LabeledContent(L("Abitacolo"), value: size); LabeledContent(L("Bagagliaio"), value: trunk); LabeledContent(L("Spinta a 30 Hz"), value: push) } footer: { Text(L("Interno stimato dalle misure esterne. Il calcolo tratta l'abitacolo come una piccola stanza, con ogni altoparlante al suo posto e te al volante.")).font(.footnote).foregroundStyle(Theme.soft) }
+        return Section { LabeledContent(L("Abitacolo"), value: size); LabeledContent(L("Bagagliaio"), value: trunk); LabeledContent(L("Spinta a 30 Hz"), value: push) } footer: { Text(L("Interno stimato dalle misure esterne. Il calcolo ti mette al volante.")).font(.footnote).foregroundStyle(Theme.soft) }
     }
 }
 struct CarCatalog: View {
@@ -199,9 +199,9 @@ struct CarDoors: View {
         let p = store.project, c = p.car ?? Car()
         Page(title: L("Porte")) {
             Section { LabeledContent(L("Montate")) { Text(Ld(c.front)).lineLimit(1) }; if c.front != "Di serie" { Button(L("Torna a quelle di serie")) { store.edit { let w = CarSpec.stock($0.car?.spec?.front ?? 165); $0.car?.front = "Di serie"; $0.car?.frontW = w } } }; Button(L("Usa il woofer di Costruisci"), systemImage: "hammer") { store.edit { $0.car?.front = $0.mainWoofer.name; $0.car?.frontW = $0.mainWoofer } } }
-            Section { MainButton(title: L("Consigliami le migliori"), icon: "wand.and.sparkles", busy: busy) { busy = true; DispatchQueue.global(qos: .userInitiated).async { let r = Chooser.carDoor(Drivers.all, c, prices: p.prices); DispatchQueue.main.async { busy = false; withAnimation { picks = r } } } } } footer: { Text(L("Cerca tra quelli da 4 ohm che entrano: fino a \(num(c.doorInch)) pollici e \(num(c.kind.door.depth, 0)) mm di profondità.")).font(.footnote).foregroundStyle(Theme.soft) }
+            Section {} footer: { Text(L("Cerca tra quelli da 4 ohm che entrano: fino a \(num(c.doorInch)) pollici e \(num(c.kind.door.depth, 0)) mm di profondità.")).font(.footnote).foregroundStyle(Theme.soft) }
             if let r = picks { Section { if r.isEmpty { Text(L("Nessuno entra con queste misure.")).foregroundStyle(.secondary) }; ForEach(r, id: \.driver.id) { q in Button { withAnimation { store.edit { $0.car?.front = q.driver.name; if let w = q.driver.woofer { $0.car?.frontW = w } } } } label: { HStack { VStack(alignment: .leading, spacing: 2) { Text(q.driver.name).foregroundStyle(Color.primary); Text(L("\(num(q.driver.inches)) pollici, \(num(q.driver.depth ?? 0, 0)) mm, \(num(q.db, 0)) dB")).font(.subheadline).foregroundStyle(Theme.soft) }; Spacer(); if c.front == q.driver.name { Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(Theme.ink) } }.contentShape(.rect) }.buttonStyle(.plain) } } footer: { Text(L("Sono altoparlanti da casa e professionali adatti anche in auto: controlla che reggano l'umidità della porta. ") + Drivers.credit).font(.footnote).foregroundStyle(Theme.soft) } }
-        }
+        }.foot { MainButton(title: L("Consigliami le migliori"), icon: "wand.and.sparkles", busy: busy) { busy = true; DispatchQueue.global(qos: .userInitiated).async { let r = Chooser.carDoor(Drivers.all, c, prices: p.prices); DispatchQueue.main.async { busy = false; withAnimation { picks = r } } } } }
     }
 }
 struct CarSub: View {

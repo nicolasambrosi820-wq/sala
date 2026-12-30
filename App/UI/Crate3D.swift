@@ -117,13 +117,13 @@ struct CrateRoom: View {
             if ready { CrateStage(list: l, media: media, at: $at, out: $out).ignoresSafeArea().accessibilityElement().accessibilityLabel(Text(media.name)).accessibilityValue(Text(r.map { $0.name + ", " + $0.artist } ?? "")).accessibilityAdjustableAction { d in at = max(0, min(l.count - 1, at + (d == .increment ? 1 : -1))) } }
             if let r {
                 VStack(spacing: 14) {
-                    VStack(spacing: 3) { Text(r.name).font(.title2.weight(.bold)).foregroundStyle(Theme.ink).lineLimit(2); if !r.artist.isEmpty { Text(r.artist).font(.body).foregroundStyle(Theme.soft).lineLimit(1) } }.multilineTextAlignment(.center)
+                    VStack(spacing: 3) { Text(r.name).font(.title3.weight(.bold)).foregroundStyle(Theme.ink).lineLimit(2); if !r.artist.isEmpty { Text(r.artist).font(.body).foregroundStyle(Theme.soft).lineLimit(1) } }.multilineTextAlignment(.center)
                     if out { HStack(spacing: 10) { BigButton(title: media == .vinile ? L("Metti sul piatto") : media == .cd ? L("Metti nel lettore") : L("Metti nella piastra"), icon: media.icon) { dismiss(); play(r) }; RoundKey(icon: "arrow.uturn.up", name: L("Rimettilo a posto")) { withAnimation(.sala) { out = false } } } }
                     else { Text(L("Scorri di lato, poi tiralo giù per prenderlo.")).font(.subheadline).foregroundStyle(Theme.soft); Button(L("Tira fuori")) { withAnimation(.sala) { out = true } }.font(.subheadline.weight(.semibold)).foregroundStyle(Theme.blue).frame(minHeight: 36).opacity(UIAccessibility.isVoiceOverRunning ? 1 : 0).accessibilityHidden(!UIAccessibility.isVoiceOverRunning).frame(height: UIAccessibility.isVoiceOverRunning ? 36 : 0) }
                 }.padding(.horizontal, 22).padding(.bottom, 26).frame(maxWidth: 560).animation(.sala, value: out)
             }
         }
-        .background(Theme.back.ignoresSafeArea()).overlay(alignment: .topTrailing) { Button { dismiss() } label: { Image(systemName: "xmark").font(.body.weight(.semibold)).foregroundStyle(Theme.ink).frame(width: 44, height: 44).glassEffect(.regular.interactive(), in: .circle) }.buttonStyle(.plain).padding(16).accessibilityLabel(Text(L("Chiudi"))) }
+        .background(Theme.back.ignoresSafeArea()).overlay(alignment: .topTrailing) { CloseKey { dismiss() }.padding(16).accessibilityLabel(Text(L("Chiudi"))) }
         .onAppear { at = start; ready = true; if CommandLine.arguments.contains("scaffale_fuori") { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { out = true } } }
     }
 }

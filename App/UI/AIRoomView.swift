@@ -18,7 +18,7 @@ struct AIRoomView: View {
         VStack(spacing: 0) {
             HStack {
                 Button(L("Indietro"), systemImage: "chevron.left") { if plan != nil { plan = nil } else { dismiss() } }.labelStyle(.iconOnly).font(.title3.weight(.medium)).foregroundStyle(Theme.ink).frame(width: 44, height: 44).buttonStyle(.plain)
-                Spacer(); Text(L("Stanza dalle foto con l'IA")).font(.headline); Text("beta").font(.caption.weight(.semibold)).foregroundStyle(Theme.ember); Spacer(); Color.clear.frame(width: 44, height: 44)
+                Spacer(); Text(L("Stanza dalle foto con l'IA")).font(.body.weight(.semibold)); Text("beta").font(.footnote.weight(.semibold)).foregroundStyle(Theme.ember); Spacer(); Color.clear.frame(width: 44, height: 44)
             }.padding(.horizontal, 16).padding(.vertical, 8)
             ScrollView {
                 VStack(alignment: .leading, spacing: 26) {
@@ -33,7 +33,7 @@ struct AIRoomView: View {
     }
     @ViewBuilder private var steps: some View {
         step(1, L("Scegli da 2 a 8 foto"), L("Una da ogni angolo, con pavimento e soffitto. Una porta intera aiuta a capire le misure.")) {
-            if !photos.isEmpty { ScrollView(.horizontal) { HStack(spacing: 8) { ForEach(photos.indices, id: \.self) { i in Image(uiImage: photos[i]).resizable().scaledToFill().frame(width: 84, height: 84).clipShape(.rect(cornerRadius: 10)) } } }.scrollIndicators(.hidden) }
+            if !photos.isEmpty { ScrollView(.horizontal) { HStack(spacing: 8) { ForEach(photos.indices, id: \.self) { i in Image(uiImage: photos[i]).resizable().scaledToFill().frame(width: 84, height: 84).clipShape(.rect(cornerRadius: Theme.small)) } } }.scrollIndicators(.hidden) }
             PhotosPicker(selection: $picks, maxSelectionCount: 8, matching: .images) { label(photos.isEmpty ? L("Scegli le foto") : L("Cambia"), "photo.on.rectangle", busy, main: photos.isEmpty) }.buttonStyle(.plain).disabled(busy)
         }
         step(2, L("Mandale alla tua IA"), L("Scegli Claude, ChatGPT o un'altra. Le istruzioni sono già copiate: incollale nella chat insieme alle foto e invia.")) {
@@ -47,7 +47,7 @@ struct AIRoomView: View {
     @ViewBuilder private func check(_ p: Recipe.Plan) -> some View {
         let z = p.size
         VStack(alignment: .leading, spacing: 8) {
-            Text(L("Controlla le misure")).font(.title2.weight(.bold))
+            Text(L("Controlla le misure")).font(.title3.weight(.bold))
             Text(L("Sono stime. Misurane una col metro e scrivila: le altre si aggiustano da sole.")).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
         }
         VStack(spacing: 12) {
@@ -62,7 +62,7 @@ struct AIRoomView: View {
     private func step<C: View>(_ n: Int, _ t: String, _ d: String, @ViewBuilder _ c: () -> C) -> some View {
         HStack(alignment: .top, spacing: 14) {
             Text("\(n)").font(.body.weight(.bold)).foregroundStyle(Theme.onInk).frame(width: 32, height: 32).background(Circle().fill(Theme.ink))
-            VStack(alignment: .leading, spacing: 10) { VStack(alignment: .leading, spacing: 3) { Text(t).font(.body.weight(.semibold)); Text(d).font(.callout).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) }; c() }.frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: 10) { VStack(alignment: .leading, spacing: 3) { Text(t).font(.body.weight(.semibold)); Text(d).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) }; c() }.frame(maxWidth: .infinity, alignment: .leading)
         }
     }
     private func label(_ t: String, _ icon: String, _ wait: Bool, main: Bool) -> some View {
@@ -100,9 +100,9 @@ struct TodoPage: View {
             Section { ForEach(l) { t in
                 Button { go(t.id) } label: {
                     HStack(spacing: 13) {
-                        Image(systemName: t.done ? "checkmark.circle.fill" : "circle").font(.title2).foregroundStyle(t.done ? Theme.good : Theme.soft)
+                        Image(systemName: t.done ? "checkmark.circle.fill" : "circle").font(.title3).foregroundStyle(t.done ? Theme.good : Theme.soft)
                         VStack(alignment: .leading, spacing: 1) { Text(t.title).font(.body.weight(.semibold)).foregroundStyle(Theme.ink); Text(t.say).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) }
-                        Spacer(minLength: 0); Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Theme.soft)
+                        Spacer(minLength: 0); Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.soft)
                     }.contentShape(.rect).padding(.vertical, 3)
                 }.buttonStyle(.plain).accessibilityElement(children: .combine)
             } } header: { Text(L("\(n) di \(l.count) fatte")) }

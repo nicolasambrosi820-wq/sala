@@ -247,8 +247,8 @@ struct TemplatesPage: View {
     var body: some View {
         Page(title: L("Progetti pronti")) {
             Section { ForEach(Template.all.filter { $0.sub == sub }) { t in
-                Button { withAnimation { store.edit { p in _ = t.apply(&p, Drivers.all) } }; dismiss() } label: { VStack(alignment: .leading, spacing: 3) { HStack { Text(t.name).font(.headline); Spacer(); Text("\(t.kind.name), \(num(t.litres, 0)) l").font(.subheadline).foregroundStyle(Theme.soft) }; Text(t.info).font(.subheadline).foregroundStyle(Theme.soft) }.foregroundStyle(Color.primary).padding(.vertical, 4).contentShape(.rect) }.buttonStyle(.plain)
-            } } footer: { Text(L("Sostituisce quello che hai in Costruisci, la stanza non cambia. Misure calcolate dall'app: prima di tagliare fai una prova a secco.")).font(.footnote).foregroundStyle(Theme.soft) }
+                Button { withAnimation { store.edit { p in _ = t.apply(&p, Drivers.all) } }; dismiss() } label: { VStack(alignment: .leading, spacing: 3) { HStack { Text(t.name).font(.body.weight(.semibold)); Spacer(); Text("\(t.kind.name), \(num(t.litres, 0)) l").font(.subheadline).foregroundStyle(Theme.soft) }; Text(t.info).font(.subheadline).foregroundStyle(Theme.soft) }.foregroundStyle(Color.primary).padding(.vertical, 4).contentShape(.rect) }.buttonStyle(.plain)
+            } } footer: { Text(L("Sostituisce quello che hai in Costruisci. Prima di tagliare fai una prova a secco.")).font(.footnote).foregroundStyle(Theme.soft) }
             Section(L("Per ispirarti")) {
                 link(L("Paul Carmody, piani gratuiti"), "https://www.sites.google.com/site/undefinition/diy2"); link(L("Trombe per bassi, raccolta diyAudio"), "https://www.diyaudio.com/archive/oldwiki/index.php@page=Bass+Horn+projects+online.html"); link(L("Galleria di progetti Parts Express"), "https://projectgallery.parts-express.com/category/speaker-projects")
             }
@@ -294,7 +294,7 @@ struct KindsPage: View {
             let hi = ((rows.flatMap(\.db).max() ?? 90) / 5).rounded(.up) * 5, lo = hi - 35, l = 32.0, W: Double = Double(s.width) - l - 78, H: Double = Double(s.height) - 20
             func X(_ f: Double) -> Double { l + W * log(f / 15) / log(top / 15) }; func Y(_ d: Double) -> Double { 4 + (H - 4) * (hi - max(lo, d)) / (hi - lo) }
             for d in stride(from: hi, through: lo, by: -10) { var p = Path(); p.move(to: CGPoint(x: l, y: Y(d))); p.addLine(to: CGPoint(x: l + W, y: Y(d))); x.stroke(p, with: .color(.primary.opacity(0.08))); x.draw(Text(num(d, 0)).font(.caption).foregroundStyle(.secondary), at: CGPoint(x: l - 6, y: Y(d)), anchor: .trailing) }
-            for f in [20.0, 40, 80, 160] { x.draw(Text("\(num(f, 0)) Hz").font(.caption).foregroundStyle(.secondary), at: CGPoint(x: X(f), y: Double(s.height)), anchor: .bottom) }
+            for f in [20.0, 40, 80, 160] { x.draw(Text("\(num(f, 0)) Hz").font(.footnote).foregroundStyle(.secondary), at: CGPoint(x: X(f), y: Double(s.height)), anchor: .bottom) }
             // Le parti sotto la scala non si disegnano, e ogni linea porta il suo nome alla fine.
             var names: [(String, Color, Bool, Double, Double)] = []
             for r in rows.sorted(by: { a, _ in a.box.kind != store.shopBox.kind }) {
@@ -333,7 +333,6 @@ struct BoxStep: View {
                 Picker(L("Tipo"), selection: store.bind(bk.appending(path: \.kind))) { ForEach(BoxKind.allCases) { Text($0.name).tag($0) } }.pickerStyle(.menu)
                 BuildCurve(woofer: w, box: b, graph: .risposta, top: sub ? 200 : 1000).frame(height: 130)
             } footer: { Text(b.kind.info).font(.footnote).foregroundStyle(Theme.soft) }
-            Section { MainButton(title: L("Calcola le misure giuste"), icon: "ruler") { withAnimation { store.edit { $0[keyPath: bk] = Build.auto(b, w, main: !sub) } } } }
             let bad = Build.problems(b, w, main: !sub); if !bad.isEmpty { Section { ForEach(bad, id: \.self) { Label($0, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) } } }
             Section { NavigationLink { BackStep(sub: sub) } label: { LabeledContent(L("Retro e ampli"), value: b.back.name) } }
             Section(L("Misure esterne")) { row(L("Larghezza"), "cm", \.w, 12...150); row(L("Altezza"), "cm", \.h, 12...200); row(L("Profondità"), "cm", \.d, 12...150); if b.kind != .labirinto { row(L("Litri occupati dentro"), "l", \.loss, 0...80) } }
@@ -355,12 +354,12 @@ struct BoxStep: View {
                     NumberRow(label: L("Nota da rinforzare"), unit: "Hz", value: Binding(get: { m.note }, set: { v in withAnimation { store.edit { $0[keyPath: bk] = Build.labyrinth(b, w, main: !sub, note: max(15, min(90, v))) } } }), digits: 0, range: 15...90)
                     Stepper(L("Canali: \(b.channels)"), value: Binding(get: { b.channels }, set: { n in withAnimation { store.edit { $0[keyPath: bk].folds = n } } }), in: 2...6)
                     LabeledContent(L("Lunghezza"), value: Units.turn("\(num(m.long, 2)) m")); LabeledContent(L("Passaggio"), value: Units.turn("\(num(b.w - 2 * b.t)) × \(num(m.deep)) cm"))
-                } header: { Text(b.kind.name) } footer: { Text(L("Il condotto è lungo un quarto dell'onda: più bassa è la nota, più è lungo. Metti la fibra sulle pareti della prima metà. La bocca è sul retro: lascia almeno 15 cm dal muro.")).font(.footnote).foregroundStyle(Theme.soft) }
+                } header: { Text(b.kind.name) } footer: { Text(L("Metti la fibra sulla prima metà del condotto. La bocca è sul retro: lascia almeno 15 cm dal muro.")).font(.footnote).foregroundStyle(Theme.soft) }
             }
             if b.kind == .tromba {
                 Section { row(L("Gola"), "cm²", \.throat, 20...3000); row(L("Bocca"), "cm²", \.mouth, 200...20000); row(L("Lunghezza"), "m", \.horn, 0.3...8); NavigationLink(L("Sezione ogni tratto")) { Page(title: L("Sezione")) { Section { ForEach(Build.profile(b), id: \.0) { q in LabeledContent(L("A \(num(q.0, 2)) m"), value: "\(num(q.1, 0)) cm²") } } } } } header: { Text(L("Tromba")) } footer: { Text(L("Guida bene da circa \(num(Build.hornLimit(b), 0)) Hz in su. Le misure sopra sono della camera dietro il cono.")).font(.footnote).foregroundStyle(Theme.soft) }
             }
-        }
+        }.foot { MainButton(title: L("Calcola le misure giuste"), icon: "ruler") { withAnimation { store.edit { $0[keyPath: bk] = Build.auto(b, w, main: !sub) } } } }
     }
     private func row(_ t: String, _ u: String, _ k: WritableKeyPath<Box, Double>, _ r: ClosedRange<Double>) -> some View { NumberRow(label: t, unit: u, value: store.number(bk.appending(path: k), r), digits: 1, range: r) }
 }
@@ -389,7 +388,7 @@ struct ReachStep: View {
             Section {
                 HStack { Text(L("Piatto fino a")).frame(maxWidth: .infinity, alignment: .leading); Text(L("A 1 metro")).frame(width: 82, alignment: .trailing); if here { Text(p.car == nil ? L("Da te") : L("In auto")).frame(width: 66, alignment: .trailing) } }.font(.footnote).foregroundStyle(Theme.soft)
                 ForEach(alone.indices, id: \.self) { i in HStack { VStack(alignment: .leading, spacing: 1) { Text("\(num(alone[i].hz, 0)) Hz").fontWeight(.medium); Text(alone[i].limit == "corsa" ? L("limite: corsa") : alone[i].limit == "tubo" ? L("limite: tubo") : L("limite: ampli")).font(.footnote).foregroundStyle(Theme.soft) }.frame(maxWidth: .infinity, alignment: .leading); Text("\(num(alone[i].db, 0)) dB").monospacedDigit().frame(width: 82, alignment: .trailing); if here { Text("\(num(in2[i].db, 0)) dB").monospacedDigit().fontWeight(.semibold).foregroundStyle(in2[i].db >= 100 ? Color.green : in2[i].db >= 90 ? Color.primary : Color.orange).frame(width: 66, alignment: .trailing) } } }
-            } footer: { Text(L("Volume massimo restando piatto fino a quella frequenza, con \(num(b.watt, 0)) W. Per i film a volume alto servono circa 105 dB, per la musica in camera ne bastano 90.")).font(.footnote).foregroundStyle(Theme.soft) }
+            } footer: { Text(L("Volume massimo con \(num(b.watt, 0)) W. Per i film servono circa 105 dB, per la musica ne bastano 90.")).font(.footnote).foregroundStyle(Theme.soft) }
             if b.kind == .chiusa {
                 Section {
                     Toggle(L("Spingilo in basso"), isOn: Binding(get: { b.reach > 0 }, set: { v in withAnimation { store.edit { $0.box.reach = v ? min(20, max(10, (c.f * 0.6).rounded())) : 0 } } }))
@@ -462,7 +461,7 @@ struct BuildCurve: View {
             func X(_ f: Double) -> Double { l + W * log(f / 10) / log(top / 10) }
             func Y(_ d: Double) -> Double { let t: Double = (r.1 - d) / (r.1 - r.0); return 6 + (H - 6) * t }
             var q = r.0; while q <= r.1 + 0.001 { var p = Path(); p.move(to: CGPoint(x: l, y: Y(q))); p.addLine(to: CGPoint(x: Double(s.width), y: Y(q))); x.stroke(p, with: .color(.primary.opacity(0.08))); x.draw(Text(num(q, 0)).font(.caption).foregroundStyle(.secondary), at: CGPoint(x: l - 6, y: Y(q)), anchor: .trailing); q += r.2 }
-            for f in top > 300 ? [20.0, 50, 100, 300] : [20.0, 40, 80] { x.draw(Text(num(f, 0)).font(.caption).foregroundStyle(.secondary), at: CGPoint(x: X(f), y: Double(s.height)), anchor: .bottom) }; x.draw(Text("\(num(top, 0)) Hz").font(.caption).foregroundStyle(.secondary), at: CGPoint(x: s.width, y: s.height), anchor: .bottomTrailing)
+            for f in top > 300 ? [20.0, 50, 100, 300] : [20.0, 40, 80] { x.draw(Text(num(f, 0)).font(.caption).foregroundStyle(.secondary), at: CGPoint(x: X(f), y: Double(s.height)), anchor: .bottom) }; x.draw(Text("\(num(top, 0)) Hz").font(.footnote).foregroundStyle(.secondary), at: CGPoint(x: s.width, y: s.height), anchor: .bottomTrailing)
             if graph == .corsa { var p = Path(); p.move(to: CGPoint(x: l, y: Y(woofer.xmax))); p.addLine(to: CGPoint(x: Double(s.width), y: Y(woofer.xmax))); x.stroke(p, with: .color(.orange), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])) }
             var c = x; c.clip(to: Path(CGRect(x: l, y: 0, width: W, height: H + 1))); var p = Path(); for i in fs.indices { let z = CGPoint(x: X(fs[i]), y: Y(y[i])); if i == 0 { p.move(to: z) } else { p.addLine(to: z) } }; c.stroke(p, with: .color(Theme.ember), style: StrokeStyle(lineWidth: 2.8, lineCap: .round, lineJoin: .round))
         }
@@ -534,7 +533,7 @@ struct DrawingView: View {
                 let r = CGRect(x: ox + (c.x - c.w / 2) * k, y: oy + (d.h - c.y - c.h / 2) * k, width: c.w * k, height: c.h * k), p = c.round ? Path(ellipseIn: r) : Path(roundedRect: r, cornerRadius: 1.5)
                 x.fill(p, with: .color(c.deep > 0 ? Color.orange.opacity(0.25) : Theme.cell)); x.stroke(p, with: .color(c.deep > 0 ? .orange : blue), style: StrokeStyle(lineWidth: 1.5, dash: c.deep > 0 ? [4, 3] : []))
                 if c.round, c.deep == 0 { let m = CGPoint(x: r.midX, y: r.midY); for (a, b) in [(6.0, 0.0), (0, 6)] { var q = Path(); q.move(to: CGPoint(x: Double(m.x) - a, y: Double(m.y) - b)); q.addLine(to: CGPoint(x: Double(m.x) + a, y: Double(m.y) + b)); x.stroke(q, with: .color(blue), lineWidth: 1) } }
-                if c.deep == 0, r.width > 46, r.height > 30 { x.draw(Text(c.round ? "Ø \(num(c.w))" : "\(num(c.w)) × \(num(c.h))").font(.caption.weight(.semibold)).foregroundStyle(Theme.ink), at: CGPoint(x: Double(r.midX), y: Double(r.midY) + 14)) }
+                if c.deep == 0, r.width > 46, r.height > 30 { x.draw(Text(c.round ? "Ø \(num(c.w))" : "\(num(c.w)) × \(num(c.h))").font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink), at: CGPoint(x: Double(r.midX), y: Double(r.midY) + 14)) }
             }
             x.draw(Text(num(d.w)).font(.caption).foregroundStyle(.secondary), at: CGPoint(x: ox + d.w * k / 2, y: Double(s.height)), anchor: .bottom); x.draw(Text(num(d.h)).font(.caption).foregroundStyle(.secondary), at: CGPoint(x: ox + d.w * k + 8, y: oy + d.h * k / 2), anchor: .leading)
         }
@@ -550,7 +549,7 @@ struct SheetView: View {
             for q in spots {
                 let r = CGRect(x: q.x * k + 0.5, y: q.y * k + 0.5, width: q.w * k - 1, height: q.h * k - 1), col = c[(names.firstIndex(of: q.piece) ?? 0) % c.count]
                 x.fill(Path(roundedRect: r, cornerRadius: 3), with: .color(col.opacity(0.28))); x.stroke(Path(roundedRect: r, cornerRadius: 3), with: .color(col), lineWidth: 1)
-                if r.width > 44, r.height > 26 { x.draw(Text("\(num(q.w, 0)) × \(num(q.h, 0))").font(.caption2.weight(.semibold)).foregroundStyle(Color.black.opacity(0.8)), at: CGPoint(x: r.midX, y: r.midY)) }
+                if r.width > 44, r.height > 26 { x.draw(Text("\(num(q.w, 0)) × \(num(q.h, 0))").font(.footnote.weight(.semibold)).foregroundStyle(Color.black.opacity(0.8)), at: CGPoint(x: r.midX, y: r.midY)) }
             }
         }
         .aspectRatio(w / max(1, h), contentMode: .fit).accessibilityLabel(Text(L("Disposizione dei pezzi sul foglio")))
@@ -575,11 +574,10 @@ struct ChooserPanel: View {
                 Picker(L("Marca"), selection: $wish.brand) { Text(L("Tutte")).tag(String?.none); ForEach(Drivers.brands, id: \.self) { Text($0).tag(String?.some($0)) } }
                 NumberRow(label: L("Prezzo massimo"), unit: "€", value: Binding(get: { wish.budget ?? 0 }, set: { wish.budget = $0 > 0 ? $0 : nil }), digits: 0, zero: L("Libero"))
             } header: { Text(L("Cosa cerchi")) } footer: { Text(L("I prezzi cambiano ogni giorno, quindi non sono inclusi: li scrivi tu nella scheda di ogni altoparlante e il filtro usa quelli.")).font(.footnote).foregroundStyle(Theme.soft) }
-            Section { MainButton(title: busy ? L("Li provo tutti") : L("Trova i migliori"), icon: "wand.and.sparkles", busy: busy, action: run) }
             if let r = picks {
                 Section { if r.isEmpty { Text(L("Nessuno ci riesce. Dai più litri o alza la frequenza.")).foregroundStyle(.secondary) }; ForEach(r) { q in NavigationLink { DriverDetail(driver: q.driver, sub: sub, pick: q) } label: { PickRow(pick: q, price: store.project.prices[q.driver.id]) } } } header: { Text(L("Consigliati, dal migliore")) } footer: { Text(L("Per ognuno ho provato casse diverse e calcolato quanto forte suona nel tuo punto d'ascolto. ") + Drivers.credit).font(.footnote).foregroundStyle(Theme.soft) }
             }
-        }
+        }.foot { MainButton(title: busy ? L("Li provo tutti") : L("Trova i migliori"), icon: "wand.and.sparkles", busy: busy, action: run) }
         .navigationTitle(L("Consigliami")).navigationBarTitleDisplayMode(.inline)
         .onAppear { guard !ready else { return }; ready = true; wish.sub = sub; if !sub { wish.litres = 15; wish.low = 50; wish.maxInch = 7; wish.amp = 80 } }
         .onChange(of: wish) { _, _ in picks = nil }
@@ -662,7 +660,7 @@ struct ProposalsPage: View {
                         }.padding(.vertical, 3).contentShape(.rect)
                     }.buttonStyle(.plain)
                 }
-            } header: { Text(L("\(kind.name) per la tua stanza")) } footer: { Text(L("Ho provato ogni altoparlante del catalogo nella grandezza che hai scelto, per una stanza da \(num(store.project.room.volume, 0)) m³. Tante arrivano allo stesso volume perché a fermarle è l'aria nel tubo, non il cono. I prezzi non li conosco.")).font(.footnote).foregroundStyle(Theme.soft) }
+            } header: { Text(L("\(kind.name) per la tua stanza")) } footer: { Text(L("Provati tutti gli altoparlanti del catalogo, per una stanza da \(num(store.project.room.volume, 0)) m³. I prezzi non li conosco.")).font(.footnote).foregroundStyle(Theme.soft) }
             Section { NavigationLink(L("Progetti pronti")) { TemplatesPage(sub: store.shop == .sub) }; NavigationLink(L("Scegli con i tuoi limiti")) { ChooserPanel(sub: store.shop == .sub) } }
         }.onAppear { if store.designs.first?.style != kind, !store.designing { store.design(kind, store.size(kind), apply: false) } }
     }

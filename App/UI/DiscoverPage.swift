@@ -18,7 +18,7 @@ struct DiscoverPage: View {
     private func cover(_ l: Lesson) -> some View { let dark = scheme == .dark; return Canvas { c, s in LessonArt(lesson: l, a: l == .valvola ? 0.8 : l == .bassi ? 0.62 : 0.35, pick: 1, t: 0.31, dark: dark).draw(c, s) }.padding(8).background(LessonArt.stage(dark)) }
     private var shop: some View {
         let l = ["R1700BT", "piatto", "tappeto"].map { Merce.find($0) }
-        return HStack(spacing: 6) { ForEach(Array(l.enumerated()), id: \.offset) { i, m in if i > 0 { Image(systemName: "plus").font(.footnote.weight(.bold)).foregroundStyle(Theme.soft) }; if let p = m.picture { Image(uiImage: p).resizable().scaledToFit().frame(maxWidth: .infinity) } } }.padding(16).frame(maxWidth: .infinity).frame(height: 128).background(Theme.cell, in: .rect(cornerRadius: 20, style: .continuous))
+        return HStack(spacing: 6) { ForEach(Array(l.enumerated()), id: \.offset) { i, m in if i > 0 { Image(systemName: "plus").font(.footnote.weight(.bold)).foregroundStyle(Theme.soft) }; if let p = m.picture { Image(uiImage: p).resizable().scaledToFit().frame(maxWidth: .infinity) } } }.padding(16).frame(maxWidth: .infinity).frame(height: 128).background(Theme.cell, in: .rect(cornerRadius: Theme.mid, style: .continuous))
     }
 }
 struct LessonPage: View {
@@ -33,7 +33,7 @@ struct LessonPage: View {
         Page(title: lesson.title) {
             Section {
                 TimelineView(.animation(minimumInterval: 1.0 / 60, paused: still)) { t in Canvas { c, s in LessonArt(lesson: lesson, a: a, pick: pick, t: still ? 0.31 : t.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3600), dark: scheme == .dark).draw(c, s) } }
-                    .aspectRatio(LessonArt.W / LessonArt.H, contentMode: .fit).frame(maxWidth: 560).padding(10).background(LessonArt.stage(scheme == .dark), in: .rect(cornerRadius: 24, style: .continuous)).contentShape(.rect)
+                    .aspectRatio(LessonArt.W / LessonArt.H, contentMode: .fit).frame(maxWidth: 560).padding(10).background(LessonArt.stage(scheme == .dark), in: .rect(cornerRadius: Theme.round, style: .continuous)).contentShape(.rect)
                     .overlay { if lesson == .bassi { GeometryReader { g in Color.clear.contentShape(.rect).gesture(DragGesture(minimumDistance: 0).onChanged { let k = (g.size.width - 20) / LessonArt.W; a = min(1, max(0, ($0.location.x - 10 - 26 * k) / max(1, (LessonArt.W - 52) * k))) }) } } }
                     .accessibilityElement().accessibilityLabel(Text(lesson.say))
                 Text(lesson.say).font(.body).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
@@ -46,8 +46,7 @@ struct LessonPage: View {
                     Text(result).font(.title3.weight(.bold)).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true).contentTransition(.opacity).animation(.sala, value: result)
                 }.padding(.vertical, 4)
             }
-            Section { MainButton(title: lesson.next?.title ?? L("Finito"), icon: lesson.next == nil ? "checkmark" : "arrow.right") { if let n = lesson.next { withAnimation(.sala) { lesson = n; a = 0.5; pick = 0 } } else { dismiss() } } }
-        }.sensoryFeedback(.selection, trigger: result).onAppear { seen() }.onChange(of: lesson) { seen() }
+        }.foot { MainButton(title: lesson.next?.title ?? L("Finito"), icon: lesson.next == nil ? "checkmark" : "arrow.right") { if let n = lesson.next { withAnimation(.sala) { lesson = n; a = 0.5; pick = 0 } } else { dismiss() } } }.sensoryFeedback(.selection, trigger: result).onAppear { seen() }.onChange(of: lesson) { seen() }
     }
     private func seen() { Notebook.shared.edit { $0.feats.insert("lezione." + lesson.rawValue) } }
     private var hz: Double { lesson == .onda ? 30 * pow(200, a) : 40 * pow(250, a) }
