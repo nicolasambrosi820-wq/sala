@@ -28,6 +28,6 @@ stanze() { d=$P; xcrun simctl boot $d; xcrun simctl bootstatus $d -b > /dev/null
     k=0; until [ -f "$C/Documents/stanza/fatto.txt" ] || [ $k -gt 170 ]; do sleep 2; k=$((k+2)); done
     if [ -f "$C/Documents/stanza/fatto.txt" ]; then tar -C "$C/Documents/stanza" -czf shots/$s.tgz .; else echo "$s: non esportata" >> shots/errori.txt; fi; done; }
 if fa a; then run $P iphone sala; stanze famosa_angeles famosa_lago famosa_londra famosa_cameretta visita_normata visita_essenziale; fi
-if fa b; then run $P iphone salasera; stanze visita_settanta visita_valvole visita_cinema visita_jazz visita_loft visita_mansarda; fi
+if fa b; then echo gia fatto; fi
 if fa c; then run $P iphone salagiu; stanze museo_a50 museo_a60 museo_a70 museo_a80 museo_a90 museo_a00; fi
 if fa d; then LINGUA=en run $P iphone_en sala; run $P iphone divano; stanze museo_a10 museo_oggi visita_monolocale visita_negozio visita_anecoica visita_riverberante; fi
