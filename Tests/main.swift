@@ -861,4 +861,8 @@ do {
     var w = p; w.speaker.cones = [Cone(mm: 300, y: 0.4, x: 0.75), Cone(mm: 25, y: 0.8, x: 0.2)]; let wl = w.bassPoint(0).at, wr = w.bassPoint(1).at; check("woofer di lato: destra e sinistra uguali", abs(hypot(wl.x - w.ear.x, wl.y - w.ear.y) - hypot(wr.x - w.ear.x, wr.y - w.ear.y)) < abs(hypot(w.speakers[0].x - w.ear.x, w.speakers[0].y - w.ear.y) - hypot(w.speakers[1].x - w.ear.x, w.speakers[1].y - w.ear.y)) + 1e-6)
     let u = MeasurementSetup(p); check("le misure già fatte restano valide", abs(u.heights[1] - p.base(.speaker(0)) - m.h / 1000 * 0.6) < 1e-9)
 }
+// La sala vista da dentro: in ogni stanza pronta si sta nella stanza, in piedi, con tutte le casse davanti.
+for p in Ready.allCases.map(\.project) + Decade.allCases.map(\.project) + Caso.allCases.map(\.project) + Famous.allCases.map(\.project) + [Project.start] {
+    let l = p.lookout; check("vista da dentro", l.map { v in p.room.contains(v.x, v.y) && v.z < p.room.height(v.x, v.y) - 0.2 && v.span < 1.15 } ?? false, "\(p.room.bounds) \(String(describing: l))")
+}
 print(bad == 0 ? "TUTTO BENE" : "\(bad) ERRORI"); exit(bad == 0 ? 0 : 1)

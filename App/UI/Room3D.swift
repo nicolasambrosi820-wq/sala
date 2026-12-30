@@ -688,8 +688,17 @@ final class RoomView: StageView {
         if let n { world.addChildNode(n); sightNode = n }; run()
     }
     private func run() { let on = sightNode != nil || filmNode != nil || !partyKey.isEmpty || CACurrentMediaTime() < wet; rendersContinuously = on; isPlaying = on; setNeedsDisplay() }
-    func seat(_ p: Project, _ on: Bool, animated: Bool) { let f = p.front; if on { span = p.speakers.map { q in let x = q.x - p.ear.x, y = q.y - p.ear.y, d = max(0.3, hypot(x, y)); return abs(near(atan2(x, y) - atan2(f.x, f.y))) + atan(p.speaker.w / 2000 / d) + 0.06 }.max() ?? 0 }; sit(on ? SIMD3(p.ear.x, p.earZ, p.ear.y) : nil, facing: atan2(f.x, f.y), animated: animated); guard on != watching else { return }; watching = on; if on { gyro.start { [weak self] a, b in self?.look(a, b) } } else { gyro.stop() } }
+    func seat(_ p: Project, _ on: Bool, animated: Bool) { if !on, vista, !watching { return }; let f = p.front; if on { span = p.speakers.map { q in let x = q.x - p.ear.x, y = q.y - p.ear.y, d = max(0.3, hypot(x, y)); return abs(near(atan2(x, y) - atan2(f.x, f.y))) + atan(p.speaker.w / 2000 / d) + 0.06 }.max() ?? 0 }; sit(on ? SIMD3(p.ear.x, p.earZ, p.ear.y) : nil, facing: atan2(f.x, f.y), again: vista, animated: animated); guard on != watching else { return }; watching = on; if on { gyro.start { [weak self] a, b in self?.look(a, b) } } else { gyro.stop() } }
     private let gyro = Gyro(); private var watching = false
+    /// La sala vista da dentro, in piedi in fondo alla stanza. Il punto si cerca solo quando cambia qualcosa.
+    private var vista = false, spotted: (room: Room, at: [Pt], ear: Pt, eye: Lookout?)?
+    func stand(_ p: Project, _ on: Bool, animated: Bool) {
+        if on {
+            if spotted?.room != p.room || spotted?.at != p.speakers || spotted?.ear != p.ear { spotted = (p.room, p.speakers, p.ear, p.lookout) }
+            guard let l = spotted?.eye else { if vista { vista = false; sit(nil, facing: 0, animated: animated) }; return }
+            let first = !vista; vista = true; span = l.span; sit(SIMD3(l.x, l.z, l.y), facing: l.yaw, tilt: l.pitch, open: 70, again: first, animated: animated)
+        } else if vista { vista = false; if !watching { sit(nil, facing: 0, animated: animated) } }
+    }
     override func didMoveToWindow() { super.didMoveToWindow(); if window == nil { gyro.stop(); watching = false; partyLink?.invalidate(); partyLink = nil } }
     // La scena del film
     private var filmNode: SCNNode?, film: Show?
@@ -703,7 +712,7 @@ final class RoomView: StageView {
             if let name = h.node.name { if name == "floor" { break }; if name == "lastra", inside > 0.5 { continue }; if name.hasPrefix("wall"), let k = Int(name.dropFirst(4)), (h.node.parent?.opacity ?? 0) > 0.5 { return (.wall(k), h.worldCoordinates) } }
         }
         // Casse e sub sono piccoli sullo schermo: vale anche un tocco lì accanto.
-        if closeUp == nil, !seated { var best: Item?, far = 30.0; for (i, o) in nodes { switch i { case .speaker, .sub, .extra: let b = o.node.boundingBox, q = projectPoint(o.node.convertPosition(SCNVector3((b.min.x + b.max.x) / 2, b.max.y * 0.75, (b.min.z + b.max.z) / 2), to: nil)), d = hypot(Double(q.x) - Double(p.x), Double(q.y) - Double(p.y)); if d < far { far = d; best = i }; default: break } }; if let i = best, let n = nodes[i]?.node.position { return (.item(i), n) } }
+        if closeUp == nil, !watching { var best: Item?, far = 30.0; for (i, o) in nodes { switch i { case .speaker, .sub, .extra: let b = o.node.boundingBox, q = projectPoint(o.node.convertPosition(SCNVector3((b.min.x + b.max.x) / 2, b.max.y * 0.75, (b.min.z + b.max.z) / 2), to: nil)), d = hypot(Double(q.x) - Double(p.x), Double(q.y) - Double(p.y)); if q.z < 1, d < far { far = d; best = i }; default: break } }; if let i = best, let n = nodes[i]?.node.position { return (.item(i), n) } }
         // La sfera è piccola: basta toccarla vicino.
         if !seated, let e = nodes[.ear]?.node { for y in [0.0, 0.5, 1.0] { let q = projectPoint(SCNVector3(e.position.x, Float(y) * (e.childNodes.first?.position.y ?? 1), e.position.z)); if hypot(Double(q.x) - p.x, Double(q.y) - p.y) < 26 { return (.item(.ear), SCNVector3(e.position.x, 0, e.position.z)) } } }
         return (all.contains { $0.node.name == "floor" } ? .floor : .nothing, SCNVector3Zero)

@@ -3198,3 +3198,19 @@ Canale microfono assente	Microphone channel missing
 Sincronia non valida.	Sync not valid.
 Formato audio non disponibile	Audio format not available
 INGRESSO	INPUT
+Arreda	Arrange
+Onde	Waves
+Migliora	Improve
+Il tuo impianto	Your system
+Una cassa	A speaker
+Un subwoofer	A subwoofer
+La stanza	The room
+su 100, puoi arrivare a {}	out of 100, you can reach {}
+Con casse d'esempio	With sample speakers
+Da fare adesso	To do now
+Prossima mossa, da comprare	Next move, to buy
+Misura la stanza per esserne sicuro	Measure the room to be sure
+Voto più alto di {}	Score up by {}
+Aggiungi l'ampli	Add the amp
+Grafica nuova	New look
+Spegnila per tornare a quella di prima. Per ora è solo su iPhone.	Turn it off to go back to the previous one. iPhone only for now.

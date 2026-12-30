@@ -76,6 +76,7 @@ struct SettingsPage: View {
             Section { Toggle(L("Modo esperto"), isOn: Binding(get: { store.expert }, set: { v in withAnimation { store.expert = v } })) } footer: { Text(L("Aggiunge i numeri, la curva completa, l'equalizzatore e i pannelli.")).font(.footnote).foregroundStyle(Theme.soft) }
             Section { Picker(L("Misure"), selection: Binding(get: { store.feet }, set: { store.feet = $0 })) { Text(L("Metri")).tag(false); Text(L("Piedi e pollici")).tag(true) } }
             Section { Button { if let u = URL(string: UIApplication.openSettingsURLString) { openURL(u) } } label: { LabeledContent(L("Lingua")) { HStack(spacing: 6) { Text(Lingua.italian ? "Italiano" : "English"); Image(systemName: "arrow.up.right").font(.footnote.weight(.semibold)) } }.contentShape(.rect) }.buttonStyle(.plain) } footer: { Text(L("Si cambia nelle Impostazioni del telefono, alla voce Sala.")).font(.footnote).foregroundStyle(Theme.soft) }
+            Section { Toggle(L("Grafica nuova"), isOn: Binding(get: { store.nuova }, set: { v in withAnimation { store.nuova = v } })) } footer: { Text(L("Spegnila per tornare a quella di prima. Per ora è solo su iPhone.")).font(.footnote).foregroundStyle(Theme.soft) }
             FolderSection()
             Section { Button(L("Azzera l'app"), role: .destructive) { wiping = true } } footer: { Text(L("Cancella stanze, auto, misure e preferiti.")).font(.footnote).foregroundStyle(Theme.soft) }
         }

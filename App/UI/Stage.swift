@@ -52,8 +52,8 @@ class StageView: SCNView {
     var flank: Double { side }
     /// Da seduti, mezzo angolo che serve per vedere intere tutte e due le casse.
     var span = 0.0
-    func sit(_ e: SIMD3<Double>?, facing a: Double, animated: Bool) {
-        if e != nil, eye == nil { yaw = a; pitch = CommandLine.arguments.contains("travi") ? 0.5 : 0; turned = (0, 0); lens = 66 }; let change = (e != nil) != (eye != nil); eye = e; guard change else { place(); return }; spin = .zero
+    func sit(_ e: SIMD3<Double>?, facing a: Double, tilt: Double = 0, open: Double = 66, again: Bool = false, animated: Bool) {
+        if e != nil, eye == nil || again { yaw = a; pitch = CommandLine.arguments.contains("travi") ? 0.5 : tilt; turned = (0, 0); lens = open }; let change = (e != nil) != (eye != nil); eye = e; guard change else { place(); return }; spin = .zero
         if animated, !UIAccessibility.isReduceMotionEnabled { wake() } else { inside = e == nil ? 0 : 1; place() }
     }
     func look(_ a: Double, _ b: Double) { guard seated else { return }; turned = (a, b); if link == nil { place() } }

@@ -69,6 +69,10 @@ struct Favorite: Codable, Identifiable {
     var arranging = false { didSet { guard arranging != oldValue else { return }; if arranging { sit(false); see(false); clearHeat(); film.stop() }; selected = nil } }
     /// Guardi la stanza da dove ascolti.
     private(set) var seat = false
+    /// La grafica nuova. Spenta, l'app torna com'era nella 16.6.
+    var nuova = !CommandLine.arguments.contains("-prima") && (UserDefaults.standard.object(forKey: "grafica") as? Bool ?? true) { didSet { UserDefaults.standard.set(nuova, forKey: "grafica") } }
+    /// Nella grafica nuova: sei nella sala, non fra le mosse.
+    var sala = true
     func sit(_ on: Bool) { guard project.car == nil, on != seat else { return }; if on { top = false; arranging = false; selected = nil }; seat = on }
     let film = FilmPlayer()
     // Onda nell'abitacolo
@@ -218,7 +222,7 @@ struct Favorite: Codable, Identifiable {
         if !Room.valid(project.room.poly) { project.room = Room() }
     }
     private func show(_ id: String) {
-        flush(); arranging = false; see(false); film.stop(); seat = false; seeCabin(false); panel = nil; tab = .better; board = false; current = id; UserDefaults.standard.set(id, forKey: "progetto"); undoStack = []; undoShop = []; shopWas = nil; wanted = nil; designs = []; designJob += 1; designing = false; lastEdit = (0, .distantPast); selected = nil; heat = nil; fixes = nil; halt(); before = nil; note = nil; part = nil; step = nil; open = false; referenceCurve = nil; solution = nil; curve = nil; ghost = nil; solvedKey = nil; field = nil; fieldKey = ""; touched = false
+        flush(); arranging = false; see(false); film.stop(); seat = false; seeCabin(false); panel = nil; tab = .better; sala = true; board = false; current = id; UserDefaults.standard.set(id, forKey: "progetto"); undoStack = []; undoShop = []; shopWas = nil; wanted = nil; designs = []; designJob += 1; designing = false; lastEdit = (0, .distantPast); selected = nil; heat = nil; fixes = nil; halt(); before = nil; note = nil; part = nil; step = nil; open = false; referenceCurve = nil; solution = nil; curve = nil; ghost = nil; solvedKey = nil; field = nil; fieldKey = ""; touched = false
         rack = nil; slot = nil; behind = false; wire = nil; evening = false; copies = []
         load(); project.tidy(); solve()
     }
@@ -264,7 +268,7 @@ struct Favorite: Codable, Identifiable {
     }
     func attempt(_ n: Int?) { guard let c = mystery else { return }; guess = n; edit { $0 = n.map { c.after($0) } ?? c.project }; if n == 0 { Notebook.shared.edit { $0.feats.insert("difetto." + c.rawValue) } } }
     var visiting: Bool { project.visit == true }
-    func home() { guard visiting else { return }; mystery = nil; guess = nil; marks = nil; let k = copies, r = Impianto(project), was = came; came = nil; deleteCurrent(to: was); tab = .room; if !k.isEmpty { edit { $0.copy(k, from: r) } } }
+    func home() { guard visiting else { return }; mystery = nil; guess = nil; marks = nil; let k = copies, r = Impianto(project), was = came; came = nil; deleteCurrent(to: was); tab = nuova ? .better : .room; sala = true; if !k.isEmpty { edit { $0.copy(k, from: r) } } }
     /// Cambia l'aspetto senza rifare i conti.
     func style(_ f: (inout Project) -> Void) { var p = project; f(&p); guard p != project else { return }; project = p; save() }
     func open(_ s: Famous) { add(Saved(name: free(s.name), project: s.project)) }
@@ -357,7 +361,7 @@ struct Favorite: Codable, Identifiable {
     private(set) var fresh = 0
     var feet = Units.feet { didSet { Units.feet = feet; UserDefaults.standard.set(feet, forKey: "piedi") } }
     func go(_ t: Tab) {
-        panel = nil; selected = nil; clearHeat(); arranging = false; board = false; step = nil; open = false; if t != .better { film.stop(); see(false); trail = nil }; if t == .build { sit(false) }; tab = t; consult()
+        panel = nil; selected = nil; clearHeat(); arranging = false; board = false; step = nil; open = false; if t != .better { film.stop(); see(false); trail = nil }; if t == .build { sit(false) }; tab = t; sala = false; consult()
         if t == .build { let k = shop == .sub ? project.phaseSub : project.phaseMain, n = 3; if k == n { step = shop == .sub ? project.stepSub : project.stepMain }; board = false; prime() }
     }
     /// La prima volta la proposta si calcola davvero, per il tipo e la grandezza accesi. Una cassa già tua non si tocca.
@@ -400,10 +404,10 @@ struct Favorite: Codable, Identifiable {
     /// Avanti o indietro nelle domande iniziali. L'ultima ti fa mettere le cose al loro posto.
     func ask(_ k: Int?) {
         if let old = project.ask, old < 5, (k ?? 9) > old { mark(["stanza", "casse", "sub", "ampli", "posto"][min(4, old)]) }
-        edit("domande") { if k == nil { $0.redo = nil } else if $0.ask == nil { $0.redo = true }; $0.ask = k }; panel = nil; selected = nil; arranging = k == 4; if k == nil { go(.better) }
+        edit("domande") { if k == nil { $0.redo = nil } else if $0.ask == nil { $0.redo = true }; $0.ask = k }; panel = nil; selected = nil; arranging = k == 4; if k == nil { go(.better); sala = true }
     }
     /// Il primo risultato con le sole misure della stanza. Casse e posizioni restano d'esempio, e la schermata lo dice.
-    func quick() { mark("stanza"); edit("domande") { $0.redo = nil; $0.ask = nil }; panel = nil; selected = nil; arranging = false; go(.better) }
+    func quick() { mark("stanza"); edit("domande") { $0.redo = nil; $0.ask = nil }; panel = nil; selected = nil; arranging = false; go(.better); sala = true }
     /// Quello che hai costruito è già in uso?
     var placed: Bool { let p = project; if let c = p.car { return shop == .sub ? c.sub && p.subModel == nil : c.frontW == p.mainWoofer }; return shop == .sub ? p.subModel == nil && !p.subs.isEmpty : { var a = p.speaker; a.look = p.mainLook.look; return a == p.mainLook }() }
     func place() { let sub = shop == .sub; edit { p in if p.car != nil { if sub { p.car?.sub = true; p.subModel = nil } else { p.car?.frontW = p.mainWoofer; p.car?.front = p.mainWoofer.name }; return }; if sub { p.subModel = nil; p.subFinish = .legno; if p.subs.isEmpty { p.subs.append(Sub(x: p.room.bounds.x1, y: p.room.bounds.y0)) } } else { p.speaker = p.mainLook; p.speakerFinish = .legno; p.speakerZ = p.mainLook.form == "f" ? 0 : max(0.5, p.speakerZ) }; p.tidy() } }
