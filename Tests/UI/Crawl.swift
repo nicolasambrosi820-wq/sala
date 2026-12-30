@@ -10,10 +10,12 @@ final class Crawl: XCTestCase {
     func shot(_ s: String) { n += 1; let c = String(s.map { $0.isLetter || $0.isNumber ? $0 : "_" }.prefix(46)), i = XCUIScreen.main.screenshot().image; try? i.jpegData(compressionQuality: 0.6)?.write(to: out.appendingPathComponent(String(format: "%@-%@-%03d-%@.jpg", pad, String(name.filter { $0.isLetter }.suffix(5)), n, c))) }
     func open(_ args: [String]) { app.terminate(); app.launchArguments = ["-demo"] + args; app.launch(); _ = app.buttons.firstMatch.waitForExistence(timeout: 20); sleep(3) }
     var alive: Bool { app.state == .runningForeground }
+    /// Fuori dallo schermo non si chiede nemmeno: su una scheda di lato la domanda fa fallire la prova.
+    func seen(_ e: XCUIElement) -> Bool { let f = e.frame; return f.width > 1 && f.height > 1 && app.windows.firstMatch.frame.contains(CGPoint(x: f.midX, y: f.midY)) && e.isHittable }
     /// Quello che si può toccare adesso, senza doppioni.
     func targets() -> [String] {
-        var seen = Set<String>(), o: [String] = [], blank: [CGRect] = [], named: [CGRect] = []
-        for q in [app.buttons, app.switches, app.segmentedControls.buttons] { for e in q.allElementsBoundByIndex.prefix(70) where e.exists && e.isHittable { let l = e.label; if l.isEmpty { blank.append(e.frame); continue }; named.append(e.frame); if seen.insert(l).inserted { o.append(l) } } }
+        var done = Set<String>(), o: [String] = [], blank: [CGRect] = [], named: [CGRect] = []
+        for q in [app.buttons, app.switches, app.segmentedControls.buttons] { for e in q.allElementsBoundByIndex.prefix(70) where e.exists && seen(e) { let l = e.label; if l.isEmpty { blank.append(e.frame); continue }; named.append(e.frame); if done.insert(l).inserted { o.append(l) } } }
         // La levetta dentro una riga che ha già il suo nome non è un pulsante muto.
         for f in blank where !named.contains(where: { $0.insetBy(dx: -4, dy: -4).contains(f) }) { note("SENZA NOME: pulsante a \(f)") }
         return o
@@ -22,7 +24,7 @@ final class Crawl: XCTestCase {
     func tap(_ l: String) -> Bool {
         for _ in 0..<5 {
             var far: XCUIElement?
-            for q in [app.buttons, app.switches] { for e in q.matching(NSPredicate(format: "label == %@", l)).allElementsBoundByIndex.prefix(6) where e.exists { if e.isHittable { e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); return true }; if far == nil, e.frame.width > 1 { far = e } } }
+            for q in [app.buttons, app.switches] { for e in q.matching(NSPredicate(format: "label == %@", l)).allElementsBoundByIndex.prefix(6) where e.exists { if seen(e) { e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); return true }; if far == nil, e.frame.width > 1 { far = e } } }
             guard let e = far else { return false }; let w = app.windows.firstMatch.frame, f = e.frame, y = min(0.95, max(0.05, f.midY / w.height)), at = { (x: Double, y: Double) in self.app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)) }
             if f.midX > w.maxX { at(0.8, y).press(forDuration: 0.05, thenDragTo: at(0.25, y)) } else if f.midX < 0 { at(0.25, y).press(forDuration: 0.05, thenDragTo: at(0.8, y)) } else { at(0.5, 0.85).press(forDuration: 0.05, thenDragTo: at(0.5, 0.6)) }; usleep(500_000)
         }
@@ -75,7 +77,7 @@ final class Crawl: XCTestCase {
         if tap("See an example") { sleep(10); shot("esempio"); look("esempio"); if app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Example room'")).count == 0, app.buttons["Example room"].exists == false { note("ESEMPIO: non si apre") } } else { note("MANCA: See an example") }
         app.terminate(); app.launch(); sleep(6); shot("riaperta"); if app.buttons["See an example"].exists { note("BENVENUTO: torna ogni volta") }
         // Girare la vista non deve spostare niente.
-        open([]); _ = tap("Room"); sleep(2); let c = { (x: Double, y: Double) in self.app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)) }
+        open([]); _ = tap("Sala"); sleep(2); let c = { (x: Double, y: Double) in self.app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)) }
         for (a, b) in [((0.3, 0.3), (0.7, 0.32)), ((0.5, 0.36), (0.3, 0.28)), ((0.62, 0.3), (0.4, 0.34))] { c(a.0, a.1).press(forDuration: 0.05, thenDragTo: c(b.0, b.1)); usleep(600_000) }
         shot("vista girata"); if app.buttons["View and settings"].value as? String == "Edited" { note("SPOSTATO: girando la vista qualcosa si è mosso") }
         // Nel modo Sposta invece sì.
@@ -85,8 +87,8 @@ final class Crawl: XCTestCase {
         // Il sub si toglie, e i mobili, le porte e le finestre si aggiungono da una pagina sola.
         open(["-shot", "sub_zoom"]); if tap("Remove") { sleep(2); shot("sub tolto") } else { note("MANCA: togliere il sub") }
         open(["-shot", "ampli_zoom"]); sleep(2); if tap("Remove") { sleep(2); shot("ampli tolto") } else { note("MANCA: togliere l'ampli") }
-        open([]); _ = tap("Room"); sleep(1); if tap("Doors and windows") { sleep(1); if tap("Door") { sleep(2); shot("porta aggiunta") } else { note("MANCA: Door") } } else { note("MANCA: Doors and windows") }
-        open([]); _ = tap("Room"); sleep(1); if tap("Furniture") { sleep(1); if tap("Bookcase") || tap("Bookshelf") || tap("Rug") { sleep(2); shot("mobile aggiunto") } else { note("MANCA: un mobile da aggiungere \(targets())") } } else { note("MANCA: Furniture") }
+        open([]); _ = tap("Sala"); sleep(1); if tap("Doors and windows") { sleep(1); if tap("Door") { sleep(2); shot("porta aggiunta") } else { note("MANCA: Door") } } else { note("MANCA: Doors and windows") }
+        open([]); _ = tap("Sala"); sleep(1); if tap("Furniture") { sleep(1); if tap("Bookcase") || tap("Bookshelf") || tap("Rug") { sleep(2); shot("mobile aggiunto") } else { note("MANCA: un mobile da aggiungere \(targets())") } } else { note("MANCA: Furniture") }
         // Gestisci: l'immagine è pronta prima del tocco, il foglio si apre.
         open(["-shot", "gestisci"]); let share = app.buttons["Share an image"]; if share.waitForExistence(timeout: 25) { share.tap(); sleep(4); shot("condividi"); if app.otherElements["ActivityListView"].exists == false, app.sheets.count + app.popovers.count == 0 { note("CONDIVIDI: il foglio non si vede") } } else { shot("condividi mai pronto"); note("CONDIVIDI: immagine mai pronta") }
         open(["-shot", "gestisci"]); if tap("Open a file") { sleep(5); shot("apri file") } else { note("MANCA: Open a file") }
@@ -98,7 +100,7 @@ final class Crawl: XCTestCase {
             if ring.exists { ring.tap(); sleep(3); shot("scegli casse") }
         } else { note("MANCA: Next o Skip") }
         // Il voto: divano intero e relazione.
-        func down(_ l: String) -> Bool { let b = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", l)).firstMatch; for _ in 0..<9 { if b.exists, b.isHittable { b.tap(); return true }; app.swipeUp() }; return false }
+        func down(_ l: String) -> Bool { let b = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", l)).firstMatch; for _ in 0..<9 { if b.exists, seen(b) { b.tap(); return true }; app.swipeUp() }; return false }
         open(["-shot", "altro"]); sleep(9); shot("altro"); if down("For the whole sofa") { sleep(1) }
         if down("Check every seat") { sleep(20); shot("divano intero") } else { note("MANCA: Check every seat") }
         open(["-shot", "gestisci"]); sleep(6); if down("Make a PDF report") { let s = app.buttons["Share the report"]; if s.waitForExistence(timeout: 20) { s.tap(); sleep(4); shot("relazione") } else { note("RELAZIONE: mai pronta") } } else { note("MANCA: Make a PDF report") }
@@ -128,6 +130,20 @@ final class Crawl: XCTestCase {
         // Luci: la sera e la striscia si accendono dalla pagina.
         open(["-shot", "luci"]); sleep(2); for l in ["Sunset", "Evening", "Light 4"] { if need(l, "luci", 1) { shot("luci " + l) } }
         note("impianto: finito")
+    }
+    /// I giochi delle stanze e l'ampli da zero: prima col dito, poi da soli fino in fondo.
+    func testGiochi() {
+        let c = { (x: Double, y: Double) in self.app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)) }
+        for g in ["radio", "singolo", "bobina", "matita", "vhs", "popcorn"] {
+            open(["-shot", "gioco_" + g]); for (a, b) in [((0.5, 0.5), (0.6, 0.35)), ((0.6, 0.55), (0.45, 0.4)), ((0.3, 0.45), (0.5, 0.4)), ((0.8, 0.5), (0.7, 0.6))] { c(a.0, a.1).press(forDuration: 0.15, thenDragTo: c(b.0, b.1)) }
+            guard alive else { note("CHIUSA: gioco \(g) col dito"); continue }; shot("gioco \(g)"); open(["-shot", "gioco_" + g, "auto"]); sleep(16); guard alive else { note("CHIUSA: gioco \(g) in fondo"); continue }; shot("gioco \(g) finito"); look("gioco \(g)"); note("gioco \(g): \(targets())")
+        }
+        for r in ["loft_vesti", "riverberante_palloncino", "normata_microfono", "negozio_scaffale", "jazz_parete", "monolocale_cavi", "oggi_accendi", "mansarda_pioggia", "cinema_elicottero", "a10_spazzola", "a00_cd", "a80_cassetta", "settanta_lato"] {
+            open(["-shot", "fai_" + r]); sleep(4); guard alive else { note("CHIUSA: \(r)"); continue }; shot(r); look(r); let v = targets(); note("\(r): \(v)")
+            for l in v.prefix(4) where alive { _ = tap(l); usleep(900_000) }; if alive { shot("\(r) toccata") } else { note("CHIUSA: \(r) toccando \(v.prefix(4))") }
+        }
+        for k in stride(from: 0, through: 38, by: 1) { open(["-shot", "banco_monta", "-passo", "\(k)", "auto"]); c(0.5, 0.5).press(forDuration: 0.2, thenDragTo: c(0.6, 0.35)); sleep(1); guard alive else { note("CHIUSA: ampli, passo \(k)"); continue }; if k % 6 == 0 || k > 36 { shot("ampli \(k)"); look("ampli \(k)") } }
+        note("giochi: finito")
     }
     /// Tocchi a caso, sempre gli stessi, per cercare chiusure improvvise.
     func testACaso() {
