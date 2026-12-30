@@ -3379,3 +3379,5 @@ Sotto il telaio	Under the chassis
 Zoccolo grande, {} di 4	Large socket, {} of 4
 Zoccolo piccolo, {} di 2	Small socket, {} of 2
 Trasformatore di uscita, {} di 2	Output transformer, {} of 2
+Più grave	Lower
+Più acuta	Higher

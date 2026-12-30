@@ -153,6 +153,8 @@ final class GameView: StageView {
         default: guard let c = carry, let w = floor(q, c.position, upright: g == .vhs) else { return }; c.position.x = w.x + Float(slip.x); if g == .vhs { c.position.y = max(0.006, w.y + Float(slip.y)); let d = hypot(Double(c.position.x - goal.x), Double(c.position.y - goal.y)); c.position.z = Float(0.105 + min(0.065, d * 0.5)) } else { c.position.z = w.z + Float(slip.y); c.position.y = goal.y + 0.03 }
         }
     }
+    /// Anche il dito fermo conta: la padella e il saldatore si tengono premuti.
+    override func lift(_ q: CGPoint) -> Bool { grab(q) }
     override func drop() {
         guard held, let g = game else { return }; held = false; angle = nil
         if g == .singolo, step == 2, let a = bits["braccio"] { if Double(a.eulerAngles.y) < -0.55 { drop45() } else { a.runAction(.rotateTo(x: 0, y: 0, z: 0, duration: 0.4)) }; return }

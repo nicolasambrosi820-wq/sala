@@ -134,6 +134,8 @@ final class AmpView: StageView {
         default: guard let c = carry, let w = floor(q, c.position, upright) else { return }; c.position.x = w.x + Float(slip.x); if upright { c.position.y = max(0.004, w.y + Float(slip.y)) } else { c.position.z = w.z + Float(slip.y); let over = abs(c.position.x) < 0.2 && c.position.z < 0.16; c.position.y += (Float(AmpView.under(n) ? 0.05 : over ? 0.105 : 0.03) - c.position.y) * 0.35 }
         }
     }
+    /// Anche il dito fermo conta: la padella e il saldatore si tengono premuti.
+    override func lift(_ q: CGPoint) -> Bool { grab(q) }
     override func drop() {
         guard held, let p = pass else { return }; held = false; last = nil; if case .filo = p { rope?.removeFromParentNode(); rope = nil; return }; guard let c = carry else { return }
         let d = upright ? hypot(Double(c.position.x - goal.x), Double(c.position.y - goal.y)) : hypot(Double(c.position.x - goal.x), Double(c.position.z - goal.z)); if d < (AmpView.under(n) ? 0.03 : 0.035) { land() }

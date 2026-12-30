@@ -178,11 +178,12 @@ struct SoundPage: View {
         if let t = store.sight?.tones { let n = NoteMap(t, store.tone, from: store.project.ear)
             if let v = n.at(store.project.ear), v.isFinite {
                 let s = NoteMap.state(v), go = store.project.fixSeat(n), hz = IT119.frequency(Int(store.tone.rounded()))
-            Section { verdict(s == .good ? "checkmark.circle.fill" : "exclamationmark.circle.fill", s == .good ? .green : s == .boom ? .red : .blue, s == .good ? L("Dove sei, \(hz) si sentono bene") : s == .boom ? L("Dove sei, \(hz) rimbombano") : L("Dove sei, \(hz) spariscono"), go?.say ?? (s == .good ? L("Non serve spostarsi per questa nota.") : L("Nei dintorni non migliora: serve un sub o spostare le casse."))) }
+            Section { verdict(s == .good ? "checkmark.circle.fill" : "exclamationmark.circle.fill", s == .good ? Theme.good : s == .boom ? Theme.bad : Theme.blue, s == .good ? L("Dove sei, \(hz) si sentono bene") : s == .boom ? L("Dove sei, \(hz) rimbombano") : L("Dove sei, \(hz) spariscono"), go?.say ?? (s == .good ? L("Non serve spostarsi per questa nota.") : L("Nei dintorni non migliora: serve un sub o spostare le casse."))) }
             } else { Section { Text(L("Sei fuori dalla mappa: controlla dove sei seduto.")) } }
         }
-        Section { SliderRow(label: L("Nota"), text: "\(num(store.tone, 0)) Hz", value: $st.tone, range: 20...200, step: 1); worst; legend; Asked(SightMode.nota.info) }
+        Section { VStack(alignment: .leading, spacing: 4) { SliderRow(label: L("Nota"), text: "\(num(store.tone, 0)) Hz", value: $st.tone, range: 20...200, step: 1); if store.nuova { ends } }; worst; legend; Asked(SightMode.nota.info) }
     }
+    private var ends: some View { HStack { Text(L("Più grave")); Spacer(); Text(L("Più acuta")) }.font(.footnote).foregroundStyle(Theme.soft).accessibilityHidden(true) }
     private var legend: some View { HStack(spacing: 14) { dot(Theme.bad, L("Rimbomba")); HStack(spacing: 6) { Circle().stroke(Color(uiColor: Theme.pair(0x0A6CFF, 0xA9D6FF)), lineWidth: 2).frame(width: 10, height: 10); Text(L("Sparisce")) } }.font(.footnote.weight(.medium)) }
     private func dot(_ c: Color, _ t: String) -> some View { HStack(spacing: 6) { Circle().fill(c).stroke(Theme.edge, lineWidth: 0.5).frame(width: 10, height: 10); Text(t) } }
     @ViewBuilder private var worst: some View {
@@ -192,7 +193,7 @@ struct SoundPage: View {
     @ViewBuilder private var beam: some View {
         let a = Beam.aim(store.project, store.high), lost: Double = -20 * log10(max(0.01, a.level)), good = lost < 3
         let tip: String = good ? L("Le casse puntano bene per questa frequenza.") : L("Le casse guardano \(num(a.degrees, 0))° di lato rispetto a te. Girale verso di te di circa \(num(max(5, a.degrees * 0.7 / 5).rounded() * 5, 0))°.")
-        Section { verdict(good ? "checkmark.circle.fill" : "exclamationmark.circle.fill", good ? .green : .orange, good ? L("Ti arriva quasi tutto") : L("Ne perdi \(num(lost, 0)) dB"), tip) }
+        Section { verdict(good ? "checkmark.circle.fill" : "exclamationmark.circle.fill", good ? Theme.good : Theme.near, good ? L("Ti arriva quasi tutto") : L("Ne perdi \(num(lost, 0)) dB"), tip) }
         Section { slider; Asked(SightMode.alti.info) }
     }
     private var slider: some View {
@@ -200,12 +201,13 @@ struct SoundPage: View {
         return VStack(alignment: .leading, spacing: 8) {
             HStack { Text(name); Spacer(); Text("\(num(f, 0)) Hz").monospacedDigit().fontWeight(.medium).foregroundStyle(Theme.ink) }
             Slider(value: Binding(get: { log2(store.high / 200) }, set: { v in let q = 200 * pow(2, (v * 6).rounded() / 6), r = q < 1000 ? (q / 10).rounded() * 10 : (q / 100).rounded() * 100; if r != store.high { store.high = r } }), in: 0...6.3) { Text(L("Frequenza")) }
+            if store.nuova { ends }
         }.padding(.vertical, 2)
     }
     // Rimbalzi: uno per posto, il più forte
     @ViewBuilder private var echoes: some View {
         let all = store.sight?.echoes ?? [], p = store.project, list = all.reduce(into: [Echo]()) { o, e in if !o.contains(where: { p.placeName($0) == p.placeName(e) }) { o.append(e) } }, bad = all.reduce(into: [Echo]()) { o, e in if e.dirty, !o.contains(where: { p.placeName($0) == p.placeName(e) }) { o.append(e) } }
-        Section { verdict(bad.isEmpty ? "checkmark.circle.fill" : "exclamationmark.circle.fill", bad.isEmpty ? .green : .orange, bad.isEmpty ? L("Nessun rimbalzo disturba") : bad.count == 1 ? L("Un rimbalzo da sistemare") : L("\(bad.count) rimbalzi da sistemare"), bad.first.map { L("Comincia da qui: ") + p.placeName($0).lowercased() + "." } ?? L("Voci e strumenti restano puliti.")); Asked(SightMode.rimbalzi.info) }
+        Section { verdict(bad.isEmpty ? "checkmark.circle.fill" : "exclamationmark.circle.fill", bad.isEmpty ? Theme.good : Theme.near, bad.isEmpty ? L("Nessun rimbalzo disturba") : bad.count == 1 ? L("Un rimbalzo da sistemare") : L("\(bad.count) rimbalzi da sistemare"), bad.first.map { L("Comincia da qui: ") + p.placeName($0).lowercased() + "." } ?? L("Voci e strumenti restano puliti.")); Asked(SightMode.rimbalzi.info) }
         ForEach(list.prefix(5)) { e in Section { echo(e) } }
     }
     @ViewBuilder private func echo(_ e: Echo) -> some View {
@@ -220,7 +222,10 @@ struct SoundPage: View {
         if !ok, c.pad { Button(L("Metti un pannello qui"), systemImage: "plus.square.fill") { withAnimation { store.edit { $0.pad(e) } } } }
     }
     private func verdict(_ icon: String, _ c: Color, _ t: String, _ d: String) -> some View {
-        HStack(alignment: .top, spacing: 13) { Image(systemName: icon).font(.title3).foregroundStyle(c); VStack(alignment: .leading, spacing: 3) { Text(t).font(.body.weight(.semibold)); Text(d).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) } }.padding(.vertical, 4)
+        Group {
+            if store.nuova { VStack(alignment: .leading, spacing: 6) { Image(systemName: icon).font(.title2).foregroundStyle(c); Text(t).font(.title2.weight(.bold)).tracking(-0.4).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true); Text(d).font(.body).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) }.frame(maxWidth: .infinity, alignment: .leading).listRowInsets(EdgeInsets(top: 2, leading: 4, bottom: 6, trailing: 4)).listRowBackground(Color.clear) }
+            else { HStack(alignment: .top, spacing: 13) { Image(systemName: icon).font(.title3).foregroundStyle(c); VStack(alignment: .leading, spacing: 3) { Text(t).font(.body.weight(.semibold)); Text(d).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) } }.padding(.vertical, 4) }
+        }
     }
 }
 /// La spiegazione lunga sta chiusa: chi la vuole tocca il punto di domanda.
