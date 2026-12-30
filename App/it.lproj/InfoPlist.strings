@@ -1,3 +1,4 @@
-"NSMicrophoneUsageDescription" = "Serve solo quando avvii una misura, per sentire come suona la stanza.";
-"NSMotionUsageDescription" = "Serve solo nella vista dal divano, per guardarti intorno muovendo il telefono.";
+"NSMicrophoneUsageDescription" = "Serve solo quando avvii una misura o quando fai seguire la tua musica alle lancette. Le misure restano sul tuo dispositivo.";
+"NSCameraUsageDescription" = "Serve a vedere sul tuo pavimento dove vanno le casse, o a fotografare apparecchi e dischi. Le foto restano sul tuo dispositivo.";
+"NSMotionUsageDescription" = "Serve nella vista dal divano per guardarti intorno, come livella e per la prova delle pareti bussando.";
 "Sala project" = "Progetto di Sala";
