@@ -2,6 +2,7 @@ name: Tocco
 on:
   workflow_run: { workflows: [Sala], types: [completed] }
   workflow_dispatch:
+  push: { branches: [prova-tocco] }
 permissions: { contents: write }
 concurrency: { group: tocco, cancel-in-progress: true }
 jobs:
