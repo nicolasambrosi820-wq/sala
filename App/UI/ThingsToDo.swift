@@ -63,7 +63,7 @@ struct FakeSleeve: View {
         Canvas { c, s in
             c.fill(Path(CGRect(origin: .zero, size: s)), with: .color(a)); let w = s.width
             switch d.id % 5 {
-            case 0: for k in 0..<5 { let r = w * (0.46 - Double(k) * 0.09); c.stroke(Path(ellipseIn: CGRect(x: w * 0.5 - r, y: w * 0.62 - r, width: r * 2, height: r * 2)), with: .color(b), lineWidth: w * 0.028) }
+            case 0: for k in 0..<5 { let r = w * (0.33 - Double(k) * 0.065); c.stroke(Path(ellipseIn: CGRect(x: w * 0.5 - r, y: w * 0.64 - r, width: r * 2, height: r * 2)), with: .color(b), lineWidth: w * 0.028) }
             case 1: for k in 0..<3 { c.fill(Path(CGRect(x: w * (0.12 + Double(k) * 0.27), y: w * (0.30 + Double(k) * 0.14), width: w * 0.2, height: w)), with: .color(b)) }
             case 2: c.fill(Path(ellipseIn: CGRect(x: w * 0.38, y: w * 0.34, width: w * 0.5, height: w * 0.5)), with: .color(b)); c.fill(Path(CGRect(x: 0, y: w * 0.66, width: w, height: w * 0.34)), with: .color(a))
             case 3: for k in 0..<7 { var p = Path(); p.move(to: CGPoint(x: 0, y: w * (0.42 + Double(k) * 0.08))); p.addCurve(to: CGPoint(x: w, y: w * (0.36 + Double(k) * 0.08)), control1: CGPoint(x: w * 0.3, y: w * (0.22 + Double(k) * 0.08)), control2: CGPoint(x: w * 0.7, y: w * (0.62 + Double(k) * 0.08))); c.stroke(p, with: .color(b), lineWidth: w * 0.018) }
