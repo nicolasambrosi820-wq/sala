@@ -139,7 +139,7 @@ struct HomeView: View {
     /// Su iPad in verticale il pannello sta in basso, largo quanto lo schermo: di fianco lasciava la stanza piccola in mezzo al vuoto.
     /// Quanto della stanza è coperto in basso.
     private var covered: Double {
-        if bare || store.evening { return 0 }; if sala { return high * (1 - Scena.share) }
+        if bare || store.evening { return 0 }; if sala { return high * (1 - Scena.share) + 40 }
         if wide { return 28 }; if floats { return dock + 24 }; if compact, panel != nil { return lowest + 20 }; if !showsCard { return 96 }
         if focus != nil, !compact { return 300 }; if store.arranging, !asking || store.selected != nil { return 250 }
         if steady { return fold && folds ? 146 : max(framed + 24, cardHeight + 34) }; return cardHeight + 42

@@ -3,7 +3,7 @@ import SwiftUI
 // La nuova Sala: sopra la stanza in 3D, sotto il voto, quattro cose da fare, la prossima mossa e il tuo impianto.
 
 /// Quanto dello schermo resta alla stanza, contando dal bordo di sopra, e da dove la guardi: da fuori come un plastico, o in piedi in fondo.
-enum Scena { static let share = 0.5, dentro = false }
+enum Scena { static let share = 0.52, dentro = false }
 
 struct SalaSheet: View {
     @Environment(Store.self) private var store
