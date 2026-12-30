@@ -75,7 +75,7 @@ struct HomeView: View {
             let side: Double = wide ? 0 : min(70, Double(g.safeAreaInsets.trailing)), low: Double = covered, p = store.project, full = Double(g.size.height + g.safeAreaInsets.top + g.safeAreaInsets.bottom), sheet = full * (1 - Scena.share)
             ZStack {
                 Theme.back.ignoresSafeArea()
-                if staged == store.current || auto { Group { if auto { CarStage(inset: low, side: side) } else { RoomStage(inset: low, side: side, vista: sala, ready: { [id = store.current] in unveil(id) }).offset(y: sala ? -sheet / 2 : store.seat ? -max(0, low - 40) / 2 : 0) } }.ignoresSafeArea().padding(.trailing, wide ? column : 0).opacity(building || racking ? 0 : 1).allowsHitTesting(!building && !racking).id(store.current).transition(.opacity) }
+                if staged == store.current || auto { Group { if auto { CarStage(inset: low, side: side) } else { RoomStage(inset: low, side: side, vista: sala && Scena.dentro, ready: { [id = store.current] in unveil(id) }).offset(y: sala && Scena.dentro ? -sheet / 2 : store.seat ? -max(0, low - 40) / 2 : 0) } }.ignoresSafeArea().padding(.trailing, wide ? column : 0).opacity(building || racking ? 0 : 1).allowsHitTesting(!building && !racking).id(store.current).transition(.opacity) }
                 // Finché la stanza non è pronta davvero, sopra c'è il suo disegno: i primi secondi non vanno a scatti.
                 if lit != store.current, !auto { ZStack { Theme.back.ignoresSafeArea(); Sketch(room: store.project.room).frame(maxWidth: 420).padding(.top, 120).padding(.bottom, low + 20).padding(.trailing, wide ? column : 0) }.allowsHitTesting(false).transition(.opacity) }
                 if building {
@@ -139,7 +139,7 @@ struct HomeView: View {
     /// Su iPad in verticale il pannello sta in basso, largo quanto lo schermo: di fianco lasciava la stanza piccola in mezzo al vuoto.
     /// Quanto della stanza è coperto in basso.
     private var covered: Double {
-        if bare || store.evening { return 0 }; if sala { return high * 0.55 }
+        if bare || store.evening { return 0 }; if sala { return high * (1 - Scena.share) }
         if wide { return 28 }; if floats { return dock + 24 }; if compact, panel != nil { return lowest + 20 }; if !showsCard { return 96 }
         if focus != nil, !compact { return 300 }; if store.arranging, !asking || store.selected != nil { return 250 }
         if steady { return fold && folds ? 146 : max(framed + 24, cardHeight + 34) }; return cardHeight + 42
@@ -551,7 +551,7 @@ struct RoomStage: UIViewRepresentable {
                 case .speaker, .sub, .extra: s.selected = i; if s.panel != nil, !s.arranging { switch i { case .amp: s.panel = .amp; case .sub: s.panel = .sub; case .extra: s.panel = .format; default: s.panel = .speakers } }
                 case .furniture(let id) where !s.arranging:
                     guard s.project.ask == nil, s.project.car == nil, !s.seat, let f = s.project.room.furniture.first(where: { $0.id == id }) else { return }
-                    s.selected = nil; if f.id == s.project.ampHost, s.tab != .room, v?.seated != true { s.selected = .amp } else if f.kind == .tv { s.panel = .format } else if s.tab == .room || v?.seated == true { s.furnitureOpen = id; s.panel = .furniture(id) }
+                    s.selected = nil; if f.id == s.project.ampHost, s.tab != .room { s.selected = .amp } else if f.kind == .tv { s.panel = .format } else if s.tab == .room || s.nuova && s.sala && v?.traitCollection.horizontalSizeClass == .compact { s.furnitureOpen = id; s.panel = .furniture(id) }
                 case .ear, .furniture: if s.arranging { s.selected = i } }
             case .wall(let k): s.selected = nil; if s.arranging { s.panel = .wall(k) }
             case .floor, .nothing: s.selected = nil } }

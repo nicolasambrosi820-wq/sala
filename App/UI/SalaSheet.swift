@@ -1,9 +1,9 @@
 import SwiftUI
 
-// La nuova Sala: sopra la stanza vista da dentro, sotto il voto, quattro cose da fare, la prossima mossa e il tuo impianto.
+// La nuova Sala: sopra la stanza in 3D, sotto il voto, quattro cose da fare, la prossima mossa e il tuo impianto.
 
-/// Quanto dello schermo resta alla stanza, contando dal bordo di sopra.
-enum Scena { static let share = 0.45 }
+/// Quanto dello schermo resta alla stanza, contando dal bordo di sopra, e da dove la guardi: da fuori come un plastico, o in piedi in fondo.
+enum Scena { static let share = 0.5, dentro = false }
 
 struct SalaSheet: View {
     @Environment(Store.self) private var store
@@ -24,6 +24,7 @@ struct SalaSheet: View {
             }.padding(.top, 22).padding(.bottom, 104)
         }
         .defaultScrollAnchor(CommandLine.arguments.contains("salagiu") ? .bottom : .top).scrollIndicators(.hidden).background(Theme.form).clipShape(.rect(topLeadingRadius: Theme.round, topTrailingRadius: Theme.round, style: .continuous))
+        .shadow(color: .black.opacity(0.08), radius: 16, y: -3)
         .task(id: found) { let now = store.score?.total ?? 0, top = (store.fixes ?? []).map { Score($0).total }.max() ?? 0; withAnimation(.sala) { reach = top > now + 2 ? top : nil } }
     }
 
