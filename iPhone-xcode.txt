@@ -1,0 +1,150 @@
+    t =  2390.70s Find the StaticText (Element at index 14)
+    t =  2391.06s Find the "Furniture" StaticText
+    t =  2391.33s Find the "Furniture" StaticText
+    t =  2391.57s Find the "Furniture" StaticText
+    t =  2391.89s Checking existence of `StaticText (Element at index 15)`
+    t =  2392.16s Find the StaticText (Element at index 15)
+    t =  2392.47s Find the "4 in the room" StaticText
+    t =  2392.81s Find the "4 in the room" StaticText
+    t =  2393.29s Find the "4 in the room" StaticText
+    t =  2394.12s Checking existence of `StaticText (Element at index 16)`
+    t =  2395.08s Find the StaticText (Element at index 16)
+    t =  2395.46s Find the "System" StaticText
+    t =  2396.07s Find the "System" StaticText
+    t =  2396.61s Find the "System" StaticText
+    t =  2397.02s Checking existence of `StaticText (Element at index 17)`
+    t =  2397.32s Find the StaticText (Element at index 17)
+    t =  2397.87s Find the "B&W 685 S2" StaticText
+    t =  2398.19s Find the "B&W 685 S2" StaticText
+    t =  2398.57s Find the "B&W 685 S2" StaticText
+    t =  2398.91s Terminate com.nicolasambrosi.sala:77105
+    t =  2399.98s Open com.nicolasambrosi.sala
+    t =  2399.98s     Launch com.nicolasambrosi.sala
+2026-12-30 19:42:27.198 xcodebuild[2081:9680] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-30 19:42:27.218 xcodebuild[2081:9680] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =  2404.84s         Setting up automation session
+    t =  2409.18s         Wait for com.nicolasambrosi.sala to idle
+    t =  2416.15s Waiting 20.0s for Button (First Match) to exist
+    t =  2417.21s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =  2417.22s         Checking existence of `Button (First Match)`
+    t =  2421.07s Press Target Application 'com.nicolasambrosi.sala'[0.50, 0.50] for 0.2 seconds, then drag to Target Application 'com.nicolasambrosi.sala'[0.60, 0.35] with velocity of 500.00 pixels per second, and then hold for 0.0 seconds 
+    t =  2421.09s     Wait for com.nicolasambrosi.sala to idle
+    t =  2421.10s     Find the Target Application 'com.nicolasambrosi.sala'
+    t =  2421.42s     Check for interrupting elements affecting "Sala" Application
+    t =  2423.99s     Synthesize event
+    t =  2424.02s         Find the Target Application 'com.nicolasambrosi.sala'
+    t =  2424.67s         Find the Target Application 'com.nicolasambrosi.sala'
+    t =  2425.28s         Find the Target Application 'com.nicolasambrosi.sala'
+    t =  2426.51s         Find the Target Application 'com.nicolasambrosi.sala'
+    t =  2427.37s         Find the Target Application 'com.nicolasambrosi.sala'
+    t =  2428.65s     Wait for com.nicolasambrosi.sala to idle
+    t =  2430.24s Find the Window (First Match)
+    t =  2430.54s Get all elements bound by index for: Descendants matching type StaticText
+    t =  2431.88s Checking existence of `StaticText (Element at index 0)`
+    t =  2433.48s Find the StaticText (Element at index 0)
+    t =  2436.05s Find the "Built" StaticText
+    t =  2438.34s Find the "Built" StaticText
+    t =  2439.76s Find the "Built" StaticText
+    t =  2441.19s Checking existence of `StaticText (Element at index 1)`
+    t =  2441.75s Find the StaticText (Element at index 1)
+    t =  2442.41s Find the "You built it all. Switch it on." StaticText
+    t =  2443.01s Find the "You built it all. Switch it on." StaticText
+    t =  2444.11s Find the "You built it all. Switch it on." StaticText
+    t =  2444.35s Checking existence of `StaticText (Element at index 2)`
+    t =  2444.82s Find the StaticText (Element at index 2)
+    t =  2445.43s Find the "Test" StaticText
+    t =  2446.20s Find the "Test" StaticText
+    t =  2446.53s Find the "Test" StaticText
+    t =  2447.10s Checking existence of `StaticText (Element at index 3)`
+    t =  2447.45s Find the StaticText (Element at index 3)
+    t =  2447.84s Find the "Switch it on" StaticText
+    t =  2448.10s Find the "Switch it on" StaticText
+    t =  2448.36s Find the "Switch it on" StaticText
+    t =  2448.52s Checking existence of `StaticText (Element at index 4)`
+    t =  2448.68s Find the StaticText (Element at index 4)
+    t =  2448.97s Find the "Move things" StaticText
+    t =  2449.28s Find the "Move things" StaticText
+    t =  2449.59s Find the "Move things" StaticText
+    t =  2449.79s Checking existence of `StaticText (Element at index 5)`
+    t =  2450.09s Find the StaticText (Element at index 5)
+    t =  2450.36s Find the "Sala" StaticText
+    t =  2450.63s Find the "Sala" StaticText
+    t =  2450.85s Find the "Sala" StaticText
+    t =  2451.05s Checking existence of `StaticText (Element at index 6)`
+    t =  2451.34s Find the StaticText (Element at index 6)
+    t =  2451.60s Find the "Improve" StaticText
+    t =  2451.83s Find the "Improve" StaticText
+    t =  2452.12s Find the "Improve" StaticText
+    t =  2452.29s Checking existence of `StaticText (Element at index 7)`
+    t =  2452.44s Find the StaticText (Element at index 7)
+    t =  2452.81s Find the "Discover" StaticText
+    t =  2453.07s Find the "Discover" StaticText
+    t =  2453.37s Find the "Discover" StaticText
+    t =  2453.60s Checking existence of `StaticText (Element at index 8)`
+    t =  2453.78s Find the StaticText (Element at index 8)
+    t =  2454.01s Find the "My room" StaticText
+    t =  2454.22s Find the "My room" StaticText
+    t =  2454.46s Find the "My room" StaticText
+    t =  2454.63s Checking existence of `StaticText (Element at index 9)`
+    t =  2454.83s Find the StaticText (Element at index 9)
+    t =  2455.02s Find the "12 ft 10 in × 13 ft 1 in" StaticText
+    t =  2455.23s Find the "12 ft 10 in × 13 ft 1 in" StaticText
+    t =  2455.56s Find the "12 ft 10 in × 13 ft 1 in" StaticText
+    t =  2455.88s Checking existence of `StaticText (Element at index 10)`
+    t =  2456.62s Find the StaticText (Element at index 10)
+    t =  2456.95s Find the "Size" StaticText
+    t =  2457.21s Find the "Size" StaticText
+    t =  2457.51s Find the "Size" StaticText
+    t =  2457.97s Checking existence of `StaticText (Element at index 11)`
+    t =  2458.15s Find the StaticText (Element at index 11)
+    t =  2458.40s Find the "12 ft 10 in × 13 ft 1 in" StaticText
+    t =  2458.65s Find the "12 ft 10 in × 13 ft 1 in" StaticText
+    t =  2458.84s Find the "12 ft 10 in × 13 ft 1 in" StaticText
+    t =  2459.06s Checking existence of `StaticText (Element at index 12)`
+    t =  2459.26s Find the StaticText (Element at index 12)
+    t =  2459.50s Find the "Doors and windows" StaticText
+    t =  2459.77s Find the "Doors and windows" StaticText
+    t =  2459.98s Find the "Doors and windows" StaticText
+    t =  2460.16s Checking existence of `StaticText (Element at index 13)`
+    t =  2460.35s Find the StaticText (Element at index 13)
+    t =  2460.61s Find the "1 window" StaticText
+    t =  2460.87s Find the "1 window" StaticText
+    t =  2461.14s Find the "1 window" StaticText
+    t =  2461.39s Checking existence of `StaticText (Element at index 14)`
+    t =  2461.65s Find the StaticText (Element at index 14)
+    t =  2461.96s Find the "Furniture" StaticText
+    t =  2462.26s Find the "Furniture" StaticText
+    t =  2462.47s Find the "Furniture" StaticText
+    t =  2462.65s Checking existence of `StaticText (Element at index 15)`
+    t =  2462.85s Find the StaticText (Element at index 15)
+    t =  2463.11s Find the "4 in the room" StaticText
+    t =  2463.36s Find the "4 in the room" StaticText
+    t =  2463.62s Find the "4 in the room" StaticText
+    t =  2463.90s Checking existence of `StaticText (Element at index 16)`
+    t =  2464.16s Find the StaticText (Element at index 16)
+    t =  2464.57s Find the "System" StaticText
+    t =  2464.87s Find the "System" StaticText
+    t =  2465.12s Find the "System" StaticText
+    t =  2465.32s Checking existence of `StaticText (Element at index 17)`
+    t =  2465.53s Find the StaticText (Element at index 17)
+    t =  2465.87s Find the "B&W 685 S2" StaticText
+    t =  2466.18s Find the "B&W 685 S2" StaticText
+    t =  2466.43s Find the "B&W 685 S2" StaticText
+    t =  2469.73s Tear Down
+Test Case '-[Tocco.Crawl testGiochi]' passed (2478.189 seconds).
+Test Suite 'Crawl' passed at 2026-12-30 19:43:44.660.
+	 Executed 1 test, with 0 failures (0 unexpected) in 2478.189 (2478.201) seconds
+Test Suite 'Tocco.xctest' passed at 2026-12-30 19:43:44.664.
+	 Executed 1 test, with 0 failures (0 unexpected) in 2478.189 (2478.205) seconds
+Test Suite 'Selected tests' passed at 2026-12-30 19:43:44.666.
+	 Executed 1 test, with 0 failures (0 unexpected) in 2478.189 (2478.210) seconds
+2026-12-30 19:44:23.739 xcodebuild[2081:9680] [MT] IDETestOperationsObserverDebug: 2748.262 elapsed -- Testing started completed.
+2026-12-30 19:44:23.739 xcodebuild[2081:9680] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-30 19:44:23.739 xcodebuild[2081:9680] [MT] IDETestOperationsObserverDebug: 2748.262 sec, +2748.262 sec -- end
+
+Test session results, code coverage, and logs:
+	/tmp/dd/Logs/Test/Test-Tocco-2026.12.30_18-47-17-+0000.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started

@@ -1,0 +1,28 @@
+gioco radio: ["Finished", "Close"]
+gioco singolo: ["Finished", "Close"]
+gioco bobina: ["Finished", "Close"]
+gioco matita: ["Play it", "Close"]
+gioco vhs: ["Watch the scene", "Close"]
+gioco popcorn: ["Watch the scene", "Close"]
+loft_vesti: ["New York loft", "Lower the card", "Draw the curtains", "Pop a balloon"]
+riverberante_palloncino: ["Reverberation chamber", "Lower the card", "Finished", "Pop the balloon"]
+normata_microfono: ["Lab listening room", "Lower the card", "Finished", "To the left", "Towards the speakers", "Back", "To the right"]
+negozio_scaffale: ["70s hi-fi shop", "Lower the card", "Finished", "4312G, JBL, 79", "Heresy IV, Klipsch", "L100 Classic, JBL", "Linton Heritage, Wharfedale"]
+FUORI: jazz_parete: "Fumo e ottone" (317.0, 537.6666666666666, 92.66666666666669, 15.666666666666742)
+FUORI: jazz_parete: "Kissaten" (461.0, 537.6666666666666, 56.0, 15.666666666666742)
+FUORI: jazz_parete: "Mori & Ueda" (461.0, 553.3333333333334, 66.0, 13.333333333333258)
+FUORI: jazz_parete: "1964" (452.0, 665.6666666666666, 30.666666666666686, 15.666666666666629)
+FUORI: jazz_parete: "Contrabbasso solo" (605.0, 537.6666666666666, 113.0, 14.333333333333371)
+FUORI: jazz_parete: "Elio Fanti" (605.0, 552.0, 49.0, 13.333333333333371)
+FUORI: jazz_parete: "1962" (596.0, 665.6666666666666, 30.33333333333337, 15.666666666666629)
+jazz_parete: ["Japanese jazz bar", "Lower the card", "Back", "Mezzanotte blu, Quartetto Corsari, 1959", "Tre passi, Aldo Rinaldi Trio, 1961", "Fumo e ottone, I Notturni, 1957"]
+monolocale_cavi: ["Back to the room", "Show me where it goes", "Find the mistake", "Switch on and test"]
+oggi_accendi: ["Back to the room", "Turn everything on", "Close"]
+mansarda_pioggia: ["Attic", "Lower the card", "Back", "Pioggia lenta, Clara Venier, 1988", "Notturno, Piano solo, 1983", "Lana, Due Chitarre, 1991"]
+SENZA NOME: pulsante a (24.0, 53.0, 230.0, 50.33333333333333)
+cinema_elicottero: ["Leave the sofa"]
+a10_spazzola: ["Back to the room", "Cancel"]
+a00_cd: ["Back to the room", "Go to the room"]
+a80_cassetta: ["Back to the room", "Go to the room"]
+settanta_lato: ["Back to the room", "Go to the room"]
+giochi: finito
