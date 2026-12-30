@@ -25,8 +25,8 @@ struct Line: View {
         Button(action: action) {
             HStack(spacing: 14) {
                 Image(systemName: icon).font(.body.weight(.regular)).foregroundStyle(Theme.ink).frame(width: 28)
-                Text(title).font(.body.weight(.semibold)).foregroundStyle(Theme.ink)
-                Spacer(minLength: 8); Text(value).font(.subheadline).foregroundStyle(Theme.soft).lineLimit(1).minimumScaleFactor(0.75)
+                Text(title).font(.body.weight(.semibold)).foregroundStyle(Theme.ink).multilineTextAlignment(.leading).padding(.vertical, 7).layoutPriority(value.isEmpty ? 1 : 0)
+                Spacer(minLength: 8); if !value.isEmpty { Text(value).font(.subheadline).foregroundStyle(Theme.soft).lineLimit(1).minimumScaleFactor(0.75) }
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.soft)
             }.frame(minHeight: size == .compact ? 44 : 54).contentShape(.rect).overlay(alignment: .bottom) { if !last { Theme.line.frame(height: 1).padding(.leading, 42) } }
         }.buttonStyle(.plain)

@@ -4,6 +4,10 @@ import SwiftUI
 // Lo scaffale dei dischi in 3D: i dorsi in fila, si sfogliano di lato e quello scelto si tira fuori col dito.
 
 final class CrateView: SCNView {
+    /// VoiceOver non deve entrare nei pezzi 3D: mentre la scena cambia li legge a metà e l'app si chiude. Le voci stanno nei pulsanti.
+    override var accessibilityElementsHidden: Bool { get { true } set {} }
+    override var accessibilityElements: [Any]? { get { [] } set {} }
+    override func accessibilityElementCount() -> Int { 0 }
     var onAt: (Int) -> Void = { _ in }, onOut: (Bool) -> Void = { _ in }
     private var list: [Record] = [], nodes: [UUID: SCNNode] = [:], media = Media.vinile, built = false
     private let cam = SCNNode(), row = SCNNode(), sun = SCNNode(), wood = SCNNode()

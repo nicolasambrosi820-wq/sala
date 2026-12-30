@@ -3,6 +3,10 @@ import SwiftUI
 
 /// Vista 3D con luci, telecamera a molla e gesti. La usano la stanza e il crossover.
 class StageView: SCNView {
+    /// VoiceOver non deve entrare nei pezzi 3D: mentre la scena cambia li legge a metà e l'app si chiude. Le voci stanno nei pulsanti.
+    override var accessibilityElementsHidden: Bool { get { true } set {} }
+    override var accessibilityElements: [Any]? { get { [] } set {} }
+    override func accessibilityElementCount() -> Int { 0 }
     let world = SCNNode(), rig = SCNNode(), sun = SCNNode()
     var az = -0.56, el = 0.62, dist = 9.0, target = SIMD3<Double>(0, 0, 0)
     /// Dove guarda davvero la vista: due angoli, quanto è lontana e il punto al centro.

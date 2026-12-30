@@ -30,6 +30,8 @@ final class Crawl: XCTestCase {
         }
         return false
     }
+    /// Scorre in basso finché la voce si vede, poi la tocca.
+    func down(_ l: String) -> Bool { let b = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", l)).firstMatch; for _ in 0..<9 { if b.exists, seen(b) { b.tap(); return true }; app.swipeUp() }; return false }
     /// Scritte tagliate o uscite dallo schermo.
     func look(_ at: String) {
         let w = app.windows.firstMatch.frame; for t in app.staticTexts.allElementsBoundByIndex.prefix(90) where t.exists { let f = t.frame; if f.width > 2, f.minX < -2 || f.maxX > w.maxX + 2, f.minY >= 0, f.maxY <= w.maxY { note("FUORI: \(at): \"\(t.label.prefix(60))\" \(f)") }; if t.label.contains(" nan") || t.label.contains("inf ") || t.label.contains("Optional(") { note("TESTO ROTTO: \(at): \(t.label)") } }
@@ -81,26 +83,25 @@ final class Crawl: XCTestCase {
         for (a, b) in [((0.3, 0.3), (0.7, 0.32)), ((0.5, 0.36), (0.3, 0.28)), ((0.62, 0.3), (0.4, 0.34))] { c(a.0, a.1).press(forDuration: 0.05, thenDragTo: c(b.0, b.1)); usleep(600_000) }
         shot("vista girata"); if app.buttons["View and settings"].value as? String == "Edited" { note("SPOSTATO: girando la vista qualcosa si è mosso") }
         // Nel modo Sposta invece sì.
-        if tap("Move things") { sleep(2); shot("sposta"); for y in [0.45, 0.4, 0.35, 0.3, 0.25] where !app.buttons["Undo"].exists { c(0.5, y).press(forDuration: 0.15, thenDragTo: c(0.62, y + 0.06)); usleep(900_000) }; shot("spostato"); if !app.buttons["Undo"].exists { note("FERMO: nel modo Sposta non si muove niente") } } else { note("MANCA: Move things") }
+        if tap("Arrange") { sleep(2); shot("sposta"); for y in [0.45, 0.4, 0.35, 0.3, 0.25] where !app.buttons["Undo"].exists { c(0.5, y).press(forDuration: 0.15, thenDragTo: c(0.62, y + 0.06)); usleep(900_000) }; shot("spostato"); if !app.buttons["Undo"].exists { note("FERMO: nel modo Sposta non si muove niente") } } else { note("MANCA: Arrange") }
         // Il consiglio: un tocco su Done e la mossa è nella stanza, con il voto nuovo. Poi si annulla.
         open(["-shot", "home"]); let done = app.buttons["Done"]; if done.waitForExistence(timeout: 60) { shot("consiglio"); done.tap(); sleep(3); shot("consiglio fatto"); if app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Done.'")).count == 0 { note("CONSIGLIO: dopo Done non dice com'è andata") } } else { note("CONSIGLIO: non arriva") }
         // Il sub si toglie, e i mobili, le porte e le finestre si aggiungono da una pagina sola.
         open(["-shot", "sub_zoom"]); if tap("Remove") { sleep(2); shot("sub tolto") } else { note("MANCA: togliere il sub") }
         open(["-shot", "ampli_zoom"]); sleep(2); if tap("Remove") { sleep(2); shot("ampli tolto") } else { note("MANCA: togliere l'ampli") }
-        open([]); _ = tap("Sala"); sleep(1); if tap("Doors and windows") { sleep(1); if tap("Door") { sleep(2); shot("porta aggiunta") } else { note("MANCA: Door") } } else { note("MANCA: Doors and windows") }
-        open([]); _ = tap("Sala"); sleep(1); if tap("Furniture") { sleep(1); if tap("Bookcase") || tap("Bookshelf") || tap("Rug") { sleep(2); shot("mobile aggiunto") } else { note("MANCA: un mobile da aggiungere \(targets())") } } else { note("MANCA: Furniture") }
+        open([]); _ = tap("Sala"); sleep(1); if down("Doors and windows") { sleep(1); if tap("Door") { sleep(2); shot("porta aggiunta") } else { note("MANCA: Door") } } else { note("MANCA: Doors and windows") }
+        open([]); _ = tap("Sala"); sleep(1); if down("Furniture") { sleep(1); if tap("Bookcase") || tap("Bookshelf") || tap("Rug") { sleep(2); shot("mobile aggiunto") } else { note("MANCA: un mobile da aggiungere \(targets())") } } else { note("MANCA: Furniture") }
         // Gestisci: l'immagine è pronta prima del tocco, il foglio si apre.
         open(["-shot", "gestisci"]); let share = app.buttons["Share an image"]; if share.waitForExistence(timeout: 25) { share.tap(); sleep(4); shot("condividi"); if app.otherElements["ActivityListView"].exists == false, app.sheets.count + app.popovers.count == 0 { note("CONDIVIDI: il foglio non si vede") } } else { shot("condividi mai pronto"); note("CONDIVIDI: immagine mai pronta") }
-        open(["-shot", "gestisci"]); if tap("Open a file") { sleep(5); shot("apri file") } else { note("MANCA: Open a file") }
-        open(["-shot", "listen"]); if tap("Choose your own track") { sleep(5); shot("scegli brano") } else { note("MANCA: scegli brano \(targets())") }
+        open(["-shot", "gestisci"]); if down("Open a file") { sleep(5); shot("apri file") } else { note("MANCA: Open a file") }
+        open(["-shot", "listen"]); if down("Choose your own track") { sleep(5); shot("scegli brano") } else { note("MANCA: scegli brano \(targets())") }
         // Il primo risultato con tre misure sole, contando i secondi, poi le casse vere.
         open(["-shot", "ask0"]); sleep(2); shot("prime misure"); let go = Date()
         if tap("Next"), { sleep(2); return tap("Skip") }() {
-            let ring = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'example speakers'")).firstMatch; if ring.waitForExistence(timeout: 40) { note("PRIMO RISULTATO in \(Int(Date().timeIntervalSince(go))) s") } else { note("PRIMO RISULTATO: non arriva") }; shot("primo risultato")
+            let ring = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'sample speakers'")).firstMatch; if ring.waitForExistence(timeout: 40) { note("PRIMO RISULTATO in \(Int(Date().timeIntervalSince(go))) s") } else { note("PRIMO RISULTATO: non arriva") }; shot("primo risultato")
             if ring.exists { ring.tap(); sleep(3); shot("scegli casse") }
         } else { note("MANCA: Next o Skip") }
         // Il voto: divano intero e relazione.
-        func down(_ l: String) -> Bool { let b = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", l)).firstMatch; for _ in 0..<9 { if b.exists, seen(b) { b.tap(); return true }; app.swipeUp() }; return false }
         open(["-shot", "altro"]); sleep(9); shot("altro"); if down("For the whole sofa") { sleep(1) }
         if down("Check every seat") { sleep(20); shot("divano intero") } else { note("MANCA: Check every seat") }
         open(["-shot", "gestisci"]); sleep(6); if down("Make a PDF report") { let s = app.buttons["Share the report"]; if s.waitForExistence(timeout: 20) { s.tap(); sleep(4); shot("relazione") } else { note("RELAZIONE: mai pronta") } } else { note("MANCA: Make a PDF report") }
