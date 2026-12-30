@@ -251,7 +251,7 @@ struct HomeView: View {
     private var controls: some View {
         VStack(spacing: 0) {
             if folds { grip }
-            if !(fold && folds) { card.environment(\.cardRoom, asking || store.arranging ? high * 0.68 : steady ? framed - (folds ? 24 : 0) - 30 : high * 0.62) }
+            if !(fold && folds) { card.environment(\.cardRoom, asking || store.arranging ? high * 0.68 : steady ? framed - (folds ? 24 : 0) - 58 : high * 0.62) }
             if plain { tabs }
         }
         .background(alignment: .top) { LinearGradient(colors: [Theme.back.opacity(0), Theme.back], startPoint: .top, endPoint: .bottom).frame(height: 34).offset(y: -34).allowsHitTesting(false) }
@@ -264,7 +264,7 @@ struct HomeView: View {
             VStack(spacing: 8) {
                 VStack(spacing: 0) {
                     if fold, folds { grip } else { Color.clear.frame(height: 14) }
-                    if !(fold && folds) { card.environment(\.cardRoom, asking || store.arranging ? high * 0.62 : high * 0.46) }
+                    if !(fold && folds) { card.environment(\.cardRoom, asking || store.arranging ? high * 0.62 : high * 0.49) }
                 }.clipShape(.rect(cornerRadius: Theme.round)).glassEffect(.regular, in: .rect(cornerRadius: Theme.round))
                 if plain {
                     HStack(spacing: 0) { tab(auto ? L("Consigli") : L("Suono"), "speaker.wave.2", .better); tab(auto ? L("Auto") : L("Stanza"), auto ? "car.side" : "square.split.bottomrightquarter", .room); tab(L("Costruisci"), "wrench.and.screwdriver", .build) }

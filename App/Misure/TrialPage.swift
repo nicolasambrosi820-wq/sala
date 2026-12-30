@@ -84,7 +84,7 @@ struct TrialPage: View {
         }
         .background(Theme.form.ignoresSafeArea())
         .tint(Theme.blue).monospacedDigit()
-        .navigationTitle(L("Misure sul campo")).navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(L("Misura in più punti")).navigationBarTitleDisplayMode(.inline)
         .cleanBar119()
         .fileImporter(isPresented:$importing,allowedContentTypes:fileTypes,onCompletion:load)
         .onAppear {

@@ -106,7 +106,7 @@ struct RoomAuditPage: View {
     }
     private var verification: some View {
         Section {
-            Text(L("Teniamo da parte l’ultimo punto per verificare la previsione. Per questa prova rapida usa due sedute distanti almeno 35 cm, senza equalizzazione.")).font(.footnote)
+            Text(L("Teniamo da parte l’ultimo punto per verificare la previsione. Per questa prova rapida usa due sedute distanti almeno 35 cm, senza equalizzazione.")).font(.subheadline).foregroundStyle(Theme.soft)
             if !p.eqOn, RoomAudit.split(p,store.takes) != nil {
                 if checking { ProgressView() }
                 else {
