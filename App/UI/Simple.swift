@@ -289,7 +289,7 @@ struct ItemCard: View {
                 Text(item == .amp ? p.ampSay : which(p)).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
             }.padding(.horizontal, 4)
             HStack(alignment: .top, spacing: 0) {
-                tool(L("Cambia"), "arrow.left.arrow.right") { open(model) }
+                if case .speaker = item { tool(L("Cambia"), "arrow.left.arrow.right") { open(model) } }
                 SeatMenu(item: item) { face(L("Appoggia"), "square.stack.3d.down.right") }
                 if let g = page { tool(L("Regola"), "slider.horizontal.3") { open(g) } }
                 if let s = sheet { tool(L("Scheda"), "doc.text") { open(s) } }
