@@ -532,3 +532,13 @@ Elac;Debut B5;s;324;200;222;46;t25,135;f=satin c=satin p=52:argento k=58595D y=.
 B&W;800 D2;f;1180;450;645;32;t25,150,250,250;f=ciliegio c=ciliegio w=96562F y=.975,.839,.583,.327;v;90;8
 Focal;Scala Utopia Evo;f;1247;393;670;27;i27,165,270;f=nero c=noce w=5E3524 y=.743,.888,.529;v;92;8
 Sonus faber;Olympica II;f;1055;370;472;40;t29,150,180;f=pelle c=noce w=5A3A2A y=.886,.776,.586;v;88;4
+Tannoy;Mercury M3;f;850;203;270;35;t25,165;f=rovere c=satin w=C08C52 b=tondo y=.889,.68 viti;v;89;8
+Jamo;Concert 11;f;1035;278;381;30;t25,165,165;f=satin c=ciliegio w=A85A34 b=tondo p=40:argento k=B9B6AC k2=1B1C1E y=.923,.77,.527;v;91;4
+Jamo;E855;f;862;175;341;37;t25,140,140;f=rovere c=rovere w=C49A5E p=57 y=.912,.742,.55;v;89;6
+JBL;TLX3 GI;s;375;254;220;55;t25,165;f=vinile c=satin b=tondo k=4E5053 y=.785,.3;v;90;8
+JBL;TLX4;s;559;337;235;45;t25,200;f=vinile c=noce w=8A5E3C b=tondo k=8B8378 y=.735,.435;v;90;8
+JBL;TLX8;s;660;375;260;40;t25,130,250;f=vinile c=noce w=9A6A3E b=tondo k=8F897F y=.84,.64,.25;v;91;8
+JBL;LX55;f;660;343;298;35;t25,125,250;f=vinile c=noce w=6E4630 k=5C5E61 cornice=14 y=.858,.658,.325;v;92;8
+JBL;L65 Jubal;f;622;445;333;45;t35,130,300;f=vinile c=noce w=8A5A36 b=tondo k=2A2A2B cornice=18 y=.81,.81,.417;v;89;8
+Pininfarina;Aliante One;s;400;255;350;45;t28,170;f=argento c=grigio k=2A2C2E y=.765,.375;v;88;6
+Electro-Voice;Interface A;s;559;356;197;32;t60,200,300;f=vinile c=noce w=8E5E3A k=8E979C cornice=14 y=.605,.775,.29;v;89;8
