@@ -69,9 +69,14 @@ jobs:
           plutil -insert teamID -string "$TEAM" "$p"
           plutil -insert uploadSymbols -bool YES "$p"
           plutil -insert manageAppVersionAndBuildNumber -bool NO "$p"
-          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Sala.xcarchive" -exportOptionsPlist "$p" -exportPath "$RUNNER_TEMP/invio" \
-            -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/chiave.p8" -authenticationKeyID "$ID" -authenticationKeyIssuerID "$ISSUER" \
-            > "$RUNNER_TEMP/invio.log" 2>&1 || { grep -iE "error" "$RUNNER_TEMP/invio.log" | sort -u | head -8 | cut -c1-400 | sed "s/^/::error::/"; exit 1; }
+          # Se Apple non risponde in tempo si riprova la firma, senza ricompilare.
+          for n in 1 2 3 4; do
+            if xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Sala.xcarchive" -exportOptionsPlist "$p" -exportPath "$RUNNER_TEMP/invio" \
+              -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/chiave.p8" -authenticationKeyID "$ID" -authenticationKeyIssuerID "$ISSUER" \
+              > "$RUNNER_TEMP/invio.log" 2>&1; then break; fi
+            if [ "$n" = 4 ] || ! grep -qiE "timed out|network connection|could not connect" "$RUNNER_TEMP/invio.log"; then grep -iE "error" "$RUNNER_TEMP/invio.log" | sort -u | head -8 | cut -c1-400 | sed "s/^/::error::/"; exit 1; fi
+            echo "::notice::Apple non ha risposto, riprovo ($n)"; sleep 60
+          done
           echo "::notice::Inviata. Tra qualche minuto compare in TestFlight."; echo "Inviata a TestFlight." >> "$GITHUB_STEP_SUMMARY"
       - name: Pulizia
         if: always() && steps.turno.outputs.mio == 'si'
