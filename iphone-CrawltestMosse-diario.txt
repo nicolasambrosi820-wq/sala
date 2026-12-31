@@ -1,0 +1,4 @@
+ESEMPIO: non si apre
+BENVENUTO: torna ogni volta
+PRIMO RISULTATO in 5 s
+mosse: finito

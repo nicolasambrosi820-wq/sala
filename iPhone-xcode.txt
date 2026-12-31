@@ -1,0 +1,150 @@
+    t =   364.82s         Checking existence of `Button (First Match)`
+    t =   370.78s Get all elements bound by index for: Elements matching predicate 'label == "Next"'
+    t =   371.47s Checking existence of `Button (Element at index 0)`
+    t =   371.50s Find the Button (Element at index 0)
+    t =   371.56s Find the Window (First Match)
+    t =   371.58s Find the "Next" Button
+    t =   371.73s Tap "Next" Button[0.50, 0.50]
+    t =   371.73s     Wait for com.nicolasambrosi.sala to idle
+    t =   371.73s     Find the "Next" Button
+    t =   371.77s     Check for interrupting elements affecting "Next" Button
+    t =   371.83s     Synthesize event
+    t =   371.84s         Find the "Next" Button
+    t =   371.91s         Find the "Next" Button
+    t =   371.98s         Find the "Next" Button
+    t =   372.34s     Wait for com.nicolasambrosi.sala to idle
+    t =   374.53s Get all elements bound by index for: Elements matching predicate 'label == "Skip"'
+    t =   374.56s Checking existence of `Button (Element at index 0)`
+    t =   374.59s Find the Button (Element at index 0)
+    t =   374.62s Find the Window (First Match)
+    t =   374.66s Find the "Skip" Button
+    t =   374.72s Tap "Skip" Button[0.50, 0.50]
+    t =   374.72s     Wait for com.nicolasambrosi.sala to idle
+    t =   374.72s     Find the "Skip" Button
+    t =   374.76s     Check for interrupting elements affecting "Skip" Button
+    t =   374.80s     Synthesize event
+    t =   374.81s         Find the "Skip" Button
+    t =   374.85s         Find the "Skip" Button
+    t =   374.90s         Find the "Skip" Button
+    t =   375.22s     Wait for com.nicolasambrosi.sala to idle
+    t =   375.24s Waiting 40.0s for Button (First Match) to exist
+    t =   376.30s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   376.31s         Checking existence of `Button (First Match)`
+    t =   376.95s Checking existence of `Button (First Match)`
+    t =   377.08s Tap Button (First Match)
+    t =   377.08s     Wait for com.nicolasambrosi.sala to idle
+    t =   377.09s     Find the Button (First Match)
+    t =   377.19s     Check for interrupting elements affecting "61, The bass is boomy, With sample speakers" Button
+    t =   377.32s     Synthesize event
+    t =   377.66s     Wait for com.nicolasambrosi.sala to idle
+    t =   381.48s Terminate com.nicolasambrosi.sala:27902
+    t =   382.49s Open com.nicolasambrosi.sala
+    t =   382.49s     Launch com.nicolasambrosi.sala
+2026-12-31 03:12:50.232 xcodebuild[1314:7330] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-31 03:12:50.232 xcodebuild[1314:7330] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =   383.20s         Setting up automation session
+    t =   385.28s         Wait for com.nicolasambrosi.sala to idle
+    t =   388.02s Waiting 20.0s for Button (First Match) to exist
+    t =   389.10s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   389.10s         Checking existence of `Button (First Match)`
+    t =   401.96s Checking existence of `Button (First Match)`
+    t =   402.31s Swipe up Target Application 'com.nicolasambrosi.sala'
+    t =   402.31s     Wait for com.nicolasambrosi.sala to idle
+    t =   402.32s     Find the Target Application 'com.nicolasambrosi.sala'
+    t =   402.40s     Check for interrupting elements affecting "Sala" Application
+    t =   402.52s     Synthesize event
+    t =   402.97s     Wait for com.nicolasambrosi.sala to idle
+    t =   405.08s Checking existence of `Button (First Match)`
+    t =   405.84s Find the Button (First Match)
+    t =   406.74s Find the Window (First Match)
+    t =   406.80s Find the "For the whole sofa, How it sounds to the people next to you" Button
+    t =   407.39s Tap "For the whole sofa, How it sounds to the people next to you" Button
+    t =   407.39s     Wait for com.nicolasambrosi.sala to idle
+    t =   407.40s     Find the "For the whole sofa, How it sounds to the people next to you" Button
+    t =   407.97s     Check for interrupting elements affecting "For the whole sofa, How it sounds to the people next to you" Button
+    t =   408.30s     Synthesize event
+    t =   408.70s     Wait for com.nicolasambrosi.sala to idle
+    t =   409.99s Checking existence of `Button (First Match)`
+    t =   411.68s Find the Button (First Match)
+    t =   412.98s Find the Window (First Match)
+    t =   413.01s Find the "Check every seat" Button
+    t =   413.66s Tap "Check every seat" Button
+    t =   413.66s     Wait for com.nicolasambrosi.sala to idle
+    t =   413.66s     Find the "Check every seat" Button
+    t =   414.37s     Check for interrupting elements affecting "Check every seat" Button
+    t =   414.59s     Synthesize event
+    t =   414.95s     Wait for com.nicolasambrosi.sala to idle
+    t =   435.28s Terminate com.nicolasambrosi.sala:28750
+    t =   436.36s Open com.nicolasambrosi.sala
+    t =   436.36s     Launch com.nicolasambrosi.sala
+2026-12-31 03:13:44.105 xcodebuild[1314:7330] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-31 03:13:44.110 xcodebuild[1314:7330] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =   437.50s         Setting up automation session
+    t =   439.51s         Wait for com.nicolasambrosi.sala to idle
+    t =   442.46s Waiting 20.0s for Button (First Match) to exist
+    t =   443.49s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   443.50s         Checking existence of `Button (First Match)`
+    t =   453.48s Checking existence of `Button (First Match)`
+    t =   454.99s Find the Button (First Match)
+    t =   456.39s Find the Window (First Match)
+    t =   456.48s Find the "Make a PDF report" Button
+    t =   457.86s Tap "Make a PDF report" Button
+    t =   457.86s     Wait for com.nicolasambrosi.sala to idle
+    t =   457.86s     Find the "Make a PDF report" Button
+    t =   459.36s     Check for interrupting elements affecting "Make a PDF report" Button
+    t =   459.71s     Synthesize event
+    t =   460.15s     Wait for com.nicolasambrosi.sala to idle
+    t =   460.88s Waiting 20.0s for "Share the report" Button to exist
+    t =   461.92s     Checking `Expect predicate `existsNoRetry == 1` for object "Share the report" Button`
+    t =   461.93s         Checking existence of `"Share the report" Button`
+    t =   463.00s Tap "Share the report" Button
+    t =   463.00s     Wait for com.nicolasambrosi.sala to idle
+    t =   463.01s     Find the "Share the report" Button
+    t =   463.14s     Check for interrupting elements affecting "Share the report" Button
+    t =   463.25s     Synthesize event
+    t =   463.57s     Wait for com.nicolasambrosi.sala to idle
+    t =   468.83s Terminate com.nicolasambrosi.sala:30703
+    t =   470.91s Open com.nicolasambrosi.sala
+    t =   470.92s     Launch com.nicolasambrosi.sala
+2026-12-31 03:14:18.736 xcodebuild[1314:7330] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-31 03:14:18.736 xcodebuild[1314:7330] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =   471.79s         Setting up automation session
+    t =   473.97s         Wait for com.nicolasambrosi.sala to idle
+    t =   477.01s Waiting 20.0s for Button (First Match) to exist
+    t =   478.09s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   478.09s         Checking existence of `Button (First Match)`
+    t =   481.86s Checking existence of `Button (First Match)`
+    t =   484.14s Swipe up Target Application 'com.nicolasambrosi.sala'
+    t =   484.15s     Wait for com.nicolasambrosi.sala to idle
+    t =   484.15s     Find the Target Application 'com.nicolasambrosi.sala'
+    t =   484.37s     Check for interrupting elements affecting "Sala" Application
+    t =   484.51s     Synthesize event
+    t =   485.03s     Wait for com.nicolasambrosi.sala to idle
+    t =   486.16s Checking existence of `Button (First Match)`
+    t =   487.68s Find the Button (First Match)
+    t =   489.29s Find the Window (First Match)
+    t =   489.47s Find the "Choose a folder in iCloud Drive" Button
+    t =   490.11s Tap "Choose a folder in iCloud Drive" Button
+    t =   490.11s     Wait for com.nicolasambrosi.sala to idle
+    t =   490.12s     Find the "Choose a folder in iCloud Drive" Button
+    t =   490.58s     Check for interrupting elements affecting "Choose a folder in iCloud Drive" Button
+    t =   490.74s     Synthesize event
+    t =   491.10s     Wait for com.nicolasambrosi.sala to idle
+    t =   496.22s Tear Down
+Test Case '-[Tocco.Crawl testMosse]' passed (498.128 seconds).
+Test Suite 'Crawl' passed at 2026-12-31 03:14:45.876.
+	 Executed 1 test, with 0 failures (0 unexpected) in 498.128 (498.137) seconds
+Test Suite 'Tocco.xctest' passed at 2026-12-31 03:14:45.879.
+	 Executed 1 test, with 0 failures (0 unexpected) in 498.128 (498.140) seconds
+Test Suite 'Selected tests' passed at 2026-12-31 03:14:45.881.
+	 Executed 1 test, with 0 failures (0 unexpected) in 498.128 (498.142) seconds
+2026-12-31 03:14:49.561 xcodebuild[1314:7330] [MT] IDETestOperationsObserverDebug: 692.536 elapsed -- Testing started completed.
+2026-12-31 03:14:49.562 xcodebuild[1314:7330] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-31 03:14:49.562 xcodebuild[1314:7330] [MT] IDETestOperationsObserverDebug: 692.536 sec, +692.536 sec -- end
+
+Test session results, code coverage, and logs:
+	/tmp/dd/Logs/Test/Test-Tocco-2026.12.31_02-53-44-+0000.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started
