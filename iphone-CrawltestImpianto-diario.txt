@@ -1,0 +1,7 @@
+RACK: tornando non ci sono le tre voci
+MANCA: Done in serata ["Back to the room", "Go to the room"]
+MANCA: tornare da Minimal ["Minimal", "Show the card"]
+FUORI: The tube room: "Phono preamp" (374.1666666666667, 827.3333333333334, 91.66666666666663, 15.666666666666629)
+FUORI: Home cinema: "Blu-ray player" (375.6666666666667, 808.0, 88.66666666666663, 15.666666666666515)
+MANCA: Light 4 in luci ["Sheet Grabber", "Close", "My room", "View and settings", "Start the evening", "Day", "Sunset", "Evening", "Follow the real time"]
+impianto: finito

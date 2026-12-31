@@ -1,0 +1,150 @@
+    t =   417.13s Find the "My room" StaticText
+    t =   417.20s Find the "My room" StaticText
+    t =   417.27s Checking existence of `StaticText (Element at index 2)`
+    t =   417.36s Find the StaticText (Element at index 2)
+    t =   417.45s Find the "Start the evening" StaticText
+    t =   417.51s Find the "Start the evening" StaticText
+    t =   417.56s Find the "Start the evening" StaticText
+    t =   417.62s Checking existence of `StaticText (Element at index 3)`
+    t =   417.67s Find the StaticText (Element at index 3)
+    t =   417.73s Find the "Low lights and the record spinning. You bring the music." StaticText
+    t =   417.77s Find the "Low lights and the record spinning. You bring the music." StaticText
+    t =   417.82s Find the "Low lights and the record spinning. You bring the music." StaticText
+    t =   417.86s Checking existence of `StaticText (Element at index 4)`
+    t =   417.92s Find the StaticText (Element at index 4)
+    t =   418.00s Find the "Through the window" StaticText
+    t =   418.07s Find the "Through the window" StaticText
+    t =   418.11s Find the "Through the window" StaticText
+    t =   418.15s Checking existence of `StaticText (Element at index 5)`
+    t =   418.20s Find the StaticText (Element at index 5)
+    t =   418.32s Find the "Outside" StaticText
+    t =   418.41s Find the "Outside" StaticText
+    t =   418.48s Find the "Outside" StaticText
+    t =   418.53s Checking existence of `StaticText (Element at index 6)`
+    t =   418.56s Find the StaticText (Element at index 6)
+    t =   418.60s Find the "You choose it, it isn't the real weather." StaticText
+    t =   418.65s Find the "You choose it, it isn't the real weather." StaticText
+    t =   418.69s Find the "You choose it, it isn't the real weather." StaticText
+    t =   418.73s Checking existence of `StaticText (Element at index 7)`
+    t =   418.77s Find the StaticText (Element at index 7)
+    t =   418.82s Find the "Follow the real time" StaticText
+    t =   418.86s Find the "Follow the real time" StaticText
+    t =   418.89s Find the "Follow the real time" StaticText
+    t =   418.93s Checking existence of `StaticText (Element at index 8)`
+    t =   418.97s Find the StaticText (Element at index 8)
+    t =   419.02s Find the "Clear" StaticText
+    t =   419.07s Find the "Clear" StaticText
+    t =   419.11s Find the "Clear" StaticText
+    t =   419.39s Get all elements bound by index for: Elements matching predicate 'label == "Light 4"'
+    t =   419.44s Get all elements bound by index for: Elements matching predicate 'label == "Light 4"'
+    t =   419.53s Get all elements bound by index for: Descendants matching type Button
+    t =   419.61s Checking existence of `Button (Element at index 0)`
+    t =   419.67s Find the Button (Element at index 0)
+    t =   419.74s Find the Window (First Match)
+    t =   419.77s Find the "Sheet Grabber" Button
+    t =   419.82s Find the "Sheet Grabber" Button
+    t =   419.86s Find the "Sheet Grabber" Button
+    t =   419.92s Checking existence of `Button (Element at index 1)`
+    t =   419.98s Find the Button (Element at index 1)
+    t =   420.09s Find the Window (First Match)
+    t =   420.11s Find the "Close" Button
+    t =   420.20s Find the "Close" Button
+    t =   420.26s Find the "Close" Button
+    t =   420.30s Checking existence of `Button (Element at index 2)`
+    t =   420.34s Find the Button (Element at index 2)
+    t =   420.40s Find the Window (First Match)
+    t =   420.41s Find the "My room" Button
+    t =   420.48s Find the "My room" Button
+    t =   420.53s Find the "My room" Button
+    t =   420.58s Checking existence of `Button (Element at index 3)`
+    t =   420.64s Find the Button (Element at index 3)
+    t =   420.72s Find the Window (First Match)
+    t =   420.75s Find the "View and settings" Button
+    t =   420.83s Find the "View and settings" Button
+    t =   420.89s Find the "View and settings" Button
+    t =   420.94s Checking existence of `Button (Element at index 4)`
+    t =   420.99s Find the Button (Element at index 4)
+    t =   421.04s Find the Window (First Match)
+    t =   421.06s Find the Button at {{16.0, 53.0}, {230.0, 44.0}}
+    t =   421.13s Checking existence of `Button (Element at index 5)`
+    t =   421.17s Find the Button (Element at index 5)
+    t =   421.22s Find the Window (First Match)
+    t =   421.24s Find the Button at {{332.0, 53.0}, {44.0, 44.0}}
+    t =   421.30s Checking existence of `Button (Element at index 6)`
+    t =   421.35s Find the Button (Element at index 6)
+    t =   421.40s Find the Window (First Match)
+    t =   421.41s Find the "Start the evening" Button
+    t =   421.47s Find the "Start the evening" Button
+    t =   421.51s Find the "Start the evening" Button
+    t =   421.58s Checking existence of `Button (Element at index 7)`
+    t =   421.64s Find the Button (Element at index 7)
+    t =   421.70s Find the Window (First Match)
+    t =   421.72s Find the "sun.max" Button
+    t =   421.79s Checking existence of `Button (Element at index 8)`
+    t =   421.83s Find the Button (Element at index 8)
+    t =   421.88s Find the Window (First Match)
+    t =   421.90s Find the "Day" Button
+    t =   421.96s Find the "Day" Button
+    t =   422.01s Find the "Day" Button
+    t =   422.05s Checking existence of `Button (Element at index 9)`
+    t =   422.09s Find the Button (Element at index 9)
+    t =   422.14s Find the Window (First Match)
+    t =   422.15s Find the "Sunset" Button
+    t =   422.21s Find the "Sunset" Button
+    t =   422.27s Find the "Sunset" Button
+    t =   422.32s Checking existence of `Button (Element at index 10)`
+    t =   422.37s Find the Button (Element at index 10)
+    t =   422.43s Find the Window (First Match)
+    t =   422.45s Find the "Evening" Button
+    t =   422.54s Find the "Evening" Button
+    t =   422.59s Find the "Evening" Button
+    t =   422.67s Get all elements bound by index for: Descendants matching type Switch
+    t =   422.72s Checking existence of `Switch (Element at index 0)`
+    t =   422.78s Find the Switch (Element at index 0)
+    t =   422.84s Find the Window (First Match)
+    t =   422.86s Find the "Follow the real time" Switch
+    t =   422.92s Find the "Follow the real time" Switch
+    t =   422.99s Find the "Follow the real time" Switch
+    t =   423.05s Checking existence of `Switch (Element at index 1)`
+    t =   423.10s Find the Switch (Element at index 1)
+    t =   423.16s Find the Window (First Match)
+    t =   423.18s Find the "0" Switch
+    t =   423.24s Find the "0" Switch
+    t =   423.29s Find the "0" Switch
+    t =   423.34s Get all elements bound by index for: Descendants matching type Button
+    t =   423.40s Checking existence of `Button (Element at index 0)`
+    t =   423.46s Find the Button (Element at index 0)
+    t =   423.50s Find the Window (First Match)
+    t =   423.52s Find the "Day" Button
+    t =   423.59s Find the "Day" Button
+    t =   423.65s Find the "Day" Button
+    t =   423.70s Checking existence of `Button (Element at index 1)`
+    t =   423.74s Find the Button (Element at index 1)
+    t =   423.79s Find the Window (First Match)
+    t =   423.80s Find the "Sunset" Button
+    t =   423.88s Find the "Sunset" Button
+    t =   423.93s Find the "Sunset" Button
+    t =   423.98s Checking existence of `Button (Element at index 2)`
+    t =   424.01s Find the Button (Element at index 2)
+    t =   424.07s Find the Window (First Match)
+    t =   424.09s Find the "Evening" Button
+    t =   424.16s Find the "Evening" Button
+    t =   424.21s Find the "Evening" Button
+    t =   424.34s Tear Down
+Test Case '-[Tocco.Crawl testImpianto]' passed (425.266 seconds).
+Test Suite 'Crawl' passed at 2026-12-31 10:32:34.802.
+	 Executed 1 test, with 0 failures (0 unexpected) in 425.266 (425.268) seconds
+Test Suite 'Tocco.xctest' passed at 2026-12-31 10:32:34.802.
+	 Executed 1 test, with 0 failures (0 unexpected) in 425.266 (425.269) seconds
+Test Suite 'Selected tests' passed at 2026-12-31 10:32:34.803.
+	 Executed 1 test, with 0 failures (0 unexpected) in 425.266 (425.270) seconds
+2026-12-31 10:33:04.127 xcodebuild[2251:10318] [MT] IDETestOperationsObserverDebug: 609.937 elapsed -- Testing started completed.
+2026-12-31 10:33:04.127 xcodebuild[2251:10318] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-31 10:33:04.127 xcodebuild[2251:10318] [MT] IDETestOperationsObserverDebug: 609.937 sec, +609.937 sec -- end
+
+Test session results, code coverage, and logs:
+	/tmp/dd/Logs/Test/Test-Tocco-2026.12.31_10-11-00-+0000.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started
