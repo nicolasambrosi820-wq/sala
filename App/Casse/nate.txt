@@ -57,6 +57,7 @@ Cambridge_Audio_AXA35 nero
 Cambridge_Audio_CXA61 nero
 Cambridge_Audio_CXA81 nero
 Cambridge_Audio_EVO_150 legno
+Cambridge_Audio_EVO_75 legno
 Cayin_CS_55A nero
 Chario_Constellation_Cygnus legno
 Dali_Menuet nero
@@ -139,6 +140,7 @@ Genelec_8341A nero
 Genelec_8351B nero
 Genelec_8361A nero
 Gryphon_Diablo_300 nero
+Hegel_H120 nero
 Hegel_H190 nero
 Hegel_H95 nero
 Indiana_Line_Diva_262 nero
@@ -226,17 +228,23 @@ Klipsch_The_Fives nero
 Leben_CS300F legno
 Leben_CS600X legno
 Luxman_L_505Z nero
+Luxman_L_507Z nero
 Luxman_L_509Z nero
 Luxman_SQ_N150 nero
 Magnepan_MG_1B legno
 Marantz_MODEL_30 nero
 Marantz_MODEL_40n nero
+Marantz_MODEL_50 nero
 Marantz_PM6007 nero
 Marantz_PM7000N nero
 McIntosh_MA12000 nero
+McIntosh_MA252 nero
 McIntosh_MA352 nero
+McIntosh_MA5300 nero
 McIntosh_MA8950 nero
+McIntosh_MA9500 nero
 McIntosh_MC275 nero
+McIntosh_MC462 nero
 Monitor_Audio_Bronze_100_6G legno
 Monitor_Audio_Bronze_2 legno
 Monitor_Audio_Bronze_200_6G legno
@@ -305,6 +313,7 @@ REL_T_5x bianco
 REL_T_7x bianco
 REL_T_9x nero
 REL_Tzero_MKIII bianco
+Rega_Aethos nero
 Rega_Brio nero
 Rega_Elex_Mk4 nero
 Rega_Elicit_Mk5 nero
@@ -357,6 +366,7 @@ Tannoy_Revolution_XT_8F legno
 Technics_SU_G700M2 nero
 Teufel_Ultima_40_Mk4 nero
 Triangle_Borea_BR09 bianco
+Unison_Research_Simply_Italy legno
 Unison_Research_Sinfonia legno
 Unison_Research_Triode_25 legno
 Wharfedale_Denton_85 legno
