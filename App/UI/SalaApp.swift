@@ -193,7 +193,7 @@ struct HomeView: View {
             if building { if !store.board { Button { store.open.toggle() } label: { named(store.open ? "cube.fill" : "square.3.layers.3d", store.open ? L("Rimonta") : L("Smonta")) }.buttonStyle(.plain).sensoryFeedback(.impact(weight: .medium), trigger: store.open) } }
             if store.seat { round(L("Esci dal divano"), "xmark") { store.sit(false) } } else if asking { if panel == nil { if store.canLeave { round(L("Chiudi"), "xmark") { withAnimation { store.leave() } } } else if store.project.ask == 0 { round(L("Costruisci"), "wrench.and.screwdriver") { withAnimation { store.go(.build) } } } } } else if focus == nil, !store.arranging, !racking, !store.visiting { if store.project.other != nil, !building { Button { withAnimation(.sala) { store.dream(!store.dreaming) } } label: { named(store.dreaming ? "house" : "sparkles", store.dreaming ? L("Il tuo") : L("Sogni")) }.buttonStyle(.plain) }; menu }
         }
-        .padding(.leading, focus != nil ? 12 : sala ? 16 : 24).padding(.trailing, 14).padding(.top, 6).animation(.sala, value: store.undoStack.isEmpty).animation(.sala, value: store.selected)
+        .padding(.leading, focus != nil ? 12 : sala || pill ? 16 : 24).padding(.trailing, 14).padding(.top, 6).animation(.sala, value: store.undoStack.isEmpty).animation(.sala, value: store.selected)
     }
     private func round(_ t: String, _ icon: String, _ f: @escaping () -> Void) -> some View { Button(action: f) { disc(icon) }.buttonStyle(.plain).accessibilityLabel(Text(t)) }
     /// Un'icona che da sola non si capisce porta scritto sotto cosa fa.
@@ -221,6 +221,8 @@ struct HomeView: View {
         }
     }
     /// Il nome della stanza, grande. Toccalo per passare a un'altra.
+    /// Nella grafica nuova il nome della stanza sta sempre nella stessa pillola, anche mentre guardi le onde o arredi.
+    private var pill: Bool { sala || nuova && !auto && !building && !asking && !store.visiting && !racking }
     private var projects: some View {
         let r = store.project.room.bounds
         return Menu {
@@ -234,7 +236,7 @@ struct HomeView: View {
                 } label: { Label(L("Nuovo progetto"), systemImage: "plus") }
             }
         } label: {
-            if sala { HStack(spacing: 6) { Text(store.name).font(.body.weight(.semibold)).lineLimit(1); Image(systemName: "chevron.down").font(.footnote.weight(.bold)) }.foregroundStyle(Theme.ink).padding(.horizontal, 16).frame(minHeight: 44).glassEffect(.regular.interactive(), in: .capsule).frame(maxWidth: 230, alignment: .leading) } else { VStack(alignment: .leading, spacing: 1) {
+            if pill { HStack(spacing: 6) { Text(store.name).font(.body.weight(.semibold)).lineLimit(1); Image(systemName: "chevron.down").font(.footnote.weight(.bold)) }.foregroundStyle(Theme.ink).padding(.horizontal, 16).frame(minHeight: 44).glassEffect(.regular.interactive(), in: .capsule).frame(maxWidth: 230, alignment: .leading) } else { VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 6) { Text(store.name).font(.title.weight(.bold)).tracking(-0.5).minimumScaleFactor(0.7).lineLimit(1); Image(systemName: "chevron.down").font(.footnote.weight(.bold)).foregroundStyle(Theme.soft) }.foregroundStyle(Theme.ink)
                 if !auto { Text(store.dreaming ? L("Impianto dei sogni") : Units.area(r.x1 - r.x0, r.y1 - r.y0)).font(.footnote).monospacedDigit().foregroundStyle(store.dreaming ? Theme.blue : Theme.soft) }
             }.frame(maxWidth: 230, alignment: .leading).contentShape(.rect) }

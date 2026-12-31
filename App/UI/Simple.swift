@@ -74,11 +74,11 @@ struct SoundCard: View {
             let q = store.best, ready = store.fixes != nil, s = store.sound(c), bad = q?.id == "assetto" || store.project.wrong == .covered ? store.project.wrong : nil, steps = q.map { $0.project.steps(from: store.project) } ?? []
             Card {
                 HStack(spacing: 14) {
-                    if let v = store.score { Button { store.back = nil; store.panel = .score } label: { Ring(value: v.total).contentShape(.circle) }.buttonStyle(.plain).accessibilityHint(Text(L("Il voto"))) }
+                    if let v = store.score { Button { store.back = nil; store.panel = .score } label: { if Theme.nuova { Text("\(v.total)").font(.system(size: 52, weight: .bold)).tracking(-2).monospacedDigit().contentTransition(.numericText()).foregroundStyle(Theme.ink).fixedSize().contentShape(.rect) } else { Ring(value: v.total).contentShape(.circle) } }.buttonStyle(.plain).accessibilityHint(Text(L("Il voto"))) }
                     VStack(alignment: .leading, spacing: 2) {
                         Text(bad?.title ?? (store.expert ? s.title : (store.score?.total ?? 0) >= 90 ? L("Suona molto bene") : s.plain)).font(.title3.weight(.bold)).foregroundStyle(Theme.ink).lineLimit(2).minimumScaleFactor(0.8)
                         if let g = store.gained { Text(g).font(.subheadline.weight(.medium)).foregroundStyle(Theme.good).lineLimit(2) }
-                        else if store.sample { Button { store.panel = .pickSpeaker } label: { Text(L("Casse d'esempio. Scegli le tue")).font(.subheadline.weight(.medium)).foregroundStyle(Theme.blue).lineLimit(1).minimumScaleFactor(0.8).frame(minHeight: 28).contentShape(.rect) }.buttonStyle(.plain) }
+                        else if store.sample { Button { store.panel = .pickSpeaker } label: { Text(L("Casse d'esempio. Scegli le tue")).font(.subheadline.weight(.medium)).foregroundStyle(Theme.nuova ? Theme.soft : Theme.blue).lineLimit(1).minimumScaleFactor(0.8).frame(minHeight: 28).contentShape(.rect) }.buttonStyle(.plain) }
                         else { Text(bad?.say ?? (store.expert ? s.meaning : store.cause(q, s))).font(.subheadline).foregroundStyle(Theme.soft).lineLimit(type.isAccessibilitySize ? 5 : 2) }
                     }
                     Spacer(minLength: 0)
