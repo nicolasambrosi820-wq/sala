@@ -1,0 +1,150 @@
+    t =  2134.99s Find the "How sure it is" StaticText
+    t =  2135.09s Find the "How sure it is" StaticText
+    t =  2135.15s Find the "How sure it is" StaticText
+    t =  2135.19s Checking existence of `StaticText (Element at index 21)`
+    t =  2135.22s Find the StaticText (Element at index 21)
+    t =  2135.27s Find the "Almost certain" StaticText
+    t =  2135.33s Find the "Almost certain" StaticText
+    t =  2135.38s Find the "Almost certain" StaticText
+    t =  2135.42s Checking existence of `StaticText (Element at index 22)`
+    t =  2135.49s Find the StaticText (Element at index 22)
+    t =  2135.56s Find the "Hear the difference" StaticText
+    t =  2135.60s Find the "Hear the difference" StaticText
+    t =  2135.67s Find the "Hear the difference" StaticText
+    t =  2135.75s Checking existence of `StaticText (Element at index 23)`
+    t =  2135.81s Find the StaticText (Element at index 23)
+    t =  2135.89s Find the "I can't do it" StaticText
+    t =  2135.95s Find the "I can't do it" StaticText
+    t =  2136.02s Find the "I can't do it" StaticText
+    t =  2136.10s Checking existence of `StaticText (Element at index 24)`
+    t =  2136.15s Find the StaticText (Element at index 24)
+    t =  2136.23s Find the "Why this move" StaticText
+    t =  2136.28s Find the "Why this move" StaticText
+    t =  2136.38s Find the "Why this move" StaticText
+    t =  2136.43s Checking existence of `StaticText (Element at index 25)`
+    t =  2136.50s Find the StaticText (Element at index 25)
+    t =  2136.56s Find the "Everything behind your score" StaticText
+    t =  2136.63s Find the "Everything behind your score" StaticText
+    t =  2136.70s Find the "Everything behind your score" StaticText
+    t =  2136.75s Checking existence of `StaticText (Element at index 26)`
+    t =  2136.84s Find the StaticText (Element at index 26)
+    t =  2136.96s Find the "Try other spots for the speakers" StaticText
+    t =  2137.06s Find the "Try other spots for the speakers" StaticText
+    t =  2137.13s Find the "Try other spots for the speakers" StaticText
+    t =  2137.19s Checking existence of `StaticText (Element at index 27)`
+    t =  2137.28s Find the StaticText (Element at index 27)
+    t =  2137.39s Find the "More" StaticText
+    t =  2137.47s Find the "More" StaticText
+    t =  2137.54s Find the "More" StaticText
+    t =  2137.62s Get all elements bound by index for: Descendants matching type Button
+    t =  2137.71s Checking existence of `Button (Element at index 0)`
+    t =  2137.76s Find the Button (Element at index 0)
+    t =  2137.87s Find the Window (First Match)
+    t =  2137.93s Find the "My room" Button
+    t =  2138.04s Find the "My room" Button
+    t =  2138.11s Find the "My room" Button
+    t =  2138.18s Checking existence of `Button (Element at index 1)`
+    t =  2138.21s Find the Button (Element at index 1)
+    t =  2138.28s Find the Window (First Match)
+    t =  2138.34s Find the "View and settings" Button
+    t =  2138.44s Find the "View and settings" Button
+    t =  2138.61s Find the "View and settings" Button
+    t =  2138.67s Checking existence of `Button (Element at index 2)`
+    t =  2138.76s Find the Button (Element at index 2)
+    t =  2138.83s Find the Window (First Match)
+    t =  2138.88s Find the "Sala" Button
+    t =  2138.99s Find the "Sala" Button
+    t =  2139.04s Find the "Sala" Button
+    t =  2139.17s Checking existence of `Button (Element at index 3)`
+    t =  2139.32s Find the Button (Element at index 3)
+    t =  2139.45s Find the Window (First Match)
+    t =  2139.55s Find the "Improve" Button
+    t =  2139.73s Find the "Improve" Button
+    t =  2139.85s Find the "Improve" Button
+    t =  2139.92s Checking existence of `Button (Element at index 4)`
+    t =  2139.98s Find the Button (Element at index 4)
+    t =  2140.03s Find the Window (First Match)
+    t =  2140.08s Find the "Discover" Button
+    t =  2140.16s Find the "Discover" Button
+    t =  2140.27s Find the "Discover" Button
+    t =  2140.32s Checking existence of `Button (Element at index 5)`
+    t =  2140.38s Find the Button (Element at index 5)
+    t =  2140.43s Find the Window (First Match)
+    t =  2140.47s Find the Button at {{16.0, 38.0}, {230.0, 44.0}}
+    t =  2140.55s Checking existence of `Button (Element at index 6)`
+    t =  2140.59s Find the Button (Element at index 6)
+    t =  2140.67s Find the Window (First Match)
+    t =  2140.70s Find the Button at {{692.0, 38.0}, {44.0, 44.0}}
+    t =  2140.98s Checking existence of `Button (Element at index 7)`
+    t =  2141.14s Find the Button (Element at index 7)
+    t =  2141.26s Find the Window (First Match)
+    t =  2141.43s Find the "Move the right speaker" Button
+    t =  2141.60s Find the "Move the right speaker" Button
+    t =  2141.74s Find the "Move the right speaker" Button
+    t =  2141.91s Checking existence of `Button (Element at index 8)`
+    t =  2142.17s Find the Button (Element at index 8)
+    t =  2142.33s Find the Window (First Match)
+    t =  2142.38s Find the "Set up the sub" Button
+    t =  2142.71s Find the "Set up the sub" Button
+    t =  2142.95s Find the "Set up the sub" Button
+    t =  2143.16s Checking existence of `Button (Element at index 9)`
+    t =  2143.21s Find the Button (Element at index 9)
+    t =  2143.29s Find the Window (First Match)
+    t =  2143.34s Find the "Done" Button
+    t =  2143.44s Find the "Done" Button
+    t =  2143.51s Find the "Done" Button
+    t =  2143.58s Checking existence of `Button (Element at index 10)`
+    t =  2143.64s Find the Button (Element at index 10)
+    t =  2143.69s Find the Window (First Match)
+    t =  2143.73s Find the "Hear the difference" Button
+    t =  2143.81s Find the "Hear the difference" Button
+    t =  2143.89s Find the "Hear the difference" Button
+    t =  2143.94s Checking existence of `Button (Element at index 11)`
+    t =  2144.00s Find the Button (Element at index 11)
+    t =  2144.06s Find the Window (First Match)
+    t =  2144.10s Find the "I can't do it" Button
+    t =  2144.20s Find the "I can't do it" Button
+    t =  2144.27s Find the "I can't do it" Button
+    t =  2144.31s Checking existence of `Button (Element at index 12)`
+    t =  2144.37s Find the Button (Element at index 12)
+    t =  2144.42s Find the Window (First Match)
+    t =  2144.45s Find the "Why this move" Button
+    t =  2144.72s Find the "Why this move" Button
+    t =  2144.98s Find the "Why this move" Button
+    t =  2145.18s Checking existence of `Button (Element at index 13)`
+    t =  2145.32s Find the Button (Element at index 13)
+    t =  2145.42s Find the Window (First Match)
+    t =  2145.45s Checking existence of `Button (Element at index 14)`
+    t =  2145.66s Find the Button (Element at index 14)
+    t =  2145.78s Find the Window (First Match)
+    t =  2145.95s Checking existence of `Button (Element at index 15)`
+    t =  2146.11s Find the Button (Element at index 15)
+    t =  2146.20s Find the Window (First Match)
+    t =  2146.23s Get all elements bound by index for: Descendants matching type Switch
+    t =  2146.52s Get all elements bound by index for: Descendants matching type Button
+    t =  2146.61s Setting appearance mode to Light
+    t =  2146.62s     Wait for com.nicolasambrosi.sala to idle
+    t =  2146.63s     Wait for com.apple.springboard to idle
+    t =  2146.63s Setting device orientation to Portrait
+    t =  2146.64s     Device orientation changed to Portrait
+    t =  2147.42s     Interface orientation changed to Portrait
+    t =  2147.43s     Wait for com.nicolasambrosi.sala to idle
+    t =  2148.24s     Wait for com.apple.springboard to idle
+    t =  2152.29s Tear Down
+Test Case '-[Tocco.Crawl testSchermate]' passed (2154.483 seconds).
+Test Suite 'Crawl' passed at 2026-12-31 03:51:16.110.
+	 Executed 1 test, with 0 failures (0 unexpected) in 2154.483 (2154.587) seconds
+Test Suite 'Tocco.xctest' passed at 2026-12-31 03:51:16.113.
+	 Executed 1 test, with 0 failures (0 unexpected) in 2154.483 (2154.590) seconds
+Test Suite 'Selected tests' passed at 2026-12-31 03:51:16.113.
+	 Executed 1 test, with 0 failures (0 unexpected) in 2154.483 (2154.606) seconds
+2026-12-31 03:52:02.727 xcodebuild[1322:7496] [MT] IDETestOperationsObserverDebug: 2380.794 elapsed -- Testing started completed.
+2026-12-31 03:52:02.728 xcodebuild[1322:7496] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-31 03:52:02.728 xcodebuild[1322:7496] [MT] IDETestOperationsObserverDebug: 2380.794 sec, +2380.794 sec -- end
+
+Test session results, code coverage, and logs:
+	/tmp/dd/Logs/Test/Test-Tocco-2026.12.31_02-58-50-+0000.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started
