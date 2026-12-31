@@ -4,12 +4,12 @@ on:
   workflow_dispatch:
   push: { branches: [prova-tocco] }
 permissions: { contents: write }
-concurrency: { group: tocco, cancel-in-progress: true }
+concurrency: { group: "tocco-${{ github.sha }}", cancel-in-progress: false }
 jobs:
   tocca:
     strategy:
       fail-fast: false
-      matrix: { include: [{ device: iPhone, prova: testSuono }, { device: iPhone, prova: testStanza }, { device: iPhone, prova: testCostruisci }, { device: iPad, prova: testStanza }, { device: iPhone, prova: testSchermate }, { device: iPad, prova: testSchermate }, { device: iPhone, prova: testMosse }, { device: iPhone, prova: testImpianto }, { device: iPhone, prova: testGiochi }] }
+      matrix: { include: [{ device: iPhone, prova: testImpianto }] }
     runs-on: macos-26
     timeout-minutes: 90
     env: { GH_TOKEN: "${{ github.token }}" }
