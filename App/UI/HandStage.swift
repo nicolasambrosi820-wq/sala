@@ -17,9 +17,10 @@ final class HandView: StageView {
         go(az: q.0, el: q.1, dist: fit(q.2), target: q.3, animated: animated)
     }
     // MARK: Pezzi
-    @discardableResult private func add(_ key: String, _ piece: String? = nil, _ at: SCNVector3, _ turn: SCNVector3 = SCNVector3Zero, hidden: Bool = false) -> SCNNode {
-        let g = SCNNode(), n = piece ?? key; if let q = Cotta.piece(n.hasPrefix("sc_") ? n : "sc_l_" + n) { let k = HandView.big.contains(n) ? 0.2 : 0.1; q.scale = SCNVector3(k, k, k); g.addChildNode(q) }; g.position = at; g.eulerAngles = turn; g.opacity = hidden ? 0 : 1; world.addChildNode(g); bits[key] = g; return g
+    @discardableResult private func add(_ key: String, _ piece: String, _ at: SCNVector3, _ turn: SCNVector3 = SCNVector3Zero, hidden: Bool = false) -> SCNNode {
+        let g = SCNNode(), n = piece; if let q = Cotta.piece(n.hasPrefix("sc_") ? n : "sc_l_" + n) { let k = HandView.big.contains(n) ? 0.2 : 0.1; q.scale = SCNVector3(k, k, k); g.addChildNode(q) }; g.position = at; g.eulerAngles = turn; g.opacity = hidden ? 0 : 1; world.addChildNode(g); bits[key] = g; return g
     }
+    @discardableResult private func add(_ key: String, _ at: SCNVector3, _ turn: SCNVector3 = SCNVector3Zero, hidden: Bool = false) -> SCNNode { add(key, key, at, turn, hidden: hidden) }
     private func put(_ key: String, _ g: SCNGeometry, _ at: SCNVector3, hidden: Bool = false) { let n = SCNNode(geometry: g); n.position = at; n.opacity = hidden ? 0 : 1; n.castsShadow = false; world.addChildNode(n); bits[key] = n }
     /// Sporco o acqua: una macchia trasparente sopra le cose, che se ne va strofinando.
     private func stain(_ hex: UInt32, _ amount: Double, round: Bool, hole: Double = 0) -> SCNMaterial {

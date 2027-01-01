@@ -291,7 +291,7 @@ struct RackCard: View {
         }
     }
     private func front(_ p: Project, _ f: Furniture) -> some View {
-        let n = p.rackNotes(f), s = store.slot
+        let n = p.rackNotes(f), a = p.accords, s = store.slot
         return Card {
             if let s, f.slots.indices.contains(s) {
                 VStack(alignment: .leading, spacing: 2) { Text(L("Cosa ci metti qui?")).font(.title3.weight(.bold)).foregroundStyle(Theme.ink); Text(f.slots[s].free > 5 ? L("Sopra è libero") : L("Spazio sopra: \(num(f.slots[s].free * 100, 0)) cm")).font(.subheadline).foregroundStyle(Theme.soft).monospacedDigit() }
