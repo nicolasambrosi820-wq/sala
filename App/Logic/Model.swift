@@ -514,6 +514,8 @@ struct Project: Codable, Equatable {
     var plan: [Step] = []
     /// Il giradischi scelto e il suo colore.
     var deck: String?, deckHue: Int?
+    /// La testina del giradischi: magnete mobile o bobina mobile. Vuoto: non detto.
+    var head: Head?
     /// I modelli veri scelti per gli altri apparecchi: tipo e quale.
     var units: [String: String]?
     /// L'altro impianto: quello dei sogni quando guardi il tuo, il tuo quando guardi il sogno.

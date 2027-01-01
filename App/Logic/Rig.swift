@@ -114,7 +114,7 @@ enum Cord: String, Codable, CaseIterable, Identifiable {
 }
 extension Project { func cord(_ w: Wire) -> Cord { cords?[w.id] ?? cords?["*"] ?? .nero } }
 struct Wire: Identifiable, Equatable {
-    enum Kind: String { case segnale, massa, casse, sub, corrente }
+    enum Kind: String { case segnale, massa, casse, sub, corrente, digitale }
     enum End: Hashable { case gear(Gear), speaker(Int), sub }
     var id: String, from: End, to: End, kind: Kind, title: String, say: String
     /// Un solo spinotto: il cavo di un canale.
@@ -135,7 +135,7 @@ extension Project {
         }
         if g.contains(.phono) { o.append(Wire(id: "linea", from: .gear(.phono), to: hub, kind: .segnale, title: L("Pre phono"), say: L("In un ingresso di linea, non in Phono: il segnale è già pronto."))) }
         if g.contains(.cd) { o.append(Wire(id: "cd", from: .gear(.cd), to: hub, kind: .segnale, title: L("Lettore CD"), say: bare ? L("Nell'ingresso di linea delle casse.") : L("Nell'ingresso CD o in uno di linea. Mai in Phono: suona fortissimo e distorto."))) }
-        line(.streamer, g.contains(.dac) ? L("Al DAC, col cavo ottico o coassiale: così la conversione la fa lui.") : aux, to: g.contains(.dac) ? .gear(.dac) : nil); line(.dac, aux)
+        if g.contains(.dac) { if g.contains(.streamer) { o.append(Wire(id: "streamer", from: .gear(.streamer), to: .gear(.dac), kind: .digitale, title: Gear.streamer.name, say: L("Al DAC, col cavo ottico o coassiale: così la conversione la fa lui."))) } } else { line(.streamer, aux) }; line(.dac, aux)
         line(.tuner, L("Nell'ingresso Tuner o in uno di linea. Attacca anche l'antenna."))
         line(.minidisc, aux); line(.video, L("HDMI alla TV per l'immagine, e l'audio in un ingresso di linea.")); for q in [Gear.cassette, .bobine] { line(q, L("Due cavi: uno a Tape In per ascoltare, uno da Rec Out per registrare.")) }
         line(.eq, L("Nel giro Tape, o tra pre e finale: il segnale esce, passa di qui e rientra.")); for q in [Gear.spettro, .vu] { line(q, L("Da Rec Out: guarda il segnale senza toccarlo.")) }; line(.cuffie, L("Da Rec Out o da un'altra uscita di linea."))

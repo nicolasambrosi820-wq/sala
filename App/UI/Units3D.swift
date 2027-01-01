@@ -72,6 +72,19 @@ extension Objects3D {
             b.screen(0, 0.0205, 0.142, 0.013, nil, rim: 0.0012); b.key(0, 0.0205, 0.137, 0.0115, b.s.skin(silver ? 0xC6BFB3 : 0x26282B, 0.3, metal: 0.5), out: 0.0018); b.screen(0, -0.0125, 0.128, 0.030, read("cd", 1280, 300) { write("1", 210, 150, 120, 0x9FE3FF, .regular); write("03:42", 720, 150, 150, 0x9FE3FF, .regular) }, rim: 0.0035)
             let t = b.steel; for x in [-1.0, 1] { for i in 0..<3 { b.button(x * 0.093, 0.0225 - Double(i) * 0.0155, 0.0041, t); b.button(x * 0.110, 0.0225 - Double(i) * 0.0155, 0.0041, t) } }; b.button(-w * 0.33, -0.012, 0.0072, t); b.jack(w * 0.295, -0.0265, 0.0062, b.gold); b.button(w * 0.33, -0.0265, 0.0052, t, out: 0.009); b.screen(-w * 0.27, -0.0265, 0.013, 0.0055, nil, rim: 0.0008)
             for n in b.g.childNodes.dropFirst(was) { n.position.z += 0.006 }; b.lamp(-w * 0.33, 0.004, 0x5AA8FF, 0.0012); b.g.childNodes.suffix(2).forEach { $0.position.z += 0.006 }; return b.g
+        case "alvaduo":
+            let c: UInt32 = 0x7C7E83, b = Bench(w, h, d, foot: 0.006, face: c), m = b.brush(c, 0.42, metal: 0.5); b.chassis(0x5E6064, front: m, thick: 0.009, r: 0.003, wide: 0.98, vents: 1); b.feet(0.0085)
+            b.button(-w * 0.41, 0, 0.0052, b.steel); b.lamp(-w * 0.35, 0, 0xFFFFFF, 0.0009); b.screen(-w * 0.17, 0, 0.020, 0.0105, nil, rim: 0.0008); b.key(-w * 0.17, 0, 0.0180, 0.0088, b.s.skin(0x17181A, 0.35), out: 0.0020); b.jack(w * 0.20, 0, 0.0062, b.steel); b.knob(w * 0.38, 0, 0.0105, 0.013, 0x8E9094, fine: false)
+            b.print("alvaduo") { k in k.text("MM", -w * 0.245, 0, 0.0022, 0xF0F1F2); k.text("MC", -w * 0.095, 0, 0.0022, 0xF0F1F2); k.text("VOLUME", w * 0.38, -0.0158, 0.0015, 0xF0F1F2) }; return b.g
+        case "phonos3b":
+            let c: UInt32 = silver ? 0xC9CACC : 0x17181A, b = Bench(w, h, d, foot: 0.004, face: c), m = b.brush(c, 0.4, metal: 0.5); b.chassis(c, front: m, thick: 0.006, r: 0.002, vents: 0); b.feet(0.0070)
+            for i in 0..<5 { let x = -w * 0.34 + Double(i) * w * 0.17; b.button(x, -0.004, 0.0050, b.steel, out: 0.0035); b.lamp(x, 0.0095, i == 1 || i == 3 ? 0x5AA8FF : 0x24262A, 0.0008) }
+            b.print("phonos3b") { k in for (i, t) in ["POWER", "MM/MC", "GAIN", "LOAD", "SUBSONIC"].enumerated() { k.text(t, -w * 0.34 + Double(i) * w * 0.17, -0.0155, 0.0016, silver ? 0x2A2B2E : 0xE8E9EA) } }; return b.g
+        case "rc1572":
+            let c: UInt32 = silver ? 0xC9CACC : 0x1A1B1E, b = Bench(w, h, d, foot: 0.011, face: c), m = b.brush(c, 0.38, metal: 0.55); b.chassis(0x151618, front: m, thick: 0.010, r: 0.004, vents: 2); b.feet(0.020)
+            for x in [-1.0, 1] { b.at(Mesh.shell(0.006, b.H, 0.012, 0.002, [], b.steel, b.steel), x * (w / 2 - 0.030), b.foot, b.F + 0.002) }
+            b.screen(-0.018, 0.012, 0.118, 0.030, read("rc", 1180, 300) { write("CD", 300, 150, 130, 0xBFE3FF, .medium); write("VOL 42", 820, 150, 130, 0xBFE3FF, .regular) }, rim: 0.002); b.knob(w * 0.315, 0, 0.0300, 0.022, silver ? 0xD6D7D9 : 0x2A2C30, ring: 0xD6D7D9); b.button(-w * 0.385, 0, 0.0090, b.steel); b.lamp(-w * 0.385, 0.0175, 0x5AA8FF, 0.0012); b.jack(-w * 0.385, -0.026, 0.0052, b.gold)
+            for r in 0..<2 { for i in 0..<6 { b.button(-0.078 + Double(i) * 0.024, -0.0150 - Double(r) * 0.0140, 0.0040, b.steel) } }; return b.g
         // Questi due sono modellati a parte, pezzo per pezzo, come gli arredi.
         case "ls8", "a100": return Cotta.piece("sc_u_" + u.id) ?? SCNNode()
         default:

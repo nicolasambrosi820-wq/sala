@@ -205,6 +205,7 @@ struct DecksPage: View {
                     if d.id == on, d.hues.count > 1 { HStack(spacing: 10) { ForEach(d.hues.indices, id: \.self) { k in Button { withAnimation { store.edit { $0.deckHue = k == 0 ? nil : k } } } label: { Circle().fill(Color(uiColor: UIColor(hex: d.hues[k]))).stroke((p.deckHue ?? 0) == k ? Theme.blue : Color.primary.opacity(0.15), lineWidth: (p.deckHue ?? 0) == k ? 3 : 1).frame(width: 32, height: 32).frame(minWidth: 40, minHeight: 40) }.buttonStyle(.plain).accessibilityLabel(Text(L("Colore \(k + 1)"))) }; Spacer() } }
                 }
             } footer: { Text(L("Misure dichiarate da chi li fa. Le forme sono rifatte da più foto, senza loghi.")).font(.footnote).foregroundStyle(Theme.soft) }
+            if p.hasDeck { Section { Picker(L("Testina"), selection: Binding(get: { p.head ?? .mm }, set: { v in store.edit { $0.head = v } })) { ForEach(Head.allCases, id: \.self) { Text($0.name).tag($0) } } } footer: { Text(L("Serve a capire se il tuo ingresso Phono va bene.")).font(.footnote).foregroundStyle(Theme.soft) } }
             if p.hasDeck { Section { NavigationLink { ArmPage() } label: { IconRow(title: L("Regola la puntina"), detail: L("Peso, allineamento e antiskating"), icon: "dial.medium") } } }
             if p.hasDeck { Section { MoreRow(title: L("Vedilo sul rack"), icon: "cabinet") { store.openRack() }; Button(L("Togli il giradischi"), systemImage: "trash", role: .destructive) { withAnimation { store.edit { q in for k in q.room.furniture.indices where q.room.furniture[k].kind == .rack { q.room.furniture[k].gear = q.room.furniture[k].racks.map { $0 == .giradischi ? .vuoto : $0 } } } } } } }
         }.task { for d in Deck.all { pics[d.id] = Figurine.deck(d, nil); await Task.yield() } }
@@ -240,6 +241,7 @@ struct UnitsPage: View {
 struct RackCard: View {
     let id: UUID
     @Environment(Store.self) private var store
+    @State private var more = false
     var body: some View {
         let p = store.project
         if let f = p.room.furniture.first(where: { $0.id == id }) {
@@ -301,8 +303,12 @@ struct RackCard: View {
                 if f.racks[s] == .giradischi || f.racks[s].power { Button { store.back = nil; store.panel = f.racks[s].power ? .pickAmp : .decks } label: { Text(f.racks[s].power ? p.amp.model?.label ?? L("Scegli l'ampli") : p.turntable.label).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.blue).lineLimit(1).frame(minHeight: 36).contentShape(.rect) }.buttonStyle(.plain) }
             } else {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(n.first.map { $0.bad ? L("Così non ci sta") : L("Gli serve più aria") } ?? (p.missing == nil ? L("Ci sta tutto e respira") : L("Manca un pezzo"))).font(.title3.weight(.bold)).foregroundStyle(Theme.ink)
-                    if let q = n.first { Text(q.say).font(.subheadline).foregroundStyle(q.bad ? Theme.bad : Theme.near) } else if let t = p.missing { Text(t).font(.subheadline).foregroundStyle(Theme.near) }
+                    Text(n.first.map { $0.bad ? L("Così non ci sta") : L("Gli serve più aria") } ?? a.first?.title ?? L("Ci sta tutto e va d'accordo")).font(.title3.weight(.bold)).foregroundStyle(Theme.ink)
+                    if let q = n.first { Text(q.say).font(.subheadline).foregroundStyle(q.bad ? Theme.bad : Theme.near) } else if let t = a.first { Text(t.say).font(.subheadline).foregroundStyle(t.bad ? Theme.near : Theme.soft); if let q = t.add { Button { withAnimation(.sala) { store.edit { $0.settle(q) } } } label: { Label(L("Aggiungi: \(q.name)"), systemImage: "plus.circle.fill").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.blue).frame(minHeight: 40).contentShape(.rect) }.buttonStyle(.plain) } }
+                    if n.isEmpty, a.count > 1 {
+                        Button { withAnimation(.sala) { more.toggle() } } label: { Text(more ? L("Mostra meno") : a.count == 2 ? L("C'è un'altra cosa") : L("Ci sono altre \(a.count - 1) cose")).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.blue).frame(minHeight: 36).contentShape(.rect) }.buttonStyle(.plain)
+                        if more { ForEach(a.dropFirst()) { t in VStack(alignment: .leading, spacing: 2) { Text(t.title).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink); Text(t.say).font(.footnote).foregroundStyle(Theme.soft) }.padding(.vertical, 3) } }
+                    }
                     Text(L("Trascina un apparecchio su un altro ripiano, o toccalo per cambiarlo.")).font(.subheadline).foregroundStyle(Theme.soft)
                 }.fixedSize(horizontal: false, vertical: true)
             }
@@ -319,7 +325,7 @@ struct RackCard: View {
                     HStack { Text(l[k].title).font(.title3.weight(.bold)).foregroundStyle(Theme.ink); Spacer(); Text(L("\(k + 1) di \(l.count)")).font(.subheadline).monospacedDigit().foregroundStyle(Theme.soft) }
                     Text(l[k].say).font(.body).foregroundStyle(Theme.ink)
                     CordRow(wire: l[k])
-                    if k == 0 { Text(L("Attacchi tipici: sul tuo possono stare in un altro punto.")).font(.footnote).foregroundStyle(Theme.soft) }
+                    if k == 0 { Text(Retro.of(p.amp.model)?.seen == true ? L("Il retro di \(p.amp.model?.name ?? "") è preso dalle foto di quello vero.") : L("Attacchi tipici: sul tuo possono stare in un altro punto.")).font(.footnote).foregroundStyle(Theme.soft) }
                 }.fixedSize(horizontal: false, vertical: true)
             } else { Text(L("Metti un apparecchio sul rack per vedere i suoi cavi.")).font(.body).foregroundStyle(Theme.soft) }
         } foot: {

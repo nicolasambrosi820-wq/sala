@@ -97,8 +97,10 @@ enum Cotta {
     }
     /// Un ampli modellato pezzo per pezzo dalle foto: `nil` se quel modello non c'è ancora.
     static func amp(_ m: AmpModel) -> SCNNode? {
-        let name = slug(m.full); guard let q = load(name), let own = image(name, nil) else { return nil }; let s = Gloss.current
-        let g = SCNGeometry(sources: [SCNGeometrySource(vertices: q.p), SCNGeometrySource(normals: q.n), SCNGeometrySource(textureCoordinates: q.uv)], elements: q.sets.map { SCNGeometryElement(indices: $0, primitiveType: .triangles) })
+        let name = slug(m.full); guard let q = load(name), let own = image(name, nil) else { return nil }; let s = Gloss.current, end = m.full == Project.classic ? -Float.infinity : -Float(m.d / 2000 + 0.0045)
+        // Le prese tipiche modellate dietro lasciano il posto a quelle vere del pannello.
+        func cut(_ l: [Int32]) -> [Int32] { var o: [Int32] = []; o.reserveCapacity(l.count); for t in stride(from: 0, to: l.count - 2, by: 3) where q.p[Int(l[t])].z > end && q.p[Int(l[t + 1])].z > end && q.p[Int(l[t + 2])].z > end { o += l[t...t + 2] }; return o }
+        let g = SCNGeometry(sources: [SCNGeometrySource(vertices: q.p), SCNGeometrySource(normals: q.n), SCNGeometrySource(textureCoordinates: q.uv)], elements: q.sets.map { SCNGeometryElement(indices: cut($0), primitiveType: .triangles) })
         g.materials = [s.skin(0xFFFFFF, 0.32, map: own, baked: true, shine: 0.04), s.skin(0xFFFFFF, 0.28, map: own, baked: true, shine: 0.035), s.skin(0xFFFFFF, 0.24, metal: 0.9, map: own)]; let n = SCNNode(g); veil(name, n); return n
     }
     /// Spie, schermi, strumenti e filamenti: sul modello sono dipinti accesi. Qui si coprono col vetro spento, e sopra c'è la luce vera, che si può spegnere.

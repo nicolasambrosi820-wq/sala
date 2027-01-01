@@ -27,11 +27,11 @@ extension Project {
     /// Chi è acceso in questo mobile.
     func running(_ f: Furniture) -> Set<Gear> { Set(f.sleepers.filter(isOn)) }
     /// I cavi di questo mobile che si possono attaccare a mano: almeno un capo sta su un suo apparecchio.
-    func pluggable(_ f: Furniture) -> [Wire] { wires.filter { goal($0, f) != nil } }
+    func pluggable(_ f: Furniture) -> [Wire] { let l = wires.filter { goal($0, f) != nil }, h = homes(f, l); return l.filter { h[$0.id + "." + $0.parts[0].rawValue] != nil } }
     /// L'apparecchio e la presa dove va il capo libero.
     func goal(_ w: Wire, _ f: Furniture) -> (gear: Gear, key: String, end: Bool)? {
-        if case .gear(let q) = w.to, f.racks.contains(q) { return (q, w.kind == .massa ? "gnd" : w.kind == .corrente ? "ac" : w.id, true) }
-        if case .gear(let q) = w.from, f.racks.contains(q) { return (q, w.kind == .massa ? "gnd" : w.id == "sub" ? "sub" : w.kind == .casse ? w.id : w.kind == .corrente ? "ac" : "out", false) }
+        if case .gear(let q) = w.to, f.racks.contains(q) { return (q, w.kind == .massa ? "gnd" : w.kind == .corrente ? "ac" : w.kind == .digitale ? "dig" : w.id, true) }
+        if case .gear(let q) = w.from, f.racks.contains(q) { return (q, w.kind == .massa ? "gnd" : w.id == "sub" ? "sub" : w.kind == .casse ? w.id : w.kind == .corrente ? "ac" : w.kind == .digitale ? "dig" : "out", false) }
         return nil
     }
 }

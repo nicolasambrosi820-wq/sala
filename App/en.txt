@@ -3404,3 +3404,43 @@ Uno per tutte e due	One for both
 Uno per cassa	One per speaker
 Questo ha un canale solo: ne servono due.	This one has a single channel: you need two.
 Con uno per cassa ne compri due uguali: ognuno muove la sua, e il cavo è più corto.	With one per speaker you buy two of the same: each drives its own, and the cable is shorter.
+{}: a tutto volume	{}: full blast
+È in Main In, che salta il volume: suona subito al massimo. Spostalo su un ingresso di linea.	It is in Main In, which skips the volume: it plays at full level at once. Move it to a line input.
+Il giradischi si sentirà pianissimo	The turntable will be very quiet
+Questo preamplificatore non ha l'ingresso Phono. Metti un pre phono in mezzo.	This preamplifier has no Phono input. Put a phono stage in between.
+{} non ha l'ingresso Phono. Metti un pre phono in mezzo.	{} has no Phono input. Put a phono stage in between.
+Phono solo con la scheda	Phono needs the optional board
+Su {} l'ingresso Phono è una scheda a parte. Se non ce l'hai, metti un pre phono.	On {} the Phono input is an optional board. If you don't have it, add a phono stage.
+Guarda se hai l'ingresso Phono	Check for a Phono input
+Non so se {} ce l'ha. Se dietro non c'è scritto Phono, serve un pre phono.	I don't know if {} has one. If nothing on the back says Phono, you need a phono stage.
+La testina MC vuole un ingresso MC	An MC cartridge needs an MC input
+Il suo segnale è circa dieci volte più piccolo: qui l'ingresso è solo MM e si sente pianissimo. Serve un pre phono MM/MC.	Its signal is about ten times smaller: this input is MM only, so it will be very quiet. You need an MM/MC phono stage.
+C'è un ingresso solo	There is only one input
+Gli ingressi sono finiti	No inputs left
+Hai {} sorgenti e {} ha {} ingressi di linea. Serve un preamplificatore con più ingressi, o una sorgente in meno.	You have {} sources and {} has {} line inputs. You need a preamplifier with more inputs, or one source less.
+Non c'è un'uscita per il sub	There is no output for the sub
+{} non ha Sub Out né Pre Out. Usa gli ingressi ad alto livello del sub: due fili dai morsetti delle casse.	{} has no Sub Out or Pre Out. Use the sub's high-level inputs: two wires from the speaker terminals.
+Non si può aggiungere un finale	You can't add a power amp
+{} non ha Pre Out: il segnale già regolato non esce. Serve un preamplificatore.	{} has no Pre Out: the volume-controlled signal never leaves it. You need a preamplifier.
+L'ampli resta un ampli intero	The amp stays a full amp
+{} non ha l'ingresso Main In: entra in una linea e lascia il suo volume fermo, sempre allo stesso punto.	{} has no Main In: use a line input and leave its volume at one fixed spot.
+Queste casse hanno già l'ampli dentro	These speakers already have an amp inside
+Non collegarle ai morsetti di un altro ampli: si rompono. Vanno col cavo di segnale.	Don't connect them to another amp's terminals: they will break. They take a signal cable.
+Il DAC non ha niente da convertire	The DAC has nothing to convert
+Gli serve una sorgente digitale: uno streamer o un lettore CD con l'uscita digitale.	It needs a digital source: a streamer, or a CD player with a digital output.
+Il pre phono è solo	The phono stage is on its own
+Serve solo a un giradischi.	Only a turntable needs it.
+Il sintoampli non ha le uscite pre	The receiver has no pre outputs
+Il finale non si può collegare.	The power amp can't be connected.
+Manca l'uscita per registrare	There is no record output
+{} non ha Rec Out: lo strumento che guarda il segnale non ha dove attaccarsi. Serve un preamplificatore.	{} has no Rec Out: a device that watches the signal has nowhere to plug in. You need a preamplifier.
+MM, la più comune	MM, the most common
+MC, segnale piccolissimo	MC, tiny signal
+Ci sta tutto e va d'accordo	Everything fits and works together
+Aggiungi: {}	Add: {}
+Mostra meno	Show less
+C'è un'altra cosa	There is one more thing
+Ci sono altre {} cose	There are {} more things
+Il retro di {} è preso dalle foto di quello vero.	The back of {} follows photos of the real one.
+Testina	Cartridge
+Serve a capire se il tuo ingresso Phono va bene.	It tells whether your Phono input is right.

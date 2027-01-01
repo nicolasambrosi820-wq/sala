@@ -525,6 +525,18 @@ do {
         for g in l { let x = q.sockets(g).map(\.1.x).sorted(); if zip(x, x.dropFirst()).contains(where: { $1 - $0 < 0.0135 }) { bad.append("\(n) strette \(g.rawValue)") } }
     }
     check("spinotti: 400 impianti a caso, tutti collegabili", bad.isEmpty, bad.prefix(4))
+    // Il retro vero: ogni ampli in tabella esiste, le prese stanno dentro il pannello e non si toccano, e i cavi trovano posto.
+    bad = []; let full = Set(Amps.built.map(\.full)); for n in Retro.all.keys where !full.contains(n) { bad.append("non esiste " + n) }
+    for m in Amps.built { guard let t = Retro.of(m), t.seen else { continue }; let w = m.w / 1000, h = m.h / 1000, j = t.jacks(w, h); if j.count != t.items.filter({ $0 != "!mc" }).count { bad.append("righe " + m.full) }; if Set(j.map(\.key)).count != j.count { bad.append("doppioni " + m.full) }
+        let pts = j.flatMap { x in x.tips.map { (x.key, x.at + $0.by) } }; for (k, a) in pts { if abs(a.x) > w / 2 - 0.006 || a.y < 0.006 || a.y > h - 0.006 { bad.append("fuori \(m.full) \(k)") }; for (l, b) in pts where l > k { if hypot(a.x - b.x, a.y - b.y) < 0.0128 { bad.append("si toccano \(m.full) \(k) \(l)") } } }
+        var q = p; q.pick(m); let u = q.room.furniture.first { $0.kind == .rack }!, c = q.wired(u); if !q.faults(u, c).isEmpty { bad.append("difetti \(m.full) \(q.faults(u, c).map(\.id))") }; if !(["cassa0.piu", "cassa1.meno"] + (t.lines > 1 ? ["cd.bianco"] : [])).allSatisfy({ c[$0] != nil }) { bad.append("cavi \(m.full)") } }
+    check("retro veri: esistono, stanno dentro, non si toccano, si collegano", bad.isEmpty && Retro.all.count > 70, bad.prefix(8))
+    // Chi va d'accordo con chi.
+    func ids(_ n: String, _ g: [Gear], _ c: (inout Project) -> Void = { _ in }) -> [String] { var q = p; q.subs = []; q.pick(Amps.all.first { $0.name == n }!); let k = q.room.furniture.firstIndex { $0.kind == .rack }!; q.room.furniture[k].gear = g; c(&q); return q.accords.filter(\.bad).map(\.id) }
+    check("intese: Hegel senza phono", ids("H95", [.ampli, .giradischi]) == ["phono"] && ids("H95", [.ampli, .giradischi, .phono]) == [], ids("H95", [.ampli, .giradischi]))
+    check("intese: Yamaha con phono", ids("A-S501", [.ampli, .giradischi]) == []); check("intese: testina MC", ids("A-S501", [.ampli, .giradischi]) { $0.head = .mc } == ["mc"] && ids("A-S1200", [.ampli, .giradischi]) { $0.head = .mc } == [])
+    check("intese: ingressi finiti", ids("Amp", [.ampli, .cd, .tuner]).contains("ingressi")); check("intese: niente uscita sub", ids("A-S201", [.ampli]) { $0.subs = [Sub(x: 0.5, y: 0.5)] } == ["sub"] && ids("A-S501", [.ampli]) { $0.subs = [Sub(x: 0.5, y: 0.5)] } == [])
+    do { var q = p; q.pick(Amps.all.first { $0.name == "H95" }!); let k = q.room.furniture.firstIndex { $0.kind == .rack }!; q.room.furniture[k].change(.classico); q.room.furniture[k].gear = [.vinili, .ampli, .cd, .giradischi]; q.head = .mc; let yes = q.settle(.phono); check("intese: il pezzo che manca si aggiunge da solo", yes && q.accords.filter(\.bad).isEmpty && q.unit(.phono)?.mc == true, [q.room.furniture[k].racks.map(\.rawValue), q.accords.map(\.id)]) }
 }
 // Scopri: i numeri delle lezioni sono quelli veri.
 do {

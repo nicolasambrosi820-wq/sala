@@ -49,7 +49,7 @@ extension Mesh {
 }
 extension Objects3D {
     /// Un cavo dietro al rack, da una presa all'altra o giù fino a terra.
-    static func wire(_ k: Wire, _ a: SIMD3<Double>, _ b: SIMD3<Double>, _ cord: Cord, on: Bool, faint: Bool, floor: Bool, only: Spinotto.Part? = nil, lane: Int = 0) -> SCNNode {
+    static func wire(_ k: Wire, _ a: SIMD3<Double>, _ b: SIMD3<Double>, _ cord: Cord, at ea: [SIMD2<Double>]? = nil, to eb: [SIMD2<Double>]? = nil, on: Bool, faint: Bool, floor: Bool, only: Spinotto.Part? = nil, lane: Int = 0) -> SCNNode {
         let g = SCNNode(), s = Gloss.current, c = cord.look, step = 0.005, fat = on ? 1.12 : 1.0, plain = cord == .serie
         let metal = s.skin(c.metal, 0.2, metal: 0.95), rubber = s.skin(0x131416, 0.62), red = s.skin(0xC22A22, 0.35), white = s.skin(0xF0EEE8, 0.35), black = s.skin(0x0C0C0D, 0.4)
         func jacket(_ around: Double) -> SCNMaterial {
@@ -64,6 +64,8 @@ extension Objects3D {
         }
         func banana(_ e: SIMD3<Double>, _ ring: SCNMaterial) { part([(0.0001, 0), (0.0046, 0), (0.0050, 0.0008), (0.0050, 0.0240), (0.0040, 0.0270), (0.0001, 0.0270)], metal, e); part([(0.0049, 0.0060), (0.0054, 0.0062), (0.0054, 0.0125), (0.0049, 0.0127)], ring, e) }
         let back = SIMD3<Double>(0, 0, -1)
+        /// Dove stanno i due spinotti rispetto al centro della presa: dipende dal pannello.
+        func offs(_ e: [SIMD2<Double>]?, _ d: [SIMD3<Double>]) -> [SIMD3<Double>] { guard let e, e.count == d.count else { return d }; return e.map { SIMD3($0.x, $0.y, 0) } }
         /// La strada del cavo fra due punti: esce dritto, poi cade per il suo peso.
         func road(_ p: SIMD3<Double>, _ q: SIMD3<Double>) -> [SIMD3<Double>] {
             // Ogni cavo ha la sua profondità e la sua altezza: passano uno accanto all'altro, non uno dentro l'altro.
@@ -98,12 +100,19 @@ extension Objects3D {
         }
         switch k.kind {
         case .segnale:
-            let up = SIMD3<Double>(0, 0.009, 0), r = 0.0036 * fat, m = jacket(3), thin = jacket(2); for (o, c) in [(up, white), (-up, red)] { rca(a + o, c); if !floor { rca(b + o, c) } }
-            let p = legs(a, [up, -up], 0.034, 0.0023, [thin]), q = floor ? b : legs(b, [up, -up], 0.034, 0.0023, [thin]); collar(p, 0.0058, back); if !floor { collar(q, 0.0058, back) }; run(road(p, q), r, m)
+            if let one = k.single {
+                // Un canale solo: uno spinotto per capo.
+                let c = one == .rosso ? red : white, A = a + offs(ea, [SIMD3(0, 0, 0)])[0], B = b + offs(eb, [SIMD3(0, 0, 0)])[0]; rca(A, c); run(road(A + back * 0.033, floor ? b : B + back * 0.033), 0.0034 * fat, jacket(3)); if !floor { rca(B, c) }; break
+            }
+            let up = SIMD3<Double>(0, 0.009, 0), r = 0.0036 * fat, m = jacket(3), thin = jacket(2), oa = offs(ea, [up, -up]), ob = offs(eb, [up, -up]); for (i, c) in [white, red].enumerated() { rca(a + oa[i], c); if !floor { rca(b + ob[i], c) } }
+            let p = legs(a, oa, 0.034, 0.0023, [thin]), q = floor ? b : legs(b, ob, 0.034, 0.0023, [thin]); collar(p, 0.0058, back); if !floor { collar(q, 0.0058, back) }; run(road(p, q), r, m)
         case .sub: rca(a, metal); run(road(a + back * 0.033, floor ? b : b + back * 0.033), 0.0036 * fat, jacket(3)); if !floor { rca(b, metal) }
         case .casse:
-            let side = SIMD3<Double>(0.011, 0, 0), r = 0.0027 * fat, one = jacket(2), two = cord == .serie || cord == .rame ? (cord == .serie ? s.skin(0xA8322A, 0.42) : jacket(2)) : one; for (o, c) in [(side, red), (-side, black)] { banana(a + o, c); let e = a + o + back * 0.026; part([(0.0036, 0), (0.0036, 0.016), (0.0028, 0.018)], c, e) }
-            let p = legs(a, [side, -side], 0.026, r, [two, one]); collar(p, 0.0070, back); let way = road(p, b); run(Mesh.twist(way, r, 0.05, 0, step: step), r, two); run(Mesh.twist(way, r, 0.05, .pi, step: step), r, one)
+            let side = SIMD3<Double>(0.011, 0, 0), r = 0.0027 * fat, one = jacket(2), two = cord == .serie || cord == .rame ? (cord == .serie ? s.skin(0xA8322A, 0.42) : jacket(2)) : one, oa = offs(ea, [side, -side]); for (o, c) in [(oa[0], red), (oa[1], black)] { banana(a + o, c); let e = a + o + back * 0.026; part([(0.0036, 0), (0.0036, 0.016), (0.0028, 0.018)], c, e) }
+            let p = legs(a, oa, 0.026, r, [two, one]); collar(p, 0.0070, back); let way = road(p, b); run(Mesh.twist(way, r, 0.05, 0, step: step), r, two); run(Mesh.twist(way, r, 0.05, .pi, step: step), r, one)
+        case .digitale:
+            // Cavo ottico: spina quadrata di plastica e guaina sottile.
+            for (e, yes) in [(a, true), (b, !floor)] where yes { g.addChildNode(.box(0.0098, 0.0094, 0.0160, 0.0010, rubber, e.x, e.y, e.z - 0.0080)); g.addChildNode(.box(0.0082, 0.0078, 0.0040, 0.0006, s.skin(0x3A3C41, 0.3), e.x, e.y, e.z - 0.0005)); part([(0.0001, 0.016), (0.0040, 0.016), (0.0036, 0.022), (0.0026, 0.030), (0.0001, 0.030)], rubber, e) }; run(road(a + back * 0.030, floor ? b : b + back * 0.030), 0.0020 * fat, rubber)
         case .massa:
             // La forcella d'oro sotto la vite, e un filo solo.
             let gold = s.skin(0xD9B45B, 0.25, metal: 0.9), green = s.skin(0x3E8E5A, 0.5); for (e, yes) in [(a, true), (b, !floor)] where yes { for x in [-1.0, 1] { g.addChildNode(.box(0.0020, 0.0110, 0.0009, 0.0002, gold, e.x + x * 0.0034, e.y, e.z - 0.004)) }; g.addChildNode(.box(0.0088, 0.0032, 0.0009, 0.0002, gold, e.x, e.y - 0.0065, e.z - 0.004)); part([(0.0001, 0), (0.0024, 0), (0.0024, 0.011), (0.0001, 0.011)], green, e + SIMD3(0, -0.0068, -0.0035)) }
