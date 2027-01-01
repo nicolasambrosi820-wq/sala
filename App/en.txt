@@ -3444,3 +3444,5 @@ Ci sono altre {} cose	There are {} more things
 Il retro di {} è preso dalle foto di quello vero.	The back of {} follows photos of the real one.
 Testina	Cartridge
 Serve a capire se il tuo ingresso Phono va bene.	It tells whether your Phono input is right.
+Sfila il disco e portalo sul piatto	Slide the record out and bring it to the platter
+Chiudi lo sportello	Close the door

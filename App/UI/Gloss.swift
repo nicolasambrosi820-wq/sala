@@ -147,6 +147,47 @@ final class Gloss {
     }
     func set(_ a: SCNVector3, _ b: SCNVector3, _ c: SCNVector3, _ l: SCNVector3, day d: Double) { lo = a; hi = b; heart = c; lamp = l; if d != day { atlas = Gloss.still(d < 1) }; day = d; for m in all.allObjects { push(m) } }
 
+    /// Vinile e CD: la luce corre attorno ai solchi e fa due lame che restano ferme mentre il disco gira. Sul CD si apre nei colori.
+    func grooves(_ m: SCNMaterial, cd: Bool) { m.shaderModifiers = [.fragment: Gloss.code + Gloss.ring + (cd ? Gloss.rainbow : Gloss.sheen)] }
+    private static let ring = """
+
+    float3 dC = (scn_node.modelTransform * float4(0.0, 0.0, 0.0, 1.0)).xyz;
+    float3 dU = normalize((scn_node.modelTransform * float4(0.0, 1.0, 0.0, 0.0)).xyz);
+    float3 dR = gP - dC; dR -= dU * dot(dR, dU);
+    float dFar = max(length(dR), 0.00001); dR /= dFar;
+    float3 dT = cross(dU, dR);
+    float dPiano = smoothstep(0.90, 0.98, abs(dot(gN, dU)));
+    float3 dL1 = normalize(lampada - gP);
+    float3 dL2 = normalize(float3(-0.55, 0.62, 0.56));
+    float3 dH1 = normalize(dL1 + gV); float3 dH2 = normalize(dL2 + gV);
+    float dS1 = 1.0 - dot(dT, dH1) * dot(dT, dH1);
+    float dS2 = 1.0 - dot(dT, dH2) * dot(dT, dH2);
+
+    """
+    private static let sheen = """
+    float dMm = dFar * 1000.0;
+    float dSolco = smoothstep(59.5, 60.5, dMm) * (1.0 - smoothstep(145.0, 146.0, dMm));
+    // Le pause tra le canzoni: qui i solchi si allargano e il disco è più scuro.
+    float dPausa = min(min(abs(dMm - 129.0), abs(dMm - 112.0)), min(abs(dMm - 96.0), abs(dMm - 78.0)));
+    dSolco *= 0.35 + 0.65 * smoothstep(0.25, 0.75, dPausa);
+    // Righe fini, che spariscono da lontano prima di sfarfallare.
+    float dFine = 1.0 - smoothstep(0.15, 0.6, fwidth(dMm));
+    float dRiga = 1.0 + dFine * 0.30 * sin(dMm * 12.6) + 0.16 * sin(dMm * 1.9) * sin(dMm * 0.73 + 1.0);
+    float dLuce = (pow(max(0.0, dS1), 140.0) * 0.20 + pow(max(0.0, dS2), 90.0) * 0.16 + pow(max(0.0, dS2), 14.0) * 0.035) * dRiga * dSolco * dPiano;
+    _output.color.rgb += float3(1.0, 0.985, 0.96) * dLuce * ora;
+
+    """
+    private static let rainbow = """
+    // Il passo della spirale è 1,6 millesimi di millimetro: fa da prisma.
+    float3 dArco = float3(0.0);
+    for (int k = 1; k <= 3; k++) {
+        float dW1 = abs(dot(dR, dL1 + gV)) * 1600.0 / float(k); float dW2 = abs(dot(dR, dL2 + gV)) * 1600.0 / float(k);
+        float3 dA = (float3(dW1) - float3(610.0, 540.0, 455.0)) / float3(48.0, 42.0, 36.0); float3 dB = (float3(dW2) - float3(610.0, 540.0, 455.0)) / float3(48.0, 42.0, 36.0);
+        dArco += (exp(-dA * dA) * pow(max(0.0, dS1), 26.0) + exp(-dB * dB) * pow(max(0.0, dS2), 18.0) * 0.8) / float(k);
+    }
+    _output.color.rgb += (dArco * 0.55 + float3(pow(max(0.0, dS1), 160.0) * 0.25)) * dPiano * ora;
+
+    """
     private static let code = "#pragma arguments\n" + lampArgs + """
     texture2d<float, access::sample> specchio;
     float ruvido;

@@ -76,25 +76,6 @@ extension Objects3D {
     /// Puntini della ghiera stroboscopica.
     private static let dots: UIImage = { let f = UIGraphicsImageRendererFormat.plain(); f.scale = 1; f.opaque = true
         return UIGraphicsImageRenderer(size: CGSize(width: 32, height: 64), format: f).image { x in UIColor(hex: 0x9C9EA1).setFill(); x.fill(CGRect(x: 0, y: 0, width: 32, height: 64)); UIColor(hex: 0xF1F1F0).setFill(); for (y, r) in [(22.0, 5.0), (34, 6), (46, 5)] { x.cgContext.fillEllipse(in: CGRect(x: 16 - r, y: y - r / 2, width: r * 2, height: r * 1.3)) } } }()
-    /// Il vinile, con i solchi e l'etichetta.
-    static func record(_ v: Vinyl) -> SCNNode {
-        let g = SCNNode(), s = Gloss.current, k = s.skin(0x0E0E10, 0.22, shine: 0.06), r = 0.1505; var pr: [(Double, Double)] = [(0.0001, 0), (r - 0.0008, 0), (r, 0.0008), (r - 0.0008, 0.0017)]
-        // Il lucido dei solchi si legge da pochi anelli appena più bassi, uno per canzone.
-        for q in [0.146, 0.1325, 0.131, 0.114, 0.1125, 0.094, 0.0925, 0.074, 0.0725, 0.060] { pr.append((q, q == 0.146 || Int((q * 10000).rounded()) % 50 != 0 ? 0.0017 : 0.00145)) }
-        pr.append((0.0001, 0.0016)); g.addChildNode(SCNNode(Mesh.lathe(pr, k, sides: 96)))
-        let label = s.skin(0xFFFFFF, 0.6, map: sticker(v)), d = SCNPlane(width: 0.1, height: 0.1); d.cornerRadius = 0.05; d.cornerSegmentCount = 24; d.materials = [label]; let n = SCNNode(d, 0, 0.0020, 0); n.eulerAngles.x = -.pi / 2; g.addChildNode(n)
-        // L'etichetta del lato B: si vede quando giri il disco.
-        let e = SCNPlane(width: 0.1, height: 0.1); e.cornerRadius = 0.05; e.cornerSegmentCount = 24; e.materials = [label]; let u = SCNNode(e, 0, -0.0004, 0); u.eulerAngles.x = .pi / 2; g.addChildNode(u); return g
-    }
-    private static func sticker(_ v: Vinyl) -> UIImage {
-        let f = UIGraphicsImageRendererFormat.plain(); f.scale = 1; f.opaque = true; let S = 256.0
-        return UIGraphicsImageRenderer(size: CGSize(width: S, height: S), format: f).image { x in
-            UIColor(hex: v.hue).setFill(); x.fill(CGRect(x: 0, y: 0, width: S, height: S)); let pale = UIColor(white: 1, alpha: 0.85)
-            if let c = v.cover { let k = S / min(c.size.width, c.size.height), w = c.size.width * k, h = c.size.height * k; c.draw(in: CGRect(x: (S - w) / 2, y: (S - h) / 2, width: w, height: h)) } else { pale.setFill(); x.fill(CGRect(x: S * 0.3, y: S * 0.22, width: S * 0.4, height: 7)); x.fill(CGRect(x: S * 0.36, y: S * 0.28, width: S * 0.28, height: 4)); for i in 0..<4 { x.fill(CGRect(x: S * 0.3, y: S * (0.66 + Double(i) * 0.05), width: S * (0.4 - Double(i % 2) * 0.1), height: 3)) } }
-            pale.setStroke(); x.cgContext.setLineWidth(3); x.cgContext.strokeEllipse(in: CGRect(x: 6, y: 6, width: S - 12, height: S - 12))
-        }
-    }
-
     // MARK: Mobili rack
     static func cabinet(_ f: Furniture) -> SCNNode {
         let g = SCNNode(), s = Gloss.current, c = f.frame, w = f.w, d = f.d, h = f.h, hex = f.color ?? c.tint, iron = s.skin(0x1D1E21, 0.38, metal: 0.55), q = f.slots
@@ -126,7 +107,7 @@ extension Objects3D {
     }
     /// Un apparecchio, appoggiato con la base a zero.
     static func gear(_ q: Gear, _ p: Project, _ own: Bool, _ vinyl: Vinyl?, _ tone: Int? = nil) -> SCNNode? {
-        switch q { case .vuoto: nil; case .giradischi: deck(p.turntable, p.deckHue, vinyl); case .ampli, .gemello: (own ? p.amp.model.map(amp) : nil) ?? hifi(.ampli, tone); case .vinili: Stock.piece("g_" + q.rawValue); default: p.unit(q).map { unit($0, tone ?? $0.tones.first ?? 0) } ?? hifi(q, tone) }
+        switch q { case .vuoto: nil; case .giradischi: deck(p.turntable, p.deckHue, vinyl); case .ampli, .gemello: (own ? p.amp.model.map(amp) : nil) ?? hifi(.ampli, tone); case .vinili: { () -> SCNNode? in let o = small("fila_lp"); return o.childNodes.isEmpty ? Stock.piece("g_" + q.rawValue) : o }(); default: p.unit(q).map { unit($0, tone ?? $0.tones.first ?? 0) } ?? hifi(q, tone) }
     }
 
 }
@@ -137,7 +118,7 @@ final class RackView: StageView {
     private var f: Furniture?, p: Project?, sig = "", nodes: [Int: SCNNode] = [:], cables = SCNNode(), wireSig = "", behind = false, framed = false, size = CGSize.zero, glow: SCNNode?, held: (n: Int, at: SCNVector3, dz: Double)?, aimed: Int?
     func show(_ f: Furniture, _ p: Project, back: Bool, wire: String?, slot: Int?, vinyl: Vinyl?, awake: Set<Gear>? = nil, patch q: Patch? = nil, help: Bool = false) {
         let s = "\(f.frame)\(f.w)\(f.d)\(f.h)\(f.color ?? 0)\(f.racks)\(f.toneKey)\(f.liveKey)\(p.turntable.id)\(p.deckHue ?? 0)\(p.unitKey)\(p.amp.model?.id ?? "")\(p.amp.model.map { Cotta.ready($0) } ?? true)\(p.twin)\(f.made ?? "")\(vinyl?.id.uuidString ?? "")\(vinyl?.cover == nil)\(Surf.night)", first = self.f == nil, resized = self.f.map { $0.w != f.w || $0.h != f.h } ?? true
-        self.f = f; self.p = p
+        self.f = f; self.p = p; disc = vinyl
         if s != sig { sig = s; wireSig = ""; build(f, p, vinyl); if !first, framed, resized { frame(animated: true) } }
         let sat = patching == nil; patching = back ? q : nil; if patching == nil { focus = nil }
         if back != behind || sat != (patching == nil) { behind = back; if patching != nil { focus = self.first(f, p) }; if framed { frame(animated: true) } }
@@ -173,20 +154,23 @@ final class RackView: StageView {
     /// 0 aspetta il disco, 1 aspetta la puntina o il cassettino, 2 suona.
     var onStep: (Int) -> Void = { _ in }
     private var riting: Media?, turnNo = 0, step = 0, piece: SCNNode?, home = SCNVector3Zero, tray: SCNNode?, ring: SCNNode?, arm: SCNNode?, armY: Float = 0, gripped = false, slip = SIMD2<Double>(0, 0), finished: () -> Void = {}
+    private var busta: SCNNode?, start = SCNVector3Zero, door: SCNNode?, disc: Vinyl?
     private var kind = Rite.metti, dust: SCNNode?, wiped = 0.0, lastAt: SCNVector3?
     func rite(_ m: Media?, _ k: Rite = .metti, _ done: @escaping () -> Void) {
-        guard m != riting else { return }; riting = m; kind = k; dust = nil; wiped = 0; lastAt = nil; turnNo += 1; step = 0; gripped = false; piece = nil; tray = nil; arm = nil; ring?.removeFromParentNode(); ring = nil; finished = done; rendersContinuously = m != nil; isPlaying = m != nil; if framed { frame(animated: true) }; if let m { ready(m) }
+        guard m != riting else { return }; riting = m; kind = k; dust = nil; wiped = 0; lastAt = nil; turnNo += 1; step = 0; busta?.removeFromParentNode(); busta = nil; door = nil; if m == nil { Rumori.shared.loop("solco", 0); Rumori.shared.loop("nastro", 0) }; gripped = false; piece = nil; tray = nil; arm = nil; ring?.removeFromParentNode(); ring = nil; finished = done; rendersContinuously = m != nil; isPlaying = m != nil; if framed { frame(animated: true) }; if let m { ready(m) }
     }
     private func after(_ t: Double, _ f: @escaping () -> Void) { let mine = turnNo; DispatchQueue.main.asyncAfter(deadline: .now() + t) { [weak self] in if self?.turnNo == mine { f() } } }
     private func soft(_ a: SCNAction) -> SCNAction { a.timingMode = .easeInEaseOut; return a }
     private func aim(_ m: Media) -> Bool {
         guard let f, let n = f.racks.firstIndex(of: m.player), f.slots.indices.contains(n), let p else { return false }; let s = f.slots[n], b = p.bulk(m.player); limits = 0.4...14
+        // Finché il pezzo è nella sua custodia si guarda da più lontano: si vedono tutti e due.
+        if step == 0, kind == .metti { go(az: 2 * .pi * (az / (2 * .pi)).rounded() + (m == .vinile ? 0.34 : 0.26), el: m == .vinile ? 0.80 : m == .cd ? 0.66 : 0.24, dist: fit(b.w * (m == .vinile ? 1.32 : 0.98)), target: SIMD3(s.x + (m == .cassetta ? 0.02 : 0), s.y + b.h * 0.5, b.d / 2 + (m == .vinile ? 0.05 : 0.06)), animated: true); return true }
         go(az: 2 * .pi * (az / (2 * .pi)).rounded() + (m == .vinile ? 0.3 : 0.24), el: m == .vinile ? 0.75 : m == .cd ? 0.55 : 0.26, dist: fit(b.w * (m == .vinile ? 0.84 : 0.7)), target: SIMD3(s.x, s.y + b.h * 0.5, b.d / 2 - (m == .vinile ? 0.06 : 0)), animated: true); return true
     }
     /// Mette il pezzo davanti all'apparecchio, pronto da prendere.
     private func ready(_ m: Media) {
         guard let f, let p, let n = f.racks.firstIndex(of: m.player), let o = nodes[n] else { after(0.1) { [weak self] in self?.finished() }; return }
-        func wait(_ d: SCNNode, _ at: SCNVector3) { home = d.position; piece = d; d.removeAllActions(); d.opacity = 0; d.position = at; d.runAction(.sequence([.wait(duration: 0.5), .fadeIn(duration: 0.4)])) }
+        func wait(_ d: SCNNode, _ at: SCNVector3, _ box: SCNNode? = nil, late: Double = 0.5) { home = d.position; start = at; piece = d; d.removeAllActions(); d.opacity = 0; d.position = at; d.runAction(.sequence([.wait(duration: late), .fadeIn(duration: 0.4)])); guard let box, let q = d.parent else { return }; busta = box; box.opacity = 0; q.addChildNode(box); box.runAction(.sequence([.wait(duration: late), .fadeIn(duration: 0.4)])) }
         func halo(_ w: Double, _ h: Double, _ r: Double, _ at: SCNVector3, up: Bool = false) { let c = SCNMaterial(); c.lightingModel = .constant; c.diffuse.contents = UIColor(Theme.mark); let g = SCNNode(Mesh.tube(Mesh.outline(w, h, r), 0.0018, c, sides: 8)); g.position = at; if up { g.eulerAngles.x = .pi / 2 }; g.castsShadow = false; g.opacity = 0; g.runAction(.sequence([.wait(duration: 0.8), .repeatForever(.sequence([.fadeOpacity(to: 1, duration: 0.8), .fadeOpacity(to: 0.25, duration: 0.8)]))])); o.addChildNode(g); ring = g }
         switch m {
         case .vinile:
@@ -195,15 +179,16 @@ final class RackView: StageView {
             if kind == .gira { home = d.position; piece = d; onStep(0); halo(0.31, 0.31, 0.155, SCNVector3(c.x, c.y + 0.004, c.z)); if CommandLine.arguments.contains("auto") { after(2) { [weak self] in self?.settle() }; after(4.8) { [weak self] in self?.second() } }; return }
             if kind == .pulisci {
                 let m = SCNMaterial(), l = SCNPlane(width: 0.296, height: 0.296); m.lightingModel = .constant; m.diffuse.contents = Objects3D.dirt; m.blendMode = .alpha; m.writesToDepthBuffer = false; l.cornerRadius = 0.148; l.cornerSegmentCount = 32; l.materials = [m]; let u = SCNNode(l, 0, 0.0024, 0); u.eulerAngles.x = -.pi / 2; u.castsShadow = false; d.addChildNode(u); dust = u; spin("piatto", 60 / 33.333)
-                let b = SCNNode(), s = Gloss.studio, wood = Dress.wood("7A4E31").map { s.skin(0xFFFFFF, 0.4, map: $0, zoom: 1.6) } ?? s.skin(0x7A4E31, 0.4); b.addChildNode(.box(0.032, 0.016, 0.095, 0.004, wood, 0, 0.016, 0)); b.addChildNode(.box(0.022, 0.010, 0.088, 0.002, s.skin(0x17181A, 0.95), 0, 0.004, 0)); o.addChildNode(b); b.position = SCNVector3(c.x, c.y + 0.004, c.z); wait(b, SCNVector3(c.x + 0.02, c.y + 0.012, c.z + 0.2)); onStep(0); if CommandLine.arguments.contains("auto") { after(1.4) { [weak self] in b.runAction(.move(to: SCNVector3(c.x + 0.05, c.y + 0.005, c.z + 0.03), duration: 0.5)); self?.dust?.opacity = 0.5 } }; return
+                Gloss.current = .studio; let b = Objects3D.small("spazzola"); b.eulerAngles.y = .pi / 2; o.addChildNode(b); b.position = SCNVector3(c.x, c.y + 0.004, c.z); wait(b, SCNVector3(c.x + 0.02, c.y + 0.012, c.z + 0.2)); onStep(0); if CommandLine.arguments.contains("auto") { after(1.4) { [weak self] in b.runAction(.move(to: SCNVector3(c.x + 0.05, c.y + 0.005, c.z + 0.03), duration: 0.5)); self?.dust?.opacity = 0.5 } }; return
             }
-            wait(d, SCNVector3(d.position.x, d.position.y + 0.06, d.position.z + 0.25)); halo(0.31, 0.31, 0.155, SCNVector3(c.x, c.y + 0.004, c.z))
+            Gloss.current = .studio; let at = SCNVector3(d.position.x, d.position.y + 0.055, d.position.z + 0.300), j = disc.map(Objects3D.jacket); j?.position = SCNVector3(at.x, at.y + 0.0009, at.z + 0.050); wait(d, at, j); halo(0.31, 0.31, 0.155, SCNVector3(c.x, c.y + 0.004, c.z))
         case .cassetta:
-            guard let d = o.childNode(withName: "cassetta", recursively: true) else { after(0.1) { [weak self] in self?.finished() }; return }; let b = p.bulk(.cassette); wait(d, SCNVector3(d.position.x + Float(b.w * 0.42), d.position.y - 0.01, d.position.z + 0.07)); halo(0.118, 0.080, 0.006, SCNVector3(-b.w * 0.2, b.h * 0.6, b.d / 2 + 0.012), up: true)
+            guard let d = o.childNode(withName: "cassetta", recursively: true) else { after(0.1) { [weak self] in self?.finished() }; return }; Gloss.current = .studio; let b = p.bulk(.cassette), c = d.position, at = SCNVector3(c.x + Float(b.w * 0.46), c.y - 0.012, c.z + 0.085), box = Objects3D.tapeCase(); box.position = SCNVector3(at.x, at.y, at.z - 0.004); wait(d, at, box); halo(0.124, 0.086, 0.006, SCNVector3(c.x, c.y, c.z + 0.011), up: true)
+            door = o.childNode(withName: "sportello", recursively: true); door?.removeAllActions(); door?.eulerAngles.x = 0; door?.runAction(.sequence([.wait(duration: 0.7), soft(.rotateTo(x: 0.72, y: 0, z: 0, duration: 0.55))])); after(0.7) { Rumori.shared.click() }
         case .cd:
             // Il cassettino sta dentro l'apparecchio e si vede solo quando esce.
-            let b = p.bulk(.cd), s = Gloss.studio, t = SCNNode(), F = b.d / 2, slot = p.unit(.cd) == nil ? 0.55 : 0.76; t.position = SCNVector3(0, b.h * slot, F - 0.082); t.addChildNode(.box(0.136, 0.006, 0.142, 0.002, s.skin(0x1B1C1F, 0.45), 0, 0, 0)); t.addChildNode(.box(0.142, 0.016, 0.004, 0.001, s.skin(0x2A2B2F, 0.35), 0, 0, 0.073)); o.addChildNode(t); tray = t; t.runAction(.sequence([.wait(duration: 0.5), soft(.move(to: SCNVector3(0, b.h * slot, F + 0.055), duration: 0.8))]))
-            let d = SCNNode(Mesh.lathe([(0.0075, 0), (0.0595, 0), (0.060, 0.0006), (0.0595, 0.0012), (0.0075, 0.0012), (0.0075, 0)], s.skin(0xD9DCE2, 0.12, metal: 0.95), sides: 96)); d.position = SCNVector3(0, 0.0036, -0.004); t.addChildNode(d); wait(d, SCNVector3(0.03, 0.05, 0.16)); halo(0.124, 0.124, 0.062, SCNVector3(0, b.h * slot + 0.005, F + 0.051))
+            let b = p.bulk(.cd), s = Gloss.studio, t = Objects3D.small("cassetto"), F = b.d / 2, slot = p.unit(.cd) == nil ? 0.55 : 0.76; t.position = SCNVector3(0, b.h * slot, F - 0.082); t.addChildNode(.box(0.142, 0.016, 0.004, 0.001, s.skin(0x2A2B2F, 0.35), 0, 0.002, 0.073)); o.addChildNode(t); tray = t; t.runAction(.sequence([.wait(duration: 0.5), soft(.move(to: SCNVector3(0, b.h * slot, F + 0.055), duration: 0.8))]))
+            Gloss.current = .studio; let d = Objects3D.compact(disc), at = SCNVector3(0.015, 0.040, 0.165), j = Objects3D.jewel(disc); d.position = SCNVector3(0, 0.0032, 0); t.addChildNode(d); j.position = SCNVector3(at.x, at.y - 0.0049, at.z); wait(d, at, j, late: 1.2); halo(0.124, 0.124, 0.062, SCNVector3(0, b.h * slot + 0.008, F + 0.055))
         }
         onStep(0); if CommandLine.arguments.contains("auto") { after(2) { [weak self] in self?.settle() }; after(4.2) { [weak self] in self?.second() } }
     }
@@ -219,21 +204,35 @@ final class RackView: StageView {
         func on(_ n: SCNNode) -> Bool { hitTest(q, options: [.searchMode: SCNHitTestSearchMode.closest.rawValue]).contains { h in var k: SCNNode? = h.node; while let x = k { if x === n { return true }; k = x.parent }; return false } }
         if step == 0, kind == .gira, let d = piece { return on(d) || far(q, d.worldPosition) < 80 }
         if step == 0, let d = piece { return on(d) || far(q, m == .cassetta ? d.convertPosition(middle(d), to: nil) : d.worldPosition) < 60 }
-        if step == 1, m == .vinile, let a = arm, let t = tip { return on(a) || far(q, t) < 70 }; if step == 1, m == .cd, let t = tray { return on(t) || far(q, t.worldPosition) < 80 }; return false
+        if step == 1, m == .vinile, let a = arm, let t = tip { return on(a) || far(q, t) < 70 }; if step == 1, m == .cd, let t = tray { return on(t) || far(q, t.worldPosition) < 80 }; if step == 1, m == .cassetta, let t = door { return on(t) || far(q, t.convertPosition(SCNVector3(0, 0.04, 0), to: nil)) < 90 }; return false
     }
     /// Il centro della cassetta: i suoi pezzi hanno le misure dell'apparecchio.
     private func middle(_ d: SCNNode) -> SCNVector3 { let b = d.boundingBox; return SCNVector3((b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2) }
     private func grip(_ q: CGPoint) -> Bool {
-        guard !gripped, touching(q), let m = riting else { return false }; if kind == .gira, step == 0 { settle(); return false }; gripped = true; lastAt = nil; UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        guard !gripped, touching(q), let m = riting else { return false }; if kind == .gira, step == 0 { settle(); return false }; if m == .cassetta, step == 1 { clap(); return false }; gripped = true; lastAt = nil; UIImpactFeedbackGenerator(style: .light).impactOccurred()
         if step == 0, let d = piece { d.removeAllActions(); d.opacity = 1; if let w = under(q, d.worldPosition, upright: m == .cassetta) { let c = d.worldPosition; slip = SIMD2(Double(c.x - w.x), m == .cassetta ? Double(c.y - w.y) : Double(c.z - w.z)) } }
         else if m == .vinile { arm?.removeAllActions(); arm?.runAction(.move(to: SCNVector3(0, armY + 0.009, 0), duration: 0.2)) } else { tray?.removeAllActions(); if let t = tray, let w = under(q, t.worldPosition, upright: false) { slip = SIMD2(0, Double(t.worldPosition.z - w.z)) } }
         return true
     }
     private func pull(_ q: CGPoint) {
         guard gripped, let m = riting else { return }; SCNTransaction.begin(); SCNTransaction.disableActions = true; defer { SCNTransaction.commit(); setNeedsDisplay() }
-        if step == 0, let d = piece, let w = under(q, d.worldPosition, upright: m == .cassetta) { var c = d.worldPosition; c.x = w.x + Float(slip.x); if m == .cassetta { c.y = w.y + Float(slip.y) } else { c.z = w.z + Float(slip.y) }; d.position = d.parent?.convertPosition(c, from: nil) ?? c; if kind == .pulisci { wipe(c) } }
+        if step == 0, let d = piece, let w = under(q, d.worldPosition, upright: m == .cassetta) { var c = d.worldPosition; c.x = w.x + Float(slip.x); if m == .cassetta { c.y = w.y + Float(slip.y) } else { c.z = w.z + Float(slip.y) }; c = hold(d, c, m); d.position = d.parent?.convertPosition(c, from: nil) ?? c; if kind == .pulisci { wipe(c) } }
         else if step == 1, m == .vinile, let a = arm, let k = a.parent, let w = under(q, a.worldPosition, upright: false) { let l = k.convertPosition(w, from: nil); a.eulerAngles.y = Float(max(Objects3D.lead - 0.3, min(0.06, atan2(Double(l.x), Double(l.z))))) }
         else if step == 1, m == .cd, let t = tray, let p, let w = under(q, t.worldPosition, upright: false) { let F = p.bulk(.cd).d / 2; t.position.z = Float(max(F - 0.082, min(F + 0.055, Double(w.z) + slip.y - Double(t.parent?.worldPosition.z ?? 0)))) }
+    }
+    /// Il disco esce dritto dalla busta: finché è dentro va solo avanti e indietro. Fuori, è libero e la custodia se ne va.
+    private func hold(_ d: SCNNode, _ c: SCNVector3, _ m: Media) -> SCNVector3 {
+        guard busta != nil, let q = d.parent else { return c }; let s = q.convertPosition(start, to: nil); var c = c
+        if m == .vinile { let out = Double(s.z - c.z); c.z = min(c.z, s.z); if out < 0.20 { c.x = s.x } else if out < 0.27 { c.x = s.x + (c.x - s.x) * Float((out - 0.20) / 0.07) }; if out > 0.27 { away() } }
+        else if hypot(Double(c.x - s.x), m == .cassetta ? Double(c.y - s.y) : Double(c.z - s.z)) > 0.07 { away() }; return c
+    }
+    /// La custodia vuota si sposta di lato.
+    private func away() {
+        guard let b = busta else { return }; busta = nil; UIImpactFeedbackGenerator(style: .light).impactOccurred(); let m = riting, go: SCNVector3 = m == .cassetta ? SCNVector3(0.16, -0.03, 0.02) : SCNVector3(0.10, -0.05, 0.26); b.runAction(.sequence([.group([soft(.moveBy(x: CGFloat(go.x), y: CGFloat(go.y), z: CGFloat(go.z), duration: 0.6)), .sequence([.wait(duration: 0.2), .fadeOut(duration: 0.4)])]), .removeFromParentNode()]))
+    }
+    /// Lo sportello della piastra si chiude con uno scatto, e il nastro parte.
+    private func clap() {
+        guard step == 1, let t = door else { return }; step = 2; ring?.removeFromParentNode(); ring = nil; onStep(2); t.removeAllActions(); let a = SCNAction.rotateTo(x: 0, y: 0, z: 0, duration: 0.28); a.timingMode = .easeIn; t.runAction(a); thud(0.26); after(0.26) { Rumori.shared.click() }; after(0.9) { [weak self] in self?.spin("bobina", 3.4); Rumori.shared.loop("nastro", 0.6) }; after(3.2) { [weak self] in self?.finished() }
     }
     private func leave() {
         guard gripped, let m = riting else { return }; gripped = false; if kind == .pulisci { return }
@@ -255,13 +254,13 @@ final class RackView: StageView {
     /// Il pezzo va al suo posto.
     private func settle() {
         if step == 0, kind == .gira { turnOver(); return }; if kind == .pulisci { if let c = piece?.worldPosition { lastAt = nil; wiped += 0.23; wipe(dust?.worldPosition ?? c) }; return }
-        guard step == 0, let m = riting, let d = piece else { return }; step = 1; ring?.removeFromParentNode(); ring = nil; d.removeAllActions(); d.opacity = 1; let over = m == .cassetta ? SCNVector3(home.x, home.y, home.z + 0.045) : SCNVector3(home.x, home.y + 0.03, home.z)
-        d.runAction(.sequence([soft(.move(to: over, duration: 0.25)), soft(.move(to: home, duration: 0.45))])); thud(0.68)
-        switch m { case .vinile: after(0.75) { [weak self] in self?.spin("piatto", 60 / 33.333) }; onStep(1); case .cd: onStep(1); case .cassetta: step = 2; onStep(2); after(1) { [weak self] in self?.spin("bobina", 3.4) }; after(3) { [weak self] in self?.finished() } }
+        guard step == 0, let m = riting, let d = piece else { return }; step = 1; away(); ring?.removeFromParentNode(); ring = nil; if framed { frame(animated: true) }; d.removeAllActions(); d.opacity = 1; let over = m == .cassetta ? SCNVector3(home.x, home.y, home.z + 0.045) : SCNVector3(home.x, home.y + 0.03, home.z)
+        d.runAction(.sequence([soft(.move(to: over, duration: hypot(Double(d.position.x - over.x), Double(d.position.z - over.z)) > 0.12 ? 0.9 : 0.25)), soft(.move(to: home, duration: 0.45))])); thud(0.68); after(0.66) { Rumori.shared.click() }
+        switch m { case .vinile: after(0.75) { [weak self] in self?.spin("piatto", 60 / 33.333) }; onStep(1); case .cd: onStep(1); case .cassetta: onStep(1) }
     }
-    private func second() { guard step == 1, let m = riting else { return }; if m == .cd { shut() } else if m == .vinile, let a = arm { a.runAction(.sequence([.move(to: SCNVector3(0, armY + 0.009, 0), duration: 0.3), soft(.rotateTo(x: 0, y: Objects3D.lead, z: 0, duration: 1.1))])); let mine = turnNo; step = 2; after(1.45) { [weak self] in if self?.turnNo == mine { self?.sink() } } } }
+    private func second() { guard step == 1, let m = riting else { return }; if m == .cd { shut() } else if m == .cassetta { clap() } else if m == .vinile, let a = arm { a.runAction(.sequence([.move(to: SCNVector3(0, armY + 0.009, 0), duration: 0.3), soft(.rotateTo(x: 0, y: Objects3D.lead, z: 0, duration: 1.1))])); let mine = turnNo; step = 2; after(1.45) { [weak self] in if self?.turnNo == mine { self?.sink() } } } }
     /// La puntina scende dove l'hai portata.
-    private func sink() { step = 2; onStep(2); arm?.removeAllActions(); arm?.runAction(soft(.move(to: SCNVector3(0, armY, 0), duration: 0.8))); thud(0.8); after(2.6) { [weak self] in self?.finished() } }
+    private func sink() { step = 2; onStep(2); arm?.removeAllActions(); arm?.runAction(soft(.move(to: SCNVector3(0, armY, 0), duration: 0.8))); thud(0.8); after(0.78) { Rumori.shared.click(); Rumori.shared.loop("solco", 0.7) }; after(2.6) { [weak self] in self?.finished() } }
     private func shut() { guard let t = tray, let p else { return }; step = 2; onStep(2); t.removeAllActions(); t.runAction(soft(.move(to: SCNVector3(0, t.position.y, Float(p.bulk(.cd).d / 2 - 0.082)), duration: 0.6))); thud(0.6); after(1.8) { [weak self] in self?.finished() } }
     // MARK: Accendere
     var onWake: (Gear) -> Void = { _ in }
