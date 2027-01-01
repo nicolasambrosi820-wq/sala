@@ -3699,3 +3699,128 @@ Lo fai tu, {} €	Do it yourself, €{}
 Laboratorio, {} €	Repair shop, €{}
 Riparato	Repaired
 Persi con resi e riparazioni: {}	Lost on returns and repairs: {}
+Adesso avanti e indietro.	Now front to back.
+Al centro.	In the middle.
+Appoggia il disco	Lay the record down
+Appoggia il frontale	Fit the front panel
+Appoggia la sospensione nuova	Lay the new surround
+Apri una cassa	Open a speaker
+Asciuga col panno	Dry with the cloth
+Assorbe il suono che rimbalza dentro.	It absorbs the sound bouncing inside.
+Attorciglia il rame	Twist the copper
+Avanti e indietro, finché non gracchia più.	Back and forth, until it stops crackling.
+Avvita il telaio	Screw the frame
+Avvita le due viti	Fit the two screws
+Bagna il cotton fioc	Wet the cotton swab
+Ben centrata, o la bobina raschia.	Well centred, or the coil will scrape.
+Bobina: lascia passare solo i bassi.	Coil: it only lets the bass through.
+Cambia la lampadina	Change the bulb
+Cassa finita	Speaker finished
+Cavo pronto	Cable ready
+Chi registrava lo faceva ogni poche ore.	Recording engineers did it every few hours.
+Come nuove	Good as new
+Condensatore: ferma i bassi prima della tromba.	Capacitor: it stops the bass before the horn.
+Costruisci una cassa	Build a speaker
+Così la puntina pesa uguale sulle due pareti del solco.	Now the stylus presses equally on both groove walls.
+Deve far passare l'aria.	It has to let air through.
+Divide le note tra woofer e tromba.	It splits the notes between woofer and horn.
+Ecco com'è fatta	That's how it's made
+Fai dei cerchi col dito.	Make circles with your finger.
+Fai dei cerchi: nessun filo deve restare fuori.	Make circles: no strand should stick out.
+Fai un pannello	Make a panel
+Forma tipica: ogni modello ha la sua.	Typical layout: every model has its own.
+Gira intorno col dito, senza tagliare i fili.	Circle around with your finger, without cutting the wires.
+Gira seguendo i solchi, mai di traverso.	Follow the grooves around, never across.
+Graffetta la stoffa	Staple the fabric
+I due fori devono combaciare.	The two holes must line up.
+I fori sono già pronti.	The holes are already cut.
+Il foro piccolo fa uscire l'aria e allunga i bassi.	The small hole lets air out and extends the bass.
+Il lato sporco sopra.	Dirty side up.
+Il marrone è ossido lasciato dal nastro.	The brown is oxide left by the tape.
+Il peso giusto è scritto nella scheda di ogni testina.	The right weight is in every cartridge's data sheet.
+Il rame entra tutto dentro.	All the copper goes inside.
+In bolla	Level
+Incidi la guaina	Score the jacket
+Infila il contrappeso	Slide on the counterweight
+L'ampli della cantina	The cellar amp
+La colla deve fare presa.	The glue needs to set.
+La schiuma dura 15 o 20 anni. Il resto molto di più.	Foam lasts 15 or 20 years. The rest lasts much longer.
+Lava un disco	Wash a record
+Metti il tweeter	Fit the tweeter
+Metti il woofer	Fit the woofer
+Metti in bolla	Level a turntable
+Metti la bolla sul piatto	Put the level on the platter
+Metti la colla	Apply the glue
+Metti la lana	Put in the wool
+Metti lo spinotto nero	Fit the black plug
+Metti lo spinotto rosso	Fit the red plug
+Mettilo dove la voce rimbalza, staccato qualche centimetro dal muro.	Put it where voices bounce, a few centimetres off the wall.
+Molti scoppiettii erano solo polvere nei solchi.	Many crackles were just dust in the grooves.
+Monta la testina	Mount a cartridge
+Montata e bilanciata	Mounted and balanced
+Morsetti: qui arrivano i fili dalle prese dietro.	Terminals: the wires from the rear sockets end here.
+Nel foro grande.	In the large hole.
+Nel foro medio.	In the medium hole.
+Ora la tromba	Now the horn
+Pannello pronto	Panel ready
+Passa il panno su tutto.	Wipe the cloth all over.
+Piano, finché non resta una goccia.	Gently, until not a drop is left.
+Porta la sega dritta lungo la riga.	Guide the saw straight along the line.
+Porta la testina sotto il braccio	Bring the cartridge under the arm
+Portalo nell'alcol.	Bring it to the alcohol.
+Prepara un cavo	Prepare a cable
+Prova il cono	Test the cone
+Pulisci il perno e il rullo	Clean the capstan and roller
+Pulisci la colla secca	Clean off the dry glue
+Pulisci le testine	Clean the tape heads
+Quella della scala è bruciata.	The dial one has burnt out.
+Regola il peso a 1,8 grammi	Set the weight to 1.8 grams
+Regola il piedino di destra	Adjust the right foot
+Regola il piedino di sinistra	Adjust the left foot
+Resistenza: abbassa la tromba, che suona più forte.	Resistor: it turns down the horn, which plays louder.
+Rifai un woofer	Refoam a woofer
+Risciacqua	Rinse
+Rosso col rosso e nero col nero, su tutte e due le casse.	Red to red and black to black, on both speakers.
+Se resta, quella nuova non attacca.	If any is left, the new one won't stick.
+Se sono sporchi il nastro scivola e la voce trema.	If they're dirty the tape slips and voices wobble.
+Segui il bordo per tutto il giro.	Follow the edge all the way around.
+Sfila la guaina	Pull off the jacket
+Solleva il coperchio	Lift the lid
+Spazzola	Brush
+Spella il filo nero	Strip the black wire
+Spella il filo rosso	Strip the red wire
+Spennella dentro	Brush the inside
+Spina staccata da un pezzo: i condensatori tengono la carica.	Unplugged long ago: capacitors hold their charge.
+Spruzza il liquido	Spray the fluid
+Spruzza nel volume	Spray the volume control
+Stendi la stoffa	Lay the fabric
+Stringi il morsetto	Tighten the clamp
+Stringi le viti	Tighten the screws
+Strofina le tre testine	Rub the three heads
+Strofina tutto intorno: si sbriciola da sola.	Rub all around: it crumbles by itself.
+Taglia il pannello	Cut the panel
+Tanti ampli buttati avevano solo bisogno di una pulita.	Many amps thrown away only needed a clean.
+Tieni premuto	Press and hold
+Tieni premuto.	Press and hold.
+Tieni premuto: il liquido pulisce i contatti.	Press and hold: the fluid cleans the contacts.
+Tieni premuto: lo sporco sciolto deve andare via.	Press and hold: the loosened dirt must go.
+Tira fuori il woofer	Take out the woofer
+Tirala via.	Pull it off.
+Tocca i pezzi del filtro	Tap the crossover parts
+Tocca i quattro angoli.	Tap the four corners.
+Tocca i sei punti.	Tap the six points.
+Tocca il primo pulsante.	Tap the first button.
+Toccale una alla volta.	Tap them one at a time.
+Toccalo: deve muoversi libero.	Tap it: it must move freely.
+Togli la lana	Take out the wool
+Togli la schiuma vecchia	Remove the old foam
+Trascina a destra e a sinistra. Troppo leggero salta, troppo pesante consuma il disco.	Drag right and left. Too light skips, too heavy wears the record.
+Trascina finché la bolla è a metà tra destra e sinistra.	Drag until the bubble is midway between left and right.
+Trascinala a sinistra.	Drag it left.
+Trascinalo a destra.	Drag it right.
+Trascinalo indietro.	Drag it back.
+Un filo su tutto il bordo: se passa aria, la cassa fischia.	A bead along the whole edge: if air leaks, the speaker whistles.
+Va dietro: bilancia il peso della testina.	It goes at the back: it balances the cartridge.
+Woofer salvato	Woofer saved
+È lei che assorbe. Più è spessa, più scende in basso.	This is what absorbs. The thicker it is, the lower it reaches.
+È tornato	It's back

@@ -427,6 +427,7 @@ struct HomeView: View {
             case "museo": store.go(.room); store.panel = .museum
             case "traguardi": store.go(.room); Notebook.shared.edit { $0.feats.formUnion(["cavi", "errore", "lezione.onda", "lezione.bassi", "officina.monta", "museo.a50", "museo.a70"]) }; store.panel = .goals
             case "budget500": store.go(.room); store.panel = .fivehundred
+            case let q where q.hasPrefix("mani_"): store.go(.room); store.mano = Mano(rawValue: String(q.dropFirst(5)))
             case "sfida_stanza": store.start(Gara(seed: 11, chi: .famiglia, budget: 2500))
             case "sfida_negozio", "sfida_comprati", "sfida_esito":
                 store.start(Gara(seed: 11, chi: .famiglia, budget: 2500)); func a(_ i: String) { if let q = Articolo.table[i] { _ = store.spend { $0.buy(q) } } }
@@ -641,6 +642,7 @@ struct Doors: ViewModifier {
         .fullScreenCover(isPresented: Binding(get: { store.rackAR }, set: { store.rackAR = $0 })) { RackAR().environment(store) }
         .fullScreenCover(item: Binding(get: { store.bench }, set: { store.bench = $0 })) { if $0 == .monta { AmpRoom() } else { TubeRoom(kind: $0) } }
         .fullScreenCover(isPresented: Binding(get: { store.market }, set: { store.market = $0 })) { Market().environment(store) }
+        .fullScreenCover(item: Binding(get: { store.mano }, set: { store.mano = $0 })) { HandRoom(mano: $0) }
         .fullScreenCover(item: Binding(get: { store.game }, set: { store.game = $0 })) { g in GameRoom(game: g) { store.after(g) } }
     }
 }

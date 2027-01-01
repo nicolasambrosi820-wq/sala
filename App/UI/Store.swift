@@ -24,6 +24,8 @@ struct Favorite: Codable, Identifiable {
     /// Il gioco del difetto: quale stanza, che mossa hai provato, i voti fatti dal motore.
     @ObservationIgnored var backShot: (() -> UIImage?)?
     var mystery: Caso?
+    /// L'attività con le mani aperta.
+    var mano: Mano?
     /// Da spendere meno: la sfida aperta, il suo risultato e la spesa migliore trovata dall'app.
     var gara: Gara?, esito: Gara.Esito?, rivale: (gara: Gara, mark: Int)?, struck = false, weighing = false, seeking = false, market = false
     var guess: Int?
