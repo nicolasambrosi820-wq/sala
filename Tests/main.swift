@@ -497,6 +497,22 @@ do {
     }
     let m: Double = off.reduce(0, +) / Double(off.count); check("nove stanze vere arredate: eco entro il 20% in media", m < 20, num1(m))
 }
+// Il valvolare costruito da te
+do {
+    for p in Progetto.allCases {
+        let s = p.steps, c = p.parts.map(\.from); check("valvolare \(p): passi in ordine", Set(s).count == s.count && c == c.sorted() && Set(c).count == c.count && s.last == .taratura(p.map.fin.count - 1), c)
+        let e = p.ends; check("valvolare \(p): ogni filo ha i suoi capi", Progetto.wires.allSatisfy { p.end($0.from) != nil && p.end($0.to) != nil } && Set(e.map(\.key)).count == e.count)
+        for a in e { for b in e where a.key < b.key { let d = a.at - b.at; check("valvolare \(p): \(a.key) e \(b.key) non si toccano", (d.x * d.x + d.y * d.y).squareRoot() > 0.13, (d.x * d.x + d.y * d.y).squareRoot()) } }; check("valvolare \(p): capi dentro il telaio", e.allSatisfy { abs($0.at.x) < p.map.w / 2 - 0.16 && abs($0.at.y) < p.map.d / 2 - 0.04 })
+        for (a, x) in p.map.fin.enumerated() { for (b, y) in p.map.fin.enumerated() where a < b { let d = x - y; for t in p.tubes { check("valvolare \(p): le \(t) ci stanno vicine", (d.x * d.x + d.y * d.y).squareRoot() / 10 > t.size.r * 2 + 0.004) } } }
+        var j = Lavoro(p); func run(_ bad: Int?) { while let q = j.now, q != .accensione { if case .filo(let k) = q { j.pull(k, to: k == bad ? (Progetto.wires[k].to == "morsetto" ? "serbatoio" : "morsetto") : Progetto.wires[k].to, [SIMD3(0, 0, 0), SIMD3(1, 1, 0)]) } else { j.next() } } }
+        for k in Progetto.wires.indices {
+            j = Lavoro(p); run(k); let e = Progetto.wires[k].power; check("valvolare \(p): il filo \(k) sbagliato si sente", j.test(0.2) == .ok && j.test(1) == (e ? .salta : .muto) && j.test(0.5) == (e ? .salta : .ok)); j.fault(j.test(1)); check("valvolare \(p): si torna sotto", j.now == .giu && j.fixing); j.next(); check("valvolare: un filo giusto non si stacca", !j.cut(k == 0 ? 1 : 0) && j.now == .cerca); check("valvolare: quello sbagliato sì", j.cut(k) && j.now == .filo(k) && !j.soldered(k)); run(nil); check("valvolare \(p): riparato", j.now == .accensione && j.test(1) == .ok && j.wrong.isEmpty)
+        }
+        j.next(); for k in j.currents.indices { var n = 0; while !j.tuned(k), n < 200 { j.trim(k, by: j.currents[k] < 0.5 ? 0.02 : -0.02); n += 1 }; check("valvolare \(p): si tara", j.tuned(k)); j.next() }; check("valvolare \(p): finito", j.built && j.now == nil)
+        j.done = .now; check("valvolare: nuovo non è stanco", !j.worn()); j.done = .now.addingTimeInterval(-100 * 86400); check("valvolare: dopo mesi sì", j.worn()); j.swap(); check("valvolare: si cambia la finale", j.now == .via(p.map.pic.count + p.map.fin.count - 1) && !j.mounted(.valvola(p.map.pic.count + p.map.fin.count - 1))); while j.now != nil { j.next() }; j.renew(); check("valvolare: dopo il cambio è a posto", !j.worn())
+        for t in p.tubes { j.dress.tube = t; let m = j.model, r = Retro.of(m), g = m.mine; check("valvolare \(p) \(t): in casa", g?.plan == p && g?.dress == j.dress && m.mono == (p == .mono) && r?.lines == 1 && r?.seen == true && m.w8 > 0, m.full); var q = Ready.loft.project; q.pick(m); if p == .mono, !q.hasVolume { q.settle(.pre) }; check("valvolare \(p) \(t): pilota le casse", q.amp.watt == m.w8 && q.twin == (p == .mono) && q.level(q.farthest) > 80 && !q.jacks(.ampli).filter(\.live).isEmpty && (p != .mono || q.jacks(.gemello).contains { $0.key == "cassa1" })); let back = try? JSONDecoder().decode(Project.self, from: JSONEncoder().encode(q)); check("valvolare: resta salvato", back?.amp.model == m) }
+    }
+}
 // I cavi attaccati a mano: ogni sbaglio ha il suo effetto, e solo quello.
 struct Sorte: RandomNumberGenerator { var n: UInt64; mutating func next() -> UInt64 { n &+= 0x9E3779B97F4A7C15; var z = n; z = (z ^ (z >> 30)) &* 0xBF58476D1CE4E5B9; z = (z ^ (z >> 27)) &* 0x94D049BB133111EB; return z ^ (z >> 31) } }
 do {
@@ -909,7 +925,6 @@ do {
         let n = Int(0.02 * 22050); let a = c[n], q = (n..<s.count).first { c[$0] < a * 0.003 } ?? s.count, e = Double(q - n) / 22050 * 60 / 25.2, lo = room.echoes.min() ?? 0, hi = room.echoes.max() ?? 0
         check("scoppio pulito \(r)", s.allSatisfy { $0.isFinite && abs($0) <= 0.86 } && s.contains { abs($0) > 0.8 }); if r != .anecoica { check("la coda dura quanto l'eco \(r)", e > lo * 0.7 && e < hi * 1.3, "\(e) \(room.echoes)") }
     }
-    check("i passi dell'ampli", Passo.all.count == 39 && Set(Passo.all).count == 39 && Passo.all[12] == .giu && Passo.all[31] == .su && Passo.parts.map(\.from) == [0, 6, 12, 17, 31, 38])
     for (a, w) in [("monolocale", "cavi"), ("negozio", "cavi")] { let q = Ready(rawValue: a)!.project; check("\(w) da collegare: \(a)", q.room.furniture.contains { !q.pluggable($0).isEmpty }) }
     for a in ["valvole", "essenziale", "oggi"] { let q = Ready(rawValue: a)?.project ?? Decade(rawValue: a)!.project; check("impianto da accendere: \(a)", q.room.furniture.contains { !$0.sleepers.isEmpty }) }
     for a in l where Cosa.list(a).contains(where: { if case .disco(.vinile) = $0.fa { true } else { false } }) { let q = Ready(rawValue: a)?.project ?? Decade(rawValue: a)!.project; check("giradischi per il disco: \(a)", q.hasDeck) }

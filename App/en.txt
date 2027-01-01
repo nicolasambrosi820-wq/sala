@@ -3446,3 +3446,104 @@ Testina	Cartridge
 Serve a capire se il tuo ingresso Phono va bene.	It tells whether your Phono input is right.
 Sfila il disco e portalo sul piatto	Slide the record out and bring it to the platter
 Chiudi lo sportello	Close the door
+Il piccolo	The small one
+Una valvola per cassa. Pochi watt, pochi pezzi: il primo da fare.	One tube per speaker. Few watts, few parts: the one to start with.
+Il classico	The classic
+Due valvole per cassa che lavorano in coppia. Muove quasi tutte le casse.	Two tubes per speaker working as a pair. Drives almost any speaker.
+Due finali	Two power amps
+Uno per cassa, solo potenza. Ne costruisci uno, l'altro è uguale. Serve un preamplificatore.	One per speaker, power only. You build one, the other is the same. Needs a preamp.
+Piccola e sottile.	Small and slim.
+Panciuta, da radio di una volta.	Round-bellied, like in old radios.
+Alta e dritta, la più usata.	Tall and straight, the most common.
+A forma di bottiglia.	Bottle shaped.
+Larga, tanta corrente.	Wide, plenty of current.
+A uovo, la più grossa.	Egg shaped, the biggest.
+Con queste fa {} W.	With these it makes {} W.
+Cambia solo l'aspetto, non il suono.	It only changes the look, not the sound.
+Verde	Green
+Bordeaux	Burgundy
+Crema	Cream
+Noce	Walnut
+Rovere	Oak
+Ciliegio	Cherry
+Ebano	Ebony
+Laccato bianco	White lacquer
+Alluminio	Aluminium
+Ottone	Brass
+Trasformatore, alta tensione	Transformer, high voltage
+Trasformatore, pochi volt	Transformer, low voltage
+Presa d'ingresso	Input socket
+Volume, entrata	Volume, input
+Volume, uscita	Volume, output
+Valvola piccola, entrata	Small tube, input
+Valvola piccola, uscita	Small tube, output
+Valvola finale, entrata	Power tube, input
+Valvola finale, uscita	Power tube, output
+Valvola finale, filamento	Power tube, heater
+Trasformatore di uscita, entrata	Output transformer, input
+Trasformatore di uscita, lato casse	Output transformer, speaker side
+Morsetto rosso	Red binding post
+Filo arancione: all'uscita	Orange wire: to the output
+Dal trasformatore, lato alta tensione, al condensatore.	From the transformer, high voltage side, to the capacitor.
+Dal trasformatore, lato pochi volt, al filamento della finale. È quello che la fa diventare arancione.	From the transformer, low voltage side, to the power tube's heater. It's what makes it glow orange.
+Qui entra la musica: dalla presa all'entrata del volume.	Music comes in here: from the socket to the volume input.
+Dall'uscita del volume all'entrata della valvola piccola.	From the volume output to the small tube's input.
+Dall'uscita della piccola all'entrata della finale: il segnale è già cresciuto.	From the small tube's output to the power tube's input: the signal has already grown.
+Dall'uscita della finale al trasformatore di uscita.	From the power tube's output to the output transformer.
+L'ultimo tratto: dal trasformatore di uscita al morsetto rosso.	The last stretch: from the output transformer to the red binding post.
+Zoccolo grande, {} di {}	Large socket, {} of {}
+Zoccolo piccolo	Small socket
+Zoccolo piccolo, {} di {}	Small socket, {} of {}
+Trasformatore di uscita	Output transformer
+Valvola piccola	Small tube
+Valvola piccola, {} di {}	Small tube, {} of {}
+Valvola finale, {} di {}	Power tube, {} of {}
+Il fusibile	The fuse
+Taratura, {} di {}	Bias, {} of {}
+Trova il filo sbagliato	Find the wrong wire
+Togli quella stanca	Take out the worn one
+Le valvole si cambiano, quindi non si saldano: si infilano qui. Prendilo dal cassetto.	Tubes get replaced, so they aren't soldered: they plug in here. Take it from the drawer.
+Prendilo dal cassetto e mettilo nel suo foro.	Take it from the drawer and set it in its hole.
+Qui regola quanto entra dal preamplificatore.	Here it sets how much comes in from the preamp.
+Tieni premuto sul punto. Lascia quando lo stagno è lucido e ha coperto il filo.	Press and hold on the joint. Let go when the solder is shiny and covers the wire.
+Un filo sottile che si rompe per primo, se qualcosa non va. Mettilo nelle sue mollette.	A thin wire that breaks first if something is wrong. Put it in its clips.
+Mai tutta la corrente insieme: gira piano il regolatore fino a 230 e guarda le valvole.	Never full power at once: slowly turn the dial up to 230 and watch the tubes.
+Gira la vite col cacciavite finché l'ago sta nel verde. Le altre si spostano un po': sono collegate.	Turn the screw until the needle sits in the green. The others shift a little: they're linked.
+Tocca un filo per vedere da dove a dove va. Quello sbagliato staccalo.	Tap a wire to see where it goes from and to. Detach the wrong one.
+Si scalda poco e ha il vetro scuro in cima. Sfilala verso l'alto e portala via.	It barely warms up and the glass is dark at the top. Pull it up and take it away.
+Finale da {} W (mono)	{} W power amp (mono)
+Valvolare da {} W	{} W tube amp
+Fatto da te	Built by you
+Basta: si brucia!	Stop: it's burning!
+Lucido: lascia.	Shiny: let go.
+Si scioglie…	Melting…
+Si scalda…	Heating up…
+Troppo: la guaina si è bruciata. Lascia raffreddare e rifai.	Too long: the insulation burned. Let it cool and try again.
+Fredda: lo stagno è grigio e non tiene. Tieni premuto di più.	Cold joint: the solder is grey and won't hold. Press longer.
+È saltato il fusibile. C'è un filo sbagliato: lo cerchiamo.	The fuse blew. A wire is wrong: let's find it.
+Si accende, ma dalle casse non esce niente. C'è un filo sbagliato.	It powers up, but nothing comes out of the speakers. A wire is wrong.
+{} volt: troppo. Torna a 230.	{} volts: too much. Go back to 230.
+{} volt. Piano: lasciale scaldare.	{} volts. Slowly: let them warm up.
+230 volt. Le valvole si stanno scaldando.	230 volts. The tubes are warming up.
+Funziona.	It works.
+{} volt	{} volts
+{} mA. Ne vuole {}.	{} mA. It wants {}.
+Quello serve dopo.	You need that one later.
+Portalo fino a un cerchio.	Take it to one of the circles.
+Da: {}. A: {}.	From: {}. To: {}.
+Come lo vuoi?	How do you want it?
+Una valvola è stanca	A tube is worn
+Suona	It plays
+Dopo mesi di ascolto una finale rende meno delle altre. Cambiala e tarala.	After months of listening one power tube gives less than the others. Replace it and set its bias.
+L'hai fatto tu, {}. In quelli veri ci sono centinaia di volt, anche da spenti: li apre solo un tecnico.	You made it, {}. Real ones hold hundreds of volts even when off: only a technician should open them.
+Costruisci questo	Build this one
+Telaio	Chassis
+Manopola	Knob
+Comincia	Start
+Stacca questo	Detach this one
+Questo è giusto. Il guasto è in un altro.	This one is right. The fault is in another.
+Cambia la valvola	Replace the tube
+Mettilo nella tua sala	Put it in your room
+Costruiscine un altro	Build another one
+Manutenzione	Maintenance
+Riparazione	Repair

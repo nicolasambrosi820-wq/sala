@@ -5,6 +5,8 @@ struct AmpModel: Codable, Equatable, Identifiable, Hashable {
     enum Kind: String, Codable { case integrato = "i", valvole = "v", finale = "f", av = "a", piccolo = "m"
         var name: String { switch self { case .integrato: L("Integrato"); case .valvole: L("Valvolare"); case .finale: L("Finale"); case .av: L("Sintoampli"); case .piccolo: L("Compatto") } } }
     var brand: String, name: String, kind: Kind, channels: Int, w8: Double, w4: Double, w: Double, h: Double, d: Double, seen: Bool
+    /// Solo per quello costruito da te: progetto e finiture.
+    var own: String?
     var id: String { brand + name }
     var full: String { brand + " " + name }
     var label: String { Ld(brand) + " " + Ld(name) }
@@ -13,6 +15,8 @@ struct AmpModel: Codable, Equatable, Identifiable, Hashable {
 }
 enum Amps {
     static var all: [AmpModel] { Guests.now.amps.isEmpty ? built : built + Guests.now.amps }
+    /// Il tuo valvolare, se l'hai finito.
+    static var mine: AmpModel? { Lavoro.load().flatMap { $0.done == nil ? nil : $0.model } }
     static let built: [AmpModel] = (Bundle.main.url(forResource: "ampli", withExtension: "txt") ?? (FileManager.default.fileExists(atPath: "App/ampli.txt") ? URL(fileURLWithPath: "App/ampli.txt") : nil)).flatMap { try? String(contentsOf: $0, encoding: .utf8) }.map(parse) ?? []
     static func parse(_ t: String) -> [AmpModel] {
         t.split(separator: "\n").compactMap { l in

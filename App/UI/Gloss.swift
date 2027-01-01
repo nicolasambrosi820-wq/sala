@@ -138,7 +138,7 @@ final class Gloss {
         let m = SCNMaterial(); m.name = Gloss.solid; m.lightingModel = .constant; m.isDoubleSided = true; m.diffuse.contents = UIColor(hex: hex)
         if let map { m.diffuse.contents = map; m.diffuse.wrapS = .mirror; m.diffuse.wrapT = .mirror; m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 8; if zoom != 1 { m.diffuse.contentsTransform = SCNMatrix4MakeScale(Float(zoom), Float(zoom), 1) } }
         m.shaderModifiers = [.fragment: Gloss.code]; for (k, v) in [("ruvido", rough), ("metallo", metal), ("cotto", baked ? 1.0 : 0), ("lucido", shine), ("filo", cloth)] { m.setValue(NSNumber(value: Float(v)), forKey: k) }
-        all.add(m); push(m); self.shine(m); mood(m); return m
+        m.setValue(NSValue(scnVector3: SCNVector3Zero), forKey: "tinta"); all.add(m); push(m); self.shine(m); mood(m); return m
     }
     private func push(_ m: SCNMaterial) {
         for (k, v) in [("sMin", lo), ("sMax", hi), ("cuore", heart), ("lampada", lamp)] { m.setValue(NSValue(scnVector3: v), forKey: k) }
@@ -147,6 +147,8 @@ final class Gloss {
     }
     func set(_ a: SCNVector3, _ b: SCNVector3, _ c: SCNVector3, _ l: SCNVector3, day d: Double) { lo = a; hi = b; heart = c; lamp = l; if d != day { atlas = Gloss.still(d < 1) }; day = d; for m in all.allObjects { push(m) } }
 
+    /// Lo stesso pezzo in un altro colore: il modello è chiaro e qui prende la tinta.
+    static func tint(_ n: SCNNode, _ hex: UInt32) { func lin(_ v: UInt32) -> Double { let c = Double(v & 255) / 255; return c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4) }; let v = NSValue(scnVector3: SCNVector3(lin(hex >> 16), lin(hex >> 8), lin(hex))); n.enumerateHierarchy { c, _ in c.geometry?.materials.forEach { $0.setValue(v, forKey: "tinta") } } }
     /// Vinile e CD: la luce corre attorno ai solchi e fa due lame che restano ferme mentre il disco gira. Sul CD si apre nei colori.
     func grooves(_ m: SCNMaterial, cd: Bool) { m.shaderModifiers = [.fragment: Gloss.code + Gloss.ring + (cd ? Gloss.rainbow : Gloss.sheen)] }
     private static let ring = """
@@ -197,6 +199,7 @@ final class Gloss {
     float filo;
     float potenza;
     float giorno;
+    float3 tinta;
     float3 sMin;
     float3 sMax;
     float3 cuore;
@@ -228,7 +231,7 @@ final class Gloss {
     float3 gE = (scn_frame.inverseViewTransform * float4(0.0, 0.0, 0.0, 1.0)).xyz;
     float3 gV = normalize(gE - gP);
     if (dot(gN, gV) < 0.0) { gN = -gN; }
-    float3 gBase = _surface.diffuse.rgb;
+    float3 gBase = _surface.diffuse.rgb * (tinta.x + tinta.y + tinta.z > 0.0 ? tinta : float3(1.0));
     if (filo > 0.0) {
         float3 gO = (scn_node.inverseModelTransform * float4(gP, 1.0)).xyz;
         float3 gW = abs((scn_node.inverseModelTransform * float4(gN, 0.0)).xyz);

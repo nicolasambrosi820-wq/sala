@@ -26,6 +26,7 @@ final class Rumori {
         case "solco": var a = 0.0; b = sound(k, 1.333) { t, r in a += (r.next() - a) * 0.2; let c = r.next(); return a * 0.12 + (abs(c) > 0.9994 ? c * 0.5 : 0) }
         case "nastro": var a = 0.0; b = sound(k, 2) { t, r in a += (r.next() - a) * 0.6; return a * 0.07 + sin(2 * .pi * 50 * t) * 0.02 }
         case "stagno": var a = 0.0; b = sound(k, 1.5) { t, r in let n = r.next(); a = n - a * 0.4; return a * 0.10 * (0.7 + 0.3 * sin(2 * .pi * 13 * t)) }
+        case "ronzio": b = sound(k, 1) { t, _ in let a: Double = sin(2 * .pi * 100 * t), c: Double = 0.4 * sin(2 * .pi * 200 * t), d: Double = 0.2 * sin(2 * .pi * 300 * t); return (a + c + d) * 0.09 }
         case "padella": var a = 0.0; b = sound(k, 1.5) { t, r in let n = r.next(); a += (n - a) * 0.5; return (n - a) * 0.09 }
         default: return
         }
@@ -41,6 +42,8 @@ final class Rumori {
         }
     }
     func click() { hit("scatto", sound("scatto", 0.05) { t, r in r.next() * exp(-t * 180) * 0.6 }) }
+    /// Il fusibile che salta: uno schiocco secco e basso.
+    func snap() { hit("botto", sound("botto", 0.35) { t, r in let low: Double = sin(2 * .pi * 120 * t) * exp(-t * 18), crack: Double = r.next() * exp(-t * 60); return (low * 0.6 + crack * 0.8) * 0.9 }) }
     func thump() { hit("tonfo", sound("tonfo", 0.25) { t, r in let low: Double = sin(2 * .pi * 95 * t) * exp(-t * 22), tap: Double = r.next() * exp(-t * 90) * 0.3; return (low + tap) * 0.7 }) }
     func pop() { let k = "pop\(Int.random(in: 0..<4))", f = 380 + Double(k.last?.wholeNumberValue ?? 0) * 90; hit(k, sound(k, 0.09) { t, r in let w: Double = 2 * .pi * f * (1 + 6 * t) * t, body: Double = sin(w) * 0.5, air: Double = r.next() * 0.5; return (body + air) * exp(-t * 70) * 0.8 }, Float.random(in: 0.5...1)) }
     /// Il palloncino nella stanza: la coda la fa il motore.

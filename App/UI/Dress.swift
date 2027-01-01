@@ -179,7 +179,7 @@ extension Objects3D {
     private static let led: [String: SIMD2<Double>] = ["Yamaha A-S501": SIMD2(-0.184, 0.066), "Yamaha A-S801": SIMD2(-0.184, 0.066), "WiiM Amp": SIMD2(-0.070, 0.025)]
     static func lamp(_ x: Double, _ y: Double, _ z: Double, _ hex: UInt32 = 0xFFD9A0, r: Double = 0.0019) -> SCNNode { let m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = UIColor(hex: hex); let n = SCNNode(SCNSphere(radius: r), x, y, z); n.name = "luce"; n.castsShadow = false; return n }
     private static func shaped(_ m: AmpModel) -> SCNNode {
-        if let n = Cotta.amp(m) { if let q = led[m.full] { n.addChildNode(lamp(q.x, q.y, m.d / 2000 + 0.0015)) }; return n }
+        if let q = m.mine { return TubeView.whole(q.plan, q.dress, lit: true) }; if let n = Cotta.amp(m) { if let q = led[m.full] { n.addChildNode(lamp(q.x, q.y, m.d / 2000 + 0.0015)) }; return n }
         let g = SCNNode(), s = Gloss.current, w = m.w / 1000, h = m.h / 1000 - 0.012, d = m.d / 1000, dark = s.skin(0x151618, 0.42), knob = s.skin(["Marantz", "Yamaha", "Technics", "Luxman", "Audiolab", "Arcam", "Rotel", "Hegel", "NAD"].contains(m.brand) ? 0xA9A6A0 : 0x2A2C30, 0.24, metal: 0.7), glass = s.skin(0x050607, 0.05), z = d / 2
         let pale = Set(["Marantz", "Yamaha", "Technics", "Luxman", "Audiolab", "Arcam", "Rotel", "Hegel", "WiiM", "NAD"]).contains(m.brand) && (m.kind != .av || m.brand != "Marantz")
         let face = pale ? s.skin(0xBDBAB4, 0.36, metal: 0.55) : m.kind == .av || m.kind == .piccolo ? s.skin(0x1B1C1F, 0.35) : s.skin(0x2B2D31, 0.34, metal: 0.55)

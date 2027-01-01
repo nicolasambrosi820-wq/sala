@@ -6,7 +6,7 @@ import SwiftUI
 final class TubeView: StageView {
     var onDone: () -> Void = {}, onPart: (AmpPart) -> Void = { _ in }
     private var now: Banco?, parts: [AmpPart: SCNNode] = [:], carry: (n: SCNNode, home: SCNVector3, away: Bool)?, gripped = false, slip = SIMD2<Double>(0, 0), dust: SCNNode?, wiped = 0.0, last: SIMD2<Double>?, knob: SCNNode?, scrubbed = 0.0, framed = CGSize.zero
-    private static let top = 0.075, finals: [Double] = [-0.105, -0.045, 0.045, 0.105]
+    private static let finals: [Double] = [-0.105, -0.045, 0.045, 0.105]
     func show(_ b: Banco) { guard b != now else { return }; let old = now; now = b; build(b); if old == nil || old?.ready != b.ready { shot(old != nil) } }
     private func shot(_ animated: Bool) { guard bounds.height > 60 else { return }; limits = 0.5...6; maxEl = 1.35; go(az: 0.38, el: 0.5, dist: fit(0.25), target: SIMD3(0, 0.07, 0.03), animated: animated) }
     override func layoutSubviews() { super.layoutSubviews(); if bounds.size != framed { framed = bounds.size; shot(false) } }
@@ -31,7 +31,7 @@ final class TubeView: StageView {
         return g
     }
     /// L'alone arancione, morbido fino a sparire.
-    private static let warm: UIImage = { let f = UIGraphicsImageRendererFormat.plain(); f.scale = 1; f.opaque = true; return UIGraphicsImageRenderer(size: CGSize(width: 128, height: 128), format: f).image { x in UIColor.black.setFill(); x.fill(CGRect(x: 0, y: 0, width: 128, height: 128)); if let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: [UIColor(hex: 0x8A4412).cgColor, UIColor(hex: 0x2E1505).cgColor, UIColor.black.cgColor] as CFArray, locations: [0, 0.45, 1]) { x.cgContext.drawRadialGradient(g, startCenter: CGPoint(x: 64, y: 64), startRadius: 0, endCenter: CGPoint(x: 64, y: 64), endRadius: 64, options: []) } } }()
+    static let warm: UIImage = { let f = UIGraphicsImageRendererFormat.plain(); f.scale = 1; f.opaque = true; return UIGraphicsImageRenderer(size: CGSize(width: 128, height: 128), format: f).image { x in UIColor.black.setFill(); x.fill(CGRect(x: 0, y: 0, width: 128, height: 128)); if let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: [UIColor(hex: 0x8A4412).cgColor, UIColor(hex: 0x2E1505).cgColor, UIColor.black.cgColor] as CFArray, locations: [0, 0.45, 1]) { x.cgContext.drawRadialGradient(g, startCenter: CGPoint(x: 64, y: 64), startRadius: 0, endCenter: CGPoint(x: 64, y: 64), endRadius: 64, options: []) } } }()
     private func can(_ x: Double, bad: Bool) -> SCNNode { TubeView.piece(bad ? "cond_ko" : "cond", x) }
     private func make(_ p: AmpPart, lit: Bool) -> SCNNode {
         let g = SCNNode(); g.name = p.rawValue

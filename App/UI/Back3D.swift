@@ -94,7 +94,7 @@ extension Presa {
 extension Objects3D {
     /// Il pannello posteriore coi suoi attacchi.
     static func rear(_ q: Gear, _ p: Project) -> SCNNode? {
-        guard !q.mute else { return nil }; let m = q.power ? p.amp.model : nil; if m?.full == Project.classic { return nil } // il suo retro è già nel modello
+        guard !q.mute else { return nil }; let m = q.power ? p.amp.model : nil; if m?.full == Project.classic || m?.mine != nil { return nil } // il suo retro è già nel modello
         let b = p.bulk(q), true_ = m.flatMap { Retro.of($0) }?.seen == true, low = q == .giradischi ? 0.032 : min(0.02, b.h * 0.16), h = q == .giradischi ? 0.036 : b.h - low - (true_ ? 0.003 : min(0.014, b.h * 0.1)), w = b.w * (q == .giradischi ? 0.5 : true_ ? 0.985 : 0.94), x0 = q == .giradischi ? -b.w * 0.2 : 0, z = -b.d / 2 - 0.003
         let k = Pannello(z - 0.002), g = k.g, plate = k.s.skin(0x1D1F22, 0.5, metal: 0.35), n = Mesh.shell(w, h, 0.004, 0.002, [], plate, plate); n.position = SCNVector3(x0, low, z); g.addChildNode(n)
         let l = p.jacks(q).map { j in var j = j; if j.label.isEmpty { j.label = jackName(j.key, q) }; return j }; l.forEach(k.draw)

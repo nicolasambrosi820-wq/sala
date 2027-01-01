@@ -22,7 +22,7 @@ struct Retro: Equatable {
         for l in t.split(separator: "\n") { guard let e = l.firstIndex(of: "=") else { continue }; let n = String(l[..<e]), v = l[l.index(after: e)...]; if v.first == "@" { same.append((n, String(v.dropFirst()))) } else { o[n] = Retro(v) } }
         for (a, b) in same { o[a] = o[b] }; return o
     }()
-    static func of(_ m: AmpModel?) -> Retro? { m.flatMap { all[$0.full] } }
+    static func of(_ m: AmpModel?) -> Retro? { m.flatMap { q in q.mine.map { mine($0.plan, q.h / 1000) } ?? all[q.full] } }
     init?(_ v: Substring) {
         if v.first == "~" {
             let p = v.dropFirst().split(separator: " "); guard p.count >= 3, let f = Fono(rawValue: String(p[0])), let n = Int(p[1]) else { return nil }; phono = f; lines = n; let s = p[2]; rec = s.contains("r"); out = s.contains("p"); main = s.contains("m"); sub = s.contains("s"); xlr = s.contains("x"); if p.count > 3 { digital = String(p[3]) } else if p.count == 3, s.contains("h") || s.contains("o") { digital = String(s) }; return
@@ -57,7 +57,11 @@ struct Retro: Equatable {
 extension Project {
     /// Le prese di un apparecchio, coi loro fori.
     func jacks(_ q: Gear) -> [Presa] {
-        let b = bulk(q); if q.power, amp.model?.bare != true, let r = Retro.of(amp.model), r.seen { return r.jacks(b.w, b.h) }
+        let b = bulk(q); if q.power, amp.model?.bare != true || amp.model?.mine != nil, let r = Retro.of(amp.model), r.seen {
+            let l = r.jacks(b.w, b.h); guard twin, amp.model?.bare == true else { return l }
+            // Due finali da un canale: ognuno ha il suo ingresso e la sua cassa.
+            return l.map { j in var j = j; if j.key == "in" { j.tips = [.init(part: q == .ampli ? .bianco : .rosso, by: SIMD2(0, 0))] } else if j.key == "cassa0", q == .gemello { j.key = "cassa1" }; return j }
+        }
         if q.power, amp.model?.full == Self.classic { return classicJacks(q) }
         return sockets(q).map { k, at in
             let n = Socket.shape(k); var t = Socket.parts(k).map { Presa.Tip(part: $0, by: Socket.shift($0)) }

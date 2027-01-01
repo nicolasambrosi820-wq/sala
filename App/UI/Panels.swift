@@ -562,7 +562,7 @@ struct AmpCatalog: View {
     @State private var chosen: String?
     var body: some View {
         let words = query.split(separator: " ").map(String.init), p = store.project, on = chosen ?? p.amp.model?.id
-        let list = Amps.all.filter { m in words.allSatisfy { m.label.localizedCaseInsensitiveContains($0) } && (!fit || { var q = p; q.pick(m); return q.ampOK }()) }
+        let list = ((Amps.mine.map { [$0] } ?? []) + Amps.all).filter { m in words.allSatisfy { m.label.localizedCaseInsensitiveContains($0) } && (!fit || { var q = p; q.pick(m); return q.ampOK }()) }
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 HStack(spacing: 10) { Image(systemName: "magnifyingglass").foregroundStyle(Theme.soft); TextField(L("Marca o modello"), text: $query).font(.body).autocorrectionDisabled() }.padding(.horizontal, 14).frame(height: 50).overlay { RoundedRectangle(cornerRadius: Theme.mid).strokeBorder(Theme.soft.opacity(0.6), lineWidth: 1) }
@@ -573,7 +573,7 @@ struct AmpCatalog: View {
             }.padding(.horizontal, Theme.rim).padding(.top, 8).padding(.bottom, 20)
         }
         .onAppear { store.panelNeed = 0 }.background(Theme.form).navigationTitle(L("Amplificatori")).navigationBarTitleDisplayMode(.inline)
-        .safeAreaInset(edge: .bottom, spacing: 0) { if let m = Amps.all.first(where: { $0.id == on }) { BigButton(title: L("È questo")) { store.edit { $0.pick(m) }; store.mark("ampli"); if let done { done() } else { dismiss() } }.fixedBar119() } }
+        .safeAreaInset(edge: .bottom, spacing: 0) { if let m = Amps.mine.flatMap({ $0.id == on ? $0 : nil }) ?? Amps.all.first(where: { $0.id == on }) { BigButton(title: L("È questo")) { store.edit { $0.pick(m) }; store.mark("ampli"); if let done { done() } else { dismiss() } }.fixedBar119() } }
     }
     /// Modelli che per ora usano il disegno di un fratello della stessa serie.
     private static let rough: Set<String> = ["Yamaha_A_S301", "Yamaha_A_S701", "Yamaha_A_S801", "Yamaha_RX_V4A", "Yamaha_RX_V6A", "Emotiva_BasX_A2", "Emotiva_BasX_A300", "Denon_AVR_X3800H", "Denon_AVC_X4800H"]
