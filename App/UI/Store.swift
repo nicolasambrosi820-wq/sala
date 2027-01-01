@@ -27,7 +27,13 @@ struct Favorite: Codable, Identifiable {
     /// L'attività con le mani aperta.
     var mano: Mano?
     /// Da spendere meno: la sfida aperta, il suo risultato e la spesa migliore trovata dall'app.
-    var gara: Gara?, esito: Gara.Esito?, rivale: (gara: Gara, mark: Int)?, struck = false, weighing = false, seeking = false, market = false
+    var gara: Gara?
+    var esito: Gara.Esito?
+    var rivale: (gara: Gara, mark: Int)?
+    var struck = false
+    var weighing = false
+    var seeking = false
+    var market = false
     var guess: Int?
     var marks: (now: Int, then: [Int])?
     static let shared = Store()
