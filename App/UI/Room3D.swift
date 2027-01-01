@@ -634,7 +634,7 @@ final class RoomView: StageView {
             n.position = was?.position ?? pos; n.eulerAngles.y = was?.eulerAngles.y ?? Float(rot); world.addChildNode(n); nodes[i] = (sig, n)
             if was != nil, held?.0 != i, !first { SCNTransaction.begin(); SCNTransaction.animationDuration = 0.45; SCNTransaction.animationTimingFunction = CAMediaTimingFunction(name: .easeInEaseOut); n.position = pos; n.eulerAngles.y = Float(end); SCNTransaction.commit() } else { n.position = pos; n.eulerAngles.y = Float(end); if was == nil, !first, i != .ear { n.opacity = 0; SCNTransaction.begin(); SCNTransaction.animationDuration = 0.3; n.opacity = 1; SCNTransaction.commit(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in self?.setNeedsDisplay() } } }
         }
-        for (k, s) in p.speakers.enumerated() {
+        for (k, s) in (p.unsold == true ? [] : p.speakers).enumerated() {
             let i = Item.speaker(k), b = p.base(i), on = p.support(i)
             put(i, "\(Cotta.ready(p.speaker))\(p.speaker)\(p.speakerFinish)\(b)\(on == nil)\(p.flush == true)", s, p.yaw(k)) { let g = SCNNode(), n = Objects3D.speaker(p.speaker, p.speakerFinish, sub: false); n.position.y = Float(b); g.addChildNode(n); if p.flush == true { n.position.z = -Float(p.speaker.d / 1000 - 0.07) } else if b > 0.12, on == nil, p.speaker.form != "b" { g.addChildNode(Objects3D.stand(b, p.speaker)) }; return g }
         }

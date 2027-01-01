@@ -1,0 +1,649 @@
+B&W 607 S2;380;f
+B&W 606 S2;480;f
+B&W 603 S2;1150;f
+B&W 607 S3;749
+B&W 606 S3;899;s
+B&W 685;280;f
+B&W 686;230;f
+B&W 684;480;f
+B&W 685 S2;380;f
+B&W 686 S2;320;f
+B&W 683 S2;850;f
+B&W CM1 S2;550;f
+B&W CM5 S2;850;f
+B&W CM8 S2;1200;f
+B&W CM9 S2;1500;f
+B&W 707 S2;900;f
+B&W 706 S2;1100;f
+B&W 703 S2;2200;f
+B&W 702 S2;2700;f
+B&W 707 S3;1750;s
+B&W 706 S3;2100
+B&W 805 D3;3600;f
+B&W 802 D4;27000;s
+B&W 805 D4;10000
+B&W HTM6 S2;420;f
+B&W HTM62 S2;330;f
+B&W HTM72 S2;700;f
+B&W ASW608;779
+B&W ASW610;899;s
+B&W ASW610XP;1499;s
+B&W DB4S;2900;s
+B&W M-1;450;s
+B&W DM604 S2;500;f
+KEF Q100;250;f
+KEF Q300;300;f
+KEF Q150;330;f
+KEF Q350;430;f
+KEF Q550;650;f
+KEF Q750;850;f
+KEF Q950;1100;f
+KEF Q650c;420;f
+KEF R3;1000;f
+KEF R3 Meta;2400
+KEF R5;3600
+KEF R7;2400;f
+KEF R11;6800
+KEF LS50;650;f
+KEF LS50 Meta;1499
+KEF LS50 Wireless II;2499
+KEF LSX II;1450
+KEF Reference 1 Meta;10500
+KEF KC62;1799
+KEF KF92;2199;s
+KEF Kube 8b;650;s
+KEF Kube 10b;750;s
+KEF Kube 12b;950;s
+KEF R7 Meta;5250
+KEF R6 Meta;1900
+KEF R2 Meta;1500
+KEF Reference 5 Meta;24000
+KEF 105/3;900;f
+Klipsch R-41M;220;s
+Klipsch R-51M;280;s
+Klipsch R-61M;330;f
+Klipsch RP-400M;330;f
+Klipsch RP-500M;380;f
+Klipsch RP-600M;450;f
+Klipsch RP-600M II;799;s
+Klipsch RP-5000F;700;f
+Klipsch RP-6000F;850;f
+Klipsch RP-8000F;1050;f
+Klipsch RP-500C;300;f
+Klipsch RP-600C;380;f
+Klipsch The Fives;799
+Klipsch Heresy IV;3600;s
+Klipsch Forte IV;5500;s
+Klipsch Cornwall IV;7500;s
+Klipsch La Scala AL5;13500;s
+Klipsch R-100SW;349;s
+Klipsch R-120SW;449;s
+Klipsch SPL-100;650;s
+Klipsch SPL-120;800;s
+Klipsch RP-500M II;649;s
+Klipsch RP-8000F II;1699;s
+Yamaha HS5;380;s
+Yamaha HS7;480;s
+Yamaha HS8;640;s
+Yamaha HS8S;450;s
+Yamaha NS-10M;600;f
+Yamaha NS-6490;130;f
+Yamaha NS-BP182;150;s
+Yamaha NS-333;250;f
+Yamaha NS-SW300;450;s
+JBL Stage A120;200;f
+JBL Stage A130;240
+JBL Stage A170;480;f
+JBL Stage A180;580;f
+JBL Stage A190;700;f
+JBL 305P MkII;300;s
+JBL 306P MkII;400;s
+JBL 308P MkII;500;s
+JBL 4305P;2200;s
+JBL 4309;2200;s
+JBL 4312G;1900;s
+JBL 4349;7500;s
+JBL 4367;19000
+JBL L100 Classic;5000
+JBL L82 Classic;2500
+JBL L52 Classic;1100;s
+JBL LSR310S;450;s
+Focal Aria 906;650;f
+Focal Aria 926;1300;f
+Focal Aria 936;1900;f
+Focal Aria 948;2500;f
+Focal Chora 806;690;s
+Focal Chora 816;1390;s
+Focal Chora 826;1790;s
+Focal Alpha 50 Evo;560;s
+Focal Alpha 65 Evo;700;s
+Focal Alpha 80 Evo;900;s
+Focal Shape 40;760;s
+Focal Shape 50;1100;s
+Focal Shape 65;1500;s
+Focal Kanta N1;4990;s
+Focal Kanta N2;9990;s
+Focal Sopra N1;9990;s
+Focal Sub 300 P;450;f
+Dali Spektor 1;220;s
+Dali Spektor 2;290
+Dali Spektor 6;650;s
+Dali Oberon 1;420;s
+Dali Oberon 3;550;s
+Dali Oberon 5;850;s
+Dali Oberon 7;1150;s
+Dali Oberon 9;1700;s
+Dali Opticon 1 MK2;900;s
+Dali Opticon 2 MK2;1150;s
+Dali Opticon 6 MK2;2270
+Dali Menuet;1400;s
+Dali Rubicon 2;2400;s
+Dali Zensor 1;170;f
+Dali Zensor 3;230;f
+Dali Zensor 5;380;f
+Dali Zensor 7;480;f
+Dynaudio Emit 10;650;s
+Dynaudio Emit 20;978
+Dynaudio Emit 30;1558
+Dynaudio Evoke 10;1550
+Dynaudio Evoke 20;2250
+Dynaudio Evoke 30;3500
+Dynaudio Evoke 50;4900
+Dynaudio Contour 20;3500;f
+Dynaudio Contour 30;5000;f
+Dynaudio Special Forty;3300
+Dynaudio LYD 5;900;s
+Dynaudio LYD 7;1150;s
+Dynaudio LYD 8;1400;s
+Dynaudio BM5 mkIII;550;f
+Elac Debut B5.2;300;s
+Elac Debut B6.2;360;s
+Elac Debut 2.0 F5.2;800;s
+Elac Debut Reference DBR62;650;s
+Elac Uni-Fi UB5;350;f
+Elac Uni-Fi 2.0 UB52;650;s
+Elac BS 243.4;850;f
+Elac BS 312;900;f
+Elac Debut S10.2;350;s
+Monitor Audio Bronze 50 6G;350;s
+Monitor Audio Bronze 100 6G;450;s
+Monitor Audio Bronze 200 6G;850;s
+Monitor Audio Bronze 500 6G;1250;s
+Monitor Audio Bronze 2;230;f
+Monitor Audio Silver 50 7G;750;f
+Monitor Audio Silver 100 7G;1100;f
+Monitor Audio Silver 200 7G;1500;f
+Monitor Audio Silver 300 7G;1900;f
+Monitor Audio Silver 500 7G;2400;f
+Monitor Audio Gold 100 5G;1400;f
+Monitor Audio Monitor 50;150;f
+Monitor Audio Monitor 100;199
+Q Acoustics 3010i;180;f
+Q Acoustics 3020c;505
+Q Acoustics 3020i;230;f
+Q Acoustics 3030i;300;f
+Q Acoustics 3050i;500;f
+Q Acoustics 5010;690
+Q Acoustics 5020;799
+Q Acoustics 5030;1000;s
+Q Acoustics 5040;1370
+Q Acoustics 5050;1850
+Q Acoustics Concept 300;4700
+Q Acoustics M20;529
+Q Acoustics 3060S;545
+Q Acoustics QB12;650;s
+Wharfedale Diamond 220;150;f
+Wharfedale Diamond 225;180;f
+Wharfedale Diamond 9.0;70;f
+Wharfedale Diamond 9.1;100;f
+Wharfedale Diamond 10.1;120;f
+Wharfedale Diamond 12.0;250;s
+Wharfedale Diamond 12.1;340
+Wharfedale Diamond 12.2;400;s
+Wharfedale Diamond 12.3;600;s
+Wharfedale Diamond 12.4;650
+Wharfedale Evo 4.1;450;f
+Wharfedale Evo 4.2;550;f
+Wharfedale Evo 4.4;1000;f
+Wharfedale Linton Heritage;1250
+Wharfedale Denton 85;870
+Wharfedale Super Denton;1190
+Polk ES10;250;s
+Polk ES15;320;s
+Polk ES20;430;s
+Polk ES50;700;s
+Polk ES55;900;s
+Polk ES60;1200;s
+Polk R100;629
+Polk R200;839
+Polk R600;1900
+Polk R700;2900
+Polk PSW10;200;s
+Polk PSW505;350;s
+Polk RTi A3;220;f
+SVS Prime Bookshelf;749;s
+SVS Prime Satellite;399;s
+SVS Prime Tower;1299;s
+SVS Ultra Bookshelf;1299;s
+SVS SB-1000;350;f
+SVS SB-1000 Pro;749;s
+SVS SB-2000 Pro;1099;s
+SVS SB-3000;1849
+SVS SB-4000;2199;s
+SVS SB16-Ultra;2699;s
+SVS PB-1000 Pro;949;s
+SVS PB-2000 Pro;1299;s
+SVS PB-3000;2199
+SVS PB-4000;2699;s
+SVS PB16-Ultra;3199;s
+SVS 3000 Micro;1099;s
+Genelec 8010A;640;s
+Genelec 8020D;900;s
+Genelec 8030C;1300;s
+Genelec 8040B;2000;s
+Genelec 8050B;2900;s
+Genelec 8330A;1700;s
+Genelec 8331A;4400;s
+Genelec 8341A;5600;s
+Genelec 8351B;7600;s
+Genelec 8361A;9400;s
+Genelec 7040A;950;s
+Genelec 7050C;1450;s
+Neumann KH 80 DSP;1000;s
+Neumann KH 120 A;900;f
+Neumann KH 120 II;1400;s
+Neumann KH 150;2900;s
+Neumann KH 310 A;4200;s
+Neumann KH 420;8500;s
+Neumann KH 750 DSP;1600;s
+Adam Audio T5V;360;s
+Adam Audio T7V;440;s
+Adam Audio T8V;560;s
+Adam Audio T10S;380;s
+Adam Audio A3X;380;f
+Adam Audio A5X;600;f
+Adam Audio A7X;800;f
+Adam Audio A4V;800;s
+Adam Audio A7V;1400;s
+Adam Audio S2V;3000;s
+KRK Rokit 5 G4;300;s
+KRK Rokit 7 G4;400;s
+KRK Rokit 8 G4;480;s
+KRK S10.4;400;s
+Kali Audio LP-6;300;s
+Kali Audio LP-8;400;s
+Kali Audio IN-5;700;s
+Kali Audio IN-8;800;s
+Kali Audio LP-UNF;300;s
+Mackie MR524;300;s
+Mackie MR624;380;s
+Mackie MR824;480;s
+Mackie CR3-X;100;s
+Mackie HR824;450;f
+PreSonus Eris E3.5;110;s
+PreSonus Eris E4.5;150;f
+PreSonus Eris E5;200;f
+PreSonus Eris E5 XT;300;s
+PreSonus Eris E8 XT;450;s
+Behringer Truth B2031A;200;f
+Behringer MS16;90;s
+Edifier R1280T;100;s
+Edifier R1280DB;110
+Edifier R1600TIII;120;s
+Edifier R1700BT;140
+Edifier S1000MKII;350;s
+Edifier S2000MKIII;450;s
+Edifier S3000Pro;700;s
+Audioengine A2+;279;s
+Audioengine A5+;479;s
+Audioengine HD6;799;s
+Tannoy Gold 5;500;s
+Tannoy Gold 7;600;s
+Tannoy Gold 8;760;s
+Tannoy Mercury 7.1;170;f
+Tannoy Mercury 7.2;200;f
+Tannoy Mercury 7.4;450;f
+Tannoy Revolution XT 6;500;f
+Tannoy Revolution XT 8F;1000;f
+Tannoy Eaton;3500;s
+Tannoy Cheviot;6500;s
+Tannoy Arden;9000;s
+Tannoy Autograph Mini;1800;s
+Indiana Line Nano.2;180;s
+Indiana Line Tesi 243;240;s
+Indiana Line Tesi 261;270;f
+Indiana Line Tesi 561;600;s
+Indiana Line Tesi 6;650;s
+Indiana Line Diva 262;480;s
+Sonus faber Lumina I;990;s
+Sonus faber Lumina II;1290;s
+Sonus faber Lumina III;2290;s
+Sonus faber Sonetto I;1290
+Sonus faber Sonetto II;1890
+Sonus faber Sonetto III;2690
+Sonus faber Olympica Nova III;13500;s
+Sonus faber Minima Amator II;4200;s
+Sonus faber Electa Amator III;11000;s
+Sonus faber Concertino;600;f
+Sonus faber Concertino G4;3900;s
+Triangle Borea BR02;390
+Triangle Borea BR03;490
+Triangle Borea BR07;850;s
+Triangle Borea BR08;1190
+Triangle Borea BR10;1590
+Canton GLE 20;450;s
+Canton GLE 30;550;s
+Canton GLE 70;1000;s
+Canton Vento 20;1700;s
+Heco Aurora 200;350;s
+Heco Aurora 300;450;s
+Heco Aurora 700;900;s
+Magnat Monitor Supreme 102;110;s
+Magnat Monitor Supreme 202;150;s
+Magnat Monitor Supreme 802;350;s
+Nubert nuBox 313;300;f
+Nubert nuBox 383;330;f
+Nubert nuPro X-3000;1400;s
+Quad S-2;450;f
+Quad 12L Classic;350;f
+Mission QX-2;350;f
+Mission LX-2 MKII;250;s
+Mission 770;4700
+Castle Knight 2;380;f
+Spendor A1;2000;s
+Spendor A7;4800;s
+Spendor D7.2;7500;s
+Spendor Classic 3/1;3400;s
+Spendor Classic 2/3;6000;s
+Harbeth P3ESR XD;2700;s
+Harbeth C7ES-3 XD;4300;s
+Harbeth M30.2 XD;5600;s
+Harbeth SHL5plus XD;7200;s
+Harbeth M40.3 XD;17500;s
+Graham LS3/5a;2500;s
+Rogers LS3/5a Classic;3200;s
+Falcon LS3/5a;2800;s
+ATC SCM7;1650
+ATC SCM11;2520
+ATC SCM19;3960
+ATC SCM40;6920
+ATC SCM25A Pro;9000;s
+PMC twenty5.21;1700;f
+PMC twenty5.22;2200;f
+PMC twenty5.23;2700;f
+ProAc Response D2;6365
+ProAc Response D15;3300;f
+ProAc Tablette 10;2600;s
+Totem The One;2200;f
+Totem Arro;3000
+Paradigm Monitor SE Atom;350
+Paradigm Monitor SE 3000F;850
+Paradigm Premier 100B;900
+Paradigm Premier 200B;1100
+Paradigm Persona B;15500
+Paradigm Founder 120H;10700
+PSB Alpha P3;250;s
+PSB Alpha P5;400;s
+PSB Imagine B;500;f
+Revel Concerta2 M16;1100;s
+Revel Performa3 M105;1700;s
+Revel Performa3 M106;2300;s
+Revel PerformaBe M126Be;4800;s
+Revel Performa3 F206;4000;s
+Revel Performa3 F208;5800;s
+Infinity Reference R152;180;f
+Infinity Reference R162;230;f
+Infinity Reference R263;500;f
+Definitive Technology Demand D7;450;s
+Definitive Technology Demand D9;650;s
+Definitive Technology Demand D11;850;s
+Emotiva Airmotiv B1+;350;s
+Emotiva Airmotiv T1+;900;s
+Emotiva Airmotiv T2+;1200;s
+Pioneer SP-BS22-LR;110;f
+Pioneer SP-FS52;180;f
+Sony SS-CS5;150;s
+Sony SS-CS3;300;s
+Sony SA-CS9;200;s
+Micca MB42X;110;s
+Micca RB42;170;s
+Dayton Audio B652;60;s
+Dayton Audio B652-AIR;90;s
+Dayton Audio SUB-1000;170;s
+Dayton Audio SUB-1200;210;s
+Dayton Audio SUB-1500;300;s
+Philharmonic BMR Monitor;2100;s
+Ascend Acoustics CBM-170 SE;450;s
+Ascend Acoustics Sierra-1;1000;f
+Ascend Acoustics Sierra-2;1500;f
+Buchardt S400;2350
+Buchardt A500;2400;f
+Amphion Argon 1;1500;s
+Amphion Argon 3S;3200;s
+Amphion One18;3400;s
+Amphion Helium 510;1300;s
+Devialet Phantom I;5600;s
+Devialet Phantom II;2400;s
+Bose 301 V;280;f
+Bose Home Speaker 500;600;f
+Technics SB-C700;900;f
+Technics SB-1500;130;f
+Denon SC-M41;130
+Sonos Era 100;458
+Sonos Era 300;1098
+Sonos Five;1198;s
+Sonos Sub Mini;499;s
+Sonos Sub Gen 3;550;f
+Sonos One;250;f
+Sonos Move 2;998
+Apple HomePod 2;698;s
+Apple HomePod;300;f
+Apple HomePod mini;218;s
+REL T/5x;849;s
+REL T/7x;1299;s
+REL T/9x;1799
+REL S/510;2999;s
+REL S/812;3599;s
+REL HT/1003;949
+REL HT/1205;1250
+REL Tzero MKIII;549;s
+Velodyne Impact 10;899
+Velodyne Wi-Q 12;450;f
+Arendal 1961 1S;850;s
+Arendal 1723 1S;1500;s
+Arendal 1961 Bookshelf;900;s
+Arendal 1723 Bookshelf THX;2000;s
+BK Electronics XLS200;450;s
+BK Electronics Monolith;900;s
+XTZ Sub 10.17;500;s
+XTZ Spirit 2;350;f
+Rythmik F12;1500;s
+Rythmik F15;1700;s
+HSU VTF-2 MK5;850;s
+HSU VTF-3 MK5;1150;s
+HSU ULS-15 MK2;1100;s
+Monoprice Monolith M-10 V2;600;s
+Monoprice Monolith M-12 V2;950;s
+Monoprice Monolith M-15 V2;1250;s
+JL Audio e-Sub e110;2490
+JL Audio e-Sub e112;3090
+JL Audio Fathom f112v2;5390
+Zu Audio Dirty Weekend;1800;s
+DeVore Orangutan O/96;14500;s
+DeVore Orangutan O/93;10500;s
+Magnepan LRS;1100;f
+Magnepan MG 1.7i;3900;s
+Magnepan MG-1B;600;f
+Martin Logan Motion 15i;700;f
+Martin Logan Motion 35XT;900;f
+Martin Logan ElectroMotion ESL;3700
+Wilson Audio TuneTot;15000;s
+Wilson Audio Sabrina X;27000;s
+Wilson Audio SashaDAW;35000;f
+Magico A1;10500;s
+Magico A3;17500;s
+Vandersteen 2Ce Signature III;3600;s
+Fostex PM0.4n;180;s
+Avantone MixCubes;500;s
+Auratone 5C;400;s
+HEDD Type 07 MK2;1700;s
+Eve Audio SC205;800;s
+Eve Audio SC207;1150;s
+Eve Audio SC208;1500;s
+M-Audio BX5 D3;200;s
+M-Audio BX8 D3;300;s
+Alesis M1 Active 520;130;f
+IK Multimedia iLoud Micro Monitor;300;s
+IK Multimedia iLoud MTM;700;s
+Jamo S 803;250;s
+Jamo S 807;480;s
+Jamo S 809;650;s
+Jamo C 93 II;500;s
+Fyne Audio F300;350;s
+Fyne Audio F301;430;s
+Fyne Audio F302;800;s
+Fyne Audio F500;950;s
+Fyne Audio F501;1900;s
+Teufel Ultima 40 Mk4;600;s
+Acoustic Research AR-LST;1500;f
+Chario Constellation Cygnus;900;f
+Amazon Echo Studio;440;s
+Google Nest Audio;180;s
+Sonus faber Toy Tower;900;f
+Pylon Sapphire 31;900;s
+B&W Matrix 801 S2;5500;f
+PMC Prophecy 9;12500;s
+ProAc Response DT8;7130
+ProAc K1;13565
+Tannoy Canterbury GR;24000;s
+Triangle Borea BR09;1390
+Focal Alpha 65;380;f
+PreSonus Eris 4.5BT Gen 2;200;s
+PreSonus Eris E7 XT;380;s
+Indiana Line Tesi 540;250;f
+Elac Debut B5;170;f
+B&W 800 D2;11000;f
+Focal Scala Utopia Evo;44000
+Sonus faber Olympica II;3800;f
+Tannoy Mercury M3;100;f
+Jamo Concert 11;2200;f
+Jamo E855;150;f
+JBL TLX3 GI;70;f
+JBL TLX4;90;f
+JBL TLX8;150;f
+JBL LX55;180;f
+JBL L65 Jubal;900;f
+Pininfarina Aliante One;900;f
+Electro-Voice Interface A;250;f
+Yamaha A-S201;229
+Yamaha A-S301;479
+Yamaha A-S501;579
+Yamaha A-S701;879
+Yamaha A-S801;1099;s
+Yamaha A-S1200;2699
+Yamaha RX-V4A;599
+Yamaha RX-V6A;799
+Yamaha RX-A2A;1199
+Yamaha RX-A4A;1999
+Marantz PM6007;499
+Marantz PM7000N;700;f
+Marantz MODEL 40n;2200;s
+Marantz MODEL 50;2000
+Marantz MODEL 30;3500
+Marantz Cinema 70s;1100
+Marantz Cinema 60;1450
+Marantz Cinema 50;2100
+Marantz NR1200;450;f
+NAD C 316BEE V2;499
+NAD C 328;749
+NAD C 338;849
+NAD C 368;1199
+NAD C 3050;1699
+NAD M10;2599
+Cambridge Audio AXA35;429
+Cambridge Audio CXA61;650;f
+Cambridge Audio CXA81;1199
+Cambridge Audio EVO 75;2000;s
+Cambridge Audio EVO 150;2399
+Denon PMA-600NE;480
+Denon DRA-900H;939
+Denon PMA-900HNE;880
+Denon PMA-1700NE;1900
+Denon AVR-X1800H;899
+Denon AVR-X2800H;1069
+Denon AVR-X3800H;1700;s
+Denon AVC-X4800H;2700
+Denon AVC-A1H;6500;s
+Rega io;599
+Rega Brio;1100
+Rega Elex Mk4;1990
+Rega Elicit Mk5;3250
+Rega Aethos;5250
+WiiM Amp;419
+WiiM Amp Pro;469
+WiiM Amp Ultra;639
+Sonos Amp;799
+Rotel A8;399
+Rotel A11 MKII;799
+Rotel A12 MKII;1199
+Rotel A14 MKII;1399
+Rotel RA-1572 MKII;2149
+Audiolab 6000A;875
+Audiolab 7000A;1449
+Audiolab Omnia;1999;s
+Hegel H95;2000;s
+Hegel H120;2900;s
+Hegel H190;4200;s
+Arcam SA10;900;s
+Arcam SA20;1300;s
+Naim Nait 5si;2190
+Naim Uniti Atom;3290
+Technics SU-G700M2;2500;s
+Onkyo TX-NR6100;800
+Onkyo A-9110;250;s
+Pioneer A-10AE;250;s
+Pioneer VSX-935;600;s
+McIntosh MA252;8200
+Emotiva BasX A2;350;s
+Emotiva BasX A300;550;f
+Crown XLS 1002;400;s
+Behringer A500;180;s
+Topping PA5 II;300;s
+Luxman L-505Z;6990
+McIntosh MA352;11500;s
+McIntosh MA5300;9900
+McIntosh MA8950;16800
+McIntosh MA9500;21500;s
+McIntosh MA12000;27800
+McIntosh MC152;9800
+McIntosh MC312;14500;s
+McIntosh MC462;19000
+McIntosh MC275;11900
+Luxman L-507Z;9890
+Luxman L-509Z;13990
+Luxman SQ-N150;3900;s
+Accuphase E-280;6900;s
+Accuphase E-4000;10900;s
+Accuphase E-5000;14900;s
+PrimaLuna EVO 300;4875
+PrimaLuna EVO 300 Hybrid;6900;s
+Unison Research Simply Italy;2700;s
+Unison Research Triode 25;3300;s
+Unison Research Sinfonia;6500;s
+Leben CS300F;4500;s
+Leben CS600X;9150
+Cayin CS-55A;2400;s
+Line Magnetic LM-845IA;5200;s
+Audio Research VSi75;7500;f
+Audio Research Reference 160 S;29000;s
+Audio Research Classic 120 (2 mono);3500;f
+Rogue Audio Sphinx V3;2000;s
+Rogue Audio Cronus Magnum III;3600;s
+Pass Labs INT-25;12190
+Pass Labs INT-60;15160
+Pass Labs INT-250;20705
+Gryphon Diablo 300;18500;s
+Mark Levinson No. 5805;9500;s
+Krell K-300i;8900;s
+Burmester 082;17500;s
+Bryston B135 Cubed;6900;s

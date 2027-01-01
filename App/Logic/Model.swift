@@ -527,6 +527,8 @@ struct Project: Codable, Equatable {
     var cords: [String: Cord]?
     /// Una stanza pronta che stai solo visitando: uscendo si butta.
     var visit: Bool?
+    /// Nella sfida: le casse non le hai ancora comprate, quindi non si vedono.
+    var unsold: Bool?
 
     /// Le casse costruite, come modello da mettere nella stanza.
     var mainLook: SpeakerModel { let k = Project.grow(mainBox); return SpeakerModel(brand: "", name: L("Le tue casse"), h: mainBox.h * 10 * k, w: mainBox.w * 10 * k, d: mainBox.d * 10 * k, f3: max(15, Audio.f3(mainWoofer, mainBox).rounded()), order: mainBox.kind == .chiusa ? 2 : 4, cones: { let f = Build.front(mainBox, mainWoofer, main: true); return [Cone(mm: 25, y: f.tweeter / mainBox.h)] + Build.cones(mainBox, mainWoofer, main: true).reversed().map { Cone(mm: (mainWoofer.sd / .pi).squareRoot() * 22, y: $0 / mainBox.h) } }(), form: mainBox.h > 70 ? "f" : "s", look: "c=betulla") }

@@ -497,6 +497,32 @@ do {
     }
     let m: Double = off.reduce(0, +) / Double(off.count); check("nove stanze vere arredate: eco entro il 20% in media", m < 20, num1(m))
 }
+// La sfida: stanza vuota, cliente e soldi
+do {
+    check("listino completo", Catalog.built.allSatisfy { $0.brand == "Generica" || Listino.all[$0.full] != nil } && Amps.built.allSatisfy { $0.brand == "Generico" || Listino.all[$0.full] != nil }, Listino.all.count)
+    check("negozio", Articolo.all.count > 600 && Articolo.table.count == Articolo.all.count, Articolo.all.count)
+    var g = Gara(seed: 7, chi: .vicini, budget: 2500); func a(_ i: String) -> Articolo { Articolo.table[i]! }
+    check("stanza vuota", g.project.unsold == true && g.project.room.furniture.isEmpty && g.project.room.poly == Gara(seed: 7, chi: .vicini, budget: 2500).project.room.poly)
+    check("senza mobile niente giradischi", g.buy(a("d.semplice")) == .rack && g.buys.isEmpty && g.project.room.furniture.isEmpty)
+    for i in ["m.sacco", "r.basso", "d.planar3"] { let r = g.buy(a(i)); check("compra " + i, r == nil, r as Any) }
+    check("troppo caro", g.buy(a("m.pelle")) == .soldi && g.left == 2500 - 45 - 60 - 1049, g.left as Any)
+    let s = Articolo.all.first { $0.label == "Dali Spektor 2" }!, w = Articolo.all.first { $0.label == "WiiM Amp" }!; check("casse e ampli", g.buy(s) == nil && g.buy(w) == nil && g.project.unsold == nil)
+    check("serve il cavo", g.missing == L("Manca il cavo per le casse."), g.missing ?? ""); _ = g.buy(a("x.cavo15")); check("serve il phono", g.missing != nil, g.missing ?? "")
+    let e = g.spent; check("cambio giradischi", g.buy(a("d.semplice")) == nil && g.spent == e - 1049 + 150 && g.missing == nil, g.missing ?? "")
+    let low = Gara.mark(g.project); _ = g.buy(a("x.stativi")); check("stativi", g.project.speakerZ == 0.6, (low, Gara.mark(g.project)))
+    for (i, d) in [("x.tappeto", nil), ("x.tendoni", nil), ("x.spesso", Dove.lati), ("x.trappola", .angoliDietro)] as [(String, Dove?)] { let r = g.buy(a(i), dove: d); check("mette " + i, r == nil, r as Any) }
+    check("pannelli", g.project.room.panels.count >= 3, g.project.room.panels.count); let n = g.buys.count; for b in g.buys { if let q = b.item, q.reparto == .stanza { g.giveBack(b.id) } }; check("resi", g.buys.count == n - 4 && g.project.room.panels.isEmpty && g.lost == 0)
+    if let u = Articolo.all.first(where: { $0.reparto == .casse && g.used($0) != nil && g.fault($0) != nil && g.used($0)! < 300 && $0.price > 100 }) { check("usato rotto", g.buy(u, used: true) == nil && g.missing != nil); let b = g.buys.last!; check("riparato", g.fix(b.id, hand: true) && !g.buys.last!.broken); let p = g.lost; g.giveBack(b.id); check("usato reso a meno", g.lost == p + b.paid - b.paid * 4 / 5 + 30, g.lost) } else { check("usato", false) }
+    let d = try! JSONDecoder().decode(Gara.self, from: JSONEncoder().encode(g)); check("sfida salvata", d == g)
+    check("settimana", Gara.weekly(Date(timeIntervalSince1970: 1798800000)).project.room.poly == Gara.weekly(Date(timeIntervalSince1970: 1798800000 + 3600)).project.room.poly)
+}
+// La spesa migliore dell'app sta nelle regole
+do {
+    for (c, b) in (CommandLine.arguments.contains("tutte") ? [(Chi.studente, 300), (.audiofilo, 1000), (.audiofilo, 2500), (.audiofilo, 5000), (.audiofilo, 25000), (.audiofilo, 500), (.vicini, 300), (.famiglia, 500), (.famiglia, 1000)] : [(Chi.studente, 300), (.famiglia, 2500), (.audiofilo, 500), (.vicini, 300)]) as [(Chi, Int?)] {
+        for s in [3] { var g = Gara(seed: s, chi: c, budget: b); let t = Date(); guard let q = Deep.run({ g.best() }) else { check("migliore \(c) \(b ?? 0)", false); print("niente", c, s); continue }
+            let m = Int(q.mark.rounded()), no = q.gara.wants.filter { q.gara.met($0, mark: m) != true }; check("migliore \(c) \(b ?? 0) \(s): \(m), \(q.gara.spent) €, \(Int(Date().timeIntervalSince(t))) s", q.gara.missing == nil && (q.gara.left ?? 0) >= 0 && no.isEmpty, (q.gara.missing ?? "", no, q.gara.buys.compactMap { $0.item?.label })); print(c, b ?? 0, m, q.gara.spent, String(format: "%.1f s", Date().timeIntervalSince(t)), q.gara.buys.compactMap { $0.item?.label })
+            g.strike(); check("imprevisto", g.event != nil) } }
+}
 // Il valvolare costruito da te
 do {
     for p in Progetto.allCases {
