@@ -29,3 +29,4 @@ if fa f; then run $P iphone salasera miglisera suono3d visita_jazz difetto_lato 
 if fa g; then run $T ipad sala salamigliora salacassa scopri cambia visita_jazz sala+orizzontale salamigliora+orizzontale salacassa+orizzontale scopri+orizzontale banco_monta+-passo+20; fi
 if fa h; then run $P iphone gioco_radio gioco_singolo gioco_bobina gioco_matita gioco_vhs gioco_popcorn fai_loft_vesti fai_riverberante_palloncino fai_normata_microfono fai_negozio_scaffale fai_jazz_parete; fi
 if fa i; then for k in 0 6 14 19 20 25 34 38 39; do run $P iphone banco_monta+-passo+$k; done; run $P iphone banco_acceso+-passo+39 fai_monolocale_cavi fai_oggi_accendi; LINGUA=en run $P iphone_en visita_jazz gioco_radio; fi
+if fa o; then run $P iphone ospite ospitelista salacassa; run $T ipad ospite; fi
