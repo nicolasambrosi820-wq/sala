@@ -15,7 +15,7 @@ struct DiscoverPage: View {
             if whole { rooms(done) }
             Block(title: L("Con le mani")) { VStack(spacing: 18) { work(.monta, 1.6); HStack(alignment: .top, spacing: 14) { work(.smonta, 1.32); work(.restauro, 1.32) } } }
             Block(title: L("Indovina il difetto"), say: L("Una stanza suona male per una cosa sola. Trovala.")) { Lane { ForEach(Caso.allCases) { c in Button { store.panel = nil; store.play(c) } label: { PictureTile(title: c.name, detail: c.hint, done: done.contains("difetto." + c.rawValue)) { Plate(name: "c_" + c.rawValue) }.frame(width: 210) }.buttonStyle(Press()) } } }
-            Block(title: L("500 € da spendere bene"), say: L("Il miglior impianto con quei soldi")) { Button { go(.fivehundred) } label: { shop }.buttonStyle(Press()).accessibilityLabel(Text(L("500 € da spendere bene"))) }
+            Block(title: L("Da spendere meno"), say: L("Una stanza vuota, un cliente e dei soldi: decidi tutto tu")) { Button { go(.fivehundred) } label: { shop }.buttonStyle(Press()).accessibilityLabel(Text(L("Da spendere meno"))) }
             Block(title: L("Lezioni"), say: L("Tocca e trascina: si capisce provando.")) { Tiles { ForEach(Lesson.allCases) { l in Lesson.Link(whole: whole, lesson: l) { PictureTile(title: l.title, done: done.contains("lezione." + l.rawValue), ratio: 1.42) { cover(l) } }.buttonStyle(Press()) } } }
             Block(title: L("Traguardi")) { Medals(goals: Notebook.shared.book.goals) }
         }

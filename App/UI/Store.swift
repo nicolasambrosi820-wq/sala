@@ -24,6 +24,8 @@ struct Favorite: Codable, Identifiable {
     /// Il gioco del difetto: quale stanza, che mossa hai provato, i voti fatti dal motore.
     @ObservationIgnored var backShot: (() -> UIImage?)?
     var mystery: Caso?
+    /// Da spendere meno: la sfida aperta, il suo risultato e la spesa migliore trovata dall'app.
+    var gara: Gara?, esito: Gara.Esito?, rivale: (gara: Gara, mark: Int)?, struck = false, weighing = false, seeking = false, market = false
     var guess: Int?
     var marks: (now: Int, then: [Int])?
     static let shared = Store()
@@ -198,7 +200,7 @@ struct Favorite: Codable, Identifiable {
     @ObservationIgnored private var solvedKey: Key?
     @ObservationIgnored private var saveTask: DispatchWorkItem?
     @ObservationIgnored private let stop = UnsafeMutablePointer<Int32>.allocate(capacity: 1)
-    private struct Saved: Codable { var name: String? = nil; var project: Project; var measured: [Double]? = nil; var reference: Project? = nil; var takes: [Take]? = nil; var diary: [Leaf]? = nil; var pieces: [String: Cotta.Piece]? = nil; var speakers: [SpeakerModel]? = nil; var amps: [AmpModel]? = nil }
+    private struct Saved: Codable { var name: String? = nil; var project: Project; var measured: [Double]? = nil; var reference: Project? = nil; var takes: [Take]? = nil; var diary: [Leaf]? = nil; var pieces: [String: Cotta.Piece]? = nil; var speakers: [SpeakerModel]? = nil; var amps: [AmpModel]? = nil; var gara: Invito? = nil }
     private struct Key: Equatable { var poly: [Pt]; var drops: [Drop]?; var ceiling: Ceiling; var mats: [Mat]; var made: [String: String]?; var solid: [Furniture]; var pads: [AcousticPanel]; var ear: Pt; var z: [Double]; var holes: [Opening]; var damp: Double; var speed: Double }
     struct Entry: Identifiable, Equatable { var id: String; var name: String; var car = false }
     private static let folder = URL.documentsDirectory.appending(path: "progetti")
@@ -273,9 +275,32 @@ struct Favorite: Codable, Identifiable {
         enter(c.name, c.project); mystery = c; guess = nil; marks = nil
         Task { let m = await Task.detached(priority: .userInitiated) { Deep.run { c.marks } }.value; if mystery == c { withAnimation(.sala) { marks = m } } }
     }
+    func start(_ g: Gara, again: Bool = false) { enter(g.chi.title, g.project); gara = g; esito = nil; rivale = nil; struck = false; weighing = false; seeking = false; if !again { Gara.save(g) } }
+    /// Compra, rende o ripara: cambia i conti e la stanza insieme. Torna il motivo se non si può.
+    func spend(_ f: (inout Gara) -> Gara.No?) -> Gara.No? {
+        guard var g = gara else { return nil }; g.project = project; if let no = f(&g) { return no }; gara = g; esito = nil; edit { $0 = g.project }; gara?.project = project; undoStack = []; undoShop = []; Gara.save(gara); return nil
+    }
+    /// La prima volta arriva l'imprevisto, poi si ascolta. Il voto subito, la spesa migliore appena è trovata.
+    func weigh() {
+        guard var g = gara, g.missing == nil, !weighing else { return }
+        if g.event == nil { g.strike(); gara = g; edit { $0 = g.project }; undoStack = []; undoShop = []; withAnimation(.sala) { struck = true }; Gara.save(gara); return }
+        weighing = true; let look = rivale == nil && !seeking
+        Task {
+            let r = await Task.detached(priority: .userInitiated) { g.outcome() }.value; weighing = false; guard gara?.project == g.project, gara?.buys == g.buys else { return }
+            if r.mark > (gara?.top ?? 0), r.happy == r.of { gara?.top = r.mark }; Gara.save(gara); withAnimation(.sala) { esito = r }
+            if r.happy == r.of { Notebook.shared.edit { $0.feats.insert("sfida." + g.chi.rawValue); if let w = g.week { $0.feats.insert("settimana.\(w)") } } }
+            guard look else { return }; seeking = true; let b = await Task.detached(priority: .utility) { Deep.run { g.best() } }.value; seeking = false
+            guard let now = gara, now.seed == g.seed, now.chi == g.chi, now.budget == g.budget else { return }; withAnimation(.sala) { rivale = b.map { ($0.gara, Int($0.mark.rounded())) } }
+        }
+    }
+    /// La sfida da mandare a un amico: stanza vuota, stessi soldi, il tuo voto da battere.
+    func dare() -> URL? {
+        guard let g = gara else { return nil }; var i = g.invito; i.mark = esito?.mark ?? g.top; let u = URL.temporaryDirectory.appending(path: "Sfida-Sala.sala")
+        guard let d = try? JSONEncoder().encode(Saved(name: g.chi.title, project: Gara.empty(g.seed, g.chi), gara: i)) else { return nil }; do { try d.write(to: u, options: .atomic); return u } catch { return nil }
+    }
     func attempt(_ n: Int?) { guard let c = mystery else { return }; guess = n; edit { $0 = n.map { c.after($0) } ?? c.project }; if n == 0 { Notebook.shared.edit { $0.feats.insert("difetto." + c.rawValue) } } }
     var visiting: Bool { project.visit == true }
-    func home() { guard visiting else { return }; task = nil; vinyl = nil; game = nil; mystery = nil; guess = nil; marks = nil; let k = copies, r = Impianto(project), was = came; came = nil; deleteCurrent(to: was); tab = nuova ? .better : .room; sala = true; if !k.isEmpty { edit { $0.copy(k, from: r) } } }
+    func home() { guard visiting else { return }; task = nil; vinyl = nil; game = nil; mystery = nil; guess = nil; marks = nil; if gara != nil { Gara.save(gara) }; gara = nil; esito = nil; rivale = nil; struck = false; market = false; arranging = false; let k = copies, r = Impianto(project), was = came; came = nil; deleteCurrent(to: was); tab = nuova ? .better : .room; sala = true; if !k.isEmpty { edit { $0.copy(k, from: r) } } }
     /// Cambia l'aspetto senza rifare i conti.
     func style(_ f: (inout Project) -> Void) { var p = project; f(&p); guard p != project else { return }; project = p; save() }
     func open(_ s: Famous) { add(Saved(name: free(s.name), project: s.project)) }
@@ -318,6 +343,7 @@ struct Favorite: Codable, Identifiable {
                         return (["Importazione bloccata"] + errors + r.warnings.map { "🟡 " + $0 }).joined(separator:"\n")
                     } ?? L("Questo file non è un progetto di Sala.") }; return
                 }
+                if let i = s.gara { self.panel = nil; self.start(Gara(i)); return }
                 var q = s; Cotta.welcome(s.project, s.speakers ?? [], s.amps ?? [], s.pieces ?? [:]); q.pieces = nil; q.speakers = nil; q.amps = nil; q.project.invite(); q.name = self.free(s.name ?? L("Progetto ricevuto")); self.panel = nil; self.add(q)
                 if let report {
                     var warnings = report.warnings
@@ -517,7 +543,7 @@ struct Favorite: Codable, Identifiable {
     func dragging(_ i: Item, to p: Pt) -> Pt { let q = project.drop(i, at: p); project.move(i, to: q); if i != .ear, let s = solution { curve = project.curve(s) }; return q }
     func beginDrag(_ i: Item) { remember(); lastEdit = (0, .distantPast); selected = i; if heat != nil { heat = nil } }
     func endDrag() { if undoStack.last == project { undoStack.removeLast(); undoShop.removeLast() }; changed() }
-    private func changed() { touched = false; gained = nil; chosen = nil;  if let i = selected, project.position(i) == nil { selected = nil }; note = nil; fixes = nil; halt(); spot = nil; if seat, project.car != nil { seat = false }; if cabinKey != nil { seeCabin(project.car != nil) }; if film.show != nil { film.stop() }; if heat != nil { heat = nil }; if sight != nil { see(true) }; save(); if key != solvedKey { solve() } else { refresh(); listen(); consult() } }
+    private func changed() { if gara != nil, gara?.project != project { gara?.project = project; esito = nil }; touched = false; gained = nil; chosen = nil;  if let i = selected, project.position(i) == nil { selected = nil }; note = nil; fixes = nil; halt(); spot = nil; if seat, project.car != nil { seat = false }; if cabinKey != nil { seeCabin(project.car != nil) }; if film.show != nil { film.stop() }; if heat != nil { heat = nil }; if sight != nil { see(true) }; save(); if key != solvedKey { solve() } else { refresh(); listen(); consult() } }
     /// Toglie proprio quel sub: gli altri restano dove sono, anche se stanno su un mobile.
     func remove(sub n: Int) { selected = nil; panel = nil; edit { p in guard p.subs.indices.contains(n) else { return }; p.subs.remove(at: n); let old = p.rests; p.rests = old.filter { !$0.key.hasPrefix("sub") }; for (k, r) in old { if k.hasPrefix("sub"), let i = Int(k.dropFirst(3)), i != n { p.rests["sub\(i > n ? i - 1 : i)"] = r } }; p.tidy() } }
     private func settle() { if let d = owed, curve != nil { owed = nil; write(d); save() } }

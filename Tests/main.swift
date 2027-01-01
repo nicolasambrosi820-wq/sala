@@ -521,7 +521,7 @@ do {
     for (c, b) in (CommandLine.arguments.contains("tutte") ? [(Chi.studente, 300), (.audiofilo, 1000), (.audiofilo, 2500), (.audiofilo, 5000), (.audiofilo, 25000), (.audiofilo, 500), (.vicini, 300), (.famiglia, 500), (.famiglia, 1000)] : [(Chi.studente, 300), (.famiglia, 2500), (.audiofilo, 500), (.vicini, 300)]) as [(Chi, Int?)] {
         for s in [3] { var g = Gara(seed: s, chi: c, budget: b); let t = Date(); guard let q = Deep.run({ g.best() }) else { check("migliore \(c) \(b ?? 0)", false); print("niente", c, s); continue }
             let m = Int(q.mark.rounded()), no = q.gara.wants.filter { q.gara.met($0, mark: m) != true }; check("migliore \(c) \(b ?? 0) \(s): \(m), \(q.gara.spent) €, \(Int(Date().timeIntervalSince(t))) s", q.gara.missing == nil && (q.gara.left ?? 0) >= 0 && no.isEmpty, (q.gara.missing ?? "", no, q.gara.buys.compactMap { $0.item?.label })); print(c, b ?? 0, m, q.gara.spent, String(format: "%.1f s", Date().timeIntervalSince(t)), q.gara.buys.compactMap { $0.item?.label })
-            g.strike(); check("imprevisto", g.event != nil) } }
+            var w = q.gara; w.strike(); let e = w.outcome(); check("imprevisto ed esito", w.event != nil && !e.worth.isEmpty && e.of >= w.chi.wants(s, b).count, (w.event as Any, e)); print(w.event!, e.mark, e.happy, e.of, e.worth.map { ($0.name, Int($0.points.rounded())) }); g.strike() } }
 }
 // Il valvolare costruito da te
 do {

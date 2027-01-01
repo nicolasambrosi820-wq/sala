@@ -265,7 +265,7 @@ struct HomeView: View {
     @ViewBuilder private var card: some View {
         if showsCard {
             Group {
-                if let id = store.rack, !building { RackCard(id: id) } else if let c = store.mystery, store.visiting { MysteryCard(at: c) } else if let t = store.task, store.visiting { TaskCard(task: t).id(t.id) } else if store.visiting { VisitCard() } else if asking, !(store.arranging && store.selected != nil) { SetupCard(at: store.project.ask ?? 0) } else if let i = focus { ItemCard(item: i) } else if store.arranging { arrange } else { switch store.tab { case .better: SoundCard(); case .room: if auto { CarCard() } else { RoomCard() }; case .build: BuildCard() } }
+                if let id = store.rack, !building { RackCard(id: id) } else if let c = store.mystery, store.visiting { MysteryCard(at: c) } else if store.gara != nil, store.visiting, !store.arranging { GaraCard() } else if let t = store.task, store.visiting { TaskCard(task: t).id(t.id) } else if store.visiting, store.gara == nil { VisitCard() } else if asking, !(store.arranging && store.selected != nil) { SetupCard(at: store.project.ask ?? 0) } else if let i = focus { ItemCard(item: i) } else if store.arranging { arrange } else { switch store.tab { case .better: SoundCard(); case .room: if auto { CarCard() } else { RoomCard() }; case .build: BuildCard() } }
             }
             .frame(maxWidth: 560).frame(maxWidth: .infinity).transition(.swap)
         }
@@ -329,17 +329,20 @@ struct HomeView: View {
         } foot: {
             HStack(spacing: 10) {
                 BigButton(title: asking ? L("Fatto") : L("Fine")) { withAnimation(.sala) { if asking { store.selected = nil } else { store.selected = nil; store.arranging = false; store.top = false; store.panel = nil; store.mark("posto") } } }
-                RoundKey(icon: "plus", name: L("Aggiungi un mobile")) { store.back = nil; store.panel = .things }
+                if store.gara == nil { RoundKey(icon: "plus", name: L("Aggiungi un mobile")) { store.back = nil; store.panel = .things } }
             }
         }
     }
     private func tools(_ i: Item) -> [Tools.Tool] {
         let look = Tools.Tool(id: L("Dettagli"), icon: "slider.horizontal.3") { if case .extra = i { store.panel = .format } else { withAnimation(.sala) { store.arranging = false; store.top = false; store.selected = i } } }
         switch i {
+        // Nella sfida si gira e si sposta; per togliere si rende al negozio.
+        case .furniture(let id) where store.gara != nil: return [.init(id: L("Ruota"), icon: "rotate.right") { store.edit { $0.spin(id); $0.tidy() } }]
+        case .sub(let n) where store.gara != nil: return [.init(id: L("Ruota"), icon: "rotate.right") { store.edit { p in guard p.subs.indices.contains(n) else { return }; p.subs[n].turns = (p.subs[n].turns + 1) % 4; p.subs[n].hand = true; p.tidy() } }]
         case .furniture(let id): return [.init(id: L("Ruota"), icon: "rotate.right") { store.edit { $0.spin(id); $0.tidy() } }, .init(id: L("Misure"), icon: "ruler") { store.furnitureOpen = id; store.panel = .furniture(id) }, .init(id: L("Togli"), icon: "trash") { withAnimation(.sala) { store.selected = nil; store.edit { $0.drop(furniture: id) } } }]
         case .sub(let n): return [.init(id: L("Ruota"), icon: "rotate.right") { store.edit { p in guard p.subs.indices.contains(n) else { return }; p.subs[n].turns = (p.subs[n].turns + 1) % 4; p.subs[n].hand = true; p.tidy() } }, look, .init(id: L("Togli"), icon: "trash") { withAnimation(.sala) { store.remove(sub: n) } }]
         case .ear: return []
-        default: return [look]
+        default: return store.gara != nil ? [] : [look]
         }
     }
     private func tab(_ t: String, _ icon: String, _ p: Tab) -> some View {
@@ -424,6 +427,11 @@ struct HomeView: View {
             case "museo": store.go(.room); store.panel = .museum
             case "traguardi": store.go(.room); Notebook.shared.edit { $0.feats.formUnion(["cavi", "errore", "lezione.onda", "lezione.bassi", "officina.monta", "museo.a50", "museo.a70"]) }; store.panel = .goals
             case "budget500": store.go(.room); store.panel = .fivehundred
+            case "sfida_stanza": store.start(Gara(seed: 11, chi: .famiglia, budget: 2500))
+            case "sfida_negozio", "sfida_comprati", "sfida_esito":
+                store.start(Gara(seed: 11, chi: .famiglia, budget: 2500)); func a(_ i: String) { if let q = Articolo.table[i] { _ = store.spend { $0.buy(q) } } }
+                let name = CommandLine.arguments[k + 1]; if name != "sfida_negozio" { ["m.due", "x.stativi", "x.cavo15", "x.bluetooth", "x.persiano", "x.tendoni"].forEach(a); for n in ["Indiana Line Tesi 2", "Yamaha A-S201"] { if let q = Articolo.all.first(where: { $0.label.hasPrefix(n) }) { _ = store.spend { $0.buy(q) } } } }
+                if name == "sfida_esito" { store.weigh(); DispatchQueue.main.asyncAfter(deadline: .now() + 1) { store.struck = false; store.weigh() } } else if name == "sfida_negozio" { DispatchQueue.main.asyncAfter(deadline: .now() + 6) { store.market = true } }
             case let q where q.hasPrefix("museo_"): if let d = Decade(rawValue: String(q.dropFirst(6))) { store.visit(d) }
             case let q where q.hasPrefix("difetto_"): if let c = Caso(rawValue: String(q.dropFirst(8))) { store.play(c) }
             case "banco_monta", "banco_mezzo", "banco_acceso": store.go(.room); store.bench = .monta
@@ -585,7 +593,7 @@ struct RoomStage: UIViewRepresentable {
         v.onGrab = { s.beginDrag($0) }; v.onDrag = { s.dragging($0, to: $1) }; v.onDrop = { s.endDrag() }; v.onLeaveTop = { s.top = false }; v.current = { s.project }
         s.portrait = { [weak v] in v?.portrait() }; s.stage = { [weak v] in v }
         v.onHold = { i in s.panel = nil; s.arranging = true; s.selected = i }
-        v.onMedia = { m in guard s.film.show == nil, s.sight == nil, s.project.ask == nil, !s.seat, !s.evening else { return }; s.selected = nil; s.media = m; s.back = nil; s.panel = .records }
+        v.onMedia = { m in guard s.gara == nil, s.film.show == nil, s.sight == nil, s.project.ask == nil, !s.seat, !s.evening else { return }; s.selected = nil; s.media = m; s.back = nil; s.panel = .records }
         v.onTapHit = { [weak v] h in
             // Mentre guardi il suono o il film un tocco per sbaglio non deve chiudere tutto.
             if s.film.show != nil || s.sight != nil { if case .item(let i) = h { s.selected = i }; return }
@@ -594,10 +602,10 @@ struct RoomStage: UIViewRepresentable {
                 switch i { case .amp where s.arranging: break
                 case .speaker, .sub, .extra: s.selected = i; if s.panel != nil, !s.arranging { switch i { case .amp: s.panel = .amp; case .sub: s.panel = .sub; case .extra: s.panel = .format; default: s.panel = .speakers } }
                 case .furniture(let id) where !s.arranging:
-                    guard s.project.ask == nil, s.project.car == nil, !s.seat, let f = s.project.room.furniture.first(where: { $0.id == id }) else { return }
+                    guard s.gara == nil, s.project.ask == nil, s.project.car == nil, !s.seat, let f = s.project.room.furniture.first(where: { $0.id == id }) else { return }
                     s.selected = nil; if f.id == s.project.ampHost, s.tab != .room { s.selected = .amp } else if f.kind == .tv { s.panel = .format } else if s.tab == .room || s.nuova && s.sala && v?.traitCollection.horizontalSizeClass == .compact { s.furnitureOpen = id; s.panel = .furniture(id) }
                 case .ear, .furniture: if s.arranging { s.selected = i } }
-            case .wall(let k): s.selected = nil; if s.arranging { s.panel = .wall(k) }
+            case .wall(let k): s.selected = nil; if s.arranging, s.gara == nil { s.panel = .wall(k) }
             case .floor, .nothing: s.selected = nil } }
         v.setInset(inset, side: side, animated: false); return v
     }
@@ -632,6 +640,7 @@ struct Doors: ViewModifier {
         .fullScreenCover(isPresented: Binding(get: { store.floor }, set: { store.floor = $0 })) { FloorView().environment(store) }
         .fullScreenCover(isPresented: Binding(get: { store.rackAR }, set: { store.rackAR = $0 })) { RackAR().environment(store) }
         .fullScreenCover(item: Binding(get: { store.bench }, set: { store.bench = $0 })) { if $0 == .monta { AmpRoom() } else { TubeRoom(kind: $0) } }
+        .fullScreenCover(isPresented: Binding(get: { store.market }, set: { store.market = $0 })) { Market().environment(store) }
         .fullScreenCover(item: Binding(get: { store.game }, set: { store.game = $0 })) { g in GameRoom(game: g) { store.after(g) } }
     }
 }

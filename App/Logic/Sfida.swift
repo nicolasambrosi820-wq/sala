@@ -286,7 +286,7 @@ struct Gara: Codable, Equatable {
 
     // MARK: Il risultato
     struct Valore: Identifiable, Equatable { var id: String, name: String, euro: Int, points: Double }
-    struct Esito: Equatable { var mark: Int, spent: Int, left: Int?, happy: Int, of: Int, worth: [Valore], best: Gara?, bestMark: Int }
+    struct Esito: Equatable { var mark: Int, spent: Int, left: Int?, happy: Int, of: Int, worth: [Valore] }
     static func mark(_ p: Project) -> Double { var q = p; q.tidy(); return Sim.solve(q).map { Score(q, q.curve($0)).exact } ?? 0 }
     /// Quanto è valsa ogni spesa: la stanza rifatta senza quella cosa. Per le casse, con la coppia nuova che costa meno.
     func worth(_ now: Double) -> [Valore] {
@@ -345,8 +345,8 @@ struct Gara: Codable, Equatable {
         return top.map { ($0.0, $0.1) }
     }
     func outcome() -> Esito { Deep.run {
-        let now = Self.mark(project), m = Int(now.rounded()), w = wants, b = best(), t = b.map { Int($0.mark.rounded()) } ?? m
-        return Esito(mark: m, spent: spent, left: left, happy: w.filter { met($0, mark: m) == true }.count, of: w.count, worth: worth(now), best: b?.gara, bestMark: t)
+        let now = Self.mark(project), m = Int(now.rounded()), w = wants
+        return Esito(mark: m, spent: spent, left: left, happy: w.filter { met($0, mark: m) == true }.count, of: w.count, worth: worth(now))
     } }
 
     // MARK: Salvare

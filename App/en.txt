@@ -3547,3 +3547,155 @@ Mettilo nella tua sala	Put it in your room
 Costruiscine un altro	Build another one
 Manutenzione	Maintenance
 Riparazione	Repair
+Sorgenti	Sources
+Pre e DAC	Preamps and DACs
+Ricevitore Bluetooth	Bluetooth receiver
+La musica arriva dal telefono	Music comes from your phone
+Cavo per casse da 1,5 mm², 10 metri	Speaker cable, 1.5 mm², 10 metres
+Basta per quasi tutte le stanze	Enough for almost every room
+Cavo per casse da 2,5 mm², 10 metri	Speaker cable, 2.5 mm², 10 metres
+Per fili lunghi o casse da 4 ohm	For long runs or 4 ohm speakers
+Cavo per casse da 4 mm², con spinotti	Speaker cable, 4 mm², with plugs
+Più comodo da attaccare	Easier to plug in
+Cavo di lusso in tessuto	Luxury cable with fabric sleeve
+Bello da vedere	Nice to look at
+Coppia di stativi da 60 cm	Pair of 60 cm stands
+Portano le casse piccole all'altezza delle orecchie	They bring small speakers up to ear height
+Pouf a sacco	Bean bag
+Divano a due posti	Two-seat sofa
+Divano largo di oggi	Wide modern sofa
+Divano anni sessanta	Sixties sofa
+Divano in velluto	Velvet sofa
+Divano in pelle con bottoni	Buttoned leather sofa
+Poltrona in pelle	Leather armchair
+Poltrona con le orecchie	Wingback armchair
+Poltrona curva	Curved armchair
+Libreria piena di libri	Bookcase full of books
+Tavolino	Coffee table
+Ulivo in vaso	Potted olive tree
+Tappeto semplice 2 × 1,4 m	Plain rug 2 × 1.4 m
+Tappeto a pelo alto 2,4 × 1,7 m	Shaggy rug 2.4 × 1.7 m
+Tappeto persiano 3 × 2 m	Persian rug 3 × 2 m
+Tende medie	Medium curtains
+Due pannelli da 5 cm	Two 5 cm panels
+Due pannelli da 10 cm	Two 10 cm panels
+Due pannelli da 20 cm	Two 20 cm panels
+Due trappole d'angolo	Two corner traps
+Due colonne per i bassi	Two bass columns
+Due diffusori di legno	Two wooden diffusers
+Due pannelli a doghe	Two slatted panels
+Le sospensioni dei woofer si sbriciolano	The woofer surrounds are crumbling
+I condensatori sono gonfi	The capacitors are bulging
+Il volume gracchia	The volume knob crackles
+La puntina è consumata	The stylus is worn
+La lente non legge i dischi	The lens can't read discs
+La gomma intorno al cono è marcia: a basso volume non si nota, poi raschia.	The rubber around the cone has rotted: fine when quiet, then it scrapes.
+Ronza e si scalda. Vanno cambiati prima di usarlo.	It hums and runs hot. Replace them before using it.
+C'è sporco dentro: si apre e si pulisce.	There's dirt inside: open it and clean it.
+Così rovina i dischi. Si cambia la testina.	It will ruin your records. Replace the cartridge.
+Si apre e si pulisce con alcol.	Open it and clean it with alcohol.
+Ai lati, dove rimbalza la voce	On the sides, where voices bounce
+Dietro di te	Behind you
+Dietro le casse	Behind the speakers
+Negli angoli davanti	In the front corners
+Negli angoli dietro	In the back corners
+Un posto dove sedersi	Somewhere to sit
+Un divano, non una poltrona	A sofa, not an armchair
+Musica dal telefono	Music from the phone
+Niente casse da terra	No floorstanding speakers
+Niente sub	No subwoofer
+Niente buchi nei muri	No holes in the walls
+Voto almeno {}	Score of at least {}
+Deve poter suonare forte	It must be able to play loud
+Uno studente	A student
+Una famiglia	A family
+Un audiofilo	An audiophile
+Chi ha vicini sotto	Someone with neighbours below
+Camera in affitto: i muri non si toccano.	Rented room: hands off the walls.
+Salotto per tutti, con un bimbo che gira.	A living room for everyone, toddler included.
+Vuole i dischi, il volume e un voto alto.	Wants records, volume and a high score.
+Bassi sì, ma senza far tremare il piano di sotto.	Bass yes, but without shaking the floor below.
+Il divano non si sposta più	The sofa can't move any more
+È in arrivo un bimbo	A baby is on the way
+Si è rotta la caldaia	The boiler broke down
+Il padrone di casa dice no	The landlord says no
+Il vicino ha bussato	The neighbour knocked
+Un regalo dello zio	A gift from an uncle
+Dietro ci hanno montato un armadio. Da adesso si lavora intorno.	A wardrobe was fitted behind it. From now on, work around it.
+Niente casse da terra che si possono tirare giù.	No floorstanders that could be pulled over.
+Ci sono {} € in meno da spendere.	There is €{} less to spend.
+Niente buchi: i pannelli sui muri tornano in negozio, con i soldi indietro.	No holes: wall panels go back to the shop, fully refunded.
+Niente sub in questa casa.	No subwoofer in this house.
+Ci sono {} € in più da spendere.	There is €{} more to spend.
+Non bastano i soldi.	Not enough money.
+Prima serve un mobile libero dove appoggiarlo.	First you need a free rack to put it on.
+Qui non ci sta.	It doesn't fit here.
+Non c'è una finestra da coprire.	There's no window to cover.
+Non è in vendita.	It's not for sale.
+Un finale da solo non basta: serve un preamplificatore.	A power amp alone isn't enough: you need a preamp.
+Manca il cavo per le casse.	Speaker cable is missing.
+{}: c'è un guasto da sistemare.	{}: there's a fault to fix.
+Il giradischi vuole un pre phono.	The turntable needs a phono preamp.
+Da spendere meno	Spend less
+Una stanza vuota, un cliente e dei soldi: decidi tutto tu	An empty room, a client and a budget: every choice is yours
+Da appoggiare	Bookshelf
+scende a {} Hz	reaches {} Hz
+ampli già dentro	built-in amp
+{} ohm	{} ohm
+Scende a {} Hz	Reaches {} Hz
+{} W per canale	{} W per channel
+musica di rete	network music
+{} × {} m	{} × {} m
+{} m di larghezza	{} m wide
+Senza limite	No limit
+Una stanza vuota, un cliente, dei soldi. Scegli tutto tu: casse, ampli, cavi, mobili, pannelli e dove metterli.	An empty room, a client, a budget. You choose everything: speakers, amp, cables, furniture, panels and where they go.
+Lasciata a metà	Left unfinished
+{} spesi	{} spent
+La stanza della settimana	Room of the week
+Uguale per tutti fino a domenica	The same for everyone until Sunday
+Quanto può spendere	How much they can spend
+Versione veloce: 500 € in un minuto	Quick version: €500 in one minute
+Prezzi indicativi: quelli visti in negozi italiani e gli altri stimati. I pezzi fuori produzione si trovano solo usati.	Indicative prices: some seen in Italian shops, the rest estimated. Discontinued models are only sold used.
+Dammi la stanza	Give me the room
+spesi	spent
+rimasti su {}	left of {}
+Da fare	To do
+Suona…	Playing…
+Imprevisto	Surprise
+Va bene, sistemo	OK, I'll fix it
+Il cliente è contento	The client is happy
+{} richieste su {}	{} of {} requests met
+{} spesi, {} rimasti	{} spent, {} left
+Hai battuto il tuo amico, che era a {}.	You beat your friend, who got {}.
+Pari col tuo amico: {}.	Tied with your friend: {}.
+Il tuo amico è a {}. Riprova.	Your friend got {}. Try again.
+Dove i soldi hanno reso	Where the money paid off
+Hai fatto meglio di me: io arrivo a {}.	You did better than me: I get to {}.
+Io arrivo a {} con {}.	I get to {} with {}.
+Cerco la spesa migliore tra tutto il catalogo…	Searching the whole catalogue for the best buy…
+Miglioralo	Improve it
+Fai meglio di me: {}	Beat my score: {}
+Sfida un amico	Challenge a friend
+da spendere	to spend
+Cerca in tutto il negozio	Search the whole shop
+Comprati ({})	Bought ({})
+Va bene	OK
+Usato	Used
+Nuovo	New
+Ci sto dentro	I can afford it
+Dal meno caro	Cheapest first
+Dal più caro	Priciest first
+Costa meno, ma una cosa su tre ha un guasto che scopri a casa. Se la rendi, riprendi quattro quinti.	Cheaper, but one item in three has a fault you only find at home. Return it and you get four fifths back.
+Con questi soldi non c'è niente qui.	Nothing here for this money.
+Qui non c'è niente.	Nothing here.
+Fuori produzione: prezzo indicativo dell'usato.	Discontinued: indicative used price.
+Prezzo stimato.	Estimated price.
+Dove li metti	Where they go
+Compra e metti nella stanza	Buy and place in the room
+Compra	Buy
+Usato, {}	Used, {}
+Rendi	Return
+Lo fai tu, {} €	Do it yourself, €{}
+Laboratorio, {} €	Repair shop, €{}
+Riparato	Repaired
+Persi con resi e riparazioni: {}	Lost on returns and repairs: {}

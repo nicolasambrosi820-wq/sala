@@ -6,7 +6,7 @@ import SwiftUI
 extension Store {
     /// Apre il rack da vicino. Se non c'è ancora, lo porta in casa con quello che hai.
     func openRack(_ id: UUID? = nil, back: Bool = false) {
-        if project.rack == nil { edit { $0.bringDeck() } }; guard let f = id.flatMap({ i in project.room.furniture.first { $0.id == i } }) ?? project.rack else { return }; panel = nil; self.back = nil; selected = nil; arranging = false; top = false; sit(false); slot = nil; behind = back; wire = back ? project.wires.first?.id : nil; rack = f.id
+        guard gara == nil else { return }; if project.rack == nil { edit { $0.bringDeck() } }; guard let f = id.flatMap({ i in project.room.furniture.first { $0.id == i } }) ?? project.rack else { return }; panel = nil; self.back = nil; selected = nil; arranging = false; top = false; sit(false); slot = nil; behind = back; wire = back ? project.wires.first?.id : nil; rack = f.id
     }
     /// Mette su un disco, un CD o una cassetta col dito, da vicino, poi si allarga sulla sala. Con VoiceOver, che non può trascinare, si va subito in sala.
     func wake(_ q: Gear) {
