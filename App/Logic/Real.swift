@@ -15,6 +15,8 @@ struct Unit: Identifiable, Equatable {
         Unit(id: "wiimultra", gear: .streamer, brand: "WiiM", name: "Ultra", w: 205, h: 73, d: 205, tones: [0, 1]),
         Unit(id: "dmpa6", gear: .streamer, brand: "Eversolo", name: "DMP-A6", w: 270, h: 90, d: 187),
         Unit(id: "cxn100", gear: .streamer, brand: "Cambridge Audio", name: "CXN100", w: 430, h: 85, d: 305),
+        Unit(id: "a100", gear: .streamer, brand: "Aurender", name: "A100", w: 330, h: 55, d: 353),
+        Unit(id: "ls8", gear: .pre, brand: "Audio Research", name: "LS8", w: 483, h: 134, d: 260),
         Unit(id: "cd6007", gear: .cd, brand: "Marantz", name: "CD6007", w: 440, h: 105, d: 340, tones: [0, 1]),
         Unit(id: "fonomm", gear: .phono, brand: "Rega", name: "Fono MM", w: 180, h: 45, d: 150),
     ]

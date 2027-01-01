@@ -72,6 +72,8 @@ extension Objects3D {
             b.screen(0, 0.0205, 0.142, 0.013, nil, rim: 0.0012); b.key(0, 0.0205, 0.137, 0.0115, b.s.skin(silver ? 0xC6BFB3 : 0x26282B, 0.3, metal: 0.5), out: 0.0018); b.screen(0, -0.0125, 0.128, 0.030, read("cd", 1280, 300) { write("1", 210, 150, 120, 0x9FE3FF, .regular); write("03:42", 720, 150, 150, 0x9FE3FF, .regular) }, rim: 0.0035)
             let t = b.steel; for x in [-1.0, 1] { for i in 0..<3 { b.button(x * 0.093, 0.0225 - Double(i) * 0.0155, 0.0041, t); b.button(x * 0.110, 0.0225 - Double(i) * 0.0155, 0.0041, t) } }; b.button(-w * 0.33, -0.012, 0.0072, t); b.jack(w * 0.295, -0.0265, 0.0062, b.gold); b.button(w * 0.33, -0.0265, 0.0052, t, out: 0.009); b.screen(-w * 0.27, -0.0265, 0.013, 0.0055, nil, rim: 0.0008)
             for n in b.g.childNodes.dropFirst(was) { n.position.z += 0.006 }; b.lamp(-w * 0.33, 0.004, 0x5AA8FF, 0.0012); b.g.childNodes.suffix(2).forEach { $0.position.z += 0.006 }; return b.g
+        // Questi due sono modellati a parte, pezzo per pezzo, come gli arredi.
+        case "ls8", "a100": return Cotta.piece("sc_u_" + u.id) ?? SCNNode()
         default:
             let b = Bench(w, h, d, foot: 0.004, face: 0x141517), m = b.s.skin(0x17181A, 0.62, metal: 0.2); b.at(Mesh.shell(w, b.H - 0.004, d - 0.006, 0.002, [], m, m), 0, b.foot + 0.004, -0.003); b.at(Mesh.shell(w * 0.965, b.H - 0.008, 0.006, 0.001, [], b.glass, b.glass), 0, b.foot + 0.002, b.F - 0.003)
             // Il coperchio fa da visiera, e sotto due pattini lunghi quanto l'apparecchio.

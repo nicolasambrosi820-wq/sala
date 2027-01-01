@@ -425,6 +425,12 @@ struct HomeView: View {
             case "banco_monta", "banco_mezzo", "banco_acceso": store.go(.room); store.bench = .monta
             case "banco_smonta": store.go(.room); store.bench = .smonta
             case "banco_restauro": store.go(.room); store.bench = .restauro
+            case "ospite", "ospitelista": // una cassa che arriva dentro il file della stanza, come dal file di un altro
+                var p = store.project; if let m = Catalog.built.first(where: { $0.name == "La Scala AL5" }), let x = Bundle.main.url(forResource: Cotta.slug(m), withExtension: "cassa").flatMap({ try? Data(contentsOf: $0) }), let y = Bundle.main.url(forResource: "c_" + Cotta.slug(m), withExtension: "webp").flatMap({ try? Data(contentsOf: $0) }) {
+                    let z = Bundle.main.url(forResource: Cotta.slug(m), withExtension: "webp").flatMap { try? Data(contentsOf: $0) }; p.speaker = m; p.speaker.brand = "Prova"; p.speaker.name = "Ospite"; p.speakerFinish = .bianco; p.speakerZ = 0; let u = URL.temporaryDirectory.appending(path: "ospite.sala")
+                    if let j = try? JSONEncoder().encode(p), let o = try? JSONSerialization.jsonObject(with: j), let d = try? JSONSerialization.data(withJSONObject: ["name": "Stanza ricevuta", "project": o, "pieces": [Cotta.slug(p.speaker): ["mesh": x.base64EncodedString(), "skin": y.base64EncodedString(), "photo": (z ?? Data()).base64EncodedString()]]]) { try? d.write(to: u); store.receive(u) }
+                }
+                let what = CommandLine.arguments[k + 1]; DispatchQueue.main.asyncAfter(deadline: .now() + 5) { store.edit { $0.ask = nil }; if what == "ospitelista" { store.panel = .pickSpeaker } else { store.selected = .speaker(0) } }
             case "scopri", "scoprigiu": if nuova { store.scopri = true } else { store.go(.room); store.panel = .discover }
             case "cambia": store.panel = .pickSpeaker
             case let g where g.hasPrefix("gioco_"): store.game = Gioco(rawValue: String(g.dropFirst(6)))

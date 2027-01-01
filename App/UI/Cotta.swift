@@ -20,15 +20,27 @@ enum Cotta {
         #endif
     }
     /// I mobili su misura arrivano dentro il file della stanza e restano nei documenti dell'app.
-    struct Piece: Codable { var mesh: Data; var skin: Data }
+    struct Piece: Codable { var mesh: Data; var skin: Data; var photo: Data? = nil }
     private static let folder = URL.documentsDirectory.appending(path: "misura")
-    private static func where_(_ n: String, _ e: String = "cassa") -> URL? { guard n.hasPrefix("su_") else { return Rete.file(n, e) }; let u = folder.appending(path: n + "." + e); return FileManager.default.fileExists(atPath: u.path(percentEncoded: false)) ? u : nil }
+    private static func where_(_ n: String, _ e: String = "cassa") -> URL? { if !n.hasPrefix("su_") { if let u = Rete.file(n, e) { return u }; guard !n.hasPrefix("sc_"), Rete.list[n] == nil, Bundle.main.url(forResource: n, withExtension: "cassa") == nil else { return nil } }; let u = folder.appending(path: n + "." + e); return FileManager.default.fileExists(atPath: u.path(percentEncoded: false)) ? u : nil }
     static func keep(_ all: [String: Piece]) {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        for (n, p) in all where n.hasPrefix("su_") && slug(n) == n && n.count < 80 { try? p.mesh.write(to: folder.appending(path: n + ".cassa"), options: .atomic); try? p.skin.write(to: folder.appending(path: n + ".webp"), options: .atomic); parts[n] = nil; none.remove(n); looks[n] = nil }
+        let guests = Guests.now.names
+        for (n, p) in all where (n.hasPrefix("su_") || guests.contains(n)) && slug(n) == n && n.count < 80 { if let f = p.photo { try? f.write(to: folder.appending(path: n + ".foto"), options: .atomic) }; try? p.mesh.write(to: folder.appending(path: n + ".cassa"), options: .atomic); try? p.skin.write(to: folder.appending(path: n + ".webp"), options: .atomic); arrived(n) }
     }
-    static func pieces(_ r: Room) -> [String: Piece]? {
-        var o: [String: Piece] = [:]; for n in Set(r.furniture.compactMap(\.made)) { if let a = where_(n), let b = where_(n, "webp"), let x = try? Data(contentsOf: a), let y = try? Data(contentsOf: b) { o[n] = Piece(mesh: x, skin: y) } }; return o.isEmpty ? nil : o
+    private static let book = folder.appending(path: "ospiti.json")
+    /// Casse e ampli ricevuti le altre volte.
+    static func recall() { if let d = try? Data(contentsOf: book), let g = try? JSONDecoder().decode(Guests.self, from: d) { var n = Guests(); n.take(g.speakers, g.amps); Guests.now = n } }
+    /// Mette in catalogo quello che porta una stanza: i modelli elencati nel file e quelli che usa, se è arrivata anche la loro forma.
+    static func welcome(_ p: Project, _ s: [SpeakerModel], _ a: [AmpModel], _ all: [String: Piece]) {
+        let old = Guests.now; Guests.now.take(s + p.usedSpeakers.filter { all[slug($0)] != nil }, a + p.usedAmps.filter { all[slug($0.full)] != nil })
+        keep(all); if Guests.now != old { try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true); try? JSONEncoder().encode(Guests.now).write(to: book, options: .atomic) }
+    }
+    static func photo(_ n: String) -> UIImage? { guard !n.isEmpty, Guests.now.names.contains(n) else { return nil }; return UIImage(contentsOfFile: folder.appending(path: n + ".foto").path(percentEncoded: false)) }
+    /// La forma dei mobili su misura e dei modelli ricevuti, da mandare insieme alla stanza.
+    static func pieces(_ p: Project) -> [String: Piece]? {
+        var o: [String: Piece] = [:]; let guests = Guests.now.names, used = p.usedSpeakers.map { slug($0) } + p.usedAmps.map { slug($0.full) }
+        for n in Set(p.room.furniture.compactMap(\.made) + used.filter { guests.contains($0) || $0.hasPrefix("su_") }) { if let a = where_(n), let b = where_(n, "webp"), let x = try? Data(contentsOf: a), let y = try? Data(contentsOf: b) { o[n] = Piece(mesh: x, skin: y, photo: try? Data(contentsOf: folder.appending(path: n + ".foto"))) } }; return o.isEmpty ? nil : o
     }
     static func piece(_ name: String) -> SCNNode? {
         guard name.hasPrefix("su_") || name.hasPrefix("sc_"), let q = load(name), let own = image(name, nil) else { return nil }; let s = Gloss.current

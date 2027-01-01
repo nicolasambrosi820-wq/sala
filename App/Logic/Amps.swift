@@ -12,7 +12,8 @@ struct AmpModel: Codable, Equatable, Identifiable, Hashable {
     func watt(_ ohm: Double) -> Double { let low = w4 > 0 ? w4 : w8; return ohm <= 4 ? low : ohm >= 8 ? w8 : (w8 + low) / 2 }
 }
 enum Amps {
-    static let all: [AmpModel] = (Bundle.main.url(forResource: "ampli", withExtension: "txt") ?? (FileManager.default.fileExists(atPath: "App/ampli.txt") ? URL(fileURLWithPath: "App/ampli.txt") : nil)).flatMap { try? String(contentsOf: $0, encoding: .utf8) }.map(parse) ?? []
+    static var all: [AmpModel] { Guests.now.amps.isEmpty ? built : built + Guests.now.amps }
+    static let built: [AmpModel] = (Bundle.main.url(forResource: "ampli", withExtension: "txt") ?? (FileManager.default.fileExists(atPath: "App/ampli.txt") ? URL(fileURLWithPath: "App/ampli.txt") : nil)).flatMap { try? String(contentsOf: $0, encoding: .utf8) }.map(parse) ?? []
     static func parse(_ t: String) -> [AmpModel] {
         t.split(separator: "\n").compactMap { l in
             let p = l.split(separator: ";", omittingEmptySubsequences: false).map(String.init)
@@ -28,7 +29,9 @@ extension SpeakerModel {
     var active: Bool { (Self.powered.contains(brand) && name != "P12") || form == "b" || form == "m" && Self.studio.contains(brand) }
 }
 extension Project {
-    mutating func pick(_ m: AmpModel) { amp.model = m; amp.channels = m.channels; amp.watt = m.watt(amp.ohm) }
+    /// "mobile": l'ampli è già modellato dentro un mobile rifatto a mano, non se ne disegna un secondo. Se ne scegli un altro, torna a decidere l'app.
+    var ampInside: Bool { amp.place == "mobile" }
+    mutating func pick(_ m: AmpModel) { if ampInside, amp.model != m { amp.place = nil }; amp.model = m; amp.channels = m.channels; amp.watt = m.watt(amp.ohm) }
     /// Volume che serve davvero dove ascolti: 100 dB di picco per i film, 95 per la musica.
     var goal: Double { format.parts[0] > 2 ? 100 : 95 }
     var ampOK: Bool { speaker.active && amp.model == nil || amp.channels >= channelsNeeded && level(farthest) >= goal - 3 }
@@ -50,7 +53,7 @@ extension Project {
     }
     /// Per terra, quando non c'è un mobile adatto: vicino a una cassa, contro il muro, dove non c'è niente.
     var ampFloor: (p: Pt, turns: Int)? {
-        guard let m = amp.model, racked == nil, ampHost == nil, speakers.count > 1 else { return nil }; let f = front, turns = abs(f.x) > abs(f.y) ? (f.x > 0 ? 1 : 3) : (f.y > 0 ? 2 : 0), w = m.w / 2000 + 0.02, d = m.d / 2000 + 0.02, a = turns % 2 == 1 ? d : w, b = turns % 2 == 1 ? w : d, B = room.bounds
+        guard let m = amp.model, !ampInside, racked == nil, ampHost == nil, speakers.count > 1 else { return nil }; let f = front, turns = abs(f.x) > abs(f.y) ? (f.x > 0 ? 1 : 3) : (f.y > 0 ? 2 : 0), w = m.w / 2000 + 0.02, d = m.d / 2000 + 0.02, a = turns % 2 == 1 ? d : w, b = turns % 2 == 1 ? w : d, B = room.bounds
         func free(_ x: Double, _ y: Double) -> Bool { fits(x, y, a, b) && !items.contains { o in if o == .ear { return false }; if case .furniture(let id) = o, let q = room.furniture.first(where: { $0.id == id }), q.kind == .tappeto || q.z > m.h / 1000 + 0.05 { return false }; if case .extra = o { return false }; guard let q = position(o) else { return false }; let (c, e) = half(o); return abs(x - q.x) < a + c && abs(y - q.y) < b + e } }
         for s in stride(from: 0.5, through: 1.3, by: 0.05) { for g in [s, 1 - s] { let x = speakers[0].x + (speakers[1].x - speakers[0].x) * g, y = speakers[0].y + (speakers[1].y - speakers[0].y) * g, p = turns == 0 ? Pt(x: x, y: B.y0 + b + 0.05) : turns == 2 ? Pt(x: x, y: B.y1 - b - 0.05) : turns == 1 ? Pt(x: B.x1 - a - 0.05, y: y) : Pt(x: B.x0 + a + 0.05, y: y); if free(p.x, p.y) { return (p, turns) } } }
         return nil
@@ -65,7 +68,7 @@ extension Project {
     /// Metri di cavo da comprare per la cassa: lungo i muri, su e giù, con un po' di margine.
     func cable(_ k: Int) -> Double? {
         guard speakers.indices.contains(k) else { return nil }; let q = speakers[k]; let a: Pt, z: Double
-        if let f = racked { a = Pt(x: f.x, y: f.y); z = f.slots[ampLevel(f) ?? 0].y } else if let spot = ampSpot, let f = room.furniture.first(where: { $0.id == spot.on }) { a = Pt(x: f.x, y: f.y); z = spot.y } else if let f = ampFloor { a = f.p; z = 0.1 } else { return nil }
+        if ampInside, let f = room.furniture.first(where: { $0.kind == .mobileTV }) { a = Pt(x: f.x, y: f.y); z = f.z + f.h } else if let f = racked { a = Pt(x: f.x, y: f.y); z = f.slots[ampLevel(f) ?? 0].y } else if let spot = ampSpot, let f = room.furniture.first(where: { $0.id == spot.on }) { a = Pt(x: f.x, y: f.y); z = spot.y } else if let f = ampFloor { a = f.p; z = 0.1 } else { return nil }
         return ((abs(a.x - q.x) + abs(a.y - q.y) + z + base(.speaker(k)) + 0.5) * 1.1 * 2).rounded(.up) / 2
     }
     /// Dove si può appoggiare su un mobile: sopra o in un ripiano, prima al centro, poi di lato, senza finire dentro le casse.
@@ -89,7 +92,7 @@ extension Project {
     }
     /// Il posto scelto da te, altrimenti il mobile della TV, altrimenti il più vicino alle casse.
     var ampSpot: AmpSpot? {
-        guard amp.model != nil, amp.place != "terra", racked == nil else { return nil }; let ok = ampPlaces; if let w = amp.place, let f = ok.first(where: { $0.id == w }) { return f }
+        guard amp.model != nil, amp.place != "terra", !ampInside, racked == nil else { return nil }; let ok = ampPlaces; if let w = amp.place, let f = ok.first(where: { $0.id == w }) { return f }
         func at(_ q: AmpSpot) -> Furniture? { room.furniture.first { $0.id == q.on } }
         if let f = ok.first(where: { at($0)?.kind == .mobileTV }) { return f }; let n = Double(max(1, speakers.count)), x = speakers.map(\.x).reduce(0, +) / n, y = speakers.map(\.y).reduce(0, +) / n
         // Un tavolo in mezzo alla sala non è il posto dell'ampli: meglio per terra vicino alle casse. In libreria all'altezza delle mani.

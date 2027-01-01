@@ -873,10 +873,13 @@ enum Catalog {
         u("B&W", "ASW610XP", 310, 310, 373, 25, 10), u("Yamaha", "HS8S", 350, 300, 389, 30, 8, 4), u("Generica", "Sub da 10 pollici", 380, 340, 380, 30, 10),
     ]
     /// Il catalogo grande: una riga per modello in casse.txt.
-    static let all: [SpeakerModel] = (Bundle.main.url(forResource: "casse", withExtension: "txt") ?? (FileManager.default.fileExists(atPath: "App/casse.txt") ? URL(fileURLWithPath: "App/casse.txt") : nil)).flatMap { try? String(contentsOf: $0, encoding: .utf8) }.map(parse) ?? []
-    static let speakers: [SpeakerModel] = { let v = all.filter { $0.form != "u" && $0.form != "c" }; return v.isEmpty ? base : v }()
-    static let centres: [SpeakerModel] = all.filter { $0.form == "c" }
-    static let subs: [SpeakerModel] = { let v = all.filter { $0.form == "u" }; return v.isEmpty ? baseSubs : v }()
+    static let built: [SpeakerModel] = (Bundle.main.url(forResource: "casse", withExtension: "txt") ?? (FileManager.default.fileExists(atPath: "App/casse.txt") ? URL(fileURLWithPath: "App/casse.txt") : nil)).flatMap { try? String(contentsOf: $0, encoding: .utf8) }.map(parse) ?? []
+    static var all: [SpeakerModel] { Guests.now.speakers.isEmpty ? built : built + Guests.now.speakers }
+    static var speakers: [SpeakerModel] { Guests.now.speakers.isEmpty ? own : own + Guests.now.speakers.filter { $0.form != "u" && $0.form != "c" } }
+    private static let own: [SpeakerModel] = { let v = built.filter { $0.form != "u" && $0.form != "c" }; return v.isEmpty ? base : v }()
+    static var centres: [SpeakerModel] { all.filter { $0.form == "c" } }
+    static var subs: [SpeakerModel] { Guests.now.speakers.isEmpty ? ownSubs : ownSubs + Guests.now.speakers.filter { $0.form == "u" } }
+    private static let ownSubs: [SpeakerModel] = { let v = built.filter { $0.form == "u" }; return v.isEmpty ? baseSubs : v }()
     private static let sealed = ["LS3/5a", "P3ESR", "NS-10M", "MixCubes", "5C", "SCM7", "SCM19", "SCM11", "1961", "AR-LST", "T1030"], vented = ["PB", "R-1", "SPL-", "PSW", "VTF", "SUB-1", "HS8S", "NS-SW", "LSR", "7040A", "7050C", "KH 750", "T10S", "S10", "Monolith", "SA-CS9", "3060S", "17.8"]
     static func parse(_ t: String) -> [SpeakerModel] {
         t.split(separator: "\n").compactMap { l in

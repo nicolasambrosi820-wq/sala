@@ -75,6 +75,7 @@ Klipsch;The Fives;s;305;165;235;50;h25,115;f=satin c=satin k=2A2A2C p=72 y=.806,
 Klipsch;Heresy IV;s;629;394;337;48;h25,h45,300;f=vinile c=rovere w=8F7A55 k=2A2A2C y=.883,.70,.38 h=.74,.26 cornice=14 viti;v;;
 Klipsch;Forte IV;f;911;419;330;38;h25,h45,300;f=vinile c=noce w=86653A k=2A2A2C y=.95,.80,.50 h=.78,.34 cornice=16 viti;v;;
 Klipsch;Cornwall IV;f;965;643;394;34;h25,h45,380;f=vinile c=noce w=86653A k=2A2A2C y=.965,.85,.533 h=.6,.33 cornice=18 viti;v;;
+Klipsch;La Scala AL5;f;1016;616;643;51;h25,h50,380;f=vinile c=noce w=86653A k=2A2A2C y=.945,.80,.35 h=.55,.36 cornice=20 viti muro;v;105;8
 Klipsch;R-100SW;u;366;318;411;32;250;f=satin c=ebano k=C07844:metal y=.522 viti;;;
 Klipsch;R-120SW;u;419;356;488;29;300;f=satin c=ebano k=C07844:metal y=.527 viti;v;;
 Klipsch;SPL-100;u;389;343;439;22;250;c=ebano f=ebano k=C07844:metal b=fessura;;;

@@ -3381,3 +3381,5 @@ Zoccolo piccolo, {} di 2	Small socket, {} of 2
 Trasformatore di uscita, {} di 2	Output transformer, {} of 2
 Più grave	Lower
 Più acuta	Higher
+Già nel mobile	Already in the cabinet
+Queste casse sono fatte per stare vicino al muro.	These speakers are made to stand close to the wall.

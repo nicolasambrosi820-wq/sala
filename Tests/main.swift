@@ -713,12 +713,20 @@ do {
 do {
     check("apparecchi veri: nomi diversi", Set(Unit.all.map(\.id)).count == Unit.all.count, 0)
     for u in Unit.all {
-        check("vero \(u.id): misure credibili", u.w >= 100 && u.w <= 450 && u.h >= 30 && u.h <= 180 && u.d >= 60 && u.d <= 450, (u.w, u.h, u.d))
+        check("vero \(u.id): misure credibili", u.w >= 100 && u.w <= 490 && u.h >= 30 && u.h <= 180 && u.d >= 60 && u.d <= 450, (u.w, u.h, u.d))
         var p = Project.start; p.add(.rack); if let k = p.room.furniture.lastIndex(where: { $0.kind == .rack }) { p.room.furniture[k].gear = Array(repeating: .vuoto, count: p.room.furniture[k].slots.count) }; p.choose(u, for: u.gear); p.bring(u.gear); let b = p.bulk(u.gear); check("vero \(u.id): il rack usa le sue misure", abs(b.w * 1000 - u.w) < 0.01 && abs(b.h * 1000 - u.h) < 0.01, b.w)
         if let f = p.room.furniture.first(where: { $0.racks.contains(u.gear) }), let n = f.racks.firstIndex(of: u.gear) { check("vero \(u.id): ci sta", !p.rackNotes(f).contains { $0.id == n && $0.bad }, f.racks.count); check("vero \(u.id): non esce dal ripiano", p.forward(u.gear, in: f) + b.d / 2 <= f.d / 2 + 0.001, p.forward(u.gear, in: f)); check("vero \(u.id): colore che esiste", u.tones.isEmpty || u.tones.contains(p.tone(u.gear, in: f)), 0) } else { check("vero \(u.id): finisce nel rack", false, 0) }
         let back = (try? JSONEncoder().encode(p)).flatMap { try? JSONDecoder().decode(Project.self, from: $0) }; check("vero \(u.id): si salva", back?.unit(u.gear) == u, 0)
         var c = Project.start; c.copy([.giradischi], from: Impianto(p)); check("vero \(u.id): entra nel tuo impianto", Impianto(p).units == p.units, 0)
         p.choose(nil, for: u.gear); check("vero \(u.id): si toglie", p.unit(u.gear) == nil && p.units == nil, 0)
+    }
+    do { var m = Project.start; m.pick(Amps.all.first { $0.name.hasPrefix("Classic 120") } ?? Amps.all[0]); m.amp.place = "mobile"; check("ampli già nel mobile: non se ne disegna un secondo", m.ampBox == nil && m.ampHost == nil && m.ampFloor == nil && (m.cable(0) ?? 0) > 1, 0); m.pick(Amps.all[0]); check("ampli già nel mobile: cambiando modello torna", m.ampBox != nil, 0) }
+    do { // casse e ampli dentro il file di una stanza
+        let n = Catalog.speakers.count, k = Amps.all.count; var m = Catalog.first; m.brand = "Prova"; m.name = "Ospite 1"; var a = Amps.built[0]; a.brand = "Prova"; a.name = "Ampli 1"; var g = Guests(); g.take([m], [a]); Guests.now = g
+        check("ospiti: entrano nel catalogo", Catalog.speakers.count == n + 1 && Amps.all.count == k + 1 && Catalog.all.contains { $0.id == m.id }, Catalog.speakers.count); m.h += 10; g.take([m], [a]); check("ospiti: si aggiornano senza doppioni", g.speakers == [m] && g.amps.count == 1, g.speakers.count)
+        let was = g; var bad = m; bad.name = "Enorme"; bad.h = 90000; g.take([Catalog.first, bad], [Amps.built[0]]); check("ospiti: il catalogo non si tocca, le misure assurde non entrano", g == was, g.speakers.count)
+        var s = m; s.form = "u"; s.name = "Sub ospite"; g.take([s], []); Guests.now = g; check("ospiti: un sub sta tra i sub", Catalog.subs.contains { $0.id == s.id } && !Catalog.speakers.contains { $0.id == s.id }, 0); Guests.now = Guests(); check("ospiti: via loro tutto come prima", Catalog.speakers.count == n && Amps.all.count == k, 0)
+        var p = Project.start; if let q = Catalog.built.first(where: { $0.name == "La Scala AL5" }), let b = Amps.built.first(where: { $0.name.hasPrefix("Classic 120") }) { p.speaker = q; p.speaker.brand = Guests.mark + q.brand; p.pick(b); p.amp.model?.brand = Guests.mark + b.brand; p.adopt(); check("ospiti: quando il catalogo ha il modello si usa il suo", p.speaker == q && p.amp.model == b && p.ampInside, p.speaker.id); p.speakers = [Pt(x: 1.4, y: 0.42), Pt(x: 3.2, y: 0.42)]; var r = p; r.speaker.look = nil; check("fatte per il muro: lì non perdono punti", p.cramped < 0.05 && r.cramped > 0.2, (p.cramped, r.cramped)); check("casse: la tromba dei medi conta", q.waysPoints == 100, q.waysPoints) } else { check("ospiti: modelli nel catalogo", false, 0) }
     }
     var w = Project.start; w.units = ["dac": "cd6007", "cd": "boh"]; check("vero: un modello sbagliato non conta", w.unit(.dac) == nil && w.unit(.cd) == nil, 0)
 }

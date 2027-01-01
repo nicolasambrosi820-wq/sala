@@ -198,7 +198,7 @@ struct Favorite: Codable, Identifiable {
     @ObservationIgnored private var solvedKey: Key?
     @ObservationIgnored private var saveTask: DispatchWorkItem?
     @ObservationIgnored private let stop = UnsafeMutablePointer<Int32>.allocate(capacity: 1)
-    private struct Saved: Codable { var name: String? = nil; var project: Project; var measured: [Double]? = nil; var reference: Project? = nil; var takes: [Take]? = nil; var diary: [Leaf]? = nil; var pieces: [String: Cotta.Piece]? = nil }
+    private struct Saved: Codable { var name: String? = nil; var project: Project; var measured: [Double]? = nil; var reference: Project? = nil; var takes: [Take]? = nil; var diary: [Leaf]? = nil; var pieces: [String: Cotta.Piece]? = nil; var speakers: [SpeakerModel]? = nil; var amps: [AmpModel]? = nil }
     private struct Key: Equatable { var poly: [Pt]; var drops: [Drop]?; var ceiling: Ceiling; var mats: [Mat]; var made: [String: String]?; var solid: [Furniture]; var pads: [AcousticPanel]; var ear: Pt; var z: [Double]; var holes: [Opening]; var damp: Double; var speed: Double }
     struct Entry: Identifiable, Equatable { var id: String; var name: String; var car = false }
     private static let folder = URL.documentsDirectory.appending(path: "progetti")
@@ -209,7 +209,7 @@ struct Favorite: Codable, Identifiable {
     private let demo = CommandLine.arguments.contains("-demo")
 
     init() {
-        stop.pointee = 0; let fm = FileManager.default; try? fm.createDirectory(at: Self.folder, withIntermediateDirectories: true)
+        stop.pointee = 0; Cotta.recall(); let fm = FileManager.default; try? fm.createDirectory(at: Self.folder, withIntermediateDirectories: true)
         // Il progetto unico delle versioni vecchie diventa il primo dell'elenco.
         let old = URL.documentsDirectory.appending(path: "progetto.json"); if !demo, fm.fileExists(atPath: old.path(percentEncoded: false)) { try? fm.moveItem(at: old, to: Self.file("primo")) }
         if demo { entries = [Entry(id: "demo", name: L("La mia stanza"))]; current = "demo" } else {
@@ -291,7 +291,7 @@ struct Favorite: Codable, Identifiable {
     /// File da mandare a un amico.
     func export() -> URL? {
         let safe = name.map { $0.isLetter || $0.isNumber || $0 == " " ? $0 : "-" }, u = URL.temporaryDirectory.appending(path: String(safe) + ".sala")
-        guard let d = try? JSONEncoder().encode(Saved(name: name, project: project, reference: reference, takes: takes, diary: diary, pieces: Cotta.pieces(project.room))) else { return nil }; do { try d.write(to: u, options: .atomic); return u } catch { return nil }
+        guard let d = try? JSONEncoder().encode(Saved(name: name, project: project, reference: reference, takes: takes, diary: diary, pieces: Cotta.pieces(project))) else { return nil }; do { try d.write(to: u, options: .atomic); return u } catch { return nil }
     }
     var problem: String?
     private(set) var opening = false
@@ -318,7 +318,7 @@ struct Favorite: Codable, Identifiable {
                         return (["Importazione bloccata"] + errors + r.warnings.map { "🟡 " + $0 }).joined(separator:"\n")
                     } ?? L("Questo file non è un progetto di Sala.") }; return
                 }
-                var q = s; if let m = s.pieces { Cotta.keep(m); q.pieces = nil }; q.project.invite(); q.name = self.free(s.name ?? L("Progetto ricevuto")); self.panel = nil; self.add(q)
+                var q = s; Cotta.welcome(s.project, s.speakers ?? [], s.amps ?? [], s.pieces ?? [:]); q.pieces = nil; q.speakers = nil; q.amps = nil; q.project.invite(); q.name = self.free(s.name ?? L("Progetto ricevuto")); self.panel = nil; self.add(q)
                 if let report {
                     var warnings = report.warnings
                     if report.room?.speakers.contains(where: { $0.role == .surround }) == true {
@@ -340,7 +340,7 @@ struct Favorite: Codable, Identifiable {
         if let r = (old as? [String: Any])?["reference"] as? [String: Any], let p = (base as? [String: Any])?["project"] { all["reference"] = merge(p, r) }
         guard let j = try? JSONSerialization.data(withJSONObject: all) else { return nil }; guard var r = try? JSONDecoder().decode(Saved.self, from: j) else { return nil }
         // Le casse del catalogo prendono sempre i dati aggiornati.
-        if let m = Catalog.speakers.first(where: { $0.id == r.project.speaker.id }) { r.project.speaker = m }; if let k = r.project.subModel, let m = Catalog.subs.first(where: { $0.id == k.id }) { r.project.subModel = m }; return r
+        r.project.adopt(); if let m = Catalog.built.first(where: { $0.id == r.project.speaker.id }) { r.project.speaker = m }; if let k = r.project.subModel, let m = Catalog.built.first(where: { $0.id == k.id }) { r.project.subModel = m }; return r
     }
     /// Cosa si sta guardando: un pannello solo alla volta, stesso posto per tutto.
     var panel: Panel?

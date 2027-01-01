@@ -102,6 +102,7 @@ Cayin;CS-55A;v;2;40;40;360;180;334;v
 Line Magnetic;LM-845IA;v;2;22;22;451;250;362;
 Audio Research;VSi75;v;2;75;75;420;270;400;
 Audio Research;Reference 160 S;v;2;140;140;483;254;470;
+Audio Research;Classic 120 (2 mono);v;2;110;110;480;220;400;v
 Rogue Audio;Sphinx V3;i;2;100;200;394;140;432;
 Rogue Audio;Cronus Magnum III;v;2;100;100;457;178;400;
 Pass Labs;INT-25;i;2;25;0;432;152;455;v

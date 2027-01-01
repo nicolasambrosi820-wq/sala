@@ -13,6 +13,7 @@ Adam_Audio_T5V nero
 Adam_Audio_T7V nero
 Adam_Audio_T8V nero
 Arcam_SA20 nero
+Audio_Research_Classic_120_2_mono nero
 Audioengine_A2 bianco
 Audioengine_A5 bianco
 Audiolab_6000A nero
@@ -206,6 +207,7 @@ Kali_Audio_LP_6 nero
 Klipsch_Cornwall_IV legno
 Klipsch_Forte_IV legno
 Klipsch_Heresy_IV legno
+Klipsch_La_Scala_AL5 legno
 Klipsch_RP_400M legno
 Klipsch_RP_5000F legno
 Klipsch_RP_500C legno

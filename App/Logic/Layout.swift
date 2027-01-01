@@ -72,7 +72,7 @@ extension Project {
         } }
         // A pochi centimetri dal muro non passano nemmeno i cavi: si propone solo se nella stanza non c'è un altro posto.
         // Se così il triangolo viene troppo largo o storto, meglio vicino al muro.
-        let free = o.filter { $0.0.airAround.back >= 0.18 }, all = free.contains { $0.0.wrong == nil } ? free : o
+        let free = o.filter { $0.0.airAround.back >= nearest }, all = free.contains { $0.0.wrong == nil } ? free : o
         // Se c'è un posto con l'angolo giusto non se ne propone uno che il controllo della scena boccia subito dopo.
         let good = all.filter { let q = $0.0, w = hypot(q.speakers[0].x - q.speakers[1].x, q.speakers[0].y - q.speakers[1].y), d = hypot(q.speakers[0].x - q.ear.x, q.speakers[0].y - q.ear.y), g = 2 * asin(min(1, w / 2 / d)) * 180 / .pi; return g >= 45 && g <= 68.4 && q.wrong == nil }; return good.isEmpty ? all : good
     }
@@ -106,7 +106,7 @@ extension Project {
             for q in t.places(tight:tight).sorted(by:{ $0.cost < $1.cost }).prefix(60) { evaluate(q,margin:0) }
             if let seed = best {
                 for q in t.places(tight:tight,near:seed) where q.p.wrong == nil && q.p.heights == seed.heights {
-                    if seed.airAround.back >= 0.18 && q.p.airAround.back < 0.18 { continue }
+                    if seed.airAround.back >= nearest && q.p.airAround.back < nearest { continue }
                     evaluate(q,margin:0.1)
                 }
             }
@@ -184,10 +184,13 @@ extension Project {
         for s in speakers { let r: Double = fan.reduce(0) { $0 + min(1.2 + b.d / 2, ray(s, ($1.x, $1.y)) * $1.k) } / 5, q: Double = ray(s, (-v.y, v.x)), z: Double = ray(s, (v.y, -v.x)); back = min(back, r - b.d / 2); side = min(side, min(q, z) - b.w / 2) }
         return (max(0, back), max(0, side))
     }
+    /// Chi le fa dice di tenerle vicino a muri e angoli (`muro` nel catalogo, solo se sta scritto nel manuale): lì non si chiede aria. I bassi li giudica comunque la simulazione.
+    var wallMade: Bool { speaker.look?.split(separator: " ").contains("muro") == true }
+    private var nearest: Double { wallMade ? 0.08 : 0.18 }
     /// Quanta aria serve: mezzo metro per una torre, meno per le casse piccole, pochissima per i monitor attivi. In una stanza piccola si chiede quello che si può.
     var airNeed: (back: Double, side: Double) {
         guard speakers.count == 2, car == nil, flush != true, support(.speaker(0)) == nil else { return (0, 0) }; let v = look, deep = ray(ear, v) + ray(ear, (-v.x, -v.y)), wide = ray(ear, (-v.y, v.x)) + ray(ear, (v.y, -v.x))
-        let w: Double = speaker.active && speaker.form != "f" ? 0.15 : speaker.form == "f" ? 0.5 : speaker.h > 320 ? 0.35 : 0.25; return (min(w, deep * 0.12), min(speaker.form == "f" ? 0.5 : 0.35, wide * 0.1))
+        if wallMade { return (0.1, 0.1) }; let w: Double = speaker.active && speaker.form != "f" ? 0.15 : speaker.form == "f" ? 0.5 : speaker.h > 320 ? 0.35 : 0.25; return (min(w, deep * 0.12), min(speaker.form == "f" ? 0.5 : 0.35, wide * 0.1))
     }
     /// Da 0, c'è tutta l'aria che serve, a 1, appoggiate al muro. Dietro conta di più.
     var cramped: Double {

@@ -155,6 +155,8 @@ extension SpeakerModel {
     /// Come si dividono il lavoro: un medio tutto per le voci è il meglio, un cono grande che sale fino al tweeter è il peggio.
     var waysPoints: Int {
         let c = cones.filter { $0.kind == nil && $0.mm > 60 || $0.kind == .coax }, m = c.map(\.mm).max() ?? 0, guide = cones.contains { $0.kind == .horn || $0.kind == .guide }
+        // Le trombe di misure diverse si dividono il lavoro: la più grande fa le voci.
+        if Set(cones.filter { $0.kind == .horn }.map(\.mm)).count > 1, !c.isEmpty { return 100 }
         if c.contains(where: { $0.mm < m * 0.9 }) || c.contains(where: { $0.kind == .coax }) && c.contains(where: { $0.kind == nil }) { return 100 }
         if c.contains(where: { $0.kind == .coax }) { return 86 }; return min(100, (m <= 170 ? 76 : m <= 215 ? 64 : 54) + (guide ? 12 : 0))
     }

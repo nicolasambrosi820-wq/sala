@@ -533,7 +533,7 @@ struct AmpPage: View {
             }
             Section { NavigationLink { AmpCatalog() } label: { IconRow(title: p.amp.model?.label ?? L("Scegli il tuo"), detail: p.amp.model == nil ? L("\(Amps.all.count) modelli") : L("\(p.amp.channels) canali da \(num(p.amp.watt, 0)) W"), icon: "amplifier") } }
             if p.amp.model != nil {
-                Section { Picker(L("Dove sta"), selection: Binding(get: { p.amp.place ?? "" }, set: { v in withAnimation { store.edit { $0.amp.place = v.isEmpty ? nil : v } } })) { Text(L("Scegli tu")).tag(""); ForEach(p.ampPlaces) { f in Text(f.name).tag(f.id) }; Text(L("Per terra")).tag("terra") } } footer: { Text(p.ampPlaces.isEmpty ? L("Su nessun mobile c'è posto: togli qualcosa o mettine uno più grande.") : L("Da solo lo metto sul mobile della TV, vicino alle casse.")).font(.footnote).foregroundStyle(Theme.soft) }
+                Section { Picker(L("Dove sta"), selection: Binding(get: { p.amp.place ?? "" }, set: { v in withAnimation { store.edit { $0.amp.place = v.isEmpty ? nil : v } } })) { Text(L("Scegli tu")).tag(""); if p.ampInside { Text(L("Già nel mobile")).tag("mobile") }; ForEach(p.ampPlaces) { f in Text(f.name).tag(f.id) }; Text(L("Per terra")).tag("terra") } } footer: { Text(p.ampPlaces.isEmpty ? L("Su nessun mobile c'è posto: togli qualcosa o mettine uno più grande.") : L("Da solo lo metto sul mobile della TV, vicino alle casse.")).font(.footnote).foregroundStyle(Theme.soft) }
             }
             if let q = p.lead { Section { LabeledContent(L("Sezione giusta"), value: "\(num(q.mm, q.mm < 3 ? 1 : 0)) mm²"); LabeledContent(L("Si perde nel cavo"), value: "\(num(q.loss, 2)) dB") } header: { Text(L("Cavo delle casse")) } footer: { Text(q.enough ? L("Rame, per \(num(q.metres, 1)) m e casse da \(num(q.ohm, 0)) Ω. Più grosso o più caro non si sente.") : L("È un cavo molto lungo: avvicina l'ampli alle casse.")).font(.footnote).foregroundStyle(Theme.soft) } }
             if let l = p.cable(0), let r = p.cable(1) { Section { LabeledContent(L("Cavo a sinistra"), value: Units.turn("\(num(l, 1)) m")); LabeledContent(L("Cavo a destra"), value: Units.turn("\(num(r, 1)) m")) } footer: { Text(L("Seguendo i muri, col margine già dentro. Prendili lunghi uguali: \(num(max(l, r), 1)) m per parte.")).font(.footnote).foregroundStyle(Theme.soft) } }
@@ -724,7 +724,7 @@ struct Portrait: View {
     private static func image(_ m: SpeakerModel) -> UIImage? { photo(m.full) }
     static func photo(_ full: String) -> UIImage? {
         let n = file(full); if let i = kept.object(forKey: n as NSString) { return i }
-        guard let u = Bundle.main.url(forResource: n, withExtension: "webp"), let i = UIImage(contentsOfFile: u.path(percentEncoded: false)) else { return nil }; kept.setObject(i, forKey: n as NSString); return i
+        guard let u = Bundle.main.url(forResource: n, withExtension: "webp"), let i = UIImage(contentsOfFile: u.path(percentEncoded: false)) else { return Cotta.photo(n) }; kept.setObject(i, forKey: n as NSString); return i
     }
 }
 /// Il frontale in piccolo, disegnato dalle misure: così riconosci la tua a colpo d'occhio.
