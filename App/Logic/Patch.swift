@@ -26,7 +26,7 @@ struct Patch: Equatable {
 }
 
 extension Wire {
-    var parts: [Spinotto.Part] { switch kind { case .segnale: [.bianco, .rosso]; case .casse: [.piu, .meno]; default: [.solo] } }
+    var parts: [Spinotto.Part] { if let single { return [single] }; return switch kind { case .segnale: [.bianco, .rosso]; case .casse: [.piu, .meno]; default: [.solo] } }
     var shape: Forma { switch kind { case .segnale, .sub: .rca; case .casse: .morsetto; case .massa: .massa; case .corrente: .corrente } }
     /// Guarda il segnale invece di darlo: prende da un'uscita.
     var taps: Bool { ["spettro", "vu", "cuffie", "eq"].contains(id) }
@@ -46,12 +46,15 @@ extension Project {
         func at(_ k: String, _ x: Double) -> (String, SIMD2<Double>) { (k, SIMD2(w * x, y)) }
         switch q {
         case .giradischi: return [("out", SIMD2(-w * 0.24, 0.05)), ("gnd", SIMD2(-w * 0.35, 0.05))]
+        case .ampli where amp.model?.bare == true: return twin ? [at("in", 0.3), at("cassa0", 0), at("ac", -0.4)] : [at("in", 0.36), at("cassa0", 0.05), at("cassa1", -0.24), at("ac", -0.42)]
+        case .gemello where amp.model?.bare != true: return [at("in", 0.3), at("cassa1", 0), at("ac", -0.4)]
+        case .gemello: return [at("in", 0.3), at("cassa1", 0), at("ac", -0.4)]
         case .ampli, .pre:
             let into = wires.filter { $0.to == .gear(q) && $0.kind == .segnale && $0.id != "phono" && $0.id != "cd" }, lines = max(1, into.filter { !$0.taps }.count), recs = max(1, into.filter(\.taps).count)
             var k = ["gnd", "phono", "cd", "in"]; for n in 1..<max(2, lines) where n < lines { k.append("linea\(n + 1)") }
             k.append("rec"); for n in 1..<max(2, recs) where n < recs { k.append("rec\(n + 1)") }; k += ["sub", "out"]
             let end = q == .pre ? -0.28 : 0.01, step = (0.42 - end) / Double(k.count - 1); var o = k.enumerated().map { at($0.element, 0.42 - Double($0.offset) * step) }
-            if q == .ampli { o += [at("cassa0", -0.11), at("cassa1", -0.27)] }; o.append(at("ac", -0.42)); return o
+            if q == .ampli { o += twin ? [at("cassa0", -0.18)] : [at("cassa0", -0.11), at("cassa1", -0.27)] }; o.append(at("ac", -0.42)); return o
         case .finale: return [at("in", 0.36), at("cassa0", 0.05), at("cassa1", -0.24), at("ac", -0.42)]
         case .phono: return [at("phono", 0.3), at("gnd", 0), at("out", -0.3)]
         case .dac, .eq, .cassette, .bobine, .minidisc: return [at("in", 0.28), at("out", 0.08)]
@@ -105,16 +108,16 @@ extension Project {
                 if a.gear != b.gear || a.key != b.key { put(.ritorno, w, L("\(w.title): fili mescolati"), L("Rosso e nero sono su due uscite diverse. Con molti ampli si rischia un guasto: spegni subito.")); continue }
                 if a.key != home.key { crossed.append(w) }; if a.part == .meno { turned.append(w) }
             case .segnale:
-                if gone == 2 { if w.taps { put(.fermo, w, L("\(w.title): fermo"), L("Non gli arriva il segnale: il suo cavo va su Rec Out.")) } else { put(.muto, w, L("\(w.title): non si sente"), L("Il suo cavo è staccato.")) }; continue }
+                if gone == at.count { if w.taps { put(.fermo, w, L("\(w.title): fermo"), L("Non gli arriva il segnale: il suo cavo va su Rec Out.")) } else { put(.muto, w, L("\(w.title): non si sente"), L("Il suo cavo è staccato.")) }; continue }
                 if gone == 1 { put(.meta, w, L("\(w.title): suona da una parte sola"), L("Uno dei due spinotti è staccato.")); continue }
-                guard let a = at[0], let b = at[1] else { continue }
+                guard let a = at[0], let b = at[at.count - 1] else { continue }
                 if a.gear != b.gear || a.key != b.key { put(.meta, w, L("\(w.title): suona da una parte sola"), L("I due spinotti sono su prese diverse. Vanno insieme, uno sopra l'altro.")); continue }
                 if a.gear != home.gear { put(.altrove, w, L("\(w.title): non si sente"), L("Il cavo va su \(home.gear.name), non su \(a.gear.name).")); continue }
                 if Socket.line(home.key), a.key == "phono" { put(.forte, w, L("\(w.title): fortissimo e distorto"), L("È nell'ingresso Phono, fatto per il segnale piccolissimo del giradischi. Spostalo su un ingresso di linea.")); continue }
                 if home.key == "phono", Socket.line(a.key) { put(.piano, w, L("Giradischi: pianissimo e senza bassi"), L("È in un ingresso di linea. Il segnale della puntina è piccolissimo: serve l'ingresso Phono.")); continue }
                 let same = a.key == home.key || Socket.line(a.key) && Socket.line(home.key) || Socket.rec(a.key) && Socket.rec(home.key)
                 if !same { if w.taps { put(.fermo, w, L("\(w.title): fermo"), L("È su una presa sbagliata: vuole l'uscita Rec Out.")) } else { put(.uscita, w, L("\(w.title): non si sente"), L("Il cavo è su un'uscita. Un'uscita dà il segnale, non lo riceve: serve un ingresso.")) }; continue }
-                if a.part == .rosso { put(.lati, w, L("\(w.title): destra e sinistra scambiate"), L("Il bianco è la sinistra, il rosso la destra. Scambia i due spinotti.")) }
+                if a.part == .rosso, w.single == nil { put(.lati, w, L("\(w.title): destra e sinistra scambiate"), L("Il bianco è la sinistra, il rosso la destra. Scambia i due spinotti.")) }
             }
         }
         if let w = turned.first {
@@ -135,7 +138,7 @@ extension Project {
         for w in pluggable(f) {
             let t = w.parts.map { Spinotto(wire: w.id, part: $0).id }; if t.count == 2 { swap(t[0], t[1]) }
             if w.kind == .massa || w.kind == .sub { var o = good; o[t[0]] = nil; l.append(o) }
-            if w.kind == .segnale { var o = good; o[t[1]] = nil; l.append(o) }
+            if w.kind == .segnale { var o = good; o[t[t.count - 1]] = nil; l.append(o) }
         }
         for (a, b) in [("phono", "cd"), ("cassa0", "cassa1")] { if let x = pluggable(f).first(where: { $0.id == a }), good[b + "." + x.parts[0].rawValue] != nil { var o = good; for p in x.parts { let i = a + "." + p.rawValue, j = b + "." + p.rawValue; o[i] = good[j]; o[j] = good[i] }; l.append(o) } }
         l = l.filter { !faults(f, $0).isEmpty }; guard !l.isEmpty else { return nil }; return Patch(game: true, placed: l[((roll % l.count) + l.count) % l.count])

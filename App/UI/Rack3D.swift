@@ -126,7 +126,7 @@ extension Objects3D {
     }
     /// Un apparecchio, appoggiato con la base a zero.
     static func gear(_ q: Gear, _ p: Project, _ own: Bool, _ vinyl: Vinyl?, _ tone: Int? = nil) -> SCNNode? {
-        switch q { case .vuoto: nil; case .giradischi: deck(p.turntable, p.deckHue, vinyl); case .ampli: (own ? p.amp.model.map(amp) : nil) ?? hifi(q, tone); case .vinili: Stock.piece("g_" + q.rawValue); default: p.unit(q).map { unit($0, tone ?? $0.tones.first ?? 0) } ?? hifi(q, tone) }
+        switch q { case .vuoto: nil; case .giradischi: deck(p.turntable, p.deckHue, vinyl); case .ampli, .gemello: (own ? p.amp.model.map(amp) : nil) ?? hifi(.ampli, tone); case .vinili: Stock.piece("g_" + q.rawValue); default: p.unit(q).map { unit($0, tone ?? $0.tones.first ?? 0) } ?? hifi(q, tone) }
     }
 
     // MARK: Dietro
@@ -189,7 +189,7 @@ final class RackView: StageView {
     var onSwap: (Int, Int) -> Void = { _, _ in }, onSlot: (Int?) -> Void = { _ in }, onWire: (String) -> Void = { _ in }
     private var f: Furniture?, p: Project?, sig = "", nodes: [Int: SCNNode] = [:], cables = SCNNode(), wireSig = "", behind = false, framed = false, size = CGSize.zero, glow: SCNNode?, held: (n: Int, at: SCNVector3, dz: Double)?, aimed: Int?
     func show(_ f: Furniture, _ p: Project, back: Bool, wire: String?, slot: Int?, vinyl: Vinyl?, awake: Set<Gear>? = nil, patch q: Patch? = nil, help: Bool = false) {
-        let s = "\(f.frame)\(f.w)\(f.d)\(f.h)\(f.color ?? 0)\(f.racks)\(f.toneKey)\(f.liveKey)\(p.turntable.id)\(p.deckHue ?? 0)\(p.unitKey)\(p.amp.model?.id ?? "")\(p.amp.model.map { Cotta.ready($0) } ?? true)\(vinyl?.id.uuidString ?? "")\(vinyl?.cover == nil)\(Surf.night)", first = self.f == nil, resized = self.f.map { $0.w != f.w || $0.h != f.h } ?? true
+        let s = "\(f.frame)\(f.w)\(f.d)\(f.h)\(f.color ?? 0)\(f.racks)\(f.toneKey)\(f.liveKey)\(p.turntable.id)\(p.deckHue ?? 0)\(p.unitKey)\(p.amp.model?.id ?? "")\(p.amp.model.map { Cotta.ready($0) } ?? true)\(p.twin)\(f.made ?? "")\(vinyl?.id.uuidString ?? "")\(vinyl?.cover == nil)\(Surf.night)", first = self.f == nil, resized = self.f.map { $0.w != f.w || $0.h != f.h } ?? true
         self.f = f; self.p = p
         if s != sig { sig = s; wireSig = ""; build(f, p, vinyl); if !first, framed, resized { frame(animated: true) } }
         let sat = patching == nil; patching = back ? q : nil; if patching == nil { focus = nil }
@@ -199,11 +199,11 @@ final class RackView: StageView {
         mark(back || awake != nil ? nil : slot); setNeedsDisplay()
     }
     private func build(_ f: Furniture, _ p: Project, _ vinyl: Vinyl?) {
-        world.childNodes.forEach { $0.removeFromParentNode() }; nodes = [:]; Gloss.current = .studio; world.addChildNode(f.frame == .classico ? Objects3D.furniture(f) : Objects3D.cabinet(f)); let s = f.slots
+        world.childNodes.forEach { $0.removeFromParentNode() }; nodes = [:]; lastLit = [:]; Gloss.current = .studio; world.addChildNode(f.made.flatMap(Cotta.piece) ?? (f.frame == .classico ? Objects3D.furniture(f) : Objects3D.cabinet(f))); let s = f.slots
         // Chi non ci sta si vede trasparente: è il posto che manca, non un ampli che buca il ripiano.
         let bad = Set(p.rackNotes(f).filter { $0.bad }.map { $0.id })
         for (n, q) in f.racks.enumerated() where s.indices.contains(n) {
-            guard let g = Objects3D.gear(q, p, true, vinyl, p.tone(q, in: f)) else { continue }; let o = SCNNode(); o.name = "posto \(n)"; o.addChildNode(g); if let m = q.media { g.name = "raccolta " + m.rawValue }; let b = p.bulk(q), z = q == .ampli ? max(-0.02, min(0, (f.d - b.d) / 2 - 0.01)) : 0; let ahead = p.forward(q, in: f), dim = Objects3D.blob(b.w, b.d, 0.03, 0.4); dim.position = SCNVector3(0, 0.0012, 0); dim.castsShadow = false; o.addChildNode(dim); if let r = Objects3D.rear(q, p) { o.addChildNode(r) }; o.position = SCNVector3(s[n].x, s[n].y, z + ahead); if bad.contains(n) { o.opacity = 0.45 }; world.addChildNode(o); nodes[n] = o
+            guard let g = Objects3D.gear(q, p, true, vinyl, p.tone(q, in: f)) else { continue }; let o = SCNNode(); o.name = "posto \(n)"; o.addChildNode(g); if let m = q.media { g.name = "raccolta " + m.rawValue }; if !p.isOn(q) { Objects3D.sleep(g, deck: q == .giradischi) }; let b = p.bulk(q), z = q.power ? max(-0.02, min(0, (f.d - b.d) / 2 - 0.01)) : 0; let ahead = p.forward(q, in: f), dim = Objects3D.blob(b.w, b.d, 0.03, 0.4); dim.position = SCNVector3(0, 0.0012, 0); dim.castsShadow = false; o.addChildNode(dim); if let r = Objects3D.rear(q, p) { o.addChildNode(r) }; o.position = SCNVector3(s[n].x, s[n].y, z + ahead); if bad.contains(n) { o.opacity = 0.45 }; world.addChildNode(o); nodes[n] = o
         }
         world.addChildNode(cables); let R = max(f.w, f.h + 0.2) * 0.85; aimSun(SIMD3(0, f.h / 2, 0), R)
     }
@@ -317,16 +317,23 @@ final class RackView: StageView {
     private func shut() { guard let t = tray, let p else { return }; step = 2; onStep(2); t.removeAllActions(); t.runAction(soft(.move(to: SCNVector3(0, t.position.y, Float(p.bulk(.cd).d / 2 - 0.082)), duration: 0.6))); thud(0.6); after(1.8) { [weak self] in self?.finished() } }
     // MARK: Accendere
     var onWake: (Gear) -> Void = { _ in }
-    private var awake: Set<Gear>?, awakeKey = ""
+    private var awake: Set<Gear>?, awakeKey = "", lastLit: [Int: Bool] = [:]
     /// Spento: schermi neri e lucina rossa. Acceso: tutto s'illumina e il piatto gira.
     private func lights(_ on: Set<Gear>?) {
         guard let f, let p else { return }
-        for (n, o) in nodes { let q = f.racks[n]; guard q.wakes != nil else { continue }; let lit = on?.contains(q) ?? true, slow = on != nil && q == .ampli && p.amp.model?.kind == .valvole // le valvole si scaldano piano
+        for (n, o) in nodes { let q = f.racks[n]; guard q.wakes != nil else { continue }; let lit = on?.contains(q) ?? p.isOn(q), same = lastLit[n] == lit && on != nil, slow = on != nil && q.power && p.amp.model?.kind == .valvole // le valvole si scaldano piano
+            if same { continue }; lastLit[n] = on == nil ? nil : lit
             o.enumerateChildNodes { c, _ in
-                if c.name == "lucina" { c.removeFromParentNode(); return }; if c.name == "piatto" { c.removeAllActions(); if on != nil, lit { let a = SCNAction.rotateBy(x: 0, y: -1.2, z: 0, duration: 0.7); a.timingMode = .easeIn; c.runAction(.sequence([a, .repeatForever(.rotateBy(x: 0, y: -2 * .pi, z: 0, duration: 60 / 33.333))])) }; return }
-                guard let m = c.geometry?.firstMaterial, m.name != Gloss.solid, m.lightingModel == .constant, c.position.z > 0 || q == .giradischi else { return }; c.removeAllActions(); c.runAction(.sequence([.wait(duration: lit && on != nil ? 0.25 : 0), .fadeOpacity(to: lit ? 1 : 0.04, duration: lit && slow ? 5 : 0.5)]))
+                if let u = c as? Objects3D.Lume { u.isHidden = !lit; return }
+                if c.name == "piatto" {
+                    // Il motore parte piano e, quando spegni, il piatto si ferma per inerzia.
+                    let ran = c.action(forKey: "giro") != nil; c.removeAllActions(); if on != nil, lit { let a = SCNAction.rotateBy(x: 0, y: -1.6, z: 0, duration: 1.1); a.timingMode = .easeIn; c.runAction(.sequence([a, .repeatForever(.rotateBy(x: 0, y: -2 * .pi, z: 0, duration: 60 / 33.333))]), forKey: "giro") } else if ran { let a = SCNAction.rotateBy(x: 0, y: -2.6, z: 0, duration: 1.9); a.timingMode = .easeOut; c.runAction(a) }; return
+                }
+                guard Objects3D.bright(c, deck: q == .giradischi) else { return }; c.removeAllActions(); guard on != nil else { c.opacity = lit ? 1 : 0.03; return }
+                // Scatta il relè, la spia arriva un attimo dopo; gli strumenti e i filamenti si scaldano.
+                guard lit else { c.runAction(.fadeOpacity(to: 0.03, duration: slow ? 1.6 : 0.35)); return }; guard c.opacity < 0.9 else { return }
+                c.runAction(slow ? .sequence([.wait(duration: 0.3), .fadeOpacity(to: 0.3, duration: 1.6), .fadeOpacity(to: 1, duration: 3.6)]) : .sequence([.wait(duration: 0.28), .fadeOpacity(to: 0.75, duration: 0.05), .fadeOpacity(to: 0.35, duration: 0.07), .fadeOpacity(to: 1, duration: 0.35)]))
             }
-            guard on != nil else { continue }; let b = p.bulk(q), m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = UIColor(hex: lit ? 0x6BE08A : 0xC0392B); let g = SCNNode(SCNSphere(radius: 0.0045), Double(-b.w * 0.44), max(0.016, b.h * 0.16), b.d / 2 + (q == .giradischi ? -0.02 : 0.004)); g.name = "lucina"; g.castsShadow = false; o.addChildNode(g)
         }
         let run = riting != nil || on != nil; rendersContinuously = run; isPlaying = run
     }

@@ -9,16 +9,23 @@ extension Gear {
     var wakes: Int? {
         switch self {
         case .corrente: 0; case .giradischi, .cd, .streamer, .tuner, .cassette, .bobine, .minidisc, .video, .server: 1
-        case .phono, .dac, .eq, .spettro, .vu: 2; case .pre: 3; case .ampli, .finale, .cuffie: 4; default: nil }
+        case .phono, .dac, .eq, .spettro, .vu: 2; case .pre: 3; case .ampli, .gemello, .finale, .cuffie: 4; default: nil }
     }
 }
 extension Furniture {
     /// Quello che si accende in questo mobile, nell'ordine giusto.
     var sleepers: [Gear] { racks.enumerated().filter { $0.element.wakes != nil }.sorted { ($0.element.wakes ?? 0, $0.offset) < ($1.element.wakes ?? 0, $1.offset) }.map(\.element) }
+    /// Per spegnere si va al contrario: prima chi muove le casse.
+    func late(_ q: Gear, _ on: Set<Gear>) -> Bool { (q.wakes ?? 9) < 4 && sleepers.contains { $0.wakes == 4 && on.contains($0) } }
     /// Acceso troppo presto: c'è ancora spento qualcosa che va prima di chi muove le casse.
     func early(_ q: Gear, _ on: Set<Gear>) -> Bool { q.wakes == 4 && sleepers.contains { ($0.wakes ?? 9) < 4 && !on.contains($0) } }
 }
 extension Project {
+    /// Acceso o spento: resta così anche quando chiudi l'app.
+    func isOn(_ g: Gear) -> Bool { off?.contains(g.rawValue) != true }
+    mutating func power(_ g: Gear, _ on: Bool) { var s = Set(off ?? []); if on { s.remove(g.rawValue) } else { s.insert(g.rawValue) }; off = s.isEmpty ? nil : s.sorted() }
+    /// Chi è acceso in questo mobile.
+    func running(_ f: Furniture) -> Set<Gear> { Set(f.sleepers.filter(isOn)) }
     /// I cavi di questo mobile che si possono attaccare a mano: almeno un capo sta su un suo apparecchio.
     func pluggable(_ f: Furniture) -> [Wire] { wires.filter { goal($0, f) != nil } }
     /// L'apparecchio e la presa dove va il capo libero.

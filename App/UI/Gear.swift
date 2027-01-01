@@ -11,7 +11,14 @@ extension Store {
     /// Mette su un disco, un CD o una cassetta col dito, da vicino, poi si allarga sulla sala. Con VoiceOver, che non può trascinare, si va subito in sala.
     func wake(_ q: Gear) {
         guard var on = awake, let f = project.room.furniture.first(where: { $0.id == rack }) else { return }; UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
-        withAnimation(.sala) { hint = nil; if on.contains(q) { on.remove(q) } else { if f.early(q, on) { hint = L("\(q.name) va per ultimo: così le casse non fanno il botto.") }; on.insert(q) }; awake = on }
+        withAnimation(.sala) { hint = nil; if on.contains(q) { if f.late(q, on) { hint = L("Prima spegni chi muove le casse: se no senti un colpo.") }; on.remove(q) } else { if f.early(q, on) { hint = L("\(q.name) va per ultimo: così le casse non fanno il botto.") }; on.insert(q) }; awake = on }; style { $0.power(q, on.contains(q)) }
+    }
+    /// Apre i comandi dell'accensione. `fresh`: si parte da tutto spento.
+    func powerUp(fresh: Bool = false) { guard let f = project.room.furniture.first(where: { $0.id == rack }) else { return }; hint = nil; if fresh { style { p in for q in f.sleepers { p.power(q, false) } } }; awake = project.running(f) }
+    /// Accende o spegne tutto il mobile, uno per volta e nell'ordine giusto.
+    func powerAll(_ on: Bool) {
+        guard let f = project.room.furniture.first(where: { $0.id == rack }), let now = awake else { return }; let l = on ? f.sleepers.filter { !now.contains($0) } : f.sleepers.reversed().filter { now.contains($0) }
+        Task { for q in l { guard let a = awake, a.contains(q) != on else { continue }; wake(q); try? await Task.sleep(for: .milliseconds(520)) } }
     }
     /// Uno spinotto in una presa. Se era occupata, i due si scambiano; se non entra resta dov'era.
     func plug(_ t: Spinotto, _ h: Foro?, _ bad: String?) {
@@ -24,12 +31,12 @@ extension Store {
     }
     func startRite(_ m: Media, _ k: Rite = .metti) {
         if !project.room.furniture.contains(where: { $0.racks.contains(m.player) }) { edit { _ = $0.bring(m.player) } }
-        guard !UIAccessibility.isVoiceOverRunning, let f = project.room.furniture.first(where: { $0.racks.contains(m.player) }) else { if k == .pulisci { riteKind = k; endRite() } else { startEvening() }; return }; evening = false; openRack(f.id); riteStep = 0; riteKind = k; rite = m
+        guard !UIAccessibility.isVoiceOverRunning, let f = project.room.furniture.first(where: { $0.racks.contains(m.player) }) else { if k == .pulisci { riteKind = k; endRite() } else { startEvening() }; return }; evening = false; style { $0.power(m.player, true) }; openRack(f.id); riteStep = 0; riteKind = k; rite = m
     }
     func closeRack() { rite = nil; awake = nil; patch = nil; showing = false; hint = nil; rack = nil; slot = nil; behind = false; wire = nil }
     /// Cambia solo l'aspetto: niente da ricalcolare.
     func setMood(_ f: (inout Mood) -> Void) { var m = project.mood ?? Mood(); f(&m); style { $0.mood = m == Mood() ? nil : m } }
-    func startEvening() { panel = nil; back = nil; selected = nil; arranging = false; top = false; sit(false); closeRack(); evening = true }
+    func startEvening() { if project.off != nil { style { $0.off = nil } }; panel = nil; back = nil; selected = nil; arranging = false; top = false; sit(false); closeRack(); evening = true }
     /// Passa dall'impianto vero ai sogni e ritorno.
     func dream(_ on: Bool) { selected = nil; edit { $0.dream(on) } }
     var dreaming: Bool { project.dreaming == true }
@@ -248,12 +255,13 @@ struct RackCard: View {
         let next = f.sleepers.first { !on.contains($0) }
         return Card {
             VStack(alignment: .leading, spacing: 4) {
-                Text(next.map { L("Accendi: \($0.name)") } ?? L("Tutto acceso")).font(.title3.weight(.bold)).foregroundStyle(Theme.ink)
-                Text(store.hint ?? (next == nil ? L("Per spegnere si fa il contrario: prima chi muove le casse.") : L("Tocca gli apparecchi. Prima le sorgenti, per ultimo chi muove le casse."))).font(.subheadline).foregroundStyle(store.hint == nil ? Theme.soft : Theme.near).fixedSize(horizontal: false, vertical: true)
+                Text(on.isEmpty ? L("Tutto spento") : next == nil ? L("Tutto acceso") : L("Accesi \(on.count) su \(f.sleepers.count)")).font(.title3.weight(.bold)).foregroundStyle(Theme.ink)
+                Text(store.hint ?? (next == nil ? L("Per spegnere si fa il contrario: prima chi muove le casse.") : L("Tocca un apparecchio per accenderlo o spegnerlo. Il prossimo è: \(next?.name ?? "")."))).font(.subheadline).foregroundStyle(store.hint == nil ? Theme.soft : Theme.near).fixedSize(horizontal: false, vertical: true)
             }
         } foot: {
             HStack(spacing: 10) {
-                if next == nil { BigButton(title: L("Comincia la serata"), icon: "play.fill") { store.startEvening() } } else { BigButton(title: L("Accendi tutto"), icon: "power", main: false) { let l = f.sleepers.filter { !on.contains($0) }; Task { for q in l { guard store.awake != nil else { return }; store.wake(q); try? await Task.sleep(for: .milliseconds(450)) } } } }
+                if next == nil { BigButton(title: L("Comincia la serata"), icon: "play.fill") { store.startEvening() } } else { BigButton(title: L("Accendi tutto"), icon: "power", main: false) { store.powerAll(true) } }
+                if !on.isEmpty { RoundKey(icon: "powersleep", name: L("Spegni tutto")) { store.powerAll(false) } }
                 RoundKey(icon: "xmark", name: L("Chiudi")) { withAnimation(.sala) { store.awake = nil; store.hint = nil } }
             }
         }
@@ -271,7 +279,7 @@ struct RackCard: View {
             }
         } foot: {
             HStack(spacing: 10) {
-                if won { ShareLink(item: CableCard(), preview: SharePreview(L("I miei cavi"))) { Image(systemName: "square.and.arrow.up").font(.body.weight(.semibold)).foregroundStyle(Theme.ink).frame(width: 48, height: 48).background(Theme.ink.opacity(0.07), in: .circle) }.buttonStyle(.plain).accessibilityLabel(Text(L("Condividi la foto dei cavi"))); RoundKey(icon: "magnifyingglass", name: L("Trova un altro errore")) { store.startPatch(f, game: true) }; BigButton(title: L("Accendi l'impianto"), icon: "power") { withAnimation(.sala) { store.patch = nil; store.behind = false; store.awake = [] } } }
+                if won { ShareLink(item: CableCard(), preview: SharePreview(L("I miei cavi"))) { Image(systemName: "square.and.arrow.up").font(.body.weight(.semibold)).foregroundStyle(Theme.ink).frame(width: 48, height: 48).background(Theme.ink.opacity(0.07), in: .circle) }.buttonStyle(.plain).accessibilityLabel(Text(L("Condividi la foto dei cavi"))); RoundKey(icon: "magnifyingglass", name: L("Trova un altro errore")) { store.startPatch(f, game: true) }; BigButton(title: L("Accendi l'impianto"), icon: "power") { withAnimation(.sala) { store.patch = nil; store.behind = false; store.powerUp(fresh: true) } } }
                 else {
                     RoundKey(icon: store.showing ? "lightbulb.fill" : "lightbulb", name: L("Mostrami dove va")) { withAnimation(.sala) { store.showing.toggle(); store.hint = nil } }
                     if q.placed.isEmpty { RoundKey(icon: "magnifyingglass", name: L("Trova l'errore")) { store.startPatch(f, game: true) } }
@@ -289,7 +297,8 @@ struct RackCard: View {
                 if let m = f.racks[s].media { Button { store.media = m; store.back = nil; store.panel = .records } label: { Text(L("Apri la collezione")).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.blue).frame(minHeight: 36).contentShape(.rect) }.buttonStyle(.plain) }
                 if p.unit(f.racks[s]).map({ $0.tones.count > 1 }) ?? f.racks[s].tinted { tones(f, f.racks[s]) }
                 if !Unit.of(f.racks[s]).isEmpty { Button { store.back = nil; store.panel = .units(f.racks[s]) } label: { Text(p.unit(f.racks[s])?.label ?? L("Scegli un modello vero")).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.blue).lineLimit(1).frame(minHeight: 36).contentShape(.rect) }.buttonStyle(.plain) }
-                if f.racks[s] == .giradischi || f.racks[s] == .ampli { Button { store.back = nil; store.panel = f.racks[s] == .ampli ? .pickAmp : .decks } label: { Text(f.racks[s] == .ampli ? p.amp.model?.label ?? L("Scegli l'ampli") : p.turntable.label).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.blue).lineLimit(1).frame(minHeight: 36).contentShape(.rect) }.buttonStyle(.plain) }
+                if f.racks[s].power, let m = p.amp.model, p.speakers.count > 1, m.pairs || m.mono { TwinPick() }
+                if f.racks[s] == .giradischi || f.racks[s].power { Button { store.back = nil; store.panel = f.racks[s].power ? .pickAmp : .decks } label: { Text(f.racks[s].power ? p.amp.model?.label ?? L("Scegli l'ampli") : p.turntable.label).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.blue).lineLimit(1).frame(minHeight: 36).contentShape(.rect) }.buttonStyle(.plain) }
             } else {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(n.first.map { $0.bad ? L("Così non ci sta") : L("Gli serve più aria") } ?? (p.missing == nil ? L("Ci sta tutto e respira") : L("Manca un pezzo"))).font(.title3.weight(.bold)).foregroundStyle(Theme.ink)
@@ -299,7 +308,7 @@ struct RackCard: View {
             }
         } foot: {
             if store.slot != nil { BigButton(title: L("Fatto")) { withAnimation(.sala) { store.slot = nil } } }
-            else { HStack(spacing: 10) { BigButton(title: L("Gira"), icon: "arrow.trianglehead.2.clockwise.rotate.90") { withAnimation(.sala) { store.behind = true; store.wire = p.wires.first?.id } }; if !f.sleepers.isEmpty { RoundKey(icon: "power", name: L("Accendi l'impianto")) { withAnimation(.sala) { store.hint = nil; store.awake = [] } } }; RoundKey(icon: "cabinet", name: L("Cambia mobile")) { store.back = nil; store.panel = .cabinet(id) } } }
+            else { HStack(spacing: 10) { BigButton(title: L("Gira"), icon: "arrow.trianglehead.2.clockwise.rotate.90") { withAnimation(.sala) { store.behind = true; store.wire = p.wires.first?.id } }; if !f.sleepers.isEmpty { RoundKey(icon: "power", name: L("Accendi o spegni")) { withAnimation(.sala) { store.powerUp() } } }; RoundKey(icon: "cabinet", name: L("Cambia mobile")) { store.back = nil; store.panel = .cabinet(id) } } }
         }
     }
     private func back(_ p: Project, _ f: Furniture) -> some View {
@@ -331,6 +340,17 @@ struct RackCard: View {
     /// Uno solo per tipo: se sta già su un altro ripiano si sposta.
     private func put(_ q: Gear, _ s: Int) { withAnimation(.sala) { store.edit { $0.put(q, rack: id, at: s) } } }
 }
+/// Un ampli solo per tutte e due le casse, o uno per cassa.
+struct TwinPick: View {
+    @Environment(Store.self) private var store
+    var body: some View {
+        let p = store.project, forced = p.amp.model?.mono == true
+        VStack(alignment: .leading, spacing: 6) {
+            Picker(L("Quanti ampli"), selection: Binding(get: { p.twin }, set: { v in withAnimation(.sala) { store.edit { $0.setTwin(v) } } })) { Text(L("Uno per tutte e due")).tag(false); Text(L("Uno per cassa")).tag(true) }.pickerStyle(.segmented).disabled(forced)
+            if forced { Text(L("Questo ha un canale solo: ne servono due.")).font(.footnote).foregroundStyle(Theme.soft) } else if p.twin, let t = p.missing { Text(t).font(.footnote).foregroundStyle(Theme.near).fixedSize(horizontal: false, vertical: true) }
+        }
+    }
+}
 /// Tutto quello che si può mettere su un ripiano, guardandolo. Chi non ci sta c'è lo stesso, spento, col perché.
 struct ShelfPage: View {
     let id: UUID, at: Int
@@ -343,7 +363,7 @@ struct ShelfPage: View {
             PanelForm {
                 ForEach(Gear.Group.allCases) { g in
                     Section(g.name) {
-                        ForEach(g.all) { q in let can = ok.contains(q)
+                        ForEach(g.all.filter { $0 != .gemello || store.project.twin }) { q in let can = ok.contains(q)
                             Button { withAnimation(.sala) { store.edit { $0.put(q, rack: id, at: at) } }; close() } label: {
                                 HStack(spacing: 14) {
                                     Group { if let i = pics[q] { Image(uiImage: i).resizable().scaledToFit() } else { Color.clear } }.frame(width: 92, height: 60)

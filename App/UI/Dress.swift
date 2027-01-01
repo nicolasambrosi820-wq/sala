@@ -154,12 +154,12 @@ extension Objects3D {
         let level = p.ampLevel(f), own = f.id == p.racked?.id ? p.amp.model : nil, s = f.slots
         for (n, q) in f.racks.enumerated() where q != .vuoto {
             // Finché non scegli niente il mobile resta vuoto: gli apparecchi compaiono quando ci sono davvero.
-            if q == .ampli, own == nil, f.gear == nil { continue }
+            if q == .ampli, own == nil, f.gear == nil { continue }; if q == .gemello, !p.twin { continue }
             // Il tuo ampli è uno: se sta da un'altra parte, qui non se ne disegna un secondo.
-            if q == .ampli, p.amp.model != nil, p.racked == nil { continue }
+            if q.power, p.amp.model != nil, p.racked == nil { continue }
             let y = s[n].y, x = s[n].x; var o: SCNNode?, deep = 0.0
-            if q == .ampli, n == level, let own { o = amp(own); deep = min(0, (f.d - own.d / 1000) / 2 - 0.01) } else { o = gear(q, p, false, vinyl, p.tone(q, in: f)); deep = p.forward(q, in: f) }
-            guard let o else { continue }; if let m = q.media { o.name = "raccolta " + m.rawValue }; o.position = SCNVector3(x, y, deep); g.addChildNode(o)
+            if n == level || q == .gemello, let own { o = amp(own); deep = min(0, (f.d - own.d / 1000) / 2 - 0.01) } else { o = gear(q, p, false, vinyl, p.tone(q, in: f)); deep = p.forward(q, in: f) }
+            guard let o else { continue }; if !p.isOn(q) { sleep(o, deck: q == .giradischi) }; if let m = q.media { o.name = "raccolta " + m.rawValue }; o.position = SCNVector3(x, y, deep); g.addChildNode(o)
             let z = p.bulk(q), s = blob(min(0.44, max(0.1, z.w)), min(0.34, max(0.07, z.d)), 0.03, 0.4); s.position = SCNVector3(x, y + 0.0015, deep); s.castsShadow = false; g.addChildNode(s)
         }
     }
@@ -167,29 +167,42 @@ extension Objects3D {
     /// Col nome, così il tocco sa che è l'ampli anche quando sta dentro un mobile.
     /// Di sera le valvole fanno un po' di luce intorno.
     static func amp(_ m: AmpModel) -> SCNNode { let n = SCNNode(); n.name = "ampli"; n.addChildNode(shaped(m)); if m.kind == .valvole { n.addChildNode(glow(0, m.h / 1000 + 0.06, 0.16)) }; return n }
+    /// Le parti che fanno luce di un apparecchio: schermi, spie, strumenti, filamenti.
+    static func bright(_ c: SCNNode, deck: Bool) -> Bool { guard let m = c.geometry?.firstMaterial, m.name != Gloss.solid, m.lightingModel == .constant else { return false }; return c.name == "luce" || c.position.z > 0 || deck }
+    /// Spento davvero: niente luci, niente valvole calde.
+    static func sleep(_ n: SCNNode, deck: Bool = false) { n.enumerateHierarchy { c, _ in if c is Lume { c.isHidden = true } else if bright(c, deck: deck) { c.opacity = 0.03 } } }
+    private static let readout: UIImage = { let f = UIGraphicsImageRendererFormat.plain(); f.scale = 1; f.opaque = true
+        return UIGraphicsImageRenderer(size: CGSize(width: 768, height: 128), format: f).image { x in UIColor(hex: 0x050709).setFill(); x.fill(CGRect(x: 0, y: 0, width: 768, height: 128))
+            func say(_ t: String, _ at: CGFloat, _ y: CGFloat, _ z: CGFloat) { (t as NSString).draw(at: CGPoint(x: at, y: y), withAttributes: [.font: UIFont.monospacedSystemFont(ofSize: z, weight: .medium), .foregroundColor: UIColor(hex: 0xBFE3FF)]) }
+            say("HDMI 1", 18, 10, 58); say("-32.5 dB", 470, 10, 58); say("PCM 48 kHz   L C R  SL SR  SW", 20, 84, 30) } }()
+    /// La spia di chi sul davanti non ha altro che s'illumina.
+    private static let led: [String: SIMD2<Double>] = ["Yamaha A-S501": SIMD2(-0.184, 0.066), "Yamaha A-S801": SIMD2(-0.184, 0.066), "WiiM Amp": SIMD2(-0.070, 0.025)]
+    static func lamp(_ x: Double, _ y: Double, _ z: Double, _ hex: UInt32 = 0xFFD9A0, r: Double = 0.0019) -> SCNNode { let m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = UIColor(hex: hex); let n = SCNNode(SCNSphere(radius: r), x, y, z); n.name = "luce"; n.castsShadow = false; return n }
     private static func shaped(_ m: AmpModel) -> SCNNode {
-        if let n = Cotta.amp(m) { return n }
+        if let n = Cotta.amp(m) { if let q = led[m.full] { n.addChildNode(lamp(q.x, q.y, m.d / 2000 + 0.0015)) }; return n }
         let g = SCNNode(), s = Gloss.current, w = m.w / 1000, h = m.h / 1000 - 0.012, d = m.d / 1000, dark = s.skin(0x151618, 0.42), knob = s.skin(["Marantz", "Yamaha", "Technics", "Luxman", "Audiolab", "Arcam", "Rotel", "Hegel", "NAD"].contains(m.brand) ? 0xA9A6A0 : 0x2A2C30, 0.24, metal: 0.7), glass = s.skin(0x050607, 0.05), z = d / 2
         let pale = Set(["Marantz", "Yamaha", "Technics", "Luxman", "Audiolab", "Arcam", "Rotel", "Hegel", "WiiM", "NAD"]).contains(m.brand) && (m.kind != .av || m.brand != "Marantz")
         let face = pale ? s.skin(0xBDBAB4, 0.36, metal: 0.55) : m.kind == .av || m.kind == .piccolo ? s.skin(0x1B1C1F, 0.35) : s.skin(0x2B2D31, 0.34, metal: 0.55)
         func at(_ n: SCNNode, _ x: Double, _ y: Double, _ q: Double) { n.position = SCNVector3(x, y, q); g.addChildNode(n) }
         func dial(_ x: Double, _ y: Double, _ r: Double, _ deep: Double) { at(Mesh.turn([(r * 1.04, 0), (r, 0.002), (r * 0.97, deep - 0.002), (r * 0.9, deep), (0.0001, deep)], knob), x, y, z + 0.004) }
-        if m.kind == .piccolo { at(Mesh.round(w, h, d, k: 5, r: 0.008, dark), 0, 0.008, 0); dial(w * 0.32, 0.008 + h / 2, min(0.02, h * 0.3), 0.012); at(Mesh.shell(w * 0.3, 0.004, 0.003, 0.001, [], glass, glass), -w * 0.16, 0.006 + h / 2, z); return g }
+        if m.kind == .piccolo { at(Mesh.round(w, h, d, k: 5, r: 0.008, dark), 0, 0.008, 0); dial(w * 0.32, 0.008 + h / 2, min(0.02, h * 0.3), 0.012); at(Mesh.shell(w * 0.3, 0.004, 0.003, 0.001, [], glass, glass), -w * 0.16, 0.006 + h / 2, z); g.addChildNode(lamp(-w * 0.28, 0.008 + h / 2, z + 0.002, 0xF4F6FA)); return g }
         if m.kind == .valvole { return tubes(m, g, dark, knob) }
         at(Mesh.shell(w - 0.006, h, d - 0.01, 0.004, [], dark, dark), 0, 0.012, -0.005); at(Mesh.shell(w, h, 0.01, 0.003, [], face, face), 0, 0.012, z)
         for x in [-1.0, 1] { for q in [-1.0, 1] { g.addChildNode(.rod(0.02, 0.013, dark, x * (w / 2 - 0.05), 0.0065, q * (z - 0.05))) } }
         let mid = 0.012 + h / 2, r = min(0.032, h * 0.3)
+        /// Due righe di puntini accesi, come sui display dei sintoampli.
+        func text(_ W: Double, _ H: Double, _ y: Double, _ q: Double) { let p = SCNPlane(width: W, height: H), m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = readout; m.diffuse.mipFilter = .linear; p.materials = [m]; let n = SCNNode(p, 0, y, q); n.name = "luce"; n.castsShadow = false; g.addChildNode(n) }
         // Quelli di fascia alta hanno due strumenti illuminati davanti.
         if Set(["McIntosh", "Accuphase", "Luxman", "Pass Labs"]).contains(m.brand) {
             let lit = SCNMaterial(); lit.lightingModel = .constant; lit.diffuse.contents = UIColor(hex: Surf.night ? 0xF6DDA8 : 0xEFE6CF); let ink = s.skin(0x1A1A1A, 0.6), W = w * 0.2, H = min(0.062, h * 0.42)
             if m.brand == "McIntosh" { at(Mesh.shell(w - 0.02, h - 0.02, 0.002, 0.002, [], glass, glass), 0, 0.022, z + 0.0055) }
-            for x in [-1.0, 1] { at(Mesh.shell(W, H, 0.002, 0.003, [], lit, lit), x * W * 0.62, mid + h * 0.08, z + 0.0085); let n = Mesh.shell(0.0014, H * 0.7, 0.001, 0.0002, [], ink, ink); n.eulerAngles.z = 0.55; at(n, x * W * 0.62 + W * 0.05, mid + h * 0.1, z + 0.0102) }
-            let k = min(0.024, h * 0.17); for x in [-1.0, 1] { dial(x * w * 0.4, mid, k, 0.022) }; for i in 0..<5 { dial((Double(i) - 2) * w * 0.075, 0.012 + h * 0.13, 0.005, 0.006) }; return g
+            for x in [-1.0, 1] { at(Mesh.shell(W + 0.003, H + 0.003, 0.002, 0.003, [], glass, glass), x * W * 0.62, mid + h * 0.08, z + 0.0065); at(Mesh.shell(W, H, 0.002, 0.003, [], lit, lit), x * W * 0.62, mid + h * 0.08, z + 0.0085); let n = Mesh.shell(0.0014, H * 0.7, 0.001, 0.0002, [], ink, ink); n.eulerAngles.z = 0.55; at(n, x * W * 0.62 + W * 0.05, mid + h * 0.1, z + 0.0102) }
+            let k = min(0.024, h * 0.17); for x in [-1.0, 1] { dial(x * w * 0.4, mid, k, 0.022) }; for i in 0..<5 { dial((Double(i) - 2) * w * 0.075, 0.012 + h * 0.13, 0.005, 0.006) }; g.addChildNode(lamp(-w * 0.4, 0.012 + h * 0.13, z + 0.0065, 0xE2503C)); return g
         }
         switch m.kind {
-        case .av: dial(-w * 0.38, mid, r, 0.022); dial(w * 0.38, mid, r, 0.022); at(Mesh.shell(w * 0.42, h * 0.34, 0.003, 0.002, [], glass, glass), 0, mid + h * 0.02, z + 0.0055); for i in 0..<6 { dial((Double(i) - 2.5) * w * 0.055, 0.012 + h * 0.2, 0.004, 0.003) }
-        case .integrato: dial(w * 0.32, mid, r, 0.024); dial(-w * 0.4, mid, r * 0.42, 0.012); for i in 0..<4 { dial(-w * 0.24 + Double(i) * w * 0.09, mid, r * 0.36, 0.011) }
-        case .finale: for i in 0..<14 { at(Mesh.shell(0.004, h * 0.62, 0.004, 0.001, [], dark, dark), (Double(i) - 6.5) * w * 0.03, 0.012 + h * 0.19, z + 0.006) }; dial(w * 0.42, mid, 0.008, 0.004)
+        case .av: text(w * 0.36, h * 0.16, mid + h * 0.02, z + 0.0092); dial(-w * 0.38, mid, r, 0.022); dial(w * 0.38, mid, r, 0.022); at(Mesh.shell(w * 0.42, h * 0.34, 0.003, 0.002, [], glass, glass), 0, mid + h * 0.02, z + 0.0055); for i in 0..<6 { dial((Double(i) - 2.5) * w * 0.055, 0.012 + h * 0.2, 0.004, 0.003) }
+        case .integrato: g.addChildNode(lamp(-w * 0.4, mid - r * 0.8, z + 0.0055)); dial(w * 0.32, mid, r, 0.024); dial(-w * 0.4, mid, r * 0.42, 0.012); for i in 0..<4 { dial(-w * 0.24 + Double(i) * w * 0.09, mid, r * 0.36, 0.011) }
+        case .finale: g.addChildNode(lamp(w * 0.42, mid - 0.018, z + 0.0055, 0x7FC4FF)); for i in 0..<14 { at(Mesh.shell(0.004, h * 0.62, 0.004, 0.001, [], dark, dark), (Double(i) - 6.5) * w * 0.03, 0.012 + h * 0.19, z + 0.006) }; dial(w * 0.42, mid, 0.008, 0.004)
         case .piccolo, .valvole: break
         }
         return g

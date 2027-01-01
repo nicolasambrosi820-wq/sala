@@ -30,7 +30,9 @@ struct Surround: Codable, Equatable {
 }
 struct Amp: Codable, Equatable { var channels = 2; var watt = 80.0; var ohm = 8.0; var model: AmpModel?
     /// Il mobile scelto da te, "terra", oppure niente: decide l'app.
-    var place: String? }
+    var place: String?
+    /// Uno per cassa. Vuoto: uno solo per tutte e due.
+    var twin: Bool? }
 
 extension Project {
     /// Avanti: da te verso il centro delle casse.

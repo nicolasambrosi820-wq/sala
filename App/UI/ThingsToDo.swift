@@ -20,7 +20,7 @@ extension Store {
         case .film(let s): finish(c); sit(true); film.play(s, project)
         case .banco: finish(c); bench = .monta
         case .cavi: guard let f = project.room.furniture.first(where: { !project.pluggable($0).isEmpty }) else { return }; finish(c); openRack(f.id, back: true); startPatch(f, game: false)
-        case .accendi: guard let f = project.room.furniture.first(where: { !$0.sleepers.isEmpty }) else { return }; finish(c); openRack(f.id); awake = []
+        case .accendi: guard let f = project.room.furniture.first(where: { !$0.sleepers.isEmpty }) else { return }; finish(c); openRack(f.id); powerUp(fresh: true)
         case .vesti, .palloncino, .microfono, .scaffale: task = c; dressed = 0
         }
     }

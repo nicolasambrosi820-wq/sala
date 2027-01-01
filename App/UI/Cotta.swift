@@ -99,7 +99,14 @@ enum Cotta {
     static func amp(_ m: AmpModel) -> SCNNode? {
         let name = slug(m.full); guard let q = load(name), let own = image(name, nil) else { return nil }; let s = Gloss.current
         let g = SCNGeometry(sources: [SCNGeometrySource(vertices: q.p), SCNGeometrySource(normals: q.n), SCNGeometrySource(textureCoordinates: q.uv)], elements: q.sets.map { SCNGeometryElement(indices: $0, primitiveType: .triangles) })
-        g.materials = [s.skin(0xFFFFFF, 0.32, map: own, baked: true, shine: 0.04), s.skin(0xFFFFFF, 0.28, map: own, baked: true, shine: 0.035), s.skin(0xFFFFFF, 0.24, metal: 0.9, map: own)]; return SCNNode(g)
+        g.materials = [s.skin(0xFFFFFF, 0.32, map: own, baked: true, shine: 0.04), s.skin(0xFFFFFF, 0.28, map: own, baked: true, shine: 0.035), s.skin(0xFFFFFF, 0.24, metal: 0.9, map: own)]; let n = SCNNode(g); veil(name, n); return n
+    }
+    /// Spie, schermi, strumenti e filamenti: sul modello sono dipinti accesi. Qui si coprono col vetro spento, e sopra c'è la luce vera, che si può spegnere.
+    private static func veil(_ name: String, _ n: SCNNode) {
+        guard Bundle.main.url(forResource: "luce_" + name, withExtension: "cassa") != nil, let q = load("luce_" + name), let lit = image("luce_" + name, nil), let dark = image("buio_" + name, nil), let set = q.sets.first else { return }
+        func skin(_ out: Float, _ m: SCNMaterial) -> SCNNode { let p = zip(q.p, q.n).map { SCNVector3($0.x + $1.x * out, $0.y + $1.y * out, $0.z + $1.z * out) }, g = SCNGeometry(sources: [SCNGeometrySource(vertices: p), SCNGeometrySource(normals: q.n), SCNGeometrySource(textureCoordinates: q.uv)], elements: [SCNGeometryElement(indices: set, primitiveType: .triangles)]); g.materials = [m]; let k = SCNNode(g); k.castsShadow = false; return k }
+        let m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = lit; m.diffuse.mipFilter = .linear; m.isDoubleSided = true
+        n.addChildNode(skin(0.0003, Gloss.current.skin(0xFFFFFF, 0.12, map: dark, baked: true, shine: 0.05))); let l = skin(0.0007, m); l.name = "luce"; n.addChildNode(l)
     }
     /// Le due casse di una coppia sono la stessa forma: si prepara una volta sola.
     private static var shapes: [String: SCNGeometry] = [:]

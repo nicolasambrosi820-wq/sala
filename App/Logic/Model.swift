@@ -53,9 +53,9 @@ enum FurnitureKind: String, Codable, CaseIterable, Identifiable {
 }
 /// Quello che metti nel rack, un ripiano alla volta.
 enum Gear: String, Codable, CaseIterable, Identifiable {
-    case vuoto, giradischi, cd, ampli, vinili, pre, finale, phono, dac, streamer, tuner, cassette, bobine, eq, spettro, vu, cuffie, corrente, compact, nastri, minidisc, video, server, lavadischi, supporto, orologio, lume, piantina, mostra
+    case vuoto, giradischi, cd, ampli, vinili, pre, finale, phono, dac, streamer, tuner, cassette, bobine, eq, spettro, vu, cuffie, corrente, compact, nastri, minidisc, video, server, lavadischi, supporto, orologio, lume, piantina, mostra, gemello
     var id: String { rawValue }
-    var name: String { switch self { case .vuoto: L("Niente"); case .giradischi: L("Giradischi"); case .cd: L("Lettore CD"); case .ampli: L("Amplificatore"); case .vinili: L("Vinili"); case .pre: L("Preamplificatore"); case .finale: L("Finale di potenza"); case .phono: L("Pre phono"); case .dac: L("DAC"); case .streamer: L("Lettore di rete"); case .tuner: L("Radio FM"); case .cassette: L("Piastra a cassette"); case .bobine: L("Registratore a bobine"); case .eq: L("Equalizzatore"); case .spettro: L("Analizzatore di spettro"); case .vu: L("Indicatori a lancetta"); case .cuffie: L("Ampli per cuffie"); case .corrente: L("Multipresa filtrata"); case .compact: L("CD"); case .nastri: L("Cassette"); case .minidisc: L("MiniDisc"); case .video: L("Lettore Blu-ray"); case .server: L("Server musicale"); case .lavadischi: L("Lavadischi"); case .supporto: L("Cuffie sul supporto"); case .orologio: L("Orologio a tubi"); case .lume: L("Lampada"); case .piantina: L("Piantina"); case .mostra: L("Copertina in mostra") } }
+    var name: String { switch self { case .vuoto: L("Niente"); case .giradischi: L("Giradischi"); case .cd: L("Lettore CD"); case .ampli: L("Amplificatore"); case .vinili: L("Vinili"); case .pre: L("Preamplificatore"); case .finale: L("Finale di potenza"); case .gemello: L("Secondo ampli"); case .phono: L("Pre phono"); case .dac: L("DAC"); case .streamer: L("Lettore di rete"); case .tuner: L("Radio FM"); case .cassette: L("Piastra a cassette"); case .bobine: L("Registratore a bobine"); case .eq: L("Equalizzatore"); case .spettro: L("Analizzatore di spettro"); case .vu: L("Indicatori a lancetta"); case .cuffie: L("Ampli per cuffie"); case .corrente: L("Multipresa filtrata"); case .compact: L("CD"); case .nastri: L("Cassette"); case .minidisc: L("MiniDisc"); case .video: L("Lettore Blu-ray"); case .server: L("Server musicale"); case .lavadischi: L("Lavadischi"); case .supporto: L("Cuffie sul supporto"); case .orologio: L("Orologio a tubi"); case .lume: L("Lampada"); case .piantina: L("Piantina"); case .mostra: L("Copertina in mostra") } }
     static let start: [Gear] = [.vuoto, .ampli, .vuoto, .vuoto]
 }
 /// Mobile con le sue misure. `z` è la distanza da terra, `low` l'altezza del vano in basso della libreria.
@@ -74,6 +74,8 @@ struct Furniture: Codable, Equatable, Identifiable {
     var face: String?
     /// Che rack è. Vuoto: quello di sempre, a quattro piani.
     var cabinet: Cabinet?
+    /// I posti di un mobile rifatto su misura che fa da rack: quote e larghezze sono già le sue.
+    var spots: [Slot]?
     /// Modellato apposta dalle foto: il nome del pezzo. Se un pezzo unico vale per piu' mobili (una parete attrezzata), uno solo si disegna e gli altri, `quiet`, contano per il suono e le ombre.
     var made: String?; var quiet: Bool?
     /// Spessore del morbido in millimetri, e se è rivestito di pelle.
@@ -81,11 +83,11 @@ struct Furniture: Codable, Equatable, Identifiable {
     /// Quanto è piena la libreria, da 0 a 1. Vuoto: piena.
     var fill: Double?
     /// Ripiani del rack pieni come li hai scelti tu.
-    var racks: [Gear] { guard kind == .rack else { return [] }; let g = gear ?? Gear.start; return frame.slots.indices.map { g.indices.contains($0) ? g[$0] : .vuoto } }
+    var racks: [Gear] { guard kind == .rack else { return [] }; let g = gear ?? Gear.start; return slots.indices.map { g.indices.contains($0) ? g[$0] : .vuoto } }
     init(id: UUID = UUID(), kind: FurnitureKind, x: Double, y: Double, turns: Int = 0) { self.id = id; self.kind = kind; self.x = x; self.y = y; self.turns = turns; let s = kind.size; w = s.w; d = s.d; h = s.h; z = kind == .tv ? 0.95 : kind == .quadro ? 1.3 : kind == .lampada ? 2 : kind == .termosifone ? 0.12 : kind == .specchio ? 0.75 : kind == .mensola ? 1.2 : kind == .applique ? 1.65 : 0 }
     init(from c: Decoder) throws {
         let k = try c.container(keyedBy: CodingKeys.self); self.init(id: try k.decode(UUID.self, forKey: .id), kind: try k.decode(FurnitureKind.self, forKey: .kind), x: try k.decode(Double.self, forKey: .x), y: try k.decode(Double.self, forKey: .y), turns: try k.decodeIfPresent(Int.self, forKey: .turns) ?? 0)
-        cabinet = (try? k.decodeIfPresent(Cabinet.self, forKey: .cabinet)) ?? nil; w = try k.decodeIfPresent(Double.self, forKey: .w) ?? w; d = try k.decodeIfPresent(Double.self, forKey: .d) ?? d; h = try k.decodeIfPresent(Double.self, forKey: .h) ?? h; z = try k.decodeIfPresent(Double.self, forKey: .z) ?? z; shelves = try k.decodeIfPresent(Int.self, forKey: .shelves) ?? shelves; low = try k.decodeIfPresent(Double.self, forKey: .low) ?? low; color = try k.decodeIfPresent(UInt32.self, forKey: .color); thick = try k.decodeIfPresent(Double.self, forKey: .thick); fill = try k.decodeIfPresent(Double.self, forKey: .fill); hide = try k.decodeIfPresent(Bool.self, forKey: .hide); gear = try k.decodeIfPresent([String].self, forKey: .gear)?.map { Gear(rawValue: $0) ?? .vuoto }; tones = try k.decodeIfPresent([String: Int].self, forKey: .tones); round = try k.decodeIfPresent(Bool.self, forKey: .round); made = try k.decodeIfPresent(String.self, forKey: .made); quiet = try k.decodeIfPresent(Bool.self, forKey: .quiet)
+        cabinet = (try? k.decodeIfPresent(Cabinet.self, forKey: .cabinet)) ?? nil; w = try k.decodeIfPresent(Double.self, forKey: .w) ?? w; d = try k.decodeIfPresent(Double.self, forKey: .d) ?? d; h = try k.decodeIfPresent(Double.self, forKey: .h) ?? h; z = try k.decodeIfPresent(Double.self, forKey: .z) ?? z; shelves = try k.decodeIfPresent(Int.self, forKey: .shelves) ?? shelves; low = try k.decodeIfPresent(Double.self, forKey: .low) ?? low; color = try k.decodeIfPresent(UInt32.self, forKey: .color); thick = try k.decodeIfPresent(Double.self, forKey: .thick); fill = try k.decodeIfPresent(Double.self, forKey: .fill); hide = try k.decodeIfPresent(Bool.self, forKey: .hide); gear = try k.decodeIfPresent([String].self, forKey: .gear)?.map { Gear(rawValue: $0) ?? .vuoto }; tones = try k.decodeIfPresent([String: Int].self, forKey: .tones); round = try k.decodeIfPresent(Bool.self, forKey: .round); made = try k.decodeIfPresent(String.self, forKey: .made); quiet = try k.decodeIfPresent(Bool.self, forKey: .quiet); spots = (try? k.decodeIfPresent([Slot].self, forKey: .spots)) ?? nil
     }
     /// Vani della libreria dal basso: quota del ripiano e spazio libero sopra.
     var bays: [(y: Double, free: Double)] {
@@ -517,6 +519,8 @@ struct Project: Codable, Equatable {
     /// L'altro impianto: quello dei sogni quando guardi il tuo, il tuo quando guardi il sogno.
     var other: Impianto?, dreaming: Bool?
     var mood: Mood?
+    /// Gli apparecchi che hai spento. Niente qui dentro: è tutto acceso.
+    var off: [String]?
     /// Che cavi hai scelto, per ogni collegamento. L'asterisco vale per tutti gli altri.
     var cords: [String: Cord]?
     /// Una stanza pronta che stai solo visitando: uscendo si butta.

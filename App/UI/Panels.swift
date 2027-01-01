@@ -532,6 +532,7 @@ struct AmpPage: View {
                 }.padding(.vertical, 4)
             }
             Section { NavigationLink { AmpCatalog() } label: { IconRow(title: p.amp.model?.label ?? L("Scegli il tuo"), detail: p.amp.model == nil ? L("\(Amps.all.count) modelli") : L("\(p.amp.channels) canali da \(num(p.amp.watt, 0)) W"), icon: "amplifier") } }
+            if let m = p.amp.model, p.speakers.count > 1, m.pairs || m.mono { Section { TwinPick().padding(.vertical, 4) } footer: { Text(L("Con uno per cassa ne compri due uguali: ognuno muove la sua, e il cavo è più corto.")).font(.footnote).foregroundStyle(Theme.soft) } }
             if p.amp.model != nil {
                 Section { Picker(L("Dove sta"), selection: Binding(get: { p.amp.place ?? "" }, set: { v in withAnimation { store.edit { $0.amp.place = v.isEmpty ? nil : v } } })) { Text(L("Scegli tu")).tag(""); if p.ampInside { Text(L("Già nel mobile")).tag("mobile") }; ForEach(p.ampPlaces) { f in Text(f.name).tag(f.id) }; Text(L("Per terra")).tag("terra") } } footer: { Text(p.ampPlaces.isEmpty ? L("Su nessun mobile c'è posto: togli qualcosa o mettine uno più grande.") : L("Da solo lo metto sul mobile della TV, vicino alle casse.")).font(.footnote).foregroundStyle(Theme.soft) }
             }

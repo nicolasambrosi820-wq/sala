@@ -31,7 +31,7 @@ extension SpeakerModel {
 extension Project {
     /// "mobile": l'ampli è già modellato dentro un mobile rifatto a mano, non se ne disegna un secondo. Se ne scegli un altro, torna a decidere l'app.
     var ampInside: Bool { amp.place == "mobile" }
-    mutating func pick(_ m: AmpModel) { if ampInside, amp.model != m { amp.place = nil }; amp.model = m; amp.channels = m.channels; amp.watt = m.watt(amp.ohm) }
+    mutating func pick(_ m: AmpModel) { if ampInside, amp.model != m { amp.place = nil }; amp.model = m; amp.channels = m.channels; amp.watt = m.watt(amp.ohm); matchTwin() }
     /// Volume che serve davvero dove ascolti: 100 dB di picco per i film, 95 per la musica.
     var goal: Double { format.parts[0] > 2 ? 100 : 95 }
     var ampOK: Bool { speaker.active && amp.model == nil || amp.channels >= channelsNeeded && level(farthest) >= goal - 3 }
@@ -53,9 +53,13 @@ extension Project {
     }
     /// Per terra, quando non c'è un mobile adatto: vicino a una cassa, contro il muro, dove non c'è niente.
     var ampFloor: (p: Pt, turns: Int)? {
-        guard let m = amp.model, !ampInside, racked == nil, ampHost == nil, speakers.count > 1 else { return nil }; let f = front, turns = abs(f.x) > abs(f.y) ? (f.x > 0 ? 1 : 3) : (f.y > 0 ? 2 : 0), w = m.w / 2000 + 0.02, d = m.d / 2000 + 0.02, a = turns % 2 == 1 ? d : w, b = turns % 2 == 1 ? w : d, B = room.bounds
+        ampInside || racked != nil || ampHost != nil ? nil : floorSpot(second: false) }
+    /// Il secondo per terra, accanto alla sua cassa.
+    var twinFloor: (p: Pt, turns: Int)? { twin ? floorSpot(second: true) : nil }
+    private func floorSpot(second: Bool) -> (p: Pt, turns: Int)? {
+        guard let m = amp.model, speakers.count > 1 else { return nil }; let f = front, turns = abs(f.x) > abs(f.y) ? (f.x > 0 ? 1 : 3) : (f.y > 0 ? 2 : 0), w = m.w / 2000 + 0.02, d = m.d / 2000 + 0.02, a = turns % 2 == 1 ? d : w, b = turns % 2 == 1 ? w : d, B = room.bounds
         func free(_ x: Double, _ y: Double) -> Bool { fits(x, y, a, b) && !items.contains { o in if o == .ear { return false }; if case .furniture(let id) = o, let q = room.furniture.first(where: { $0.id == id }), q.kind == .tappeto || q.z > m.h / 1000 + 0.05 { return false }; if case .extra = o { return false }; guard let q = position(o) else { return false }; let (c, e) = half(o); return abs(x - q.x) < a + c && abs(y - q.y) < b + e } }
-        for s in stride(from: 0.5, through: 1.3, by: 0.05) { for g in [s, 1 - s] { let x = speakers[0].x + (speakers[1].x - speakers[0].x) * g, y = speakers[0].y + (speakers[1].y - speakers[0].y) * g, p = turns == 0 ? Pt(x: x, y: B.y0 + b + 0.05) : turns == 2 ? Pt(x: x, y: B.y1 - b - 0.05) : turns == 1 ? Pt(x: B.x1 - a - 0.05, y: y) : Pt(x: B.x0 + a + 0.05, y: y); if free(p.x, p.y) { return (p, turns) } } }
+        for s in stride(from: second ? 0.95 : twin ? 0.05 : 0.5, through: 1.3, by: 0.05) { for g in second ? [s, 1.9 - s] : twin ? [0.1 - s, s] : [s, 1 - s] { let x = speakers[0].x + (speakers[1].x - speakers[0].x) * g, y = speakers[0].y + (speakers[1].y - speakers[0].y) * g, p = turns == 0 ? Pt(x: x, y: B.y0 + b + 0.05) : turns == 2 ? Pt(x: x, y: B.y1 - b - 0.05) : turns == 1 ? Pt(x: B.x1 - a - 0.05, y: y) : Pt(x: B.x0 + a + 0.05, y: y); if free(p.x, p.y) { return (p, turns) } } }
         return nil
     }
     /// Dov'è davvero l'ampli nella stanza: serve per guardarlo da vicino come una cassa.
@@ -68,15 +72,18 @@ extension Project {
     /// Metri di cavo da comprare per la cassa: lungo i muri, su e giù, con un po' di margine.
     func cable(_ k: Int) -> Double? {
         guard speakers.indices.contains(k) else { return nil }; let q = speakers[k]; let a: Pt, z: Double
-        if ampInside, let f = room.furniture.first(where: { $0.kind == .mobileTV }) { a = Pt(x: f.x, y: f.y); z = f.z + f.h } else if let f = racked { a = Pt(x: f.x, y: f.y); z = f.slots[ampLevel(f) ?? 0].y } else if let spot = ampSpot, let f = room.furniture.first(where: { $0.id == spot.on }) { a = Pt(x: f.x, y: f.y); z = spot.y } else if let f = ampFloor { a = f.p; z = 0.1 } else { return nil }
+        if twin, let b = drives(k) { a = b.p; z = b.z } else if ampInside, let f = room.furniture.first(where: { $0.kind == .mobileTV }) { a = Pt(x: f.x, y: f.y); z = f.z + f.h } else if let f = racked { a = Pt(x: f.x, y: f.y); z = f.slots[ampLevel(f) ?? 0].y } else if let spot = ampSpot, let f = room.furniture.first(where: { $0.id == spot.on }) { a = Pt(x: f.x, y: f.y); z = spot.y } else if let f = ampFloor { a = f.p; z = 0.1 } else { return nil }
         return ((abs(a.x - q.x) + abs(a.y - q.y) + z + base(.speaker(k)) + 0.5) * 1.1 * 2).rounded(.up) / 2
     }
     /// Dove si può appoggiare su un mobile: sopra o in un ripiano, prima al centro, poi di lato, senza finire dentro le casse.
-    func ampSlot(on f: Furniture, level: Int = -1) -> Double? {
+    func ampSlot(on f: Furniture, level: Int = -1, beside: Double? = nil) -> Double? {
         guard let m = amp.model, f.kind.flat, !f.kind.hung, f.w * 1000 >= m.w + (level < 0 ? 10 : 90), f.d * 1000 >= m.d * 0.75 else { return nil }
         if level < 0 { guard f.z + f.h < 1.3 else { return nil } } else { guard f.bays.indices.contains(level), f.bays[level].free * 1000 >= m.h + 40, f.bays[level].y < 1.5 else { return nil } }
-        let half = m.w / 2000, a = -Double(f.turns) * .pi / 2, c = cos(a), s = sin(a), lim = max(0, f.w / 2 - half - (level < 0 ? 0.01 : 0.045)); var busy: [(Double, Double)] = []
+        let half = m.w / 2000, a = -Double(f.turns) * .pi / 2, c = cos(a), s = sin(a), lim = max(0, f.w / 2 - half - (level < 0 ? 0.01 : 0.045)); var busy: [(Double, Double)] = beside.map { [($0, half + 0.02)] } ?? []
         for (k, r) in rests where r.on == f.id && r.level == level { let i = item(k); if let q = position(i) { let b = body(i); busy.append(((q.x - f.x) * c - (q.y - f.y) * s, max(b.w, b.d * 0.8) / 2)) } }
+        // Due uguali: uno di qua e uno di là dal centro, se c'è posto per tutti e due.
+        func open(_ u: Double) -> Bool { abs(u) <= lim + 0.001 && busy.allSatisfy { abs($0.0 - u) >= $0.1 + half + 0.01 } }
+        if beside == nil, twin { let u = half + 0.03; if open(u), open(-u) { return -u } }
         for k in 0...40 { for g in k == 0 ? [1.0] : [-1.0, 1] { let u = g * Double(k) * 0.05; if abs(u) <= lim + 0.001, busy.allSatisfy({ abs($0.0 - u) >= $0.1 + half + 0.01 }) { return u } } }
         return nil
     }

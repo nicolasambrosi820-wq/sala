@@ -720,6 +720,19 @@ do {
         var c = Project.start; c.copy([.giradischi], from: Impianto(p)); check("vero \(u.id): entra nel tuo impianto", Impianto(p).units == p.units, 0)
         p.choose(nil, for: u.gear); check("vero \(u.id): si toglie", p.unit(u.gear) == nil && p.units == nil, 0)
     }
+    do { // un ampli per cassa
+        var q = Project.start; let duo = Amps.all.first { $0.mono }!, one = Amps.all.first { $0.name == "A-S501" }!, av = Amps.all.first { $0.kind == .av }!
+        q.pick(duo); check("due mono: sono due da soli", q.twin && q.ampBox != nil && q.twinBox != nil); if let a = q.ampBox, let b = q.twinBox { check("due mono: non uno dentro l'altro", hypot(a.p.x - b.p.x, a.p.y - b.p.y) > duo.w / 1000 || abs(a.z - b.z) > duo.h / 1000, [a.p, b.p]) }
+        q.pick(one); check("cambio ampli: torna uno solo", !q.twin && q.twinBox == nil); q.setTwin(true); check("uno per cassa", q.twin && q.twinBox != nil && q.cable(1) != nil); q.pick(av); check("un sintoampli non va in coppia", !q.twin)
+        var f = Furniture(kind: .rack, x: 2, y: 0.4); f.w = 1.6; f.d = 0.45; f.h = 0.77; f.made = "su_prova"; f.spots = [-0.52, 0, 0.52].map { Slot(x: $0, y: 0.77, free: 9, w: 0.52) } + [Slot(x: 0, y: 0.4, free: 0.34, w: 0.36)]; f.gear = [.ampli, .pre, .vuoto, .vuoto]
+        q = .start; q.room.furniture.removeAll { $0.kind == .mobileTV }; q.room.furniture.append(f); q.pick(duo); let g = q.room.furniture.last!
+        var z = Project.start; z.power(.ampli, false); check("spento: resta spento", !z.isOn(.ampli) && z.isOn(.cd) && (try? JSONDecoder().decode(Project.self, from: JSONEncoder().encode(z)))?.isOn(.ampli) == false); z.power(.ampli, true); check("riacceso: niente da ricordare", z.off == nil)
+        check("mobile su misura: i due finali ai lati", g.racks == [.ampli, .pre, .gemello, .vuoto], g.racks); check("mobile su misura: si rilegge uguale", (try? JSONDecoder().decode(Furniture.self, from: JSONEncoder().encode(g))) == g)
+        check("due ampli: un cavo per ampli e una cassa per uno", q.wires.contains { $0.id == "pre" && $0.to == .gear(.ampli) } && q.wires.contains { $0.id == "pre2" && $0.to == .gear(.gemello) } && q.wires.contains { $0.id == "cassa1" && $0.from == .gear(.gemello) })
+        check("due ampli: collegati bene suonano", q.faults(g, q.wired(g)).isEmpty, q.faults(g, q.wired(g)).map(\.title)); check("due ampli: manca niente", q.missing == nil, q.missing ?? "")
+        for n in 0..<8 { if let z = q.puzzle(g, n) { check("due ampli: la sfida ha un errore", !q.faults(g, z.placed).isEmpty) } }
+        q.pick(one); check("rack: cambiando resta un ampli solo", !q.room.furniture.last!.racks.contains(.gemello)); q.room.furniture[q.room.furniture.count - 1].gear = [.ampli, .vuoto, .vuoto, .vuoto]; q.pick(Amps.all.first { $0.kind == .finale }!); check("un finale chiede il pre", q.missing != nil)
+    }
     do { var m = Project.start; m.pick(Amps.all.first { $0.name.hasPrefix("Classic 120") } ?? Amps.all[0]); m.amp.place = "mobile"; check("ampli già nel mobile: non se ne disegna un secondo", m.ampBox == nil && m.ampHost == nil && m.ampFloor == nil && (m.cable(0) ?? 0) > 1, 0); m.pick(Amps.all[0]); check("ampli già nel mobile: cambiando modello torna", m.ampBox != nil, 0) }
     do { // casse e ampli dentro il file di una stanza
         let n = Catalog.speakers.count, k = Amps.all.count; var m = Catalog.first; m.brand = "Prova"; m.name = "Ospite 1"; var a = Amps.built[0]; a.brand = "Prova"; a.name = "Ampli 1"; var g = Guests(); g.take([m], [a]); Guests.now = g

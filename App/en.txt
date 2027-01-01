@@ -3383,3 +3383,24 @@ Più grave	Lower
 Più acuta	Higher
 Già nel mobile	Already in the cabinet
 Queste casse sono fatte per stare vicino al muro.	These speakers are made to stand close to the wall.
+Uguale al primo: uno muove la cassa sinistra, uno la destra.	Same as the first: one drives the left speaker, one the right.
+Secondo ampli	Second amp
+Il tuo ampli è solo potenza: gli serve un preamplificatore che regoli il volume.	Your amp is power only: it needs a preamp to control the volume.
+Con due ampli il volume va regolato insieme: ti serve un preamplificatore.	With two amps the volume must be set together: you need a preamp.
+Da Pre Out del preamplificatore	From the preamp's Pre Out
+Da Pre Out dell'altro ampli	From the other amp's Pre Out
+All'ampli sinistro	To the left amp
+{}: il canale sinistro, bianco.	{}: the left channel, white.
+All'ampli destro	To the right amp
+{}: il canale destro, rosso.	{}: the right channel, red.
+Prima spegni chi muove le casse: se no senti un colpo.	Turn off what drives the speakers first, or you'll hear a thump.
+Tutto spento	Everything is off
+Accesi {} su {}	{} of {} on
+Tocca un apparecchio per accenderlo o spegnerlo. Il prossimo è: {}.	Tap a device to turn it on or off. Next up: {}.
+Spegni tutto	Turn everything off
+Accendi o spegni	Turn on or off
+Quanti ampli	How many amps
+Uno per tutte e due	One for both
+Uno per cassa	One per speaker
+Questo ha un canale solo: ne servono due.	This one has a single channel: you need two.
+Con uno per cassa ne compri due uguali: ognuno muove la sua, e il cavo è più corto.	With one per speaker you buy two of the same: each drives its own, and the cable is shorter.
