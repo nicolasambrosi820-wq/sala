@@ -8,7 +8,7 @@ jobs:
   scatta:
     strategy:
       fail-fast: false
-      matrix: { parte: [h, g, f], os: [macos-26, macos-15, macos-15-intel] }
+      matrix: { parte: [p], os: [macos-26, macos-15, macos-15-intel] }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     env: { GH_TOKEN: "${{ github.token }}", PARTE: "${{ matrix.parte }}" }
