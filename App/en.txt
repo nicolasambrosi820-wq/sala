@@ -3858,3 +3858,11 @@ Configura i canali	Set up channels
 Organizza l’impianto	Organize your system
 Posizione e regolazioni	Placement and settings
 Regolazioni	Settings
+Monta il fianco sinistro	Fit the left side
+Portalo sul lato lungo della base.	Place it along the long edge of the base.
+Monta il fianco destro	Fit the right side
+Allinealo al bordo opposto.	Align it with the opposite edge.
+Chiudi il lato corto	Close the short side
+Inserisci la tavola tra i fianchi.	Insert the board between the sides.
+Chiudi l’altro lato	Close the other side
+Completa il telaio prima di incollare.	Complete the frame before gluing.
