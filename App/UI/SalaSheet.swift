@@ -6,16 +6,18 @@ import SwiftUI
 enum Scena { static let share = 0.52, dentro = false }
 
 struct SalaSheet: View {
+    @Environment(\.salaTourStop) private var tourStop
     @Environment(Store.self) private var store
     /// Il voto più alto fra le mosse trovate. Si conta una volta sola, quando le mosse cambiano.
     @State private var reach: Int?
     private var ready: Bool { store.fixes != nil }
     private var found: String { (store.fixes ?? []).map { "\($0.id)\($0.flat)" }.joined() + "\(store.score?.total ?? 0)" }
     var body: some View {
+        ScrollViewReader { reader in
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                verdict.padding(.horizontal, 24)
-                keys.padding(.horizontal, 16)
+                verdict.padding(.horizontal, 24).id(SalaTourStop.room)
+                keys.padding(.horizontal, 16).id(SalaTourStop.controls).tourTarget(.controls)
                 next.padding(.horizontal, 16)
                 gear
                 list(L("La stanza"), [Voice(L("Misure"), size, "ruler", .room), Voice(L("Porte e finestre"), store.project.room.openings.isEmpty ? L("Nessuna") : "\(store.project.room.openings.count)", "door.left.hand.closed", .doors), Voice(L("Mobili"), "\(store.project.room.furniture.count)", "sofa", .things)])
@@ -24,6 +26,15 @@ struct SalaSheet: View {
             }.padding(.top, 22).padding(.bottom, 104).frame(maxWidth: 760).frame(maxWidth: .infinity)
         }
         .defaultScrollAnchor(CommandLine.arguments.contains("salagiu") ? .bottom : .top).foglio(store.wide)
+        .onChange(of: tourStop, initial: true) { old, step in
+            guard old != nil || step != nil else { return }
+            if step == .system || step == .controls, let step {
+                reader.scrollTo(step, anchor: .center)
+            } else {
+                reader.scrollTo(SalaTourStop.room, anchor: .top)
+            }
+        }
+        }
         .task(id: found) { let now = store.score?.total ?? 0, top = (store.fixes ?? []).map { Score($0).total }.max() ?? 0; withAnimation(.sala) { reach = top > now + 2 ? top : nil } }
     }
 
@@ -101,6 +112,7 @@ struct SalaSheet: View {
     private var gear: some View {
         VStack(alignment: .leading, spacing: 11) {
             Button { open(.gear) } label: { HStack(spacing: 5) { Text(L("Il tuo impianto")).font(.title3.weight(.bold)).foregroundStyle(Theme.ink); Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundStyle(Theme.soft) }.contentShape(.rect) }.buttonStyle(.plain).padding(.horizontal, 24)
+                .id(SalaTourStop.system).tourTarget(.system)
             Lane(edge: 0) {
                 ForEach(store.project.pieces) { g in Button { open(.piece(g.kind)) } label: { tile(g) }.buttonStyle(Press()) }
                 if store.project.amp.model == nil, !store.project.speaker.active { Button { open(.pickAmp) } label: { blank(L("Aggiungi l'ampli")) }.buttonStyle(Press()) }
@@ -149,9 +161,9 @@ struct Dock: View {
     @Environment(Store.self) private var store
     var body: some View {
         HStack(spacing: 0) {
-            item("Sala", "cube", store.tab == .better && store.sala && !store.scopri) { store.go(.better); store.sala = true }
-            item(L("Migliora"), "slider.vertical.3", store.tab == .better && !store.sala && !store.scopri) { store.go(.better) }
-            item(L("Scopri"), "safari", store.scopri) { store.panel = nil; store.back = nil; store.scopri = true }
+            item("Sala", "cube", store.tab == .better && store.sala && !store.scopri) { store.go(.better); store.sala = true }.tourTarget(.room)
+            item(L("Migliora"), "slider.vertical.3", store.tab == .better && !store.sala && !store.scopri) { store.go(.better) }.tourTarget(.improve)
+            item(L("Scopri"), "safari", store.scopri) { store.panel = nil; store.back = nil; store.scopri = true }.tourTarget(.discover)
         }.padding(.vertical, 5).dynamicTypeSize(...DynamicTypeSize.xLarge).glassEffect(.regular, in: .capsule)
     }
     private func item(_ t: String, _ icon: String, _ on: Bool, _ f: @escaping () -> Void) -> some View {

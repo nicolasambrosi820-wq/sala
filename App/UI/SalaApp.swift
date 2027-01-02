@@ -53,6 +53,7 @@ struct HomeView: View {
     /// Scopri copre la stanza.
     private var scopri: Bool { nuova && store.scopri }
     private var folds: Bool { (compact || nuova && !wide) && showsCard && !sala && !store.arranging && !asking && !racking }
+    @AppStorage("sala.tour.pending") private var tourPending = false
     @State private var welcome = !UserDefaults.standard.bool(forKey: "benvenuto") && !CommandLine.arguments.contains("-demo")
     /// Altezza del pannello: quella di quello che contiene, mai più di mezzo schermo.
     @State private var need = 0.0
@@ -72,12 +73,12 @@ struct HomeView: View {
     private let bare = CommandLine.arguments.contains("vetrina")
 
     var body: some View {
-        watched.modifier(Doors())
+        watched.modifier(SalaTour(ready: canTour, pending: $tourPending)).modifier(Doors())
         // La scelta si esegue a schermata chiusa: due schermate insieme si danno fastidio.
-        .fullScreenCover(isPresented: $welcome, onDismiss: begin) { WelcomeView { s in start = s; UserDefaults.standard.set(true, forKey: "benvenuto"); welcome = false } }
+        .fullScreenCover(isPresented: $welcome, onDismiss: begin) { WelcomeView { s in start = s; if !UserDefaults.standard.bool(forKey: "benvenuto") { tourPending = true }; UserDefaults.standard.set(true, forKey: "benvenuto"); welcome = false } }
         .fileImporter(isPresented: Binding(get: { store.loading }, set: { store.loading = $0 }), allowedContentTypes: [.sala, .json]) { r in if case .success(let u) = r { store.receive(u) } }
         // Un file aperto da un messaggio al primo avvio: il benvenuto si toglie da solo.
-        .onChange(of: store.asked?.id) { _, n in if n != nil, welcome { UserDefaults.standard.set(true, forKey: "benvenuto"); welcome = false } }
+        .onChange(of: store.asked?.id) { _, n in if n != nil, welcome { tourPending = true; UserDefaults.standard.set(true, forKey: "benvenuto"); welcome = false } }
         .overlay { if store.evening { EveningVeil().transition(.opacity) } }.preferredColorScheme(night ? .dark : nil)
         .overlay(alignment: .top) { if CommandLine.arguments.contains("scatti") { Hitches() } }
         .overlay { if let paper { Image(uiImage: paper).resizable().scaledToFit().frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.gray) } }
@@ -182,6 +183,9 @@ struct HomeView: View {
         Calm.hold(4); let p = store.project; await withTaskGroup(of: Void.self) { g in g.addTask { @MainActor in await Cotta.warm(p) }; g.addTask { try? await Task.sleep(for: .seconds(5)) }; await g.next(); g.cancelAll() }; guard !Task.isCancelled else { return }; staged = id; try? await Task.sleep(for: .seconds(8)); if !Task.isCancelled { unveil(id) }
     }
     private func unveil(_ id: String) { guard lit != id, id == store.current else { return }; Mark.note("velo"); withAnimation(.easeOut(duration: 0.4)) { lit = id }; Calm.free(); Calm.hold(0.8) }
+    private var canTour: Bool {
+        sala && store.sala && !scopri && panel == nil && !welcome && !store.loading && store.asked == nil && !store.photo && !store.scan && !store.floor && paper == nil && !CommandLine.arguments.contains("-demo")
+    }
     private func begin() { let s = start; start = nil; switch s { case .room: store.ask(0); case .file: store.loading = true; case .build: store.openShop(.sub); case .car: store.newCar(); case .example: store.example(); case nil: break } }
     private func close() { store.panel = nil; store.back = nil; store.clearHeat() }
 
@@ -215,6 +219,7 @@ struct HomeView: View {
                 }
                 Section {
                     Button(L("Condividi e gestisci"), systemImage: "square.and.arrow.up") { store.back = nil; store.panel = .manage }
+                    if canTour { Button(L("Rivedi la guida"), systemImage: "questionmark.circle") { tourPending = true } }
                     Button(L("Impostazioni"), systemImage: "gearshape") { store.back = nil; store.panel = .settings }
                 }
             } label: { disc("ellipsis") }.buttonStyle(.plain).accessibilityLabel(Text(L("Vista e impostazioni"))).accessibilityValue(Text(store.undoStack.isEmpty ? "" : L("Modificata")))

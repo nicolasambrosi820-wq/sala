@@ -3832,3 +3832,10 @@ Tocca le quattro viti.	Tap the four screws.
 Fissa gli altoparlanti	Secure the drivers
 Tocca le viti sui due bordi.	Tap the screws on both rims.
 Montaggio simulato. Alta tensione anche da spento.	Simulated build. High voltage even when off.
+Rivedi la guida	Replay the tour
+Qui torni alla tua stanza. Trascina un dito per guardarti intorno e pizzica per avvicinarti.	Return here to your room. Drag to look around and pinch to zoom.
+I comandi della stanza	Room controls
+Misura con il microfono, ascolta, guarda le onde o sposta i mobili con Arreda.	Measure with the microphone, listen, see sound waves or move furniture with Arrange.
+Scorri verso il basso e tocca il titolo per aprire il rack e i cavi. Tocca un apparecchio per vedere la sua scheda.	Scroll down and tap the heading to find the rack and cables. Tap a component to see its details.
+Qui trovi le modifiche consigliate per far suonare meglio la stanza.	Find recommended changes to improve the sound in your room.
+Esplora il mondo dell’audio. Per rivedere la guida, torna in Sala e apri il menu in alto.	Explore the world of audio. To replay this tour, return to Sala and open the menu at the top.
