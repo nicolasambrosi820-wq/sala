@@ -1,0 +1,83 @@
+name: Verifica Sala 18
+on:
+  push: { branches: [qa/sala18-simulatore] }
+permissions: { contents: write, actions: write }
+concurrency: { group: sala18sim, cancel-in-progress: false }
+jobs:
+  sim:
+    strategy:
+      fail-fast: false
+      matrix: { os: [macos-26, macos-15, macos-15-intel] }
+    if: github.ref == 'refs/heads/qa/sala18-simulatore'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      # Il primo Mac che si libera prende il lavoro, gli altri escono subito.
+      - id: turno
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/heads/turno-$GITHUB_RUN_ID" -f sha="$GITHUB_SHA" > /dev/null 2>&1; then echo "mio=si" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: steps.turno.outputs.mio == 'si'
+        with: { persist-credentials: false }
+      - name: Xcode 26
+        if: steps.turno.outputs.mio == 'si'
+        run: |
+          x=$(ls -d /Applications/Xcode_2[67]*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$x" ]; then sudo xcode-select -s "$x"; fi
+          xcodebuild -version
+      - name: Progetto
+        if: steps.turno.outputs.mio == 'si'
+        run: |
+          curl -fsSL --retry 8 --retry-all-errors --retry-delay 10 -o /tmp/xg.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.44.1/xcodegen.zip
+          unzip -q /tmp/xg.zip -d /tmp/xg
+          /tmp/xg/xcodegen/bin/xcodegen generate
+      - name: Simulatore
+        if: steps.turno.outputs.mio == 'si'
+        run: |
+          xcodebuild build -project Sala.xcodeproj -scheme Sala -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -configuration Debug -derivedDataPath /tmp/dd ONLY_ACTIVE_ARCH=YES ARCHS=$(uname -m) CODE_SIGNING_ALLOWED=NO > /tmp/compile.log 2>&1 || { grep -E "error:" /tmp/compile.log | cut -c1-240 | sort -u | head -40; exit 1; }
+      - name: Schermate
+        if: steps.turno.outputs.mio == 'si'
+        run: |
+          mkdir -p screens
+          app=/tmp/dd/Build/Products/Debug-iphonesimulator/Sala.app
+          for device in iPhone iPad; do
+            D=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; items=[d for r,a in json.load(sys.stdin)["devices"].items() if "iOS-26" in r for d in a if d["name"].startswith(sys.argv[1])];print(min(items,key=lambda d: d["name"] not in ["iPhone 16e","iPhone 14","iPhone 13","iPhone 12","iPad (A16)"])["udid"])' "$device")
+            xcrun simctl boot "$D" || true
+            xcrun simctl bootstatus "$D" -b
+            xcrun simctl install "$D" "$app"
+            for mode in light dark; do
+              xcrun simctl ui "$D" appearance "$mode"
+              lang=it
+              if [ "$mode" = dark ]; then lang=en; fi
+              scenes="sala impianto scopri salamigliora banco_monta banco_acceso"
+              if [ "$device" = iPhone ]; then scenes="$scenes mani_testina mani_lavaggio mani_sospensione mani_cassa mani_apri mani_cavo mani_testine mani_livella mani_pannello mani_cantina"; fi
+              for view in $scenes; do
+                key="$device-$mode-$view"
+                xcrun simctl launch --terminate-running-process "$D" com.nicolasambrosi.sala -demo -shot "$view" svelta -AppleLanguages "($lang)" -AppleLocale "$lang"
+                sleep 5
+                xcrun simctl io "$D" screenshot --type=jpeg "screens/$key.jpg"
+                sips -Z 480 "screens/$key.jpg" --out /tmp/preview.jpg >/dev/null
+                echo "SCREEN:$key:$(base64 -i /tmp/preview.jpg | tr -d '\n')"
+              done
+            done
+            if [ "$device" = iPhone ]; then
+              for view in mani_testina mani_cassa mani_cavo; do
+                xcrun simctl launch --terminate-running-process "$D" com.nicolasambrosi.sala -demo -shot "$view" svelta auto
+                sleep 3
+                for j in {1..14}; do
+                  xcrun simctl io "$D" screenshot --type=jpeg "screens/$view-$j.jpg"
+                  sleep 0.6
+                done
+              done
+            fi
+            xcrun simctl shutdown "$D"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.turno.outputs.mio == 'si'
+        with: { name: Sala18, path: screens, retention-days: 7 }
+      - name: Fine
+        if: always() && steps.turno.outputs.mio == 'si'
+        run: |
+          gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/turno-$GITHUB_RUN_ID" || true
+          gh run cancel "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" || true
