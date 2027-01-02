@@ -1,4 +1,6 @@
-# Sala 18.0
+# Sala · aggiornamento dell'interfaccia e officina
+
+Il contenuto preparato per 18.0 viene distribuito come nuova build di TestFlight della versione 17.0. Eventuali controlli Apple restano applicabili.
 
 - Integra il ramo guida e officina nella base 17.2, senza perdere le correzioni di misura audio, amplificatore salvato, schermate di misura e pannelli.
 - Mantiene Sala, Migliora e Scopri; guida iniziale in cinque passi, accessi coerenti a impianto e ascolto, attività raggruppate e collegamenti agli oggetti 3D.

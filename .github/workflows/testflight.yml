@@ -5,10 +5,10 @@ on:
   workflow_dispatch:
   push: { branches: [main] }
 permissions: { contents: write, actions: write }
-concurrency: { group: testflight, cancel-in-progress: false }
+concurrency: { group: testflight, cancel-in-progress: true }
 jobs:
   verifica:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event.before == 'ac366f6b6778033f0ca3fd4df3b9717f5852f876' && github.event.head_commit.message == 'Sala 18.0 - TestFlight'))
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event.before == '23858543dae9b25b7191e08c2a89021f7596bf75' && github.event.head_commit.message == 'Sala 17.0 - nuova build TestFlight'))
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix: { os: [macos-15-intel] }
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event.before == 'ac366f6b6778033f0ca3fd4df3b9717f5852f876' && github.event.head_commit.message == 'Sala 18.0 - TestFlight'))
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event.before == '23858543dae9b25b7191e08c2a89021f7596bf75' && github.event.head_commit.message == 'Sala 17.0 - nuova build TestFlight'))
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     env: { GH_TOKEN: "${{ github.token }}" }
@@ -132,7 +132,7 @@ jobs:
           version=ENV.fetch('GITHUB_RUN_NUMBER')+'.'+ENV.fetch('GITHUB_RUN_ATTEMPT')
           build=nil
           32.times do
-            list=api("builds?filter%5Bapp%5D=#{id}&filter%5Bversion%5D=#{version}&filter%5BpreReleaseVersion.version%5D=18.0")
+            list=api("builds?filter%5Bapp%5D=#{id}&filter%5Bversion%5D=#{version}&filter%5BpreReleaseVersion.version%5D=17.0")
             build=list.first if list.size==1 && list.first['attributes']['processingState']=='VALID'
             break if build
             sleep 20
