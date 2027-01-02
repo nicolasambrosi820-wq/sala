@@ -3866,3 +3866,6 @@ Chiudi il lato corto	Close the short side
 Inserisci la tavola tra i fianchi.	Insert the board between the sides.
 Chiudi l’altro lato	Close the other side
 Completa il telaio prima di incollare.	Complete the frame before gluing.
+Ascolto e trattamento	Listening and treatment
+Con il microfono	With the microphone
+Altri strumenti	More tools

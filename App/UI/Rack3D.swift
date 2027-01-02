@@ -178,7 +178,10 @@ final class RackView: StageView {
     /// Mette il pezzo davanti all'apparecchio, pronto da prendere.
     private func ready(_ m: Media) {
         guard let f, let p, let n = f.racks.firstIndex(of: m.player), let o = nodes[n] else { after(0.1) { [weak self] in self?.finished() }; return }
-        func wait(_ d: SCNNode, _ at: SCNVector3, _ box: SCNNode? = nil, late: Double = 0.5) { home = d.position; start = at; piece = d; d.removeAllActions(); d.opacity = 0; d.position = at; d.runAction(.sequence([.wait(duration: late), .fadeIn(duration: 0.4)])); guard let box, let q = d.parent else { return }; busta = box; box.opacity = 0; q.addChildNode(box); box.runAction(.sequence([.wait(duration: late), .fadeIn(duration: 0.4)])) }
+        func wait(_ d: SCNNode, _ at: SCNVector3, _ box: SCNNode? = nil, late: Double = 0.5) { movingMedia = true
+            let readyAt = max(late + 0.4, m == .cassetta ? 1.25 : m == .cd ? 1.3 : 0)
+            after(readyAt) { [weak self] in if self?.step == 0 { self?.movingMedia = false } }
+            home = d.position; start = at; piece = d; d.removeAllActions(); d.opacity = 0; d.position = at; d.runAction(.sequence([.wait(duration: late), .fadeIn(duration: 0.4)])); guard let box, let q = d.parent else { return }; busta = box; box.opacity = 0; q.addChildNode(box); box.runAction(.sequence([.wait(duration: late), .fadeIn(duration: 0.4)])) }
         func halo(_ w: Double, _ h: Double, _ r: Double, _ at: SCNVector3, up: Bool = false) { let c = SCNMaterial(); c.lightingModel = .constant; c.diffuse.contents = UIColor(Theme.mark); let g = SCNNode(Mesh.tube(Mesh.outline(w, h, r), 0.0018, c, sides: 8)); g.position = at; if up { g.eulerAngles.x = .pi / 2 }; g.castsShadow = false; g.opacity = 0; g.runAction(.sequence([.wait(duration: 0.8), .repeatForever(.sequence([.fadeOpacity(to: 1, duration: 0.8), .fadeOpacity(to: 0.25, duration: 0.8)]))])); o.addChildNode(g); ring = g }
         switch m {
         case .vinile:
@@ -278,12 +281,26 @@ final class RackView: StageView {
     }
     /// Il pezzo va al suo posto.
     private func settle() {
+        guard !movingMedia else { return }
         if step == 0, kind == .gira { turnOver(); return }; if kind == .pulisci { if let c = piece?.worldPosition { lastAt = nil; wiped += 0.23; wipe(dust?.worldPosition ?? c) }; return }
-        guard step == 0, let m = riting, let d = piece else { return }; step = 1; away(); ring?.removeFromParentNode(); ring = nil; if framed { frame(animated: true) }; d.removeAllActions(); d.opacity = 1; let over = m == .cassetta ? SCNVector3(home.x, home.y, home.z + 0.045) : SCNVector3(home.x, home.y + 0.03, home.z)
+        guard step == 0, let m = riting, let d = piece else { return }; step = 1
+        let inSleeve = m == .vinile && busta != nil
+        if !inSleeve { away() }
+         ring?.removeFromParentNode(); ring = nil; if framed { frame(animated: true) }; d.removeAllActions(); d.opacity = 1; let over = m == .cassetta ? SCNVector3(home.x, home.y, home.z + 0.045) : SCNVector3(home.x, home.y + 0.03, home.z)
         movingMedia = true
-        let travel = hypot(Double(d.position.x - over.x), Double(d.position.z - over.z)) > 0.12 ? 0.9 : 0.25
-        d.runAction(.sequence([soft(.move(to: over, duration: travel)), soft(.move(to: home, duration: 0.45))]))
-        after(travel + 0.45) { [weak self] in
+        var actions: [SCNAction] = []
+        if inSleeve {
+            let extended = SCNVector3(start.x, start.y, start.z - 0.277)
+            let duration = max(0.12, Double(abs(d.position.z - extended.z)) / 0.39)
+            actions.append(soft(.move(to: extended, duration: duration)))
+            after(duration) { [weak self] in self?.away() }
+        }
+        let travel = inSleeve ? 0.35 : max(0.25, min(0.9,hypot(Double(d.position.x - over.x), Double(d.position.z - over.z)) / 0.36))
+        actions.append(soft(.move(to: over, duration: travel)))
+        actions.append(soft(.move(to: home, duration: 0.45)))
+        let duration = actions.reduce(0.0) { $0 + $1.duration }
+        d.runAction(.sequence(actions))
+        after(duration) { [weak self] in
             self?.movingMedia = false
             UIImpactFeedbackGenerator(style: .soft).impactOccurred()
             Rumori.shared.click()
@@ -324,7 +341,12 @@ final class RackView: StageView {
             }
         }
     }
-    private func shut() { guard !movingMedia, step == 1, let t = tray, let p else { return }; step = 2; onStep(2); t.removeAllActions(); t.runAction(soft(.move(to: SCNVector3(0, t.position.y, Float(p.bulk(.cd).d / 2 - 0.082)), duration: 0.6))); thud(0.6); after(1.8) { [weak self] in self?.finished() } }
+    private func shut() { guard !movingMedia, step == 1, let t = tray, let p else { return }; step = 2; onStep(2); t.removeAllActions(); t.runAction(soft(.move(to: SCNVector3(0, t.position.y, Float(p.bulk(.cd).d / 2 - 0.082)), duration: 0.6))); thud(0.6)
+        after(0.62) { [weak self] in
+            guard let self, self.riting == .cd, self.step == 2 else { return }
+            self.piece?.runAction(Objects3D.transport(period: 0.28),forKey: "giro")
+        }
+         after(1.8) { [weak self] in self?.finished() } }
     // MARK: Accendere
     var onWake: (Gear) -> Void = { _ in }
     private var awake: Set<Gear>?, awakeKey = "", lastLit: [Int: Bool] = [:]

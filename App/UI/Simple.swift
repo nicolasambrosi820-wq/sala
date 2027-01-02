@@ -374,6 +374,13 @@ struct MorePage: View {
                 MoreRow(title: L("Non posso farla"), detail: L("Ne cerco un'altra"), icon: "hand.thumbsdown") { close(); withAnimation { store.cannot(q) } }
             } header: { Text(L("Perché questa mossa")) }
         }
+        if store.nuova {
+            Section {
+                NavigationLink { PadsPage() } label: { IconRow(title: L("Pannelli acustici"), detail: L("Tipo, misura e posto"), icon: "square.grid.3x3.square") }
+            if p.places.count > 1 { NavigationLink { Page(title: L("Per tutto il divano")) { Section { SofaSection(close: close) } } } label: { IconRow(title: L("Per tutto il divano"), detail: L("Come suona a chi ti sta accanto"), icon: "person.3") } }
+                MoreRow(title: L("I tuoi ascolti"), icon: "ear") { store.open(.goals) }
+            } header: { Text(L("Ascolto e trattamento")) }
+        } else {
         Section {
             MoreRow(title: L("Prova altri posti per le casse"), icon: "scope") { close(); store.bestPlace() }
             MoreRow(title: L("Cose da fare"), detail: n < l.count ? L("\(n) di \(l.count)") : L("Tutte fatte"), icon: "checklist") { store.open(.todo) }
@@ -383,7 +390,7 @@ struct MorePage: View {
         Section {
             MoreRow(title: L("Ascolta prima e dopo"), detail: L("Con un brano tuo, in cuffia"), icon: "headphones") { store.open(.listen) }
             MoreRow(title: L("Guarda le onde"), detail: L("Il suono che si muove nella stanza"), icon: "dot.radiowaves.left.and.right") { store.open(.sound) }
-            MoreRow(title: L("Misura la stanza"), detail: store.measured == nil ? L("Col microfono, 10 secondi") : L("Fatta in questo punto."), icon: "mic") { store.open(.measure) }
+            MoreRow(title: L("Misura la stanza"), detail: store.measured == nil ? L("Con il microfono") : L("Fatta in questo punto."), icon: "mic") { store.open(.measure) }
             if p.places.count > 1 { NavigationLink { Page(title: L("Per tutto il divano")) { Section { SofaSection(close: close) } } } label: { IconRow(title: L("Per tutto il divano"), detail: L("Come suona a chi ti sta accanto"), icon: "person.3") } }
         } header: { Text(L("Ascolta e misura")) }
         Section {
@@ -391,6 +398,7 @@ struct MorePage: View {
             MoreRow(title: L("Stanze da visitare"), detail: L("Impianti già pronti, da girare"), icon: "safari") { store.open(.explore) }
             MoreRow(title: L("Storia della stanza"), detail: L("Mosse e misure, giorno per giorno"), icon: "clock.arrow.circlepath") { store.open(.story) }
         } header: { Text(L("Scopri")) }
+        }
     }
     @ViewBuilder private func thing(_ i: Item) -> some View {
         let p = store.project

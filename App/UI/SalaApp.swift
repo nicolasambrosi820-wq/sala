@@ -613,8 +613,9 @@ struct RoomStage: UIViewRepresentable {
                 case .amp: s.panel = .amp; return
                 case .ear: s.sit(true); return
                 case .furniture(let id):
-                    if let f = s.project.room.furniture.first(where: { $0.id == id }), !f.racks.isEmpty {
-                        s.openRack(id); return
+                    if let f = s.project.room.furniture.first(where: { $0.id == id }) {
+                        if f.kind == .divano || f.kind == .poltrona { s.sit(true); return }
+                        if !f.racks.isEmpty { s.openRack(id); return }
                     }
                 default: break
                 }

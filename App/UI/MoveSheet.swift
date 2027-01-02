@@ -136,7 +136,7 @@ struct MoveSheet: View {
                 Line(title: L("Ascolta prima e dopo"), value: "", icon: "headphones") { open(.listen) }
                 Line(title: L("Curva, equalizzatore, pannelli"), value: "", icon: "slider.horizontal.3") { open(.improve) }
                 Line(title: L("Prima di comprare"), value: "", icon: "cart") { open(.spot(.buy)) }
-                Line(title: L("Tutti gli strumenti"), value: "", icon: "wrench.and.screwdriver", last: true) { open(.more) }
+                Line(title: L("Altri strumenti"), value: "", icon: "wrench.and.screwdriver", last: true) { open(.more) }
             }
         }
     }

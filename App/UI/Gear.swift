@@ -133,7 +133,7 @@ struct PiecePage: View {
                     if kind == .casse { MoreRow(title: L("Posizione e regolazioni"), icon: "slider.horizontal.3") { store.open(.speakers) } }
                     if kind == .ampli { MoreRow(title: L("Regolazioni"), icon: "slider.horizontal.3") { store.open(.amp) } }
                     if kind == .sub { MoreRow(title: L("Regolazioni"), icon: "slider.horizontal.3") { store.open(.sub) } }
-                    if kind == .giradischi { MoreRow(title: L("Collezione"), icon: "opticaldisc") { store.open(.records) } }
+                    if kind == .giradischi || kind == .cd { MoreRow(title: L("Collezione"), icon: "opticaldisc") { store.media = kind == .cd ? .cd : .vinile; store.open(.records) } }
                     MoreRow(title: L("Collega i cavi"), icon: "cable.connector") { store.openRack(back: true) }
                 }
                 if !store.dreaming {
@@ -153,7 +153,7 @@ struct PiecePage: View {
         } else { ContentUnavailableView(L("Non è più nel tuo impianto"), systemImage: kind.icon) }
     }
     private var see: Item? { switch kind { case .casse: .speaker(0); case .sub: .sub(0); case .ampli: store.project.ampBox == nil ? nil : .amp; case .giradischi: .amp; default: nil } }
-    private var pick: Panel { switch kind { case .casse: .pickSpeaker; case .sub: .pickSub; case .ampli: .pickAmp; case .giradischi: .decks; default: .format } }
+    private var pick: Panel { switch kind { case .cd: .units(.cd); case .casse: .pickSpeaker; case .sub: .pickSub; case .ampli: .pickAmp; case .giradischi: .decks; default: .format } }
     @ViewBuilder private func wear(_ g: GearPiece, _ c: Binding<Passport>) -> some View {
         let m = notes.book.limit(g), h = c.wrappedValue.hours
         Section {
