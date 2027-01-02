@@ -42,7 +42,11 @@ extension Mesh {
         var up = SIMD3<Double>(0, 1, 0), o: [SIMD3<Double>] = []
         for (j, c) in p.enumerated() {
             let a = p[max(0, j - 1)], b = p[min(p.count - 1, j + 1)]; var t = b - a; t /= max(1e-9, (t * t).sum().squareRoot()); if abs((t * up).sum()) > 0.95 { up = abs(t.x) < 0.8 ? SIMD3(1, 0, 0) : SIMD3(0, 0, 1) }
-            var s = cross(t, up); s /= max(1e-9, (s * s).sum().squareRoot()); let u = cross(s, t); up = u; let k: Double = phase + Double(j) * step / pitch * 2 * .pi; o.append(c + s * (cos(k) * r) + u * (sin(k) * r))
+            var s = cross(t, up); s /= max(1e-9, (s * s).sum().squareRoot()); let u = cross(s, t); up = u; let k: Double = phase + Double(j) * step / pitch * 2 * .pi
+            let clearance = Double(min(j, p.count - 1 - j)) * step
+            let blend = min(1.0,clearance / max(0.004,r * 3))
+            let radius = r * blend * blend * (3 - 2 * blend)
+            o.append(c + s * (cos(k) * radius) + u * (sin(k) * radius))
         }
         return o
     }

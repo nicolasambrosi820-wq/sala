@@ -53,6 +53,7 @@ struct HomeView: View {
     /// Scopri copre la stanza.
     private var scopri: Bool { nuova && store.scopri }
     private var folds: Bool { (compact || nuova && !wide) && showsCard && !sala && !store.arranging && !asking && !racking }
+    @AppStorage("sala.tour.pending") private var tourPending = false
     @State private var welcome = !UserDefaults.standard.bool(forKey: "benvenuto") && !CommandLine.arguments.contains("-demo")
     /// Altezza del pannello: quella di quello che contiene, mai più di mezzo schermo.
     @State private var need = 0.0
@@ -72,12 +73,12 @@ struct HomeView: View {
     private let bare = CommandLine.arguments.contains("vetrina")
 
     var body: some View {
-        watched.modifier(Doors())
+        watched.modifier(SalaTour(ready: canTour, pending: $tourPending)).modifier(Doors())
         // La scelta si esegue a schermata chiusa: due schermate insieme si danno fastidio.
-        .fullScreenCover(isPresented: $welcome, onDismiss: begin) { WelcomeView { s in start = s; UserDefaults.standard.set(true, forKey: "benvenuto"); welcome = false } }
+        .fullScreenCover(isPresented: $welcome, onDismiss: begin) { WelcomeView { s in start = s; if !UserDefaults.standard.bool(forKey: "benvenuto") { tourPending = true }; UserDefaults.standard.set(true, forKey: "benvenuto"); welcome = false } }
         .fileImporter(isPresented: Binding(get: { store.loading }, set: { store.loading = $0 }), allowedContentTypes: [.sala, .json]) { r in if case .success(let u) = r { store.receive(u) } }
         // Un file aperto da un messaggio al primo avvio: il benvenuto si toglie da solo.
-        .onChange(of: store.asked?.id) { _, n in if n != nil, welcome { UserDefaults.standard.set(true, forKey: "benvenuto"); welcome = false } }
+        .onChange(of: store.asked?.id) { _, n in if n != nil, welcome { tourPending = true; UserDefaults.standard.set(true, forKey: "benvenuto"); welcome = false } }
         .overlay { if store.evening { EveningVeil().transition(.opacity) } }.preferredColorScheme(night ? .dark : nil)
         .overlay(alignment: .top) { if CommandLine.arguments.contains("scatti") { Hitches() } }
         .overlay { if let paper { Image(uiImage: paper).resizable().scaledToFit().frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.gray) } }
@@ -182,6 +183,9 @@ struct HomeView: View {
         Calm.hold(4); let p = store.project; await withTaskGroup(of: Void.self) { g in g.addTask { @MainActor in await Cotta.warm(p) }; g.addTask { try? await Task.sleep(for: .seconds(5)) }; await g.next(); g.cancelAll() }; guard !Task.isCancelled else { return }; staged = id; try? await Task.sleep(for: .seconds(8)); if !Task.isCancelled { unveil(id) }
     }
     private func unveil(_ id: String) { guard lit != id, id == store.current else { return }; Mark.note("velo"); withAnimation(.easeOut(duration: 0.4)) { lit = id }; Calm.free(); Calm.hold(0.8) }
+    private var canTour: Bool {
+        sala && store.sala && !scopri && panel == nil && !welcome && !store.loading && store.asked == nil && !store.photo && !store.scan && !store.floor && paper == nil && !CommandLine.arguments.contains("-demo")
+    }
     private func begin() { let s = start; start = nil; switch s { case .room: store.ask(0); case .file: store.loading = true; case .build: store.openShop(.sub); case .car: store.newCar(); case .example: store.example(); case nil: break } }
     private func close() { store.panel = nil; store.back = nil; store.clearHeat() }
 
@@ -215,6 +219,7 @@ struct HomeView: View {
                 }
                 Section {
                     Button(L("Condividi e gestisci"), systemImage: "square.and.arrow.up") { store.back = nil; store.panel = .manage }
+                    if canTour { Button(L("Rivedi la guida"), systemImage: "questionmark.circle") { tourPending = true } }
                     Button(L("Impostazioni"), systemImage: "gearshape") { store.back = nil; store.panel = .settings }
                 }
             } label: { disc("ellipsis") }.buttonStyle(.plain).accessibilityLabel(Text(L("Vista e impostazioni"))).accessibilityValue(Text(store.undoStack.isEmpty ? "" : L("Modificata")))
@@ -599,12 +604,28 @@ struct RoomStage: UIViewRepresentable {
             // Mentre guardi il suono o il film un tocco per sbaglio non deve chiudere tutto.
             if s.film.show != nil || s.sight != nil { if case .item(let i) = h { s.selected = i }; return }
             if let id = s.hang, s.panel == .doors { if case .wall(let k) = h { s.edit { p in if let n = p.room.openings.firstIndex(where: { $0.id == id }) { p.room.openings[n].wall = k; p.tidy() } } }; return }
+            if s.nuova, s.sala, !s.scopri, !s.arranging, s.panel == nil, !s.seat, s.gara == nil,
+               s.tab == .better, s.project.ask == nil, s.project.car == nil, !s.visiting, !s.evening,
+               case .item(let item) = h {
+                switch item {
+                case .speaker: s.panel = s.project.pieces.contains(where: { $0.kind == .casse }) ? .piece(.casse) : .pickSpeaker; return
+                case .sub: s.panel = .sub; return
+                case .amp: s.panel = .amp; return
+                case .ear: s.sit(true); return
+                case .furniture(let id):
+                    if let f = s.project.room.furniture.first(where: { $0.id == id }) {
+                        if f.kind == .divano || f.kind == .poltrona { s.sit(true); return }
+                        if !f.racks.isEmpty { s.openRack(id); return }
+                    }
+                default: break
+                }
+            }
             switch h { case .item(let i):
                 switch i { case .amp where s.arranging: break
                 case .speaker, .sub, .extra: s.selected = i; if s.panel != nil, !s.arranging { switch i { case .amp: s.panel = .amp; case .sub: s.panel = .sub; case .extra: s.panel = .format; default: s.panel = .speakers } }
                 case .furniture(let id) where !s.arranging:
                     guard s.gara == nil, s.project.ask == nil, s.project.car == nil, !s.seat, let f = s.project.room.furniture.first(where: { $0.id == id }) else { return }
-                    s.selected = nil; if f.id == s.project.ampHost, s.tab != .room { s.selected = .amp } else if f.kind == .tv { s.panel = .format } else if s.tab == .room || s.nuova && s.sala && v?.traitCollection.horizontalSizeClass == .compact { s.furnitureOpen = id; s.panel = .furniture(id) }
+                    s.selected = nil; if f.id == s.project.ampHost, s.tab != .room { s.selected = .amp } else if f.kind == .tv { s.panel = .format } else if s.tab == .room || s.nuova && s.sala { s.furnitureOpen = id; s.panel = .furniture(id) }
                 case .ear, .furniture: if s.arranging { s.selected = i } }
             case .wall(let k): s.selected = nil; if s.arranging, s.gara == nil { s.panel = .wall(k) }
             case .floor, .nothing: s.selected = nil } }

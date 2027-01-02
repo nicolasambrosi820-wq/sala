@@ -17,10 +17,46 @@ extension TubeView {
         }
     }
     /// Una valvola. `heat` da 0 a 1 è quanto è calda; stanca, ha il getter scuro e non si accende bene.
+    // La stessa dima governa contatti e boccole. Lo spazio libero orienta il noval.
+    private static func contacts(small: Bool, socket: Bool) -> SCNNode {
+        let assembly = SCNNode()
+        let brass = Gloss.studio.skin(0xDBB579,0.22,metal:0.91)
+        let cavity = Gloss.studio.skin(0x191818,0.63)
+        let ring = small ? 0.006 : 0.00875
+        for i in 0..<(small ? 9 : 8) {
+            let a = Double(i) * 2 * Double.pi / (small ? 10 : 8)
+            let x = cos(a) * ring, z = sin(a) * ring
+            if socket {
+                assembly.addChildNode(.rod(0.00155,0.00055,brass,x,0.0045,z))
+                assembly.addChildNode(.rod(0.0011,0.00018,cavity,x,0.0048,z))
+            } else {
+                assembly.addChildNode(.rod(small ? 0.00053 : 0.00093,0.007,brass,x,-0.0032,z))
+            }
+        }
+        return assembly.flattenedClone()
+    }
+
+    private static func cage(_ r: Double, _ h: Double) -> SCNNode {
+        let frame = SCNNode()
+        let steel = Gloss.studio.skin(0x8E8982,0.36,metal:0.82)
+        let nickel = Gloss.studio.skin(0xADA59A,0.26,metal:0.94)
+        for side in [-1.0,1.0] {
+            frame.addChildNode(.rod(0.00034,h * 0.61,steel,r * side * 0.52,h * 0.49,0))
+        }
+        let spiral: [SIMD3<Double>] = (0...240).map { j in
+            let a = Double(j) * Double.pi / 10
+            return SIMD3(cos(a) * r * 0.51,h * (0.25 + 0.49 * Double(j) / 240),sin(a) * r * 0.26)
+        }
+        frame.addChildNode(SCNNode(Mesh.tube(spiral,0.000105,nickel,sides:5)))
+        return frame.flattenedClone()
+    }
+
     static func valve(_ f: Finale?, heat: Double = 0, worn: Bool = false) -> SCNNode {
         let small = f == nil || f == .el84, h = f?.size.h ?? 0.052, r = f?.size.r ?? 0.011, h0 = small ? 0.052 : 0.092, r0 = small ? 0.011 : 0.0185, s = Gloss.current, g = SCNNode()
         let inner = TubeView.piece(small ? "segnale" : worn ? "finale_ko" : "finale"), least = glass(f ?? .el84).filter { $0.1 < 0.86 }.map(\.0).min() ?? 1, kx = max(0.84, min(1, r * least / (r0 * 0.9))); inner.scale = SCNVector3(kx, h / h0, kx); g.addChildNode(inner)
         let m = s.skin(0xF3F6F8, 0.02); m.transparency = 0.16; m.writesToDepthBuffer = false; m.isDoubleSided = true; let p = Mesh.smooth(glass(f ?? .el84).map { SIMD3($0.0 * r, $0.1 * h, 0) }, 6).map { (max(0.00001, $0.x), $0.y) }, v = SCNNode(Mesh.lathe(p, m, sides: 64)); v.renderingOrder = 5; v.castsShadow = false; g.addChildNode(v)
+        g.addChildNode(contacts(small: small, socket: false))
+        g.addChildNode(cage(r,h))
         let c = SCNNode(); c.name = "caldo"; g.addChildNode(c); let o = SCNMaterial(); o.lightingModel = .constant; o.diffuse.contents = UIColor(hex: 0xFFA24A); let R = r0 * kx
         for z in [-1.0, 1] { c.addChildNode(.rod(R * 0.055, h * 0.06, o, z * R * 0.30, h * 0.725, 0)); c.addChildNode(.rod(R * 0.10, h * 0.018, o, z * R * 0.30, h * 0.712, 0)); c.addChildNode(.rod(R * 0.05, h * 0.05, o, z * R * 0.22, h * 0.245, R * 0.1)); c.addChildNode(.box(R * 0.05, h * 0.38, R * 0.02, 0.0001, o, z * R * 0.16, h * 0.475, R * 0.335)) }
         let w = SCNMaterial(), l = SCNPlane(width: r0 * 5, height: h * 1.3); w.lightingModel = .constant; w.diffuse.contents = TubeView.warm; w.blendMode = .add; w.writesToDepthBuffer = false; w.readsFromDepthBuffer = false; l.materials = [w]; let a = SCNNode(l, 0, h * 0.5, 0); a.constraints = [SCNBillboardConstraint()]; a.renderingOrder = 6; a.opacity = worn ? 0.15 : 0.62; c.addChildNode(a)
@@ -40,7 +76,12 @@ extension TubeView {
     }
     static func make(_ q: Passo, _ p: Progetto, _ d: Abito, heat: Double = 0) -> SCNNode? {
         switch q {
-        case .zoccolo(let k): return piece(k < p.map.fin.count ? "zoccolo_g" : "zoccolo_p"); case .trafo: return piece("trafo"); case .uscita: let n = piece("uscita"); if p == .piccolo { n.scale = SCNVector3(0.9, 0.9, 0.9) }; return n
+        case .zoccolo(let k):
+            let driver = k >= p.map.fin.count
+            let socket = piece(driver ? "zoccolo_p" : "zoccolo_g")
+            socket.addChildNode(contacts(small: driver || d.tube == .el84, socket: true))
+            return socket
+        case .trafo: return piece("trafo"); case .uscita: let n = piece("uscita"); if p == .piccolo { n.scale = SCNVector3(0.9, 0.9, 0.9) }; return n
         case .cond: return piece("cond"); case .volume: let n = piece("manopola"); Gloss.tint(n, Abito.knobs[d.knob].hex); return n; case .valvola(let k): return valve(k < p.map.pic.count ? nil : d.tube, heat: heat); case .via: return valve(d.tube, worn: true); case .pezzo(let k): return piece(k < 2 ? "resistenza" : "carta"); case .fusibile: return fuse(); default: return nil
         }
     }
@@ -189,6 +230,11 @@ final class AmpView: StageView {
         case .pezzo: drawer(p)
         case .filo(let k): let f = Progetto.wires[k], mark = UIColor(Theme.mark); for c in plan.ends where c.key != f.from { let q = flat(c.at); rings.append((c, ring(0.0052, SCNVector3(q.x, q.y + 0.004, q.z), beat: false, UIColor(hex: 0xF4F5F7)))) }; if let c = plan.end(f.from) { let q = flat(c.at); _ = ring(0.0085, SCNVector3(q.x, q.y + 0.004, q.z), mark); goal = SCNVector3(q.x, q.y, q.z) }
         case .stagno(let k): guard let t = job.wires[k], let e = plan.end(t.to) else { break }; let q = flat(e.at); blob = tin(e.at, 0.05); world.addChildNode(blob!); _ = ring(0.0085, SCNVector3(q.x, q.y + 0.002, q.z)); let i = TubeView.piece("saldatore"); i.position = SCNVector3(q.x + 0.03, q.y + 0.03, q.z + 0.03); i.eulerAngles = SCNVector3(0.75, 0, -0.5); world.addChildNode(i); iron = i
+            let tip = SCNSphere(radius: 0.00115)
+            tip.materials = [Gloss.studio.skin(0xA58972,0.25,metal:0.84)]
+            let contact = SCNNode(geometry:tip)
+            contact.name = "contact"
+            i.addChildNode(contact)
             let l = SCNNode(Mesh.tube(Mesh.smooth([SIMD3(0, 0, 0), SIMD3(-0.012, 0.007, 0.004), SIMD3(-0.03, 0.022, 0.012), SIMD3(-0.05, 0.030, 0.035)], 10), 0.0006, Gloss.studio.skin(0xC4C8CC, 0.22, metal: 0.9), sides: 10)); l.position = SCNVector3(q.x - 0.014, q.y + 0.010, q.z); world.addChildNode(l); feed = l; clock = Timer.scheduledTimer(withTimeInterval: 1.0 / 30, repeats: true) { [weak self] _ in self?.melt() }
         case .su: _ = ring(0.03, SCNVector3(0, 0.07, 0.02))
         default: break
@@ -202,6 +248,31 @@ final class AmpView: StageView {
     private func land() {
         guard let c = carry, let p = pass else { return }; if case .via = p { carry = nil; c.runAction(.group([.fadeOut(duration: 0.35), .moveBy(x: 0, y: 0.08, z: 0.04, duration: 0.35)])); Rumori.shared.pop(); done(0.4); return }
         carry = nil; held = false; c.removeAllActions(); c.opacity = 1; let a = SCNAction.group([.move(to: SCNVector3(goal.x, goal.y + (upright ? 0 : 0.018), goal.z + (upright ? 0.014 : 0)), duration: 0.2), .rotateTo(x: 0, y: 0, z: 0, duration: 0.2)]), b = SCNAction.move(to: goal, duration: 0.14); a.timingMode = .easeOut; b.timingMode = .easeIn; var l = [a, b]
+        // La lentezza dell'ultimo tratto rende visibile il contatto con il telaio.
+        switch p {
+        case .trafo, .uscita, .zoccolo, .cond:
+            b.timingMode = .easeOut
+            l.append(.wait(duration: 0.12))
+            let size = c.boundingBox
+            let x = Double(size.max.x - size.min.x) * 0.4
+            let z = Double(size.max.z - size.min.z) * 0.4
+            for sign in [-1.0,1.0] {
+                let screw = BenchDetail.screw()
+                screw.scale = SCNVector3(0.52,0.52,0.52)
+                screw.position = SCNVector3(sign * x,0.019,sign * z)
+                screw.opacity = 0
+                c.addChildNode(screw)
+                l.append(.run { _ in
+                    screw.opacity = 1
+                    let twist = SCNAction.group([.rotateBy(x:0,y:-4 * .pi,z:0,duration:0.36),
+                                                 .moveBy(x:0,y:-0.016,z:0,duration:0.36)])
+                    twist.timingMode = .easeInEaseOut
+                    screw.runAction(twist)
+                })
+                l.append(.wait(duration:0.38))
+            }
+        default: break
+        }
         // Il vetro si infila spingendo un poco da una parte e dall'altra.
         if case .valvola = p { l = [a, .move(to: SCNVector3(goal.x, goal.y + 0.006, goal.z), duration: 0.12), .rotateBy(x: 0, y: 0, z: 0.05, duration: 0.07), .rotateBy(x: 0, y: 0, z: -0.09, duration: 0.10), .group([.rotateBy(x: 0, y: 0, z: 0.04, duration: 0.08), b])] }; c.runAction(.sequence(l))
         let t = l.reduce(0) { $0 + $1.duration }, heavy: Bool = switch p { case .trafo, .uscita: true; default: false }; DispatchQueue.main.asyncAfter(deadline: .now() + t) { heavy ? Rumori.shared.thump() : Rumori.shared.click() }; done(t + 0.08)
@@ -209,14 +280,22 @@ final class AmpView: StageView {
     /// Si alza, gira su sé stesso e torna giù dall'altra parte.
     private func flip() { guard !busy else { return }; let a = SCNAction.group([.rotateBy(x: .pi / 2, y: 0, z: 0, duration: 0.45), .moveBy(x: 0, y: 0.13, z: 0, duration: 0.45)]); a.timingMode = .easeIn; body.runAction(a); done(0.45); DispatchQueue.main.asyncAfter(deadline: .now() + 0.47) { [weak self] in guard let self else { return }; self.body.removeAllActions(); self.body.eulerAngles.x = -.pi / 2; self.body.position.y = 0.13; let b = SCNAction.group([.rotateBy(x: .pi / 2, y: 0, z: 0, duration: 0.45), .moveBy(x: 0, y: -0.13, z: 0, duration: 0.45)]); b.timingMode = .easeOut; self.body.runAction(.sequence([b, .run { _ in DispatchQueue.main.async { Rumori.shared.thump() } }])) } }
     /// Scaldi il punto, lo stagno entra, si allarga e diventa lucido. Lasciato presto resta grigio e non tiene; tenuto troppo brucia il filo.
+    private func touchesJoint(_ a: SCNVector3, _ b: SCNVector3) -> Bool {
+        let x = a.x-b.x, y = a.y-b.y, z = a.z-b.z
+        return x*x + y*y + z*z < 0.000004
+    }
     private func melt() {
         guard case .stagno(let k) = pass, let t = job.wires[k], let e = plan.end(t.to), let i = iron, let b = blob, let l = feed, !busy else { return }; let q = flat(e.at), d = held ? 0.0 : 0.03, w = SCNVector3(q.x + d, q.y + d, q.z + d); i.position = SCNVector3(i.position.x + (w.x - i.position.x) * 0.3, i.position.y + (w.y - i.position.y) * 0.3, i.position.z + (w.z - i.position.z) * 0.3)
-        warm = max(0, min(3.4, warm + (held ? 1 : -1.6) / 30)); let melting = held && warm > 0.55 && flow < 1; if melting { flow = min(1, flow + 1 / 30.0 / 0.85) }
-        let near = held && warm > 0.35 && flow < 1, x = q.x - (near ? 0.0012 : 0.014), y = q.y + (near ? 0.0016 : 0.010); l.position = SCNVector3(l.position.x + (Float(x) - l.position.x) * 0.25, l.position.y + (Float(y) - l.position.y) * 0.25, l.position.z)
+        let touching = held && touchesJoint(i.position,w)
+        warm = max(0, min(3.4, warm + (touching ? 1 : -1.6) / 30))
+        i.childNode(withName:"contact", recursively:false)?.geometry?.firstMaterial?.emission.contents =
+            UIColor(red:0.96,green:0.32,blue:0.04,alpha:CGFloat(min(0.46,warm * 0.2)))
+        let melting = touching && warm > 0.55 && flow < 1; if melting { flow = min(1, flow + 1 / 30.0 / 0.85) }
+        let near = touching && warm > 0.35 && flow < 1, x = q.x - (near ? 0.0012 : 0.014), y = q.y + (near ? 0.0016 : 0.010); l.position = SCNVector3(l.position.x + (Float(x) - l.position.x) * 0.25, l.position.y + (Float(y) - l.position.y) * 0.25, l.position.z)
         let v = 0.05 + 0.95 * sqrt(flow), sag = held && flow >= 1 ? 1 + 0.03 * sin(CACurrentMediaTime() * 7) : 1; b.scale = SCNVector3(v * sag, v * (2 - sag), v * sag)
         b.geometry?.firstMaterial?.roughness.contents = 0.55 - 0.45 * flow
         b.geometry?.firstMaterial?.emission.contents = UIColor(red: 0.95, green: 0.37, blue: 0.08, alpha: CGFloat(min(0.18, warm * 0.08))); Rumori.shared.loop("stagno", melting ? 0.8 : held && warm > 0.4 ? 0.35 : 0)
-        if held, warm > 0.45, Int(warm * 30) % (warm > 2.6 ? 2 : 5) == 0 { puff(q, dark: warm > 2.6) }
+        if touching, warm > 0.45, Int(warm * 30) % (warm > 2.6 ? 2 : 5) == 0 { puff(q, dark: warm > 2.6) }
         if held { say(warm > 3.3 ? nil : flow >= 1 ? (warm > 2.6 ? L("Basta: si brucia!") : L("Lucido: lascia.")) : warm > 0.55 ? L("Si scioglie…") : L("Si scalda…")) }
         if held, warm >= 3.3 { held = false; burnt = true; say(L("Troppo: la guaina si è bruciata. Lascia raffreddare e rifai.")); UINotificationFeedbackGenerator().notificationOccurred(.warning); warm = 3; flow = 0; Rumori.shared.loop("stagno", 0) }
     }
@@ -225,7 +304,7 @@ final class AmpView: StageView {
     private func puff(_ q: SIMD3<Double>, dark: Bool, big: Double = 1) { let m = SCNMaterial(), l = SCNPlane(width: 0.007 * big, height: 0.007 * big); m.lightingModel = .constant; m.diffuse.contents = AmpView.cloud; m.multiply.contents = UIColor(white: dark ? 0.35 : 0.92, alpha: 1); m.blendMode = .alpha; m.writesToDepthBuffer = false; l.materials = [m]; let s = SCNNode(l, q.x, q.y + 0.003, q.z); s.castsShadow = false; s.renderingOrder = 9; s.constraints = [SCNBillboardConstraint()]; s.opacity = dark ? 0.8 : 0.55; world.addChildNode(s); let a = SCNAction.moveBy(x: CGFloat.random(in: -0.010...0.010), y: 0.05, z: CGFloat.random(in: -0.006...0.004), duration: 1.8); a.timingMode = .easeOut; s.runAction(.sequence([.group([a, .scale(to: 4.2, duration: 1.8), .fadeOut(duration: 1.8)]), .removeFromParentNode()])) }
     /// Il regolatore: i filamenti seguono la tensione in ritardo, come quelli veri.
     private func warmUp() {
-        guard !busy else { return }; let want = min(1.1, volts / 0.92); heat += (want - heat) / 30 / 1.6; if blown { heat = max(0, heat - 0.05) }; bulbs.forEach { $0.opacity = CGFloat(max(0, min(1, (heat - 0.25) / 0.7))) }; lamp(max(0, heat - 0.3) * 0.9); Rumori.shared.loop("ronzio", blown ? 0 : min(0.5, volts * 0.4)); guard !blown else { return }
+        guard !busy else { return }; let want = blown ? 0 : min(1.1, volts / 0.92); heat += (want - heat) / 30 / 2.15; if blown { heat = max(0, heat - 0.05) }; bulbs.forEach { $0.opacity = CGFloat(max(0, min(1, (heat - 0.25) / 0.7))) }; lamp(max(0, heat - 0.3) * 0.9); Rumori.shared.loop("ronzio", blown ? 0 : min(0.5, volts * 0.4)); guard !blown else { return }
         let n = Int((volts * 250).rounded())
         switch job.test(volts / 0.92) {
         case .salta: blown = true; burst(); say(L("È saltato il fusibile. C'è un filo sbagliato: lo cerchiamo.")); let e = Lavoro.Esito.salta; DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) { [weak self] in guard let self, self.blown else { return }; self.onFault(e) }
