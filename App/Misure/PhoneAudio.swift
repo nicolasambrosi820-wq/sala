@@ -145,7 +145,7 @@ private final class InputSink {
                 input.installTap(onBus:0,bufferSize:1024,format:fmt) { b,t in writer.ingest(b,t) }
                 tapped = true
                 e.prepare()
-                if let buffer { player.scheduleBuffer(buffer) }
+                if let buffer { player.scheduleBuffer(buffer, at:nil, options:[], completionHandler:nil) }
                 try e.start()
                 if !external { player.play() }
                 let routeIDs = (route.inputs + route.outputs).map { $0.uid }
