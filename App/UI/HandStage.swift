@@ -174,7 +174,22 @@ final class HandView: StageView {
         case .cassa:
             add("foglio", v(0, 0, 0)); add("foglio2", v(0, 0, 0)); let p = SCNPlane(width: 0.002, height: 0.25), k = SCNMaterial(); k.diffuse.contents = UIColor(hex: 0x2A2A2A); p.materials = [k]; put("riga", p, v(0, 0.0163, 0)); bits["riga"]?.eulerAngles.x = -.pi / 2; add("sega", v(0, 0.016, 0.2))
             add("mobile", v(0, 0, 0), hidden: true); add("frontale", v(0.27, 0, 0), hidden: true); add("colla", v(0.2, 0, 0.1), hidden: true); add("morsetto", v(0, 0.25, 0), hidden: true); add("altoparlante", v(0.25, 0.065, 0.08), hidden: true); add("tweeter", v(0.25, 0.03, -0.1), hidden: true)
-        case .apri: add("aperta", v(0, 0, 0)); add("lana", v(0, 0.16, -0.01), v(1.35, 0, 0)); add("filtro", v(0, 0.03, -0.03), v(0.6, 0, 0)); add("basso", v(0, 0.13, 0.096), v(.pi / 2, 0, 0)); add("tromba", v(0, 0.315, 0.096), v(.pi / 2, 0, 0))
+        case .apri: add("aperta", v(0, 0, 0)); let padding = add("lana", v(0, 0.155, -0.048))
+            // Keep the filling in the rear compartment, clear of the woofer basket.
+            if let mesh = padding.childNodes.first {
+                let lining = SCNNode()
+                mesh.removeFromParentNode()
+                lining.addChildNode(mesh)
+                lining.eulerAngles = v(1.35, 0, 0)
+                padding.addChildNode(lining)
+                let (lo, hi) = padding.boundingBox
+                let size = SIMD3<Float>(hi.x - lo.x, hi.y - lo.y, hi.z - lo.z)
+                if size.x > 0, size.y > 0, size.z > 0 {
+                    padding.simdScale = SIMD3<Float>(0.208, 0.17, 0.052) / size
+                    lining.position = SCNVector3(-(hi.x + lo.x)/2, -(hi.y + lo.y)/2, -(hi.z + lo.z)/2)
+                }
+            }
+            add("filtro", v(0, 0.03, -0.03), v(0.6, 0, 0)); add("basso", v(0, 0.13, 0.096), v(.pi / 2, 0, 0)); add("tromba", v(0, 0.315, 0.096), v(.pi / 2, 0, 0))
         case .cavo:
             add("cavo", v(0, 0, 0)); add("fili", v(0, 0, 0), hidden: true); add("guaina", v(-0.1, 0.03, 0)); add("spella", v(-0.06, 0.05, 0.04), v(0, 0.3, 0))
             for (k, z) in [("r", -0.062), ("n", 0.062)] { add("rame_" + k, "rame", v(0.1, 0.026, z), hidden: true); add("tre_" + k, "rame2", v(0.1, 0.026, z), hidden: true); add("pelle_" + k, v(0.1, 0.026, z), hidden: true); add("ban_" + k, "banana", v(0.02 + (k == "r" ? 0 : 0.05), 0.016, k == "r" ? -0.14 : 0.14), hidden: true); add("vite_" + k, "vite", v(0.135, 0.07, z), hidden: true) }
