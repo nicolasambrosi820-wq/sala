@@ -12,20 +12,26 @@ struct TrialError: LocalizedError {
 /// Una sola scrittura sequenziale. Il tap non esegue DSP o aggiornamenti UI.
 private final class InputSink {
     let lock = NSLock()
-    var file: AVAudioFile?
+    private var file: AVAudioFile?
+    private let capture: AVAudioPCMBuffer
     var next: AVAudioFramePosition?
     var failure: String?
     var frames = 0
     var noise = 0.0
     let floorSamples: Int
 
-    init(_ url: URL,_ format: AVAudioFormat) throws {
+    init(_ url: URL,_ format: AVAudioFormat, seconds: Double) throws {
+        let capacity = ceil(format.sampleRate * seconds) + 8192
+        guard capacity * Double(format.channelCount) * 4 <= 128 * 1024 * 1024,
+              let pcm = AVAudioPCMBuffer(pcmFormat:format, frameCapacity:AVAudioFrameCount(capacity))
+        else { throw TrialError("Formato o frequenza incompatibile con la misura.") }
+        capture = pcm
         floorSamples = Int(format.sampleRate*5)
         file = try AVAudioFile(forWriting:url,settings:format.settings)
     }
     func ingest(_ b: AVAudioPCMBuffer,_ stamp: AVAudioTime) {
         lock.lock(); defer { lock.unlock() }
-        guard let file else { return }
+        guard file != nil, failure == nil else { return }
         if !stamp.isSampleTimeValid || (next != nil && stamp.sampleTime != next) {
             failure = "Perdita campioni o clock discontinuo. Ripeti."
         }
@@ -33,14 +39,26 @@ private final class InputSink {
         if frames < floorSamples, let p = b.floatChannelData?[0] {
             for i in 0..<min(floorSamples-frames,Int(b.frameLength)) { noise += Double(p[i])*Double(p[i]) }
         }
-        do { try file.write(from:b) } catch { failure = error.localizedDescription }
+        guard frames + Int(b.frameLength) <= Int(capture.frameCapacity),
+              let src = b.floatChannelData, let dst = capture.floatChannelData else {
+            failure = "Flusso audio fermo"; return
+        }
+        for i in 0..<Int(b.format.channelCount) {
+            dst[i].advanced(by:frames).update(from:src[i],count:Int(b.frameLength))
+        }
         frames += Int(b.frameLength)
     }
     func status() -> (Int,Double,String?) {
         lock.lock(); defer { lock.unlock() }
         return (frames,10*log10(max(1e-14,noise/Double(floorSamples))),failure)
     }
-    func close() { lock.lock(); file = nil; lock.unlock() }
+    func close() -> String? {
+        lock.lock(); defer { file = nil; lock.unlock() }
+        capture.frameLength = AVAudioFrameCount(frames)
+        do { if frames > 0 { try file?.write(from:capture) } }
+        catch { return error.localizedDescription }
+        return failure
+    }
 }
 
 @MainActor final class PhoneAudio: ObservableObject {
@@ -75,7 +93,8 @@ private final class InputSink {
                 old = (session.category,session.mode,session.categoryOptions)
                 try session.setCategory(.playAndRecord,mode:.measurement,options:[.allowBluetoothA2DP,.allowAirPlay])
                 sessionActive = true
-                try session.setPreferredSampleRate(48000)
+                try? session.setPreferredSampleRate(48000)
+                try? session.setPreferredIOBufferDuration(0.023)
                 try session.setActive(true)
                 let wanted: AVAudioSession.Port = usb ? .usbAudio : .builtInMic
                 guard let port = session.availableInputs?.first(where: { $0.portType == wanted }) else {
@@ -103,17 +122,20 @@ private final class InputSink {
                 let routeText = port.portName + " → " + route.outputs.map { $0.portName }.joined(separator:", ")
                 ready(rate,routeText)
                 let probe = try TrialAnalysis.probe(rate)
-                let writer = try InputSink(url,fmt); sink = writer
+                let limit = Double(probe.playback.count)/rate + (external ? 14 : 8)
+                let writer = try InputSink(url,fmt,seconds:limit+3); sink = writer
                 let player = AVAudioPlayerNode()
                 var buffer: AVAudioPCMBuffer?
                 if !external {
                     guard e.outputNode.outputFormat(forBus:0).channelCount >= 2,
                           let stereo = AVAudioFormat(standardFormatWithSampleRate:rate,channels:2),
-                          let b = AVAudioPCMBuffer(pcmFormat:stereo,frameCapacity:AVAudioFrameCount(probe.playback.count)),
+                          let b = AVAudioPCMBuffer(pcmFormat:stereo,frameCapacity:AVAudioFrameCount(writer.floorSamples + probe.playback.count)),
                           let planes = b.floatChannelData else { throw TrialError("Serve un’uscita stereo.") }
                     b.frameLength = b.frameCapacity
-                    for i in probe.playback.indices {
-                        let y = Float(probe.playback[i])*0.35
+                    for c in 0..<2 { planes[c].update(repeating:0,count:writer.floorSamples) }
+                    for j in probe.playback.indices {
+                        let i = writer.floorSamples + j
+                        let y = Float(probe.playback[j])*0.35
                         planes[0][i] = channel == .right ? 0 : y
                         planes[1][i] = channel == .left ? 0 : y
                     }
@@ -122,19 +144,27 @@ private final class InputSink {
                 }
                 input.installTap(onBus:0,bufferSize:1024,format:fmt) { b,t in writer.ingest(b,t) }
                 tapped = true
+                e.prepare()
+                if let buffer { player.scheduleBuffer(buffer) }
                 try e.start()
+                if !external { player.play() }
+                let routeIDs = (route.inputs + route.outputs).map { $0.uid }
                 for event in [AVAudioSession.interruptionNotification, AVAudioSession.routeChangeNotification,
                               AVAudioSession.mediaServicesWereResetNotification, UIApplication.willResignActiveNotification] {
                     observers.append(NotificationCenter.default.addObserver(forName:event,object:nil,queue:.main) { [weak self] _ in
                         Task { @MainActor in
                             guard let self, self.request == key else { return }
+                            if event == AVAudioSession.routeChangeNotification {
+                                let now = self.session.currentRoute
+                                if (now.inputs + now.outputs).map({ $0.uid }) == routeIDs,
+                                   self.session.sampleRate == rate, self.engine?.isRunning == true { return }
+                            }
                             self.stop("Interruzione o cambio percorso. Ripeti lo sweep.")
                         }
                     })
                 }
                 let startTime = Date()
                 var started = false
-                let limit = Double(probe.playback.count)/rate + (external ? 14 : 8)
                 state = "Silenzio per 5 secondi"
                 timer = Timer.scheduledTimer(withTimeInterval:0.15,repeats:true) { [weak self] _ in
                     MainActor.assumeIsolated {
@@ -145,7 +175,7 @@ private final class InputSink {
                         if !started && count >= writer.floorSamples {
                             started = true
                             self.state = external ? "Avvia ora il file esterno" : "Suono di prova"
-                            if let buffer { player.scheduleBuffer(buffer); player.play() }
+
                         }
                         if started && !external && Double(count-writer.floorSamples)/rate >= Double(probe.start+probe.sweep.count)/rate {
                             self.state = "Ascolto la coda"
@@ -168,8 +198,8 @@ private final class InputSink {
         observers.removeAll()
         if tapped { engine?.inputNode.removeTap(onBus:0); tapped = false }
         engine?.stop(); engine = nil
-        let reason = message ?? sink?.status().2
-        sink?.close(); sink = nil
+        let writeIssue = sink?.close(); sink = nil
+        let reason = writeIssue ?? message
         if sessionActive {
             try? session.setActive(false,options:.notifyOthersOnDeactivation)
             if let old { try? session.setCategory(old.0,mode:old.1,options:old.2) }

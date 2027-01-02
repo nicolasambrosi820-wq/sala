@@ -638,6 +638,9 @@ struct Favorite: Codable, Identifiable {
 @Observable final class Meter {
     enum Phase: Equatable { case idle, running(Double), failed(String), done }
     var phase = Phase.idle
+    @ObservationIgnored private var ticket = UUID()
+    @ObservationIgnored private var watchdog: Timer?
+    @ObservationIgnored private var hasTap = false
     @ObservationIgnored private var engine: AVAudioEngine?
     /// Chi vuole la curva per sé, come la misura ripetuta, la riceve qui e non finisce tra le misure salvate.
     @ObservationIgnored var keep: (([Double]) -> Void)?
@@ -645,29 +648,47 @@ struct Favorite: Codable, Identifiable {
 
     func start(play: Bool) {
         guard !running else { return }; phase = .running(0)
-        AVAudioApplication.requestRecordPermission { ok in DispatchQueue.main.async { if ok { self.record(play) } else { self.phase = .failed(L("Il microfono non è permesso. Lo attivi in Impostazioni > Sala.")) } } }
+        let key = UUID(); ticket = key
+        AVAudioApplication.requestRecordPermission { ok in DispatchQueue.main.async { guard self.ticket == key, self.running else { return }; if ok { self.record(play) } else { self.phase = .failed(L("Il microfono non è permesso. Lo attivi in Impostazioni > Sala.")) } } }
     }
     /// Se esci a metà il microfono si spegne subito.
-    func cancel() { if running { finish(.idle) } }
-    private func finish(_ p: Phase) { engine?.inputNode.removeTap(onBus: 0); engine?.stop(); engine = nil; try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation); phase = p }
+    func cancel() { ticket = UUID(); if running { finish(.idle) } }
+    private func finish(_ p: Phase) {
+        watchdog?.invalidate(); watchdog = nil
+        if hasTap { engine?.inputNode.removeTap(onBus:0); hasTap = false }
+        engine?.stop(); engine = nil
+        try? AVAudioSession.sharedInstance().setActive(false, options:.notifyOthersOnDeactivation)
+        phase = p
+    }
     private func record(_ play: Bool) {
         do {
-            let s = AVAudioSession.sharedInstance(); Mics.shared.use(s); try s.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker, .allowAirPlay, .allowBluetoothA2DP]); try s.setActive(true)
-            let e = AVAudioEngine(); engine = e; let input = e.inputNode, f = input.outputFormat(forBus: 0), fs = f.sampleRate; guard fs > 0, f.channelCount > 0 else { throw CocoaError(.featureUnsupported) }
+            let s = AVAudioSession.sharedInstance(); Mics.shared.use(s); try? s.setPreferredIOBufferDuration(0.023); try s.setActive(true)
+            let key = ticket
+            let e = AVAudioEngine(); engine = e; let input = e.inputNode, f = input.outputFormat(forBus: 0), fs = f.sampleRate; guard (32000...192000).contains(fs), f.channelCount > 0, f.commonFormat == .pcmFormatFloat32, !f.isInterleaved else { throw CocoaError(.featureUnsupported) }
             let x = Audio.sweep(fs), total = Int(fs * (play ? 10 : 20)), box = Tape(total)
             input.installTap(onBus: 0, bufferSize: 4096, format: f) { [weak self] b, _ in
                 guard let d = b.floatChannelData?[0] else { return }; let full = box.add(d, Int(b.frameLength)), part = Double(box.count) / Double(total)
-                DispatchQueue.main.async { guard let self, self.running, self.engine != nil else { return }; if full { self.finish(.running(1)); self.analyse(box.data, x, fs) } else { self.phase = .running(part) } }
+                DispatchQueue.main.async { guard let self, self.ticket == key, self.running, self.engine != nil else { return }; if full { self.finish(.running(1)); self.analyse(box.data, x, fs) } else { self.phase = .running(part) } }
+            }
+            hasTap = true
+            watchdog = Timer.scheduledTimer(withTimeInterval:play ? 15 : 25,repeats:false) { [weak self] _ in
+                guard let self, self.ticket == key, self.engine != nil else { return }
+                self.finish(.failed(L("Flusso audio fermo")))
             }
             if play {
                 let n = AVAudioPlayerNode(); e.attach(n); let pf = AVAudioFormat(standardFormatWithSampleRate: fs, channels: 1)!; e.connect(n, to: e.mainMixerNode, format: pf)
-                let b = AVAudioPCMBuffer(pcmFormat: pf, frameCapacity: AVAudioFrameCount(x.count))!; b.frameLength = AVAudioFrameCount(x.count); x.withUnsafeBufferPointer { b.floatChannelData![0].update(from: $0.baseAddress!, count: x.count) }
-                try e.start(); n.scheduleBuffer(b, at: AVAudioTime(sampleTime: AVAudioFramePosition(fs * 0.8), atRate: fs)); n.play()
+                let pad = Int(1.15 * fs)
+                guard let b = AVAudioPCMBuffer(pcmFormat:pf,frameCapacity:AVAudioFrameCount(pad+x.count)),
+                      let data = b.floatChannelData?[0] else { throw CocoaError(.featureUnsupported) }
+                b.frameLength = b.frameCapacity
+                data.update(repeating:0,count:pad)
+                x.withUnsafeBufferPointer { data.advanced(by:pad).update(from:$0.baseAddress!,count:x.count) }
+                e.prepare(); n.scheduleBuffer(b); try e.start(); n.play()
             } else { try e.start() }
         } catch { finish(.failed(L("Non riesco ad aprire l'audio. Chiudi le altre app che lo usano e riprova."))) }
     }
     private func analyse(_ r: [Float], _ x: [Float], _ fs: Double) {
-        let cal = Mics.shared.cal
+        let key = ticket, cal = Mics.shared.cal
         DispatchQueue.global(qos: .userInitiated).async {
             let w = Int(fs * 0.4); var mx: Float = 0, mn = Float.infinity, pk: Float = 0, i = w
             while i + w < r.count { var q: Float = 0; for k in i..<(i + w) { q += r[k] * r[k]; pk = max(pk, abs(r[k])) }; q = (q / Float(w)).squareRoot(); mx = max(mx, q); mn = min(mn, q); i += w }
@@ -675,14 +696,14 @@ struct Favorite: Codable, Identifiable {
             var result: DecayAudit?
             let raw = bad == nil ? Audio.analyse(r, x, fs, decay: { result = $0 }) : [], c = raw.isEmpty ? raw : cal?.fix(raw) ?? raw
             let stats = result
-            DispatchQueue.main.async { if let bad { self.phase = .failed(bad) } else { self.phase = .done; if let k = self.keep { k(c) } else { Store.shared.remember(c, decay: stats) } } }
+            DispatchQueue.main.async { guard self.ticket == key, self.running else { return }; if let bad { self.phase = .failed(bad) } else { self.phase = .done; if let k = self.keep { k(c) } else { Store.shared.remember(c, decay: stats) } } }
         }
     }
     private final class Tape { var data: [Float]; private(set) var count = 0; init(_ n: Int) { data = [Float](repeating: 0, count: n) }; func add(_ p: UnsafePointer<Float>, _ n: Int) -> Bool { for i in 0..<n where count < data.count { data[count] = p[i]; count += 1 }; return count >= data.count } }
     /// File WAV dello sweep, da far suonare a un altro apparecchio.
     static func file() -> URL? {
-        let u = URL.temporaryDirectory.appending(path: "sweep-sala.wav"); if FileManager.default.fileExists(atPath: u.path()) { return u }
-        let x = Audio.sweep(48000); var d = Data(); func a<T: FixedWidthInteger>(_ v: T) { withUnsafeBytes(of: v.littleEndian) { d.append(contentsOf: $0) } }
+        let u = URL.temporaryDirectory.appending(path: "sweep-sala-172.wav"); if FileManager.default.fileExists(atPath: u.path()) { return u }
+        let x = [Float](repeating:0,count:55200) + Audio.sweep(48000); var d = Data(); func a<T: FixedWidthInteger>(_ v: T) { withUnsafeBytes(of: v.littleEndian) { d.append(contentsOf: $0) } }
         d.append(Data("RIFF".utf8)); a(UInt32(36 + x.count * 2)); d.append(Data("WAVEfmt ".utf8)); a(UInt32(16)); a(UInt16(1)); a(UInt16(1)); a(UInt32(48000)); a(UInt32(96000)); a(UInt16(2)); a(UInt16(16)); d.append(Data("data".utf8)); a(UInt32(x.count * 2)); for v in x { a(Int16(v * 32767)) }
         do { try d.write(to: u); return u } catch { return nil }
     }
