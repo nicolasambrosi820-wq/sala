@@ -604,12 +604,27 @@ struct RoomStage: UIViewRepresentable {
             // Mentre guardi il suono o il film un tocco per sbaglio non deve chiudere tutto.
             if s.film.show != nil || s.sight != nil { if case .item(let i) = h { s.selected = i }; return }
             if let id = s.hang, s.panel == .doors { if case .wall(let k) = h { s.edit { p in if let n = p.room.openings.firstIndex(where: { $0.id == id }) { p.room.openings[n].wall = k; p.tidy() } } }; return }
+            if s.nuova, s.sala, !s.scopri, !s.arranging, s.panel == nil, !s.seat, s.gara == nil,
+               s.tab == .better, s.project.ask == nil, s.project.car == nil, !s.visiting, !s.evening,
+               case .item(let item) = h {
+                switch item {
+                case .speaker: s.panel = s.project.pieces.contains(where: { $0.kind == .casse }) ? .piece(.casse) : .pickSpeaker; return
+                case .sub: s.panel = .sub; return
+                case .amp: s.panel = .amp; return
+                case .ear: s.sit(true); return
+                case .furniture(let id):
+                    if let f = s.project.room.furniture.first(where: { $0.id == id }), !f.racks.isEmpty {
+                        s.openRack(id); return
+                    }
+                default: break
+                }
+            }
             switch h { case .item(let i):
                 switch i { case .amp where s.arranging: break
                 case .speaker, .sub, .extra: s.selected = i; if s.panel != nil, !s.arranging { switch i { case .amp: s.panel = .amp; case .sub: s.panel = .sub; case .extra: s.panel = .format; default: s.panel = .speakers } }
                 case .furniture(let id) where !s.arranging:
                     guard s.gara == nil, s.project.ask == nil, s.project.car == nil, !s.seat, let f = s.project.room.furniture.first(where: { $0.id == id }) else { return }
-                    s.selected = nil; if f.id == s.project.ampHost, s.tab != .room { s.selected = .amp } else if f.kind == .tv { s.panel = .format } else if s.tab == .room || s.nuova && s.sala && v?.traitCollection.horizontalSizeClass == .compact { s.furnitureOpen = id; s.panel = .furniture(id) }
+                    s.selected = nil; if f.id == s.project.ampHost, s.tab != .room { s.selected = .amp } else if f.kind == .tv { s.panel = .format } else if s.tab == .room || s.nuova && s.sala { s.furnitureOpen = id; s.panel = .furniture(id) }
                 case .ear, .furniture: if s.arranging { s.selected = i } }
             case .wall(let k): s.selected = nil; if s.arranging, s.gara == nil { s.panel = .wall(k) }
             case .floor, .nothing: s.selected = nil } }

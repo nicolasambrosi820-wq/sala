@@ -70,32 +70,40 @@ struct GearPage: View {
         let p = store.project, dues = notes.book.dues(p.pieces, tubes: p.amp.model?.kind == .valvole)
         PanelForm {
             if p.other != nil { Section { Switcher() } }
-            if !store.dreaming { Section { MoreRow(title: L("Oggi"), detail: notes.book.daily().map { L("Il disco di oggi: \($0.name)") } ?? L("Un disco al giorno, la sfida, un gioco"), icon: "sun.max") { store.open(.today) } } }
+            Section {
+                ForEach(p.pieces) { g in
+                    MoreRow(title: g.kind.name, detail: g.name, icon: g.kind.icon) { store.open(.piece(g.kind)) }
+                }
+                DisclosureGroup(L("Aggiungi apparecchio")) {
+                    if !p.pieces.contains(where: { $0.kind == .casse }) {
+                        MoreRow(title: L("Le tue casse"), icon: "hifispeaker") { store.open(.pickSpeaker) }
+                    }
+                    if !p.speaker.active && p.amp.model == nil {
+                        MoreRow(title: L("Amplificatore"), icon: "hifispeaker.2") { store.open(.pickAmp) }
+                    }
+                    if p.subs.isEmpty { MoreRow(title: L("Un subwoofer"), icon: "dot.square") { store.open(.sub) } }
+                    if !p.hasDeck { MoreRow(title: L("Giradischi"), icon: "opticaldisc") { store.open(.decks) } }
+                    MoreRow(title: L("Lettori e sorgenti"), detail: L("Scegli un ripiano del rack"), icon: "play.rectangle") { store.openRack() }
+                }
+            } header: { Text(L("I tuoi apparecchi")) }
+            Section {
+                MoreRow(title: L("Sistema il rack"), detail: L("Componi i ripiani"), icon: "cabinet") { store.openRack() }
+                MoreRow(title: L("Collega i cavi"), detail: L("Guarda dietro"), icon: "cable.connector") { store.openRack(back: true) }
+                MoreRow(title: L("Configura i canali"), detail: p.formatName, icon: "film") { store.open(.format) }
+            } header: { Text(L("Organizza l’impianto")) }
             if let d = dues.first, !store.dreaming { Section { NavigationLink { CarePage() } label: { IconRow(title: d.title, detail: dues.count > 1 ? d.say + " " + L("E altre \(dues.count - 1).") : d.say, icon: d.now ? "exclamationmark.circle" : "bell", color: d.now ? Theme.bad : Theme.near) } } }
-            Section {
-                piece(.casse, p.speaker.label) { store.open(.pickSpeaker) }
-                piece(.sub, p.subs.isEmpty ? L("Nessuno") : p.subModel?.label ?? L("Costruito da te")) { store.open(.sub) }
-                piece(.ampli, p.amp.model?.label ?? (p.speaker.active ? L("Dentro le casse") : L("Da scegliere"))) { store.open(p.speaker.active ? .amp : .pickAmp) }
-                piece(.giradischi, p.hasDeck ? p.turntable.label : L("Nessuno")) { store.open(.decks) }
-                MoreRow(title: L("Surround"), detail: p.format.parts[0] > 2 ? p.formatName : p.subs.isEmpty ? L("No, solo stereo") : L("\(p.formatName), musica"), icon: "film") { store.open(.format) }
-            }
-            Section {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 10)], spacing: 10) {
-                    Tile(title: L("Rack"), value: L("Componi i ripiani"), icon: "cabinet") { store.openRack() }
-                    Tile(title: L("Cavi"), value: L("Guarda dietro"), icon: "cable.connector") { store.openRack(back: true) }
+            if !store.nuova {
+                Section {
                     Tile(title: L("Collezione"), value: notes.book.records.isEmpty ? L("La tua libreria") : L("\(notes.book.records.count) in libreria"), icon: "opticaldisc") { store.open(.records) }
                     Tile(title: L("Serata"), value: L("Luci e atmosfera"), icon: "moon.stars") { store.open(.mood) }
                     Tile(title: L("Sogni"), value: p.other == nil ? L("Senza limiti") : p.wishes.isEmpty ? L("Uguale al tuo") : p.wishes.count == 1 ? L("1 desiderio") : L("\(p.wishes.count) desideri"), icon: "sparkles") { store.open(.dream) }
                     Tile(title: L("Esplora"), value: L("Impianti pronti"), icon: "safari") { store.open(.explore) }
                     Tile(title: L("Scopri"), value: L("Come funziona il suono"), icon: "book") { store.open(.discover) }
-                }.listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
+                    MoreRow(title: L("Oggi"), icon: "sun.max") { store.open(.today) }
+                }
             }
             if RackAR.can, p.rack != nil { Section { MoreRow(title: L("Il rack a casa tua"), detail: L("Con la fotocamera, a grandezza vera"), icon: "arkit") { store.panel = nil; store.rackAR = true } } }
         }
-    }
-    /// Chi c'è apre la sua scheda, chi manca apre la scelta.
-    @ViewBuilder private func piece(_ k: GearPiece.Kind, _ detail: String, _ pick: @escaping () -> Void) -> some View {
-        if store.project.pieces.contains(where: { $0.kind == k }) { MoreRow(title: k.name, detail: detail, icon: k.icon) { store.open(.piece(k)) } } else { MoreRow(title: k.name, detail: detail, icon: k.icon, action: pick) }
     }
 }
 /// Vero o dei sogni: un tocco.
@@ -122,6 +130,11 @@ struct PiecePage: View {
                     Text(g.count > 1 ? g.name + " × \(g.count)" : g.name).font(.title3.weight(.bold)).foregroundStyle(Theme.ink)
                     if see != nil { MoreRow(title: L("Guarda da vicino"), icon: "viewfinder") { let s = see; close(); if kind == .giradischi { store.openRack() } else { withAnimation(.sala) { store.selected = s } } } }
                     MoreRow(title: L("Cambia modello"), icon: "arrow.triangle.2.circlepath") { store.back = .piece(kind); store.panel = pick }
+                    if kind == .casse { MoreRow(title: L("Posizione e regolazioni"), icon: "slider.horizontal.3") { store.open(.speakers) } }
+                    if kind == .ampli { MoreRow(title: L("Regolazioni"), icon: "slider.horizontal.3") { store.open(.amp) } }
+                    if kind == .sub { MoreRow(title: L("Regolazioni"), icon: "slider.horizontal.3") { store.open(.sub) } }
+                    if kind == .giradischi { MoreRow(title: L("Collezione"), icon: "opticaldisc") { store.open(.records) } }
+                    MoreRow(title: L("Collega i cavi"), icon: "cable.connector") { store.openRack(back: true) }
                 }
                 if !store.dreaming {
                     if kind == .giradischi || kind == .ampli && store.project.amp.model?.kind == .valvole { wear(g, c) }

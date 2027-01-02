@@ -3839,3 +3839,22 @@ Misura con il microfono, ascolta, guarda le onde o sposta i mobili con Arreda.	M
 Scorri verso il basso e tocca il titolo per aprire il rack e i cavi. Tocca un apparecchio per vedere la sua scheda.	Scroll down and tap the heading to find the rack and cables. Tap a component to see its details.
 Qui trovi le modifiche consigliate per far suonare meglio la stanza.	Find recommended changes to improve the sound in your room.
 Esplora il mondo dell’audio. Per rivedere la guida, torna in Sala e apri il menu in alto.	Explore the world of audio. To replay this tour, return to Sala and open the menu at the top.
+Il mio progetto	My project
+Misura con il microfono, scegli un disco in Collezione, avvia la Serata o sposta i mobili con Arreda.	Measure with the microphone, pick a record in Collection, start your evening or move furniture with Arrange.
+Visita altre sale, prova l’Officina e costruisci il tuo impianto. Per rivedere la guida, torna in Sala e apri il menu in alto.	Visit rooms, try the workshop and build your system. To replay the tour, return to Sala and open the menu at the top.
+Visita	Visit
+Sogna	Dream
+Officina	Workshop
+Sfide	Challenges
+Impara	Learn
+Tutti gli strumenti	All tools
+Aggiungi apparecchio	Add component
+Lettori e sorgenti	Players and sources
+Scegli un ripiano del rack	Choose a rack shelf
+I tuoi apparecchi	Your components
+Sistema il rack	Arrange the rack
+Collega i cavi	Connect cables
+Configura i canali	Set up channels
+Organizza l’impianto	Organize your system
+Posizione e regolazioni	Placement and settings
+Regolazioni	Settings

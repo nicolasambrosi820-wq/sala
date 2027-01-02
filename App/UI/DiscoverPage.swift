@@ -8,24 +8,64 @@ struct DiscoverPage: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.horizontalSizeClass) private var width
     private var wide: Bool { width != .compact }
+    @State private var section = 0
+    private var categories: [String] {
+        [L("Visita"), L("Sogna"), L("Officina"), L("Costruisci"), L("Sfide"), L("Impara")]
+    }
+    private var index: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(L("Scopri")).font(.largeTitle.bold()).foregroundStyle(Theme.ink).accessibilityAddTraits(.isHeader)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 94), spacing: 8)], spacing: 8) {
+                ForEach(categories.indices, id: \.self) { i in
+                    Button { section = i } label: {
+                        Text(categories[i]).font(.subheadline.weight(.semibold))
+                            .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, minHeight: 46)
+                            .foregroundStyle(i == section ? Theme.onInk : Theme.ink)
+                            .background(i == section ? Theme.ink : Theme.cell, in: .rect(cornerRadius: 16))
+                    }.buttonStyle(Press()).accessibilityAddTraits(section == i ? .isSelected : [])
+                }
+            }
+        }
+    }
     var body: some View {
         let done = Notebook.shared.book.feats
         func work(_ o: Officina, _ r: Double) -> some View { Button { store.panel = nil; store.bench = o } label: { PictureTile(title: o.title, detail: o.say, done: done.contains("officina." + o.rawValue), ratio: r) { Plate(name: o.rawValue) } }.buttonStyle(Press()) }
         return PicturePage {
-            if whole { rooms(done) }
+            index
+            if section == 0 { rooms(done) }
+            if section == 1 {
+                Plaque {
+                    Line(title: L("Impianto dei sogni"), value: "", icon: "sparkles") { go(.dream) }
+                    Line(title: L("Impianti pronti"), value: "", icon: "hifispeaker.2", last: true) { go(.explore) }
+                }
+            }
+            if section == 2 {
             Block(title: L("Con le mani")) { VStack(spacing: 18) { work(.monta, 1.6); HStack(alignment: .top, spacing: 14) { work(.smonta, 1.32); work(.restauro, 1.32) }; Tiles { ForEach(Mano.allCases) { m in Button { store.panel = nil; store.mano = m } label: { PictureTile(title: m.title, done: done.contains("mani." + m.rawValue)) { Plate(name: "l_" + m.rawValue) } }.buttonStyle(Press()) } } } }
+            }
+            if section == 3 {
+                Plaque {
+                    Line(title: L("Una cassa"), value: "", icon: "hifispeaker") { store.openShop(.casse) }
+                    Line(title: L("Un subwoofer"), value: "", icon: "dot.square") { store.openShop(.sub) }
+                    Line(title: Mano.pannello.title, value: "", icon: "square.dashed", last: true) { store.panel = nil; store.mano = .pannello }
+                }
+            }
+            if section == 4 {
+                if !store.dreaming { Plaque { Line(title: L("Oggi"), value: "", icon: "sun.max", last: true) { go(.today) } } }
             Block(title: L("Indovina il difetto"), say: L("Una stanza suona male per una cosa sola. Trovala.")) { Lane { ForEach(Caso.allCases) { c in Button { store.panel = nil; store.play(c) } label: { PictureTile(title: c.name, detail: c.hint, done: done.contains("difetto." + c.rawValue)) { Plate(name: "c_" + c.rawValue) }.frame(width: 210) }.buttonStyle(Press()) } } }
             Block(title: L("Da spendere meno"), say: L("Una stanza vuota, un cliente e dei soldi: decidi tutto tu")) { Button { go(.fivehundred) } label: { shop }.buttonStyle(Press()).accessibilityLabel(Text(L("Da spendere meno"))) }
-            Block(title: L("Lezioni"), say: L("Tocca e trascina: si capisce provando.")) { Tiles { ForEach(Lesson.allCases) { l in Lesson.Link(whole: whole, lesson: l) { PictureTile(title: l.title, done: done.contains("lezione." + l.rawValue), ratio: 1.42) { cover(l) } }.buttonStyle(Press()) } } }
             Block(title: L("Traguardi")) { Medals(goals: Notebook.shared.book.goals) }
+            }
+            if section == 5 {
+            Block(title: L("Lezioni"), say: L("Tocca e trascina: si capisce provando.")) { Tiles { ForEach(Lesson.allCases) { l in Lesson.Link(whole: whole, lesson: l) { PictureTile(title: l.title, done: done.contains("lezione." + l.rawValue), ratio: 1.42) { cover(l) } }.buttonStyle(Press()) } } }
+            }
         }
     }
     private func go(_ p: Panel) { if whole { store.back = nil }; store.panel = p }
     /// Una stanza grande davanti, diversa ogni giorno, poi tutte le altre.
     @ViewBuilder private func rooms(_ done: Set<String>) -> some View {
-        let all = Ready.allCases.filter { !Ready.labs.contains($0) }, day = Calendar.current.ordinality(of: .day, in: .era, for: .now) ?? 0, one = CommandLine.arguments.contains("-shot") ? .jazz : all[day % all.count]
+        let all = Ready.allCases.filter { !Ready.labs.contains($0) }, day = Calendar.current.ordinality(of: .day, in: .era, for: .now) ?? 0, one = CommandLine.arguments.contains("-shot") ? .jazz : all.isEmpty ? .jazz : all[day % all.count]
         VStack(alignment: .leading, spacing: 14) {
-            Text(L("Scopri")).font(.largeTitle.weight(.bold)).tracking(-0.8).foregroundStyle(Theme.ink).accessibilityAddTraits(.isHeader)
             Button { store.visit(one) } label: {
                 VStack(alignment: .leading, spacing: 14) {
                     Color.clear.aspectRatio(wide ? 2.1 : 1.12, contentMode: .fit).overlay { Plate(name: one.rawValue) }.clipShape(.rect(cornerRadius: Theme.round, style: .continuous))

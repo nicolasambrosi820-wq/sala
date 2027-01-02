@@ -128,7 +128,15 @@ struct MoveSheet: View {
                 Line(title: L("Tutto quello che pesa sul voto"), value: "", icon: "chart.bar") { open(.score) }
                 if FloorView.can, !store.moving, store.best != nil { Line(title: L("Vedilo sul tuo pavimento"), value: "", icon: "arkit") { store.floor = true } }
                 Line(title: L("Prova altri posti per le casse"), value: "", icon: "scope") { store.bestPlace() }
-                Line(title: L("Altro"), value: "", icon: "ellipsis", last: true) { open(.more) }
+                Line(title: L("Cose da fare"), value: "", icon: "checklist", last: true) { open(.todo) }
+            }
+            Plaque {
+                Line(title: L("Misura la stanza"), value: "", icon: "mic") { open(.measure) }
+                Line(title: L("Vedi il suono"), value: "", icon: "waveform") { open(.sound) }
+                Line(title: L("Ascolta prima e dopo"), value: "", icon: "headphones") { open(.listen) }
+                Line(title: L("Curva, equalizzatore, pannelli"), value: "", icon: "slider.horizontal.3") { open(.improve) }
+                Line(title: L("Prima di comprare"), value: "", icon: "cart") { open(.spot(.buy)) }
+                Line(title: L("Tutti gli strumenti"), value: "", icon: "wrench.and.screwdriver", last: true) { open(.more) }
             }
         }
     }

@@ -15,10 +15,10 @@ enum SalaTourStop: Int, CaseIterable {
     var explanation: String {
         switch self {
         case .room: L("Qui torni alla tua stanza. Trascina un dito per guardarti intorno e pizzica per avvicinarti.")
-        case .controls: L("Misura con il microfono, ascolta, guarda le onde o sposta i mobili con Arreda.")
+        case .controls: L("Misura con il microfono, scegli un disco in Collezione, avvia la Serata o sposta i mobili con Arreda.")
         case .system: L("Scorri verso il basso e tocca il titolo per aprire il rack e i cavi. Tocca un apparecchio per vedere la sua scheda.")
         case .improve: L("Qui trovi le modifiche consigliate per far suonare meglio la stanza.")
-        case .discover: L("Esplora il mondo dell’audio. Per rivedere la guida, torna in Sala e apri il menu in alto.")
+        case .discover: L("Visita altre sale, prova l’Officina e costruisci il tuo impianto. Per rivedere la guida, torna in Sala e apri il menu in alto.")
         }
     }
 }
