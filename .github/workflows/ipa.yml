@@ -1,5 +1,6 @@
 name: Sala
 on:
+  push: { branches: [main] }
   workflow_dispatch:
 permissions: { contents: write, actions: write }
 concurrency: { group: sala, cancel-in-progress: true }
