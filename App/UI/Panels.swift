@@ -855,20 +855,37 @@ struct MeasurePanel: View {
     @State private var audit = CommandLine.arguments.contains("verifica")
     var body: some View {
         Page(title: L("Misura la stanza")) {
+            if case .running(let v) = meter.phase {
+                Section {
+                    VStack(alignment:.leading,spacing:16) {
+                        Label(L("Ascolto la stanza, resta in silenzio"),systemImage:"waveform").font(.headline)
+                        ProgressView(value:v)
+                        Button(L("Interrompi"),role:.cancel) { meter.cancel() }
+                    }.padding(.vertical,12)
+                }
+            } else {
+                if case .failed(let t) = meter.phase { Section { Label(t, systemImage:"exclamationmark.triangle.fill").foregroundStyle(Theme.near) } }
+                Section(L("Da dove vuoi partire?")) {
+                    NavigationLink { MeasureGuide() } label: {
+                        IconRow(title:L("Misura passo passo"),detail:L("Tre registrazioni guidate"),icon:"mic.fill")
+                    }
+                    NavigationLink { TrialPage().cleanBar119() } label: {
+                        IconRow(title:L("Misura in più punti"),detail:L("Confronta 3 o 6 misure nella stanza"),icon:"point.3.connected.trianglepath.dotted")
+                    }
+                }
+                Section {
+                    Button(L("Una sola, veloce"),systemImage:"bolt") { meter.start(play:true) }
+                } footer: { Text(L("Collega questo dispositivo all'impianto e tienilo dove tieni la testa. Volume medio, tutti zitti per 10 secondi.")) }
             if store.measured != nil { Section { CurveView(full: true) } }
-            Section {
-                if case .running(let v) = meter.phase { VStack(alignment: .leading, spacing: 10) { Label(L("Ascolto la stanza, resta in silenzio"), systemImage: "waveform").symbolEffect(.variableColor.iterative); ProgressView(value: v) }.padding(.vertical, 4) }
-                else { NavigationLink { MeasureGuide() } label: { IconRow(title: store.measured == nil ? L("Misura passo passo") : L("Misura di nuovo"), detail: L("Tre misure, un minuto: ti dico quali note sono sicure"), icon: "mic.fill") }; Button(L("Una sola, veloce"), systemImage: "bolt") { meter.start(play: true) } }
-            } footer: { Text(L("Collega questo dispositivo all'impianto e tienilo dove tieni la testa. Volume medio, tutti zitti per 10 secondi.")).font(.footnote).foregroundStyle(Theme.soft) }
-            if case .failed(let t) = meter.phase { Section { Label(t, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange) } }
-            // Tutto quello che misura o controlla la stanza sta qui: una voce sola in "Altro".
-            Section {
-                NavigationLink { TrialPage().cleanBar119() } label: { IconRow(title: L("Misura in più punti"), detail: L("Per vedere quanto ci prende la simulazione"), icon: "point.3.connected.trianglepath.dotted") }
+                Section(L("Dopo la misura")) {
                 NavigationLink { RoomAuditPage() } label: { IconRow(title: L("Verifica acustica"), detail: L("Echi, note della stanza, materiali"), icon: "waveform.path.ecg") }
                 NavigationLink { DiaryPage() } label: { IconRow(title: L("Storia della stanza"), detail: store.diary.isEmpty ? L("Mosse e misure, giorno per giorno") : L("\(store.diary.count) momenti"), icon: "clock.arrow.circlepath") }
-            }
-            ProofSection(); MicSection()
-            if store.takes.contains(where: { $0.holds(store.project) }) { LearnSection() }
+                }
+                Section {
+                    NavigationLink { PanelForm { MicSection(); ProofSection(); if store.takes.contains(where: { $0.holds(store.project) }) { LearnSection() } }.navigationTitle(L("Microfono e taratura")).cleanBar119() } label: {
+                        Label(L("Microfono e taratura"),systemImage:"slider.horizontal.3")
+                    }
+                }
             Section {
                 DisclosureGroup(L("Non arriva il cavo?"), isExpanded: $remote) {
                     Text(L("Manda il suono al PC o a un altro telefono collegato all'impianto. Poi tocca Ascolta e fallo partire subito.")).foregroundStyle(Theme.soft)
@@ -876,6 +893,7 @@ struct MeasurePanel: View {
                 }
             }
             if store.measured != nil { Section { Button(L("Cancella questa misura"), role: .destructive) { store.forget(); meter.phase = .idle } } }
+            }
         }
         .navigationDestination(isPresented: $spots) { TrialPage().cleanBar119() }.navigationDestination(isPresented: $audit) { RoomAuditPage() }
         .sensoryFeedback(.success, trigger: meter.phase == .done).onDisappear { meter.cancel() }

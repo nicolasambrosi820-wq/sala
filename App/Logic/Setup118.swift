@@ -14,6 +14,11 @@ extension AmpMode118 {
 
 struct Setup118: Codable, Equatable {
     var onkyo = false
+    var amplifierLabel: String?
+    mutating func followAmp(_ project: Project) {
+        amplifierLabel = project.amp.model?.full
+        onkyo = amplifierLabel?.lowercased().filter { $0.isLetter || $0.isNumber } == "onkyotxsr608"
+    }
     var flat = false
     var diagonal = false
     var forward = -1.0 // Sala stores depth from the front wall; positive local Y faces the speakers.
@@ -67,6 +72,7 @@ struct Setup118: Codable, Equatable {
     }
     func snapshot(_ p:Project,_ c:TrialChannel) -> Self {
         var copy = self
+        copy.followAmp(p)
         copy.speaker = p.speaker.brand+" "+p.speaker.name
         copy.volume = p.room.volume
         if let n = c.source,p.speakers.indices.contains(n) {
@@ -115,7 +121,7 @@ extension TrialRow {
 
 extension Setup118 {
     func notes118() -> [String] {
-        var lines = [speaker,onkyo ? "Onkyo TX-SR608" : "Amplificatore non documentato"]
+        var lines = [speaker,amplifierLabel ?? (onkyo ? "Onkyo TX-SR608" : "Amplificatore non documentato")]
         func add(_ label:String,_ fact:Fact118<Double>) {
             let value = fact.value.map { IT119.format("%g",$0) } ?? "—"
             lines.append(label+" "+value+" · "+fact.origin.rawValue+" · "+(fact.source ?? "dato assente"))

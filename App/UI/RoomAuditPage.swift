@@ -37,13 +37,15 @@ struct RoomAuditPage: View {
     }
     var body: some View {
         PanelForm {
-                conditions
-                Section(L("Prima di registrare")) {
+                Section(L("Preparazione")) {
+                    NavigationLink(L("Condizioni della stanza")) { PanelForm { conditions }.navigationTitle(L("Condizioni della stanza")).cleanBar119() }
                     NavigationLink(L("Rilievo e microfono")) { SurveyPage(survey:p.survey ?? RoomSurvey()) }
                     if p.survey?.mismatch(room) == true { Text(L("Ricontrolla le diagonali della stanza.")).foregroundStyle(Theme.near) }
                 }
-                measurements
-                verification
+                Section(L("Confronta i risultati")) {
+                    NavigationLink(L("Riscontro col microfono")) { PanelForm { measurements }.navigationTitle(L("Riscontro col microfono")).cleanBar119() }
+                    NavigationLink(L("Verifica su una seconda seduta")) { PanelForm { verification }.navigationTitle(L("Verifica acustica")).cleanBar119() }
+                }
                 Section(L("Approfondisci")) {
                     NavigationLink(L("Seduta e prime riflessioni")) {
                         PanelForm { uniformity; placement; diagnostics }.navigationTitle(L("Ascolto")).cleanBar119()
@@ -52,8 +54,8 @@ struct RoomAuditPage: View {
                         PanelForm { modal; reverb }.navigationTitle(L("Risposta della stanza")).cleanBar119()
                     }
                 }
-                panels
                 Section(L("Progetta un trattamento")) {
+                    NavigationLink(L("Dove mettere i pannelli")) { PanelForm { panels }.navigationTitle(L("Dove mettere i pannelli")).cleanBar119() }
                     NavigationLink(L("Modello materiali porosi")) { PorousPage(c:room.soundSpeed) }
                     NavigationLink(L("Trattamenti su misura")) { ResonatorPage(lab:ResonatorLab(c:room.soundSpeed)) }
                 }

@@ -3832,3 +3832,18 @@ Tocca le quattro viti.	Tap the four screws.
 Fissa gli altoparlanti	Secure the drivers
 Tocca le viti sui due bordi.	Tap the screws on both rims.
 Montaggio simulato. Alta tensione anche da spento.	Simulated build. High voltage even when off.
+Da dove vuoi partire?	Where do you want to start?
+Tre registrazioni guidate	Three guided recordings
+Confronta 3 o 6 misure nella stanza	Compare 3 or 6 measurements around the room
+Dopo la misura	After measuring
+Microfono e taratura	Microphone and calibration
+Preparazione	Preparation
+Confronta i risultati	Compare results
+Verifica su una seconda seduta	Check a second seat
+Dove mettere i pannelli	Where to put panels
+Scegli il microfono	Choose a microphone
+Casse attive	Powered speakers
+Riproduzione	Playback
+Da qui	This device
+File esterno	External file
+Collega l’uscita audio all’amplificatore.	Connect the audio output to your amplifier.

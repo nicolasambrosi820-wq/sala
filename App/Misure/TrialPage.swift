@@ -86,6 +86,7 @@ struct TrialPage: View {
         .tint(Theme.blue).monospacedDigit()
         .navigationTitle(L("Misura in più punti")).navigationBarTitleDisplayMode(.inline)
         .cleanBar119()
+        .sheet(isPresented:$settingsOpen) { sequence }
         .fileImporter(isPresented:$importing,allowedContentTypes:fileTypes,onCompletion:load)
         .onAppear {
             if !loaded {
@@ -107,7 +108,7 @@ struct TrialPage: View {
         }
         .onChange(of:store.current) { _,_ in restore() }
         .onChange(of:p) { _,model in
-            if !frozen { book.reset(); book.preferences.forward = Setup118.direction(model); seat = "" }
+            if !frozen { book.reset(); book.preferences.forward = Setup118.direction(model); book.preferences.followAmp(model); seat = "" }
         }
         .onDisappear { motion.stop(); audio.stop(L("Misura interrotta")) }
         .onChange(of:stage) { _,_ in motion.stop(); book.readyToRecord = false; details = false }
@@ -118,6 +119,7 @@ struct TrialPage: View {
         loaded = true
         book.reset(); book.mode = nil; book.preferences = Setup118(); book.cal = nil
         book.setup(store.current)
+        book.preferences.followAmp(p)
         book.preferences.forward = Setup118.direction(p)
     }
     @ViewBuilder private var footer:some View {
@@ -163,7 +165,7 @@ struct TrialPage: View {
         }.buttonStyle(.plain)
     }
     @ViewBuilder private var profile: some View {
-        Text(L("Come vuoi misurare?")).font(.title3.weight(.bold))
+        Text(L("Scegli il microfono")).font(.title2.bold())
         mic(true,L("Microfono iPhone"),L("Confronti rapidi da 60 Hz in su."))
         mic(false,L("Microfono calibrato"),L("Per i bassi profondi, con file di calibrazione o registrazione."))
         if !book.phone {
@@ -191,11 +193,9 @@ struct TrialPage: View {
                 }
             } label: { choice(L("Casse"),p.speaker119,"chevron.right") }.buttonStyle(.plain)
             Divider()
-            Menu {
-                Picker(L("Amplificatore"),selection:setting(\.onkyo)) {
-                    Text(L("Altro")).tag(false); Text("Onkyo TX-SR608").tag(true)
-                }
-            } label: { choice(L("Amplificatore"),book.preferences.onkyo ? "Onkyo TX-SR608" : L("Altro")) }
+            NavigationLink { AmpCatalog() } label: {
+                choice(L("Amplificatore"),p.amp.model?.full ?? (p.speaker.active ? L("Casse attive") : L("Scegli il tuo")),"chevron.right")
+            }.buttonStyle(.plain)
             Divider()
             Menu {
                 Picker(L("Modalità attiva"),selection:option(\.mode)) {
@@ -249,17 +249,23 @@ struct TrialPage: View {
         }
     }
     @ViewBuilder private var checks: some View {
-        Text(L("La tua stanza")).font(.title3.weight(.bold))
-        Button(L("Scegli stanza salvata")) { pick("room") }
+        HStack {
+            Text(L("La tua stanza")).font(.title2.bold())
+            Spacer()
+            Button(L("Scegli stanza salvata")) { pick("room") }.font(.subheadline)
+        }
         geometry
         VStack(alignment:.leading,spacing:14) {
-            Text(L("Posizioni sulla pianta")).font(.body.weight(.semibold))
+            DisclosureGroup(L("Posizioni sulla pianta")) {
+            VStack(alignment:.leading,spacing:14) {
             if p.speakers.count >= 2 {
                 position(0,L("Sinistra")); position(1,L("Destra"))
             } else { Text(L("Mancano le casse. Scegli una stanza stereo.")).foregroundStyle(Theme.near) }
             position(-1,L("Seduta"))
             Stepper(L("Orecchie")+IT119.format(" %.2f m",p.earZ),value:store.number(\.earZ,0.4...2.5),in:0.4...2.5,step:0.01)
             Stepper(L("Supporto")+IT119.format(" %.2f m",p.speakerZ),value:store.number(\.speakerZ,0...2),in:0...2,step:0.01)
+            }.padding(.top,12)
+            }
         }.surface119()
         NavigationLink {
             SurveyPage(survey:p.survey ?? RoomSurvey())
@@ -385,7 +391,12 @@ struct TrialPage: View {
     }
     @ViewBuilder private var measure:some View {
         let total = book.plan.count-1
-        Text(book.moved ? L("Prova extra") : "\(book.step+1) di \(total)   ·   \(book.point.name)   ·   \(book.channel.rawValue)").font(.body.weight(.semibold)).foregroundStyle(Theme.blue)
+        HStack {
+            Text(book.moved ? L("Prova extra") : "\(book.step+1) / \(total)   ·   \(book.point.name)").bold()
+            Spacer()
+            Text(book.channel.rawValue).bold()
+            if !frozen { Button { settingsOpen = true } label: { Label(L("Impostazioni"),systemImage:"slider.horizontal.3").labelStyle(.iconOnly).frame(width:44,height:44) } }
+        }.foregroundStyle(Theme.blue)
         ProgressView(value:Double(min(total,book.step+1)),total:Double(total))
         if frozen {
             VStack(spacing:18) {
@@ -419,11 +430,33 @@ struct TrialPage: View {
                 Text(L("Bluetooth spento · ampli acceso · silenzio")).font(.subheadline)
                 Text(book.external ? L("Avvia il file solo quando richiesto.") : L("3 s per allontanarti, 5 s di silenzio, poi il suono.")).font(.footnote)
             }
-            sequence
+            if !done { outputChoice }
         }
     }
+    private var outputChoice: some View {
+        VStack(alignment:.leading,spacing:12) {
+            Picker(L("Riproduzione"),selection:option(\.external)) {
+                Text(L("Da qui")).tag(false)
+                Text(L("File esterno")).tag(true)
+            }.pickerStyle(.segmented)
+            if book.external {
+                if let url = book.signal {
+                    ShareLink(item:url) { Label(L("Condividi"),systemImage:"square.and.arrow.up") }
+                } else {
+                    Button(L("Prepara file WAV")) {
+                        do { book.signal = try TrialAnalysis.exportSignal(channel:book.channel) }
+                        catch { book.message = error.localizedDescription }
+                    }
+                }
+                Text(L("Trasferisci il file al lettore. Avvialo entro 6 secondi dal messaggio.")).font(.footnote)
+            } else {
+                Label(L("Collega l’uscita audio all’amplificatore."),systemImage:"cable.connector").font(.subheadline)
+            }
+        }.surface119()
+    }
     private var sequence:some View {
-        DisclosureGroup(L("Impostazioni"),isExpanded:$settingsOpen) {
+        NavigationStack {
+            ScrollView {
             VStack(alignment:.leading,spacing:14) {
                 Picker(L("Percorso"),selection:option(\.precise)) {
                     Text(L("Rapida (3 misure)")).tag(false)
@@ -439,15 +472,6 @@ struct TrialPage: View {
                 if book.channel.source == nil {
                     Text(L("Il segnale è stereo. Seleziona il sub sull’impianto. Per confrontare il modello misura prima L e R separatamente."))
                 }
-                Toggle(L("Ascolta il segnale esterno"),isOn:option(\.external))
-                if book.external {
-                    Button(L("Prepara file WAV")) {
-                        do { book.signal = try TrialAnalysis.exportSignal(channel:book.channel) }
-                        catch { book.message = error.localizedDescription }
-                    }
-                    if let url = book.signal { ShareLink(item:url) { Label(L("Condividi"),systemImage:"square.and.arrow.up") } }
-                    Text(L("Trasferisci il file al lettore. Avvialo entro 6 secondi dal messaggio."))
-                }
                 LabeledContent(L("Cambia punto")) {
                     Picker(L("Punto"),selection:$book.step) {
                         ForEach(book.plan.indices,id:\.self) { i in
@@ -458,11 +482,13 @@ struct TrialPage: View {
                 if !book.phone {
                     Text(L("Risposta REW senza normalizzazione. Mantieni il riferimento temporale."))
                     TextField(L("Rapporto segnale/rumore in dB"),text:$book.rewSNR).keyboardType(.decimalPad)
-                    if book.cal != nil { Button(L("Importa risposta WAV")) { pick("wav") }.disabled(!book.readyToRecord || problem != nil) }
+
                 }
                 Button(L("Nuova serie · conserva lo storico")) { book.reset(); retry = false }
-            }.padding(.top,12)
-        }.surface119()
+            }.padding(20)
+            }.navigationTitle(L("Impostazioni")).navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement:.confirmationAction) { Button(L("Fatto")) { settingsOpen = false } } }
+        }
     }
     @ViewBuilder private var controls:some View {
         if audio.running {
@@ -493,6 +519,7 @@ struct TrialPage: View {
                     Button(L("Importa risposta WAV")) { pick("wav") }.disabled(!book.readyToRecord)
                     Text(L("Per il file indica il rapporto segnale/rumore nelle impostazioni. Per registrare carica la calibrazione in Ingresso.")).font(.footnote)
                 } else {
+                    if !book.phone { Button(L("Importa risposta WAV")) { pick("wav") }.disabled(!book.readyToRecord) }
                     action(last == nil || retry ? L("Avvia misura") : L("Ripeti")) { motion.stop(); book.begin(p,audio:audio) }
                         .disabled(!book.readyToRecord)
                 }
@@ -511,6 +538,7 @@ struct TrialPage: View {
                     Text(Lx(row.failure118))
                     action(L("Ripeti")) {
                         book.step = book.plan.firstIndex(of:row.point) ?? 0
+                        book.readyToRecord = false
                         retry = true; stage = 2
                     }
                 }.surface119()
@@ -521,9 +549,18 @@ struct TrialPage: View {
         } else {
             Text(L("Parti dal punto base. I risultati precedenti sono nello storico.")).surface119()
         }
-        DisclosureGroup(L("Dettagli scientifici"),isExpanded:$details) {
-            if details { history }
-        }.surface119()
+        if book.active.first?.usable118 == true {
+            DisclosureGroup(L("Dettagli scientifici"),isExpanded:$details) {
+                if details { history }
+            }.surface119()
+        }
+        if !book.rows.isEmpty {
+            DisclosureGroup(L("Storico · \(book.rows.count)")) {
+                LazyVStack(alignment:.leading,spacing:16) {
+                    ForEach(book.rows) { r in entry(r) }
+                }.padding(.top,12)
+            }.surface119()
+        }
     }
     private func verdict(_ row:TrialRow) -> some View {
         let checks = book.active.compactMap { $0.check }
@@ -546,7 +583,7 @@ struct TrialPage: View {
     private func advice(_ row:TrialRow) -> some View {
         let list = row.actions118(book.active)
         return VStack(alignment:.leading,spacing:14) {
-            Text(L("Cosa fare adesso")).font(.body.weight(.semibold))
+            if !list.isEmpty { Text(L("Cosa fare adesso")).font(.body.weight(.semibold)) }
             ForEach(list.indices,id:\.self) { i in
                 HStack(alignment:.top,spacing:12) {
                     Text("\(i+1)").bold().foregroundStyle(Theme.blue)
@@ -573,8 +610,7 @@ struct TrialPage: View {
                     }
                 }
             }
-            Text(L("Storico · \(book.rows.count)")).font(.body.weight(.semibold))
-            ForEach(book.rows) { r in entry(r) }
+
         }.padding(.top,16)
     }
     private func entry(_ r:TrialRow) -> some View {
