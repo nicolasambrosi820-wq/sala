@@ -139,7 +139,10 @@ struct Market: View {
     @State private var open: String?
     @State private var dove = Dove.lati
     @State private var no: String?
-    private func price(_ g: Gara, _ a: Articolo) -> Int? { second ? g.used(a) : g.price(a, used: false) }
+    private func usedSale(_ a: Articolo) -> Bool {
+        second && ![.cavi, .mobili, .stanza].contains(a.reparto)
+    }
+    private func price(_ g: Gara, _ a: Articolo) -> Int? { g.price(a, used: usedSale(a)) }
     private func goods(_ g: Gara) -> [Articolo] {
         let w = query.split(separator: " ").map(String.init), cap = g.left
         return Articolo.all.filter { a in
@@ -148,7 +151,7 @@ struct Market: View {
             return !fits || cap == nil || p <= cap! + back(g, a)
         }.sorted { let p = (price(g, $0) ?? 0, $0.id), q = (price(g, $1) ?? 0, $1.id); return cheap ? p < q : p > q }
     }
-    private func back(_ g: Gara, _ a: Articolo) -> Int { guard [.casse, .sub, .ampli].contains(a.reparto) else { return 0 }; return g.buys.filter { $0.item?.reparto == a.reparto }.map(g.refund).reduce(0, +) }
+    private func back(_ g: Gara, _ a: Articolo) -> Int { g.tradeIn(a) }
     var body: some View {
         if let g = store.gara {
             VStack(spacing: 0) {
@@ -156,17 +159,18 @@ struct Market: View {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 14) {
                         HStack(spacing: 10) { Image(systemName: "magnifyingglass").foregroundStyle(Theme.soft); TextField(L("Cerca in tutto il negozio"), text: $query).font(.body).autocorrectionDisabled(); if !query.isEmpty { Button { query = "" } label: { Image(systemName: "xmark").font(.footnote.weight(.semibold)).foregroundStyle(Theme.soft).frame(width: 36, height: 36).contentShape(.rect) }.buttonStyle(.plain).accessibilityLabel(Text(L("Cancella"))) } }.padding(.horizontal, 14).frame(height: 50).background(Theme.cell, in: .rect(cornerRadius: Theme.mid, style: .continuous))
-                        Lane { if !g.buys.isEmpty { chip(L("Comprati (\(g.buys.count))"), dept == nil && query.isEmpty) { dept = nil; query = "" } }; ForEach(Articolo.Reparto.allCases) { r in chip(r.name, dept == r && query.isEmpty) { dept = r; query = ""; open = nil } } }
-                        if dept == nil, query.isEmpty { bought(g) } else { shelf(g) }
+                        Lane { if !g.buys.isEmpty { chip(L("Comprati (\(g.buys.count))"), dept == nil && query.isEmpty) { dept = nil; query = "" } }; ForEach(Articolo.Reparto.allCases) { r in chip(r.name, dept == r && query.isEmpty) { dept = r; query = ""; open = nil; if [.cavi, .mobili, .stanza].contains(r) { second = false } } } }
+                        if dept == nil, query.isEmpty, !g.buys.isEmpty { bought(g) } else { shelf(g) }
                     }.padding(.horizontal, Theme.rim).padding(.bottom, 30).frame(maxWidth: 760).frame(maxWidth: .infinity)
                 }.scrollDismissesKeyboard(.immediately)
+                .onChange(of: g.buys.count) { _, count in if count == 0 && dept == nil { dept = .casse; open = nil } }
             }.background(Theme.form.ignoresSafeArea()).sensoryFeedback(.success, trigger: g.buys.count).animation(.sala, value: g.spent)
                 .alert(no ?? "", isPresented: Binding(get: { no != nil }, set: { if !$0 { no = nil } })) { Button(L("Va bene")) { no = nil } }
                 .onAppear { if let k = CommandLine.arguments.firstIndex(of: "-reparto"), CommandLine.arguments.indices.contains(k + 1) { dept = Articolo.Reparto(rawValue: CommandLine.arguments[k + 1]) } }
         }
     }
     @ViewBuilder private func shelf(_ g: Gara) -> some View {
-        let l = goods(g), old = dept.map { ![.cavi, .mobili, .stanza].contains($0) } ?? true
+        let l = goods(g), old = !query.isEmpty || (dept.map { ![.cavi, .mobili, .stanza].contains($0) } ?? true)
         HStack(spacing: 8) { if old { chip(second ? L("Usato") : L("Nuovo"), second) { second.toggle(); open = nil } }; if g.left != nil { chip(L("Ci sto dentro"), fits) { fits.toggle() } }; chip(cheap ? L("Dal meno caro") : L("Dal più caro"), false) { cheap.toggle() } }.minimumScaleFactor(0.8).lineLimit(1)
         if second, old { Text(L("Costa meno, ma una cosa su tre ha un guasto che scopri a casa. Se la rendi, riprendi quattro quinti.")).font(.footnote).foregroundStyle(Theme.soft) }
         if l.isEmpty { Text(fits ? L("Con questi soldi non c'è niente qui.") : L("Qui non c'è niente.")).foregroundStyle(Theme.soft).padding(.vertical, 20) }
@@ -178,7 +182,7 @@ struct Market: View {
             Button { withAnimation(.sala) { open = on ? nil : a.id; if case .pannello(let k) = a.cosa { dove = Dove.all(k)[0] } } } label: {
                 HStack(spacing: 12) {
                     Shot(a: a); VStack(alignment: .leading, spacing: 2) { Text(a.label).font(.body.weight(.semibold)).foregroundStyle(Theme.ink); Text(a.facts).font(.footnote).foregroundStyle(Theme.soft) }.multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 4); VStack(alignment: .trailing, spacing: 2) { Text(euro(p)).font(.body.weight(.semibold)).monospacedDigit().foregroundStyle(Theme.ink); if mine { Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.good) } else if second { Text(euro(a.price)).font(.footnote).strikethrough().foregroundStyle(Theme.soft) } }
+                    Spacer(minLength: 4); VStack(alignment: .trailing, spacing: 2) { Text(euro(p)).font(.body.weight(.semibold)).monospacedDigit().foregroundStyle(Theme.ink); if mine { Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.good) } else if usedSale(a), p < a.price { Text(euro(a.price)).font(.footnote).strikethrough().foregroundStyle(Theme.soft) } }
                 }.padding(.vertical, 9).contentShape(.rect)
             }.buttonStyle(.plain)
             if on {
@@ -193,7 +197,7 @@ struct Market: View {
         }
     }
     private func take(_ a: Articolo) {
-        var d: Dove?; if case .pannello = a.cosa { d = dove }; let u = second && ![.cavi, .mobili, .stanza].contains(a.reparto)
+        var d: Dove?; if case .pannello = a.cosa { d = dove }; let u = usedSale(a)
         if let r = store.spend({ $0.buy(a, used: u, dove: d) }) { no = Gara.say(r) } else { withAnimation(.sala) { open = nil }; if store.gara?.buys.last?.broken == true { withAnimation(.sala) { dept = nil; query = "" } } }
     }
     private func bought(_ g: Gara) -> some View {

@@ -20,10 +20,10 @@ extension TubeView {
     static func valve(_ f: Finale?, heat: Double = 0, worn: Bool = false) -> SCNNode {
         let small = f == nil || f == .el84, h = f?.size.h ?? 0.052, r = f?.size.r ?? 0.011, h0 = small ? 0.052 : 0.092, r0 = small ? 0.011 : 0.0185, s = Gloss.current, g = SCNNode()
         let inner = TubeView.piece(small ? "segnale" : worn ? "finale_ko" : "finale"), least = glass(f ?? .el84).filter { $0.1 < 0.86 }.map(\.0).min() ?? 1, kx = max(0.84, min(1, r * least / (r0 * 0.9))); inner.scale = SCNVector3(kx, h / h0, kx); g.addChildNode(inner)
-        let m = s.skin(0xF3F6F8, 0.02); m.transparency = 0.16; let p = Mesh.smooth(glass(f ?? .el84).map { SIMD3($0.0 * r, $0.1 * h, 0) }, 6).map { (max(0.00001, $0.x), $0.y) }, v = SCNNode(Mesh.lathe(p, m, sides: 64)); v.renderingOrder = 5; v.castsShadow = false; g.addChildNode(v)
+        let m = s.skin(0xF3F6F8, 0.02); m.transparency = 0.16; m.writesToDepthBuffer = false; m.isDoubleSided = true; let p = Mesh.smooth(glass(f ?? .el84).map { SIMD3($0.0 * r, $0.1 * h, 0) }, 6).map { (max(0.00001, $0.x), $0.y) }, v = SCNNode(Mesh.lathe(p, m, sides: 64)); v.renderingOrder = 5; v.castsShadow = false; g.addChildNode(v)
         let c = SCNNode(); c.name = "caldo"; g.addChildNode(c); let o = SCNMaterial(); o.lightingModel = .constant; o.diffuse.contents = UIColor(hex: 0xFFA24A); let R = r0 * kx
         for z in [-1.0, 1] { c.addChildNode(.rod(R * 0.055, h * 0.06, o, z * R * 0.30, h * 0.725, 0)); c.addChildNode(.rod(R * 0.10, h * 0.018, o, z * R * 0.30, h * 0.712, 0)); c.addChildNode(.rod(R * 0.05, h * 0.05, o, z * R * 0.22, h * 0.245, R * 0.1)); c.addChildNode(.box(R * 0.05, h * 0.38, R * 0.02, 0.0001, o, z * R * 0.16, h * 0.475, R * 0.335)) }
-        let w = SCNMaterial(), l = SCNPlane(width: r0 * 5, height: h * 1.3); w.lightingModel = .constant; w.diffuse.contents = TubeView.warm; w.blendMode = .add; w.writesToDepthBuffer = false; w.readsFromDepthBuffer = false; l.materials = [w]; let a = SCNNode(l, 0, h * 0.5, 0); a.constraints = [SCNBillboardConstraint()]; a.renderingOrder = 6; a.opacity = 0.8; c.addChildNode(a)
+        let w = SCNMaterial(), l = SCNPlane(width: r0 * 5, height: h * 1.3); w.lightingModel = .constant; w.diffuse.contents = TubeView.warm; w.blendMode = .add; w.writesToDepthBuffer = false; w.readsFromDepthBuffer = false; l.materials = [w]; let a = SCNNode(l, 0, h * 0.5, 0); a.constraints = [SCNBillboardConstraint()]; a.renderingOrder = 6; a.opacity = worn ? 0.15 : 0.62; c.addChildNode(a)
         c.childNodes.forEach { $0.name = "luce"; $0.castsShadow = false }; c.opacity = heat; return g
     }
     /// Il telaio vuoto coi colori scelti.
@@ -102,7 +102,18 @@ final class AmpView: StageView {
     /// Guaina, due punte spelate e il rame che si piega nell'occhiello.
     private func wire(_ hue: UInt32, _ path: [SIMD3<Double>], hooked: Bool) -> SCNNode {
         let s = Gloss.studio, g = SCNNode(), copper = s.skin(0xD08A4E, 0.28, metal: 0.9), skin = s.skin(hue, 0.34); guard path.count > 1 else { return g }
-        let l = Mesh.smooth(path, max(3, min(12, 90 / path.count))); g.addChildNode(SCNNode(Mesh.tube(l, 0.00125, skin, sides: 14)))
+        var route = [path[0]]
+        for point in path.dropFirst().dropLast() {
+            let delta = point - route[route.count - 1]
+            if (delta * delta).sum() > 0.000004 { route.append(point) }
+        }
+        let end = path[path.count - 1]
+        if route.count > 1 {
+            let d = end - route[route.count - 1]
+            if (d * d).sum() < 0.000001 { route.removeLast() }
+        }
+        route.append(end)
+        let l = Mesh.smooth(route, max(3, min(12, 90 / route.count))); g.addChildNode(SCNNode(Mesh.tube(l, 0.00125, skin, sides: 14)))
         for (e, q) in [(l[0], l[min(2, l.count - 1)]), (l[l.count - 1], l[max(0, l.count - 3)])] {
             let d = e - q, n = max(1e-6, (d * d).sum().squareRoot()), u = d / n, cap = SCNNode(Mesh.tube([e - u * 0.0008, e + u * 0.0002], 0.00138, skin, sides: 14)); g.addChildNode(cap)
             g.addChildNode(SCNNode(Mesh.tube(hooked ? Mesh.smooth([e, e + u * 0.0018 + SIMD3(0, 0.0006, 0), e + u * 0.0032, e + u * 0.0026 + SIMD3(0, -0.0014, 0), e + u * 0.0010 + SIMD3(0, -0.0016, 0)], 5) : [e, e + u * 0.0045], 0.00062, copper, sides: 10)))
@@ -110,13 +121,20 @@ final class AmpView: StageView {
         return g
     }
     private func tin(_ c: SIMD3<Double>, _ k: Double = 1, dull: Bool = false) -> SCNNode { let q = flat(c), g = Mesh.lathe([(0.0001, -0.0017), (0.0016, -0.0015), (0.0026, -0.0006), (0.0027, 0.0003), (0.0019, 0.0013), (0.0009, 0.0021), (0.0001, 0.0024)], Gloss.studio.skin(dull ? 0x9A9C9E : 0xDCDFE3, dull ? 0.6 : 0.10, metal: dull ? 0.5 : 0.95), sides: 28), n = SCNNode(g); n.position = SCNVector3(q.x, q.y + 0.0004, q.z); n.scale = SCNVector3(k, k, k); return n }
-    private func laid(_ k: Int) -> SCNNode? { guard let t = job.wires[k] else { return nil }; return wire(Progetto.wires[k].hue, t.path.compactMap { $0.count == 3 ? flat(SIMD3($0[0], $0[1], $0[2])) : nil }, hooked: true) }
+    private func laid(_ k: Int) -> SCNNode? { guard Progetto.wires.indices.contains(k), let t = job.wires[k] else { return nil }; return wire(Progetto.wires[k].hue, t.path.compactMap { $0.count == 3 ? flat(SIMD3($0[0], $0[1], $0[2])) : nil }, hooked: true) }
 
     private func build() {
         clock?.invalidate(); clock = nil; busy = false; Rumori.shared.loop("stagno", 0); Rumori.shared.loop("ronzio", 0); world.childNodes.forEach { $0.removeFromParentNode() }; body = SCNNode(); carry = nil; held = false; tray = []; route = []; rope = nil; rings = []; wires = [:]; iron = nil; blob = nil; feed = nil; warm = 0; flow = 0; burnt = false; turn = nil; bulbs = []; glow = nil; link = nil; blown = false; needle = nil; screw = nil; last = nil; good = 0; volts = 0; heat = 0; say(nil); Gloss.current = .studio
         scene?.rootNode.childNode(withName: "terra", recursively: false)?.position.y = -0.016; let table = TubeView.piece("banco", 0, 0.2); table.position.y = -0.0002; world.addChildNode(table)
         let shadow = Objects3D.blob(plan.map.w / 10 + 0.03, plan.map.d / 10 + 0.03, 0.05, 0.45); shadow.position = SCNVector3(0, -0.0005, 0); shadow.castsShadow = false; world.addChildNode(shadow); world.addChildNode(body); scene?.lightingEnvironment.intensity = mode == .lit ? 0.45 : 1; sun.light?.intensity = mode == .lit ? 45 : 460
-        if mode != .work || pass == nil { let n = TubeView.whole(plan, job.dress, lit: false); body.addChildNode(n); n.enumerateHierarchy { c, _ in if c.name == "caldo" { self.bulbs.append(c) } }; if mode == .lit { bulbs.forEach { $0.runAction(.sequence([.wait(duration: 0.3), .fadeOpacity(to: 1, duration: 3)])) }; lamp(1) } } else if pass?.under == true { low() } else { high() }
+        if mode != .work || pass == nil { let n = TubeView.whole(plan, job.dress, lit: false); body.addChildNode(n); n.enumerateHierarchy { c, _ in if c.name == "caldo" { self.bulbs.append(c) } }; if mode == .lit { bulbs.forEach { $0.runAction(.sequence([.wait(duration: 0.3), .fadeOpacity(to: 1, duration: 3)])) }
+                lamp(0)
+                glow?.runAction(.sequence([.wait(duration: 0.6), .customAction(duration: 3.2) { node, elapsed in
+                    let t = min(1, elapsed / 3.2)
+                    node.light?.intensity = 160 * t * t * (3 - 2 * t)
+                }]))
+            }
+        } else if pass?.under == true { low() } else { high() }
         aimSun(SIMD3(0, 0.05, 0), 0.32); isPlaying = true; rendersContinuously = true; SCNTransaction.flush()
         if CommandLine.arguments.contains("auto") { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.force() } }
     }
@@ -195,7 +213,9 @@ final class AmpView: StageView {
         guard case .stagno(let k) = pass, let t = job.wires[k], let e = plan.end(t.to), let i = iron, let b = blob, let l = feed, !busy else { return }; let q = flat(e.at), d = held ? 0.0 : 0.03, w = SCNVector3(q.x + d, q.y + d, q.z + d); i.position = SCNVector3(i.position.x + (w.x - i.position.x) * 0.3, i.position.y + (w.y - i.position.y) * 0.3, i.position.z + (w.z - i.position.z) * 0.3)
         warm = max(0, min(3.4, warm + (held ? 1 : -1.6) / 30)); let melting = held && warm > 0.55 && flow < 1; if melting { flow = min(1, flow + 1 / 30.0 / 0.85) }
         let near = held && warm > 0.35 && flow < 1, x = q.x - (near ? 0.0012 : 0.014), y = q.y + (near ? 0.0016 : 0.010); l.position = SCNVector3(l.position.x + (Float(x) - l.position.x) * 0.25, l.position.y + (Float(y) - l.position.y) * 0.25, l.position.z)
-        let v = 0.05 + 0.95 * (1 - pow(1 - flow, 2)), sag = held && flow >= 1 ? 1 + 0.03 * sin(CACurrentMediaTime() * 7) : 1; b.scale = SCNVector3(v * sag, v * (2 - sag), v * sag); Rumori.shared.loop("stagno", melting ? 0.8 : held && warm > 0.4 ? 0.35 : 0)
+        let v = 0.05 + 0.95 * sqrt(flow), sag = held && flow >= 1 ? 1 + 0.03 * sin(CACurrentMediaTime() * 7) : 1; b.scale = SCNVector3(v * sag, v * (2 - sag), v * sag)
+        b.geometry?.firstMaterial?.roughness.contents = 0.55 - 0.45 * flow
+        b.geometry?.firstMaterial?.emission.contents = UIColor(red: 0.95, green: 0.37, blue: 0.08, alpha: CGFloat(min(0.18, warm * 0.08))); Rumori.shared.loop("stagno", melting ? 0.8 : held && warm > 0.4 ? 0.35 : 0)
         if held, warm > 0.45, Int(warm * 30) % (warm > 2.6 ? 2 : 5) == 0 { puff(q, dark: warm > 2.6) }
         if held { say(warm > 3.3 ? nil : flow >= 1 ? (warm > 2.6 ? L("Basta: si brucia!") : L("Lucido: lascia.")) : warm > 0.55 ? L("Si scioglie…") : L("Si scalda…")) }
         if held, warm >= 3.3 { held = false; burnt = true; say(L("Troppo: la guaina si è bruciata. Lascia raffreddare e rifai.")); UINotificationFeedbackGenerator().notificationOccurred(.warning); warm = 3; flow = 0; Rumori.shared.loop("stagno", 0) }
@@ -381,7 +401,7 @@ struct AmpRoom: View {
         case .work:
             if pass == .cerca, let k = picked { BigButton(title: L("Stacca questo"), icon: "scissors") { if job.right(k) { hint = L("Questo è giusto. Il guasto è in un altro.") } else { withAnimation(.sala) { job.cut(k); picked = nil; hint = nil }; Rumori.shared.click(); keep() } } }
             else if UIAccessibility.isVoiceOverRunning { BigButton(title: L("Fatto")) { push += 1 } }
-            else if job.step == 0, hint == nil { Text(L("Schema semplificato: quello vero ha più fili e più pezzi.")).font(.footnote).foregroundStyle(Theme.soft) }
+            else if job.step == 0, hint == nil { Text(L("Montaggio simulato. Alta tensione anche da spento.")).font(.footnote).foregroundStyle(Theme.soft) }
         case .play:
             if tired { BigButton(title: L("Cambia la valvola"), icon: "arrow.triangle.2.circlepath") { withAnimation(.sala) { job.swap(); page = .work }; keep() } }
             else if !placed, !store.visiting, store.project.amp.model != job.model { BigButton(title: L("Mettilo nella tua sala"), icon: "house") { put() } }

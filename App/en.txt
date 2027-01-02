@@ -3824,3 +3824,11 @@ Va dietro: bilancia il peso della testina.	It goes at the back: it balances the 
 Woofer salvato	Woofer saved
 È lei che assorbe. Più è spessa, più scende in basso.	This is what absorbs. The thicker it is, the lower it reaches.
 È tornato	It's back
+Disposizione da manuale. Distanze stimate.	Layout from the manual. Estimated spacing.
+Forma tipica. Le prese possono cambiare posizione.	Typical layout. Socket positions may vary.
+Svita il woofer	Unscrew the woofer
+Svita il coperchio	Unscrew the cover
+Tocca le quattro viti.	Tap the four screws.
+Fissa gli altoparlanti	Secure the drivers
+Tocca le viti sui due bordi.	Tap the screws on both rims.
+Montaggio simulato. Alta tensione anche da spento.	Simulated build. High voltage even when off.

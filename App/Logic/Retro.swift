@@ -9,12 +9,23 @@ struct Presa: Equatable {
     var key: String, look: Look, at: SIMD2<Double>, tips: [Tip], label = ""
     struct Tip: Equatable { var part: Spinotto.Part, by: SIMD2<Double> }
     func shift(_ p: Spinotto.Part) -> SIMD2<Double> { tips.first { $0.part == p }?.by ?? tips.first?.by ?? SIMD2(0, 0) }
+    // Quota del corpo dello spinotto rispetto alla faccia del pannello.
+    var seatDepth: Double {
+        switch look {
+        case .morsetto: return 0.0216
+        case .rca: return 0.003
+        case .ottica, .corrente: return 0.0036
+        default: return 0
+        }
+    }
     /// Ci si attacca qualcosa col dito.
     var live: Bool { !tips.isEmpty }
 }
 /// Cosa c'è dietro un ampli vero.
 struct Retro: Equatable {
     enum Fono: String { case no, mm, mc, opt, fin }
+    // Solo tavole ricontrollate nei manuali. Le quote sono stime dal disegno.
+    static let documented: Set<String> = ["Yamaha A-S301", "Yamaha A-S501", "Yamaha A-S701", "WiiM Amp Pro", "Yamaha A-S801", "Onkyo A-9110"]
     /// `seen`: la disposizione viene dalle foto di quel modello.
     var seen = false, phono = Fono.no, lines = 0, out = false, main = false, sub = false, xlr = false, rec = false, digital = "", items: [Substring] = []
     static let all: [String: Retro] = {

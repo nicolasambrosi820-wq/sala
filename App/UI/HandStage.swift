@@ -14,7 +14,23 @@ final class HandView: StageView {
     private func shot(_ animated: Bool) {
         guard bounds.height > 60, let m = mano else { return }; limits = 0.3...8; maxEl = 1.5
         let q: (Double, Double, Double, SIMD3<Double>) = switch m { case .testina: (0.5, 0.62, 0.22, SIMD3(0, 0.05, 0.02)); case .lavaggio: (0.1, 0.85, 0.29, SIMD3(0.06, 0.03, 0)); case .sospensione: (0.1, 0.9, 0.21, SIMD3(0, 0.08, 0)); case .cassa: (0.35, 0.72, 0.31, SIMD3(0, 0.08, 0)); case .apri: (0.1, 0.22, 0.36, SIMD3(0, 0.19, 0)); case .cavo: (0, 0.95, 0.22, SIMD3(0.02, 0.02, 0.01)); case .testine: (0.1, 0.5, 0.25, SIMD3(0.03, 0.05, 0)); case .livella: (0.15, 0.75, 0.25, SIMD3(0, 0.03, 0.01)); case .pannello: (0.1, 0.95, 0.3, SIMD3(0.04, 0.02, 0)); case .cantina: (0.15, 0.55, 0.3, SIMD3(0, 0.06, 0)) }
-        go(az: q.0, el: q.1, dist: fit(q.2), target: q.3, animated: animated)
+        var target = q.3, span = q.2
+        if case .tocca(let keys) = now, !keys.isEmpty {
+            let pts = keys.compactMap { bits[$0]?.worldPosition }
+            if !pts.isEmpty {
+                target = .zero
+                for p in pts { target += SIMD3(Double(p.x), Double(p.y), Double(p.z)) }
+                target /= Double(pts.count)
+                var radius = 0.0
+                for p in pts {
+                    let dx = Double(p.x) - target.x
+                    let dy = upright ? Double(p.y) - target.y : Double(p.z) - target.z
+                    radius = max(radius, hypot(dx, dy))
+                }
+                span = min(span, max(0.115, radius + 0.06))
+            }
+        } else if case .regola = now { span *= 0.84 }
+        go(az: q.0, el: q.1, dist: fit(span), target: target, animated: animated)
     }
     // MARK: Pezzi
     @discardableResult private func add(_ key: String, _ piece: String, _ at: SCNVector3, _ turn: SCNVector3 = SCNVector3Zero, hidden: Bool = false) -> SCNNode {
@@ -24,7 +40,7 @@ final class HandView: StageView {
     private func put(_ key: String, _ g: SCNGeometry, _ at: SCNVector3, hidden: Bool = false) { let n = SCNNode(geometry: g); n.position = at; n.opacity = hidden ? 0 : 1; n.castsShadow = false; world.addChildNode(n); bits[key] = n }
     /// Sporco o acqua: una macchia trasparente sopra le cose, che se ne va strofinando.
     private func stain(_ hex: UInt32, _ amount: Double, round: Bool, hole: Double = 0) -> SCNMaterial {
-        let i = UIGraphicsImageRenderer(size: CGSize(width: 512, height: 512)).image { c in
+        let fmt = UIGraphicsImageRendererFormat(); fmt.scale = 1; let i = UIGraphicsImageRenderer(size: CGSize(width: 512, height: 512), format: fmt).image { c in
             var r = Foley.Noise(s: 11); let col = UIColor(hex: hex); if round { UIBezierPath(ovalIn: CGRect(x: 2, y: 2, width: 508, height: 508)).addClip() }; col.withAlphaComponent(amount * 0.45).setFill(); c.fill(CGRect(x: 0, y: 0, width: 512, height: 512))
             for _ in 0..<900 { let x = 256 + r.next() * 256, y = 256 + r.next() * 256, d = 1 + abs(r.next()) * 9; col.withAlphaComponent(amount * 0.35 * abs(r.next())).setFill(); c.cgContext.fillEllipse(in: CGRect(x: x, y: y, width: d, height: d * 0.8)) }
             if hole > 0 { c.cgContext.setBlendMode(.clear); let h = 512 * hole; c.cgContext.fillEllipse(in: CGRect(x: 256 - h / 2, y: 256 - h / 2, width: h, height: h)) }
@@ -34,6 +50,74 @@ final class HandView: StageView {
     private func sheet(_ key: String, _ w: Double, _ d: Double, _ at: SCNVector3, _ m: SCNMaterial, flat: Bool = true, hidden: Bool = false) { let p = SCNPlane(width: w, height: d); p.materials = [m]; put(key, p, at, hidden: hidden); if flat { bits[key]?.eulerAngles.x = -.pi / 2 }; bits[key]?.renderingOrder = 5 }
     private func fade(_ k: String, _ o: Double, _ t: Double = 0.4) { bits[k]?.runAction(.fadeOpacity(to: o, duration: t)) }
     private func slide(_ k: String, _ to: SCNVector3, _ t: Double = 0.4) { let a = SCNAction.move(to: to, duration: t); a.timingMode = .easeInEaseOut; bits[k]?.runAction(a) }
+    // La mappa è locale al piano. Si ridisegna solo quando si entra in una cella nuova.
+    private var strokes = Set<Int>()
+    private func clean(_ point: SCNVector3) {
+        let key: String
+        switch (mano, step) {
+        case (.lavaggio, 2): key = "sporco"
+        case (.lavaggio, 4): key = "acqua"
+        case (.cantina, 0): key = "polvere"
+        case (.cantina, 3): key = "dentro"
+        default: return
+        }
+        guard let node = bits[key], let plane = node.geometry as? SCNPlane,
+              let mat = plane.firstMaterial, let old = mat.diffuse.contents as? UIImage else { return }
+        let local = node.convertPosition(point, from: world)
+        let x = 0.5 + CGFloat(local.x) / plane.width
+        let y = 0.5 - CGFloat(local.y) / plane.height
+        guard x >= 0, x <= 1, y >= 0, y <= 1,
+              strokes.insert(Int(x * 32) + 33 * Int(y * 32)).inserted else { return }
+        let fmt = UIGraphicsImageRendererFormat()
+        fmt.scale = 1
+        let rect = CGRect(x: 0, y: 0, width: 256, height: 256)
+        mat.diffuse.contents = UIGraphicsImageRenderer(size: rect.size, format: fmt).image { ctx in
+            old.draw(in: rect)
+            ctx.cgContext.setBlendMode(.clear)
+            ctx.cgContext.fillEllipse(in: CGRect(x: x * 256 - 42, y: y * 256 - 42, width: 84, height: 84))
+        }
+    }
+    private func bolts(_ points: [SCNVector3], vertical: Bool) {
+        let metal = Gloss.studio.skin(0xB1AFAB, 0.27, metal: 0.86)
+        var keys: [String] = []
+        for (i, point) in points.enumerated() {
+            let key = "bolt" + String(step) + "-" + String(i)
+            let n = SCNNode.rod(0.005, 0.003, metal, 0, 0, 0)
+            n.position = point
+            n.addChildNode(.box(0.007, 0.0004, 0.001, 0.0001, Gloss.studio.skin(0x19191B, 0.55), 0, 0.0016, 0))
+            if vertical { n.eulerAngles.x = .pi / 2 }
+            bits[key] = n
+            world.addChildNode(n)
+            keys.append(key)
+        }
+        now = .tocca(keys)
+    }
+    private func boards() {
+        let wood = Gloss.studio.skin(0xC59A70, 0.62)
+        let sizes: [(Double,Double,Double,Double,Double,Double)] = [
+            (0.198,0.016,0.316,0,0.008,0),
+            (0.016,0.184,0.316,-0.091,0.108,0),
+            (0.016,0.184,0.316,0.091,0.108,0),
+            (0.166,0.184,0.016,0,0.108,-0.15),
+            (0.166,0.184,0.016,0,0.108,0.15)]
+        for (i,b) in sizes.enumerated() {
+            let n = SCNNode.box(b.0,b.1,b.2,0.001,wood,b.3,b.4 + 0.08,b.5)
+            n.opacity = 0
+            world.addChildNode(n)
+            let a = SCNAction.move(to: v(b.3,b.4,b.5), duration: 0.32)
+            a.timingMode = .easeInEaseOut
+            n.runAction(.sequence([.wait(duration: 0.18 + Double(i) * 0.21), .group([a,.fadeIn(duration: 0.18)])]))
+        }
+    }
+    private func bead(_ a: SCNVector3, _ b: SCNVector3) {
+        let x = SIMD3(Double(a.x),Double(a.y),Double(a.z))
+        let y = SIMD3(Double(b.x),Double(b.y),Double(b.z))
+        let path = [x, (x + y) * 0.5, y]
+        let n = SCNNode(Mesh.tube(path, 0.002, Gloss.studio.skin(0xF3E2C3, 0.16), sides: 8))
+        n.position.y = 0.001
+        world.addChildNode(n)
+        bits["bead" + String(Int(done))] = n
+    }
     private func build(_ m: Mano) {
         world.childNodes.forEach { $0.removeFromParentNode() }; bits = [:]; step = 0; upright = m == .apri; Gloss.current = .studio
         scene?.rootNode.childNode(withName: "terra", recursively: false)?.position.y = -0.037; add("piano", v(0, 0, 0)); let s = Gloss.studio
@@ -74,7 +158,11 @@ final class HandView: StageView {
     }
     // MARK: Passi
     private func stage() {
-        guard let m = mano else { return }; done = 0; rubbed = []; left = []; angle = nil; value = 0; settled = 0; let rim = (0...24).map { i in let a = Double(i) / 24 * 2 * .pi; return v(0.128 * sin(a), 0.11, 0.128 * cos(a)) }
+        guard let m = mano else { return }; strokes.removeAll(keepingCapacity: true); done = 0; rubbed = []; left = []; angle = nil; value = 0; settled = 0; let rim = (0...24).map { i in let a = Double(i) / 24 * 2 * .pi; return v(0.128 * sin(a), 0.11, 0.128 * cos(a)) }
+        let zones = (0..<10).map { i in
+            let a = Double(i) * Double.pi / 5
+            return v(-0.05 + 0.10 * sin(a), 0.056, 0.10 * cos(a))
+        }
         switch (m, step) {
         case (.testina, 0): now = .porta("testina", v(0, 0.0905, 0.128), 0.04)
         case (.testina, 1): ["vite0", "vite1"].forEach { fade($0, 1) }; now = .tocca(["vite0", "vite1"])
@@ -82,9 +170,9 @@ final class HandView: StageView {
         case (.testina, 3): if let a = bits["braccio"] { for k in ["contrappeso", "testina", "vite0", "vite1"] { if let n = bits[k] { let p = a.convertPosition(n.position, from: world); n.removeFromParentNode(); n.position = p; a.addChildNode(n) } } }; now = .regola(0.62, 0.02); tuned()
         case (.lavaggio, 0): now = .porta("disco", v(-0.05, 0.052, 0), 0.07)
         case (.lavaggio, 1): slide("flacone", v(0.1, 0.1, 0.05)); now = .tieni("flacone", 1.6)
-        case (.lavaggio, 2): slide("flacone", v(0.25, 0, -0.14)); fade("setole", 1); now = .strofina("setole", [v(-0.05, 0.056, 0)], 0.17, 1.6)
+        case (.lavaggio, 2): slide("flacone", v(0.25, 0, -0.14)); fade("setole", 1); now = .strofina("setole", zones, 0.065, 0.125)
         case (.lavaggio, 3): fade("setole", 0); slide("flacone", v(0.1, 0.1, 0.05)); now = .tieni("flacone", 1.6)
-        case (.lavaggio, 4): slide("flacone", v(0.25, 0, -0.14)); fade("panno", 1); now = .strofina("panno", [v(-0.05, 0.056, 0)], 0.17, 1.6)
+        case (.lavaggio, 4): slide("flacone", v(0.25, 0, -0.14)); fade("panno", 1); now = .strofina("panno", zones, 0.065, 0.125)
         case (.sospensione, 0): now = .strofina("fioc", stride(from: 0, to: 24, by: 3).map { rim[$0] }, 0.05, 0.07)
         case (.sospensione, 1): now = .strofina("fioc", stride(from: 0, to: 24, by: 3).map { rim[$0] }, 0.05, 0.07)
         case (.sospensione, 2): slide("fioc", v(-0.24, 0.01, 0.1)); now = .segui("colla", rim)
@@ -92,15 +180,19 @@ final class HandView: StageView {
         case (.sospensione, 4): now = .tieni("schiuma", 2.2)
         case (.sospensione, 5): now = .tocca(["cono"])
         case (.cassa, 0): now = .segui("sega", (0...10).map { v(0, 0.016, 0.15 - Double($0) * 0.03) })
-        case (.cassa, 1): ["foglio", "foglio2", "sega", "riga"].forEach { fade($0, 0) }; fade("mobile", 1); fade("colla", 1); now = .segui("colla", [v(0.09, 0.2, 0.15), v(0.09, 0.2, 0), v(0.09, 0.2, -0.15), v(0, 0.2, -0.15), v(-0.09, 0.2, -0.15), v(-0.09, 0.2, 0), v(-0.09, 0.2, 0.15), v(0, 0.2, 0.15), v(0.09, 0.2, 0.15)])
+        case (.cassa, 1): ["foglio", "foglio2", "sega", "riga"].forEach { fade($0, 0) }; boards(); fade("colla", 1); now = .segui("colla", [v(0.09, 0.2, 0.15), v(0.09, 0.2, 0), v(0.09, 0.2, -0.15), v(0, 0.2, -0.15), v(-0.09, 0.2, -0.15), v(-0.09, 0.2, 0), v(-0.09, 0.2, 0.15), v(0, 0.2, 0.15), v(0.09, 0.2, 0.15)])
         case (.cassa, 2): fade("colla", 0); fade("frontale", 1); now = .porta("frontale", v(0, 0.2, 0), 0.06)
         case (.cassa, 3): fade("morsetto", 1); now = .gira("morsetto", SCNVector3Zero, 3)
         case (.cassa, 4): fade("morsetto", 0); fade("altoparlante", 1); fade("tweeter", 1); now = .porta("altoparlante", v(0, 0.216, 0.055), 0.05)
         case (.cassa, 5): now = .porta("tweeter", v(0, 0.216, -0.085), 0.05)
-        case (.apri, 0): now = .porta("basso", v(0.26, 0.12, 0.13), 0.09)
-        case (.apri, 1): now = .porta("tromba", v(-0.28, 0.25, 0.13), 0.09)
-        case (.apri, 2): now = .porta("lana", v(-0.27, 0.09, 0.12), 0.09)
-        case (.apri, 3): if let f = bits["filtro"] { f.runAction(.group([.move(to: v(0, 0.05, 0.14), duration: 0.5), .rotateTo(x: 0.75, y: 0, z: 0, duration: 0.5)])); for (k, x, z) in [("bobina", -0.06, -0.028), ("condensatore", 0.052, -0.034), ("resistenza", -0.008, -0.005), ("morsetti", 0.052, 0.051)] { let s = SCNSphere(radius: 0.02), t = SCNMaterial(); t.transparency = 0.001; s.materials = [t]; let n = SCNNode(geometry: s); n.position = v(x, 0.02, z); f.addChildNode(n); bits[k] = n } }; now = .tocca(["bobina", "condensatore", "resistenza", "morsetti"])
+        case (.cassa, 6):
+            bolts([v(-0.054,0.244,0.109),v(0.054,0.244,0.109),v(-0.054,0.244,0.001),v(0.054,0.244,0.001),
+                   v(-0.029,0.244,-0.114),v(0.029,0.244,-0.114),v(-0.029,0.244,-0.056),v(0.029,0.244,-0.056)], vertical: false)
+        case (.apri, 0): bolts([v(-0.066,0.064,0.104),v(0.066,0.064,0.104),v(-0.066,0.196,0.104),v(0.066,0.196,0.104)], vertical: true)
+        case (.apri, 1): now = .porta("basso", v(0.26, 0.12, 0.13), 0.09)
+        case (.apri, 2): now = .porta("tromba", v(-0.28, 0.25, 0.13), 0.09)
+        case (.apri, 3): now = .porta("lana", v(-0.27, 0.09, 0.12), 0.09)
+        case (.apri, 4): if let f = bits["filtro"] { f.runAction(.group([.move(to: v(0, 0.05, 0.14), duration: 0.5), .rotateTo(x: 0.75, y: 0, z: 0, duration: 0.5)])); for (k, x, z) in [("bobina", -0.06, -0.028), ("condensatore", 0.052, -0.034), ("resistenza", -0.008, -0.005), ("morsetti", 0.052, 0.051)] { let s = SCNSphere(radius: 0.02), t = SCNMaterial(); t.transparency = 0.001; s.materials = [t]; let n = SCNNode(geometry: s); n.position = v(x, 0.02, z); f.addChildNode(n); bits[k] = n } }; now = .tocca(["bobina", "condensatore", "resistenza", "morsetti"])
         case (.cavo, 0): now = .gira("spella", v(0, 0, 0), 2)
         case (.cavo, 1): fade("spella", 0); now = .porta("guaina", v(0.17, 0.03, 0.13), 0.09)
         case (.cavo, 2): ["fili", "rame_r", "rame_n", "pelle_r", "pelle_n"].forEach { fade($0, 1) }; now = .porta("pelle_r", v(0.22, 0.012, -0.12), 0.06)
@@ -117,19 +209,23 @@ final class HandView: StageView {
         case (.livella, 2): now = .regola(0.45, 0.03); tuned()
         case (.pannello, 0): now = .tocca((0..<4).map { "v\($0)" })
         case (.pannello, 1): fade("fibra", 1); now = .porta("fibra", v(-0.03, 0.012, 0), 0.07)
-        case (.pannello, 2): fade("tela", 1); now = .porta("tela", v(-0.03, 0.056, 0), 0.07)
-        case (.pannello, 3): fade("graffatrice", 1); (0..<6).forEach { fade("g\($0)", 1) }; now = .tocca((0..<6).map { "g\($0)" })
+        case (.pannello, 2): bits["tela"]?.scale = v(0.82,1,0.91); fade("tela", 1); now = .porta("tela", v(-0.03, 0.056, 0), 0.07)
+        case (.pannello, 3): fade("graffatrice", 1); now = .tocca((0..<6).map { "g\($0)" })
         case (.pannello, _): now = nil; (["telaio", "fibra", "tela", "graffatrice"] + (0..<4).map { "v\($0)" } + (0..<6).map { "g\($0)" }).forEach { fade($0, 0) }; fade("rivestito", 1)
         case (.cantina, 0): now = .strofina("panno", [v(-0.13, 0.15, 0), v(0, 0.15, 0), v(0.13, 0.15, 0)], 0.13, 0.5)
-        case (.cantina, 1): fade("panno", 0); now = .porta("coperchio", v(0, 0.02, -0.3), 0.12)
-        case (.cantina, 2): fade("coperchio", 0); fade("pennello", 1); now = .strofina("pennello", [v(-0.1, 0.05, 0.03), v(0.04, 0.05, 0.03)], 0.13, 0.55)
-        case (.cantina, 3): fade("pennello", 0); fade("spray", 1); slide("spray", v(0.162, 0.05, 0.02)); now = .tieni("spray", 1.5)
-        case (.cantina, 4): slide("spray", v(0.27, 0, -0.1)); now = .gira("volume", v(0, 0, 1), 2)
-        case (.cantina, 5): fade("rotta", 0); fade("lampada", 1); now = .porta("lampada", v(-0.03, 0.118, 0.13), 0.06)
-        case (.cantina, 6): now = .tocca(["tasto"])
+        case (.cantina, 1):
+            fade("panno", 0)
+            bolts([v(-0.194,0.144,-0.122), v(0.194,0.144,-0.122), v(-0.194,0.144,0.122), v(0.194,0.144,0.122)], vertical: false)
+        case (.cantina, 2): now = .porta("coperchio", v(0, 0.02, -0.3), 0.12)
+        case (.cantina, 3): fade("coperchio", 0); fade("pennello", 1); now = .strofina("pennello", [v(-0.1, 0.05, 0.03), v(0.04, 0.05, 0.03)], 0.13, 0.55)
+        case (.cantina, 4): fade("pennello", 0); fade("spray", 1); slide("spray", v(0.162, 0.05, 0.02)); now = .tieni("spray", 1.5)
+        case (.cantina, 5): slide("spray", v(0.27, 0, -0.1)); now = .gira("volume", v(0, 0, 1), 2)
+        case (.cantina, 6): fade("rotta", 0); fade("lampada", 1); now = .porta("lampada", v(-0.03, 0.118, 0.13), 0.06)
+        case (.cantina, 7): now = .tocca(["tasto"])
         default: now = nil
         }
         mark()
+        if step > 0 { shot(true) }
         if step >= m.steps.count - 1 { Rumori.shared.hush() }
     }
     private func mark() {
@@ -144,31 +240,56 @@ final class HandView: StageView {
     /// Quello che si vede mentre il passo va avanti, da 0 a 1.
     private func progress(_ u: Double) {
         switch (mano, step) {
-        case (.lavaggio, 1): bits["acqua"]?.opacity = u; case (.lavaggio, 2): bits["sporco"]?.opacity = 1 - u; case (.lavaggio, 4): bits["acqua"]?.opacity = 1 - u
-        case (.sospensione, 0): bits["schiuma_ko"]?.opacity = 1 - u; case (.sospensione, 1): bits["resti"]?.opacity = 1 - u; case (.sospensione, 2): bits["filo"]?.opacity = u
+        case (.lavaggio, 1): bits["acqua"]?.opacity = u; case (.lavaggio, 2): if u >= 0.999 { fade("sporco", 0) }; case (.lavaggio, 4): if u >= 0.999 { fade("acqua", 0) }
+        case (.sospensione, 0): bits["schiuma_ko"]?.opacity = 1 - u; case (.sospensione, 1): bits["resti"]?.opacity = 1 - u; case (.sospensione, 2): if u >= 0.999 { fade("filo", 1) }
         case (.cassa, 0): if u >= 1 { slide("foglio", v(-0.03, 0, 0)); slide("foglio2", v(0.03, 0, 0)); fade("riga", 0) }
-        case (.cantina, 0): bits["polvere"]?.opacity = 1 - u; case (.cantina, 2): bits["dentro"]?.opacity = 1 - u
+        case (.cantina, 0): if u >= 0.999 { fade("polvere", 0) }; case (.cantina, 3): if u >= 0.999 { fade("dentro", 0) }
         default: break
         }
     }
     private func tuned() {
         guard case .regola(let goal, let near) = now else { return }; let e = value - goal
-        if mano == .testina { let g = max(0, 1.8 + e * 5); grams(g); bits["braccio"]?.eulerAngles.x = Float(max(-0.05, min(0.05, e * 0.12))); bits["contrappeso"]?.eulerAngles.z = Float(value * 12) }
-        if mano == .livella { let k = step == 1; if k { bits["aria"]?.position.x = Float(max(-0.018, min(0.018, e * 0.03))); bits["base"]?.eulerAngles.z = Float(-e * 0.05) } else { bits["aria"]?.position.z = Float(max(-0.018, min(0.018, e * 0.03))); bits["base"]?.eulerAngles.x = Float(e * 0.05) }; bits[k ? "p0" : "p1"]?.eulerAngles.y = Float(value * 14) }
+        if mano == .testina { let g = max(0, 1.8 + e * 5); grams(g); bits["braccio"]?.eulerAngles.x = Float(max(-0.05, min(0.05, e * 0.12))); bits["contrappeso"]?.eulerAngles.z = Float(value * 12); bits["contrappeso"]?.position.z = Float(-0.035 - e * 0.044) }
+        if mano == .livella {
+            let k = step == 1
+            SCNTransaction.begin()
+            SCNTransaction.disableActions = false
+            SCNTransaction.animationDuration = 0.14
+            defer { SCNTransaction.commit() }
+            bits[k ? "p0" : "p1"]?.position.y = Float(-0.02 + e * 0.008)
+             if k { bits["aria"]?.position.x = Float(max(-0.018, min(0.018, e * 0.03))); bits["base"]?.eulerAngles.z = Float(-e * 0.05) } else { bits["aria"]?.position.z = Float(max(-0.018, min(0.018, e * 0.03))); bits["base"]?.eulerAngles.x = Float(e * 0.05) }; bits[k ? "p0" : "p1"]?.eulerAngles.y = Float(value * 14) }
         settled += 1; guard abs(e) < near else { return }; let mine = settled; later(0.8) { if $0.settled == mine { Rumori.shared.click(); $0.next() } }
     }
     private func land(_ k: String, _ g: SCNVector3) {
         guard let n = bits[k] else { return }; now = nil; held = false; ring?.removeFromParentNode(); ring = nil; var l: [SCNAction] = []; if mano == .testine { l.append(.moveBy(x: 0, y: -0.02, z: 0, duration: 0.2)) }
-        n.runAction(.sequence([.move(to: g, duration: 0.25)] + l)); later(0.45) { Rumori.shared.click(); $0.next() }
+        let place = SCNAction.move(to: g, duration: 0.25)
+        place.timingMode = .easeInEaseOut
+        if k == "tela" || k == "fibra" {
+            let from = k == "tela" ? v(0.82,1,0.91) : v(1,1.12,1)
+            n.scale = from
+            l.append(.customAction(duration: 0.18) { node, time in
+                let t = min(Float(1), Float(time) / 0.18)
+                node.scale = SCNVector3(from.x + (1 - from.x) * t, from.y + (1 - from.y) * t, from.z + (1 - from.z) * t)
+            })
+        }
+        n.runAction(.sequence([place] + l)); later(0.46) { Rumori.shared.click(); $0.next() }
     }
     private func hit(_ k: String) {
         guard case .tocca(let all) = now, all.contains(k), left.insert(k).inserted, let n = bits[k] else { return }; UIImpactFeedbackGenerator(style: .medium).impactOccurred(); var wait = 0.5
+        if k.hasPrefix("bolt") && mano != .cassa {
+            let vertical = mano == .apri
+            let twist = SCNAction.rotateBy(x: 0, y: vertical ? 0 : 10, z: vertical ? 10 : 0, duration: 0.55)
+            n.runAction(.sequence([.group([twist, .moveBy(x: 0, y: vertical ? 0 : 0.024, z: vertical ? 0.024 : 0, duration: 0.55)]), .fadeOut(duration: 0.16)]))
+            Rumori.shared.click()
+            if left.count == all.count { ring?.removeFromParentNode(); later(0.72) { $0.next() } } else { mark() }
+            return
+        }
         switch mano {
         case .sospensione: n.runAction(.sequence([.repeat(.sequence([.moveBy(x: 0, y: 0.006, z: 0, duration: 0.08), .moveBy(x: 0, y: -0.012, z: 0, duration: 0.16), .moveBy(x: 0, y: 0.006, z: 0, duration: 0.08)]), count: 4)])); Rumori.shared.thump(); wait = 1.3
         case .apri: onNote(k == "bobina" ? L("Bobina: lascia passare solo i bassi.") : k == "condensatore" ? L("Condensatore: ferma i bassi prima della tromba.") : k == "resistenza" ? L("Resistenza: abbassa la tromba, che suona più forte.") : L("Morsetti: qui arrivano i fili dalle prese dietro.")); wait = 2.6
-        case .cantina: fade("scala", 0.55, 0.9); let g = SCNLight(); g.type = .omni; g.color = UIColor(hex: 0xFFC27A); g.intensity = 120; g.attenuationEndDistance = 0.4; let o = SCNNode(); o.light = g; o.position = v(-0.03, 0.13, 0.12); world.addChildNode(o); Rumori.shared.snap(); wait = 1.2
-        case .pannello where step == 3: let p = n.position; bits["graffatrice"]?.runAction(.sequence([.move(to: SCNVector3(p.x, p.y + 0.012, p.z - 0.02), duration: 0.12), .moveBy(x: 0, y: 0.04, z: 0, duration: 0.15)])); n.runAction(.moveBy(x: 0, y: -0.003, z: 0, duration: 0.1)); Rumori.shared.snap()
-        default: let down = mano == .testina ? -0.027 : mano == .cavo ? -0.030 : -0.019; n.runAction(.group([.rotateBy(x: 0, y: -12, z: 0, duration: 0.7), .moveBy(x: 0, y: CGFloat(down), z: 0, duration: 0.7)])); Rumori.shared.click(); wait = 0.8
+        case .cantina: fade("scala", 0.55, 0.9); let g = SCNLight(); g.type = .omni; g.color = UIColor(hex: 0xFFC27A); g.intensity = 0; g.attenuationEndDistance = 0.4; let o = SCNNode(); o.light = g; o.position = v(-0.03, 0.13, 0.12); world.addChildNode(o); o.runAction(.customAction(duration: 1.1) { n, t in n.light?.intensity = 120 * min(1, t / 1.1) }); Rumori.shared.snap(); wait = 1.2
+        case .pannello where step == 3: let p = n.position; n.runAction(.sequence([.wait(duration: 0.12), .fadeIn(duration: 0.03)])); bits["graffatrice"]?.runAction(.sequence([.move(to: SCNVector3(p.x, p.y + 0.012, p.z - 0.02), duration: 0.12), .moveBy(x: 0, y: 0.04, z: 0, duration: 0.15)])); n.runAction(.sequence([.wait(duration: 0.12), .moveBy(x: 0, y: -0.003, z: 0, duration: 0.06)])); Rumori.shared.snap()
+        default: let down = mano == .testina ? -0.027 : mano == .cavo ? -0.030 : mano == .cassa ? -0.023 : -0.019; n.runAction(.group([.rotateBy(x: 0, y: -12, z: 0, duration: 0.7), .moveBy(x: 0, y: CGFloat(down), z: 0, duration: 0.7)])); Rumori.shared.click(); wait = 0.8
         }
         if left.count == all.count { ring?.removeFromParentNode(); ring = nil; later(wait) { $0.next() } } else { mark() }
     }
@@ -187,7 +308,7 @@ final class HandView: StageView {
         last = q; angle = nil
         switch now {
         case .porta(let k, let g, _): guard let n = bits[k], on(q, n) || far(q, n.worldPosition) < 70 else { return false }; let h = upright ? n.position : SCNVector3(n.position.x, g.y, n.position.z); guard let w = plane(q, h) else { return false }; n.removeAllActions(); home = n.position; slip = SCNVector3(n.position.x - w.x, upright ? n.position.y - w.y : 0, n.position.z - w.z); held = true
-        case .strofina(_, let l, _, _): guard far(q, l[0]) < 260 else { return false }; held = true
+        case .strofina(_, let l, _, _): guard l.contains(where: { far(q, $0) < 200 }) else { return false }; held = true
         case .segui(let k, let l): guard let n = bits[k], far(q, l[min(l.count - 1, Int(done))]) < 90 || on(q, n) else { return false }; held = true
         case .tieni(let k, let s): held = true; press(k, s)
         case .gira, .regola: held = true
@@ -202,11 +323,43 @@ final class HandView: StageView {
         case .porta(let k, let g, _): guard let n = bits[k], let w = plane(q, upright ? n.position : SCNVector3(0, g.y, 0)) else { return }; n.position = upright ? SCNVector3(w.x + slip.x, max(0.02, w.y + slip.y), max(n.position.z, g.z)) : SCNVector3(w.x + slip.x, max(g.y + 0.006, n.position.y), w.z + slip.z)
         case .strofina(let k, let l, let r, let need):
             guard let w = plane(q, l[0]), let o = was.flatMap({ plane($0, l[0]) }) else { return }; bits[k]?.position = SCNVector3(w.x, l[0].y, w.z); if rubbed.isEmpty { rubbed = Array(repeating: 0, count: l.count) }; let d = min(0.05, gap(w, o)); guard let i = l.indices.filter({ gap(l[$0], w) < r }).min(by: { gap(l[$0], w) < gap(l[$1], w) }) else { return }
-            let full = rubbed[i] >= need; rubbed[i] = min(need, rubbed[i] + d); Rumori.shared.loop("fruscio", min(0.35, d * 14)); let u = rubbed.reduce(0, +) / (need * Double(l.count)); progress(u); if mano == .testine { let b = step == 1 ? 0 : 3; bits["s\(b + i)"]?.opacity = 1 - rubbed[i] / need }; if !full, rubbed[i] >= need { UISelectionFeedbackGenerator().selectionChanged(); mark() }; if u >= 0.999 { next() }
-        case .segui(let k, let l): guard let w = plane(q, l[0]) else { return }; let i = min(l.count - 1, Int(done)), p = l[i], onSaw = k == "sega"; bits[k]?.position = onSaw ? SCNVector3(0, p.y, max(-0.17, min(0.2, w.z))) : SCNVector3(w.x, p.y + 0.012, w.z); guard gap(w, p) < 0.045 || onSaw && w.z <= p.z else { return }; done += 1; Rumori.shared.loop("fruscio", onSaw ? 0.6 : 0.08); progress(min(1, done / Double(l.count))); if Int(done) >= l.count { Rumori.shared.loop("fruscio", 0); next() } else { mark() }
+            clean(w)
+            if k == "setole" { bits[k]?.eulerAngles.y = atan2(w.x + 0.05, w.z) }
+            let full = rubbed[i] >= need; rubbed[i] = min(need, rubbed[i] + d); Rumori.shared.loop("fruscio", min(0.35, d * 14)); let u = rubbed.reduce(0, +) / (need * Double(l.count)); progress(u); if mano == .testine {
+                if bits["fioc"]?.childNode(withName: "ossido", recursively: false) == nil {
+                    let spot = SCNSphere(radius: 0.005)
+                    spot.segmentCount = 12
+                    spot.materials = [Gloss.studio.skin(0x805133, 0.85)]
+                    let n = SCNNode(geometry: spot)
+                    n.name = "ossido"; n.opacity = 0
+                    bits["fioc"]?.addChildNode(n)
+                }
+                bits["fioc"]?.childNode(withName: "ossido", recursively: false)?.opacity = min(1, (step == 1 ? 0 : 0.5) + u * 0.5)
+                let b = step == 1 ? 0 : 3; bits["s\(b + i)"]?.opacity = 1 - rubbed[i] / need }; if !full, rubbed[i] >= need { UISelectionFeedbackGenerator().selectionChanged(); mark() }; if u >= 0.999 { next() }
+        case .segui(let k, let l): guard let w = plane(q, l[0]) else { return }; let i = min(l.count - 1, Int(done)), p = l[i], onSaw = k == "sega"; bits[k]?.position = onSaw ? SCNVector3(0, p.y, max(-0.17, min(0.2, w.z))) : SCNVector3(w.x, p.y + 0.012, w.z); guard gap(w, p) < 0.045 || onSaw && w.z <= p.z else { return }
+            if !onSaw && i > 0 { bead(l[i - 1], p) }
+            if onSaw {
+                let dust = SCNParticleSystem()
+                dust.birthRate = 90; dust.particleLifeSpan = 0.24; dust.particleSize = 0.0014
+                dust.emissionDuration = 0.1; dust.loops = false; dust.particleVelocity = 0.3
+                dust.acceleration = v(0, -2, 0); dust.spreadingAngle = 65
+                dust.particleColor = UIColor(hex: 0xD6B389)
+                let n = SCNNode(); n.position = p; world.addChildNode(n); n.addParticleSystem(dust)
+                n.runAction(.sequence([.wait(duration: 0.5), .removeFromParentNode()]))
+            }
+            done += 1; Rumori.shared.loop("fruscio", onSaw ? 0.6 : 0.08); progress(min(1, done / Double(l.count))); if Int(done) >= l.count { Rumori.shared.loop("fruscio", 0); next() } else { mark() }
         case .gira(let k, let ax, let need):
             let c = CGPoint(x: bounds.midX, y: bounds.height * 0.4), a = atan2(Double(q.y - c.y), Double(q.x - c.x)); defer { angle = a }; guard let o = angle, let n = bits[k] else { return }; var d = a - o; if d > .pi { d -= 2 * .pi }; if d < -.pi { d += 2 * .pi }; guard abs(d) < 1.5 else { return }; let b = Int(done * 6); done += abs(d) / (2 * .pi)
-            if k == "spella" { let t = done * 2 * .pi; n.position = v(-0.06, 0.03 + 0.045 * cos(t), 0.045 * sin(t)) } else if k == "morsetto" { n.position.y = Float(0.25 - min(1, done / need) * 0.016) } else { n.eulerAngles = SCNVector3(n.eulerAngles.x + ax.x * Float(d), n.eulerAngles.y + ax.y * Float(d), n.eulerAngles.z - ax.z * Float(d)) }; if Int(done * 6) != b { Rumori.shared.click(); UISelectionFeedbackGenerator().selectionChanged() }; if done >= need { next() }
+            if k == "rame_r" {
+                let amount = min(1, done / need)
+                for side in ["r", "n"] {
+                    bits["rame_" + side]?.scale.y = Float(1 - amount * 0.44)
+                    bits["rame_" + side]?.opacity = 1 - amount
+                    bits["tre_" + side]?.opacity = amount
+                    bits["tre_" + side]?.eulerAngles.x = Float(done * 2 * .pi)
+                }
+            }
+            if k == "spella" { let t = done * 2 * .pi; n.position = v(-0.06, 0.03 + 0.045 * cos(t), 0.045 * sin(t)) } else if k == "morsetto" { n.position.y = Float(0.25 - min(1, done / need) * 0.016); for i in 1...8 { bits["bead" + String(i)]?.scale.y = Float(1 - 0.012 * min(1, done / need)) } } else { n.eulerAngles = SCNVector3(n.eulerAngles.x + ax.x * Float(d), n.eulerAngles.y + ax.y * Float(d), n.eulerAngles.z - ax.z * Float(d)) }; if Int(done * 6) != b { Rumori.shared.click(); UISelectionFeedbackGenerator().selectionChanged() }; if done >= need { next() }
         case .regola: if let o = was { value = max(0, min(1, value + Double(q.x - o.x) / 520)); tuned() }
         default: break
         }

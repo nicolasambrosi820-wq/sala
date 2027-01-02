@@ -1,0 +1,125 @@
+# Sala 17.1 · Retro degli amplificatori
+
+## Disposizione ricavata dai manuali
+
+- Yamaha A-S301, A-S501 e A-S701 — [tavola posteriore, pagina 4](https://data.yamaha.com/files/download/other_assets/8/332208/web_VEX7880_A-S701_A-S501_A-S301_om_U_EnFr_A0.pdf#page=8)
+- WiiM Amp Pro — [figura posteriore, pagina 11](https://www.wiimhome.com/pdf/WiiM%C2%A0Amp%C2%A0Pro%C2%A0UM_1.1.pdf#page=12)
+
+- Yamaha A-S801 — [pannello posteriore](https://data.yamaha.com/files/download/other_assets/1/1412681/web_VEX7500_A-S801_om_U_EnFr_A0.pdf#page=8)
+- Onkyo A-9110 — [pannello posteriore](https://www.accessories4less.com/mas_assets/media/manuals/Onkyo/A-9110.pdf#page=6)
+
+Le posizioni sono stimate dalle figure. Le misure dei connettori sono indicative. Varianti regionali e tolleranze restano da confrontare con gli apparecchi.
+
+## Forma tipica o non riconfermata
+
+Rimangono i disegni precedenti dove disponibili. La dicitura prudente include i modelli con disegno dedicato ma senza riscontro indipendente in questa revisione.
+
+- Accuphase E-280
+- Accuphase E-4000
+- Accuphase E-5000
+- Arcam SA10
+- Arcam SA20
+- Audio Research Classic 120 (2 mono)
+- Audio Research Reference 160 S
+- Audio Research VSi75
+- Audiolab 6000A
+- Audiolab 7000A
+- Audiolab Omnia
+- Behringer A500
+- Bryston B135 Cubed
+- Burmester 082
+- Cambridge Audio AXA35
+- Cambridge Audio CXA61
+- Cambridge Audio CXA81
+- Cambridge Audio EVO 150
+- Cambridge Audio EVO 75
+- Cayin CS-55A
+- Crown XLS 1002
+- Denon AVC-A1H
+- Denon AVC-X4800H
+- Denon AVR-X1800H
+- Denon AVR-X2800H
+- Denon AVR-X3800H
+- Denon DRA-900H
+- Denon PMA-1700NE
+- Denon PMA-600NE
+- Denon PMA-900HNE
+- Emotiva BasX A2
+- Emotiva BasX A300
+- Generico Integrato da 100 W
+- Generico Integrato da 50 W
+- Generico Sintoampli 7 canali
+- Gryphon Diablo 300
+- Hegel H120
+- Hegel H190
+- Hegel H95
+- Krell K-300i
+- Leben CS300F
+- Leben CS600X
+- Line Magnetic LM-845IA
+- Luxman L-505Z
+- Luxman L-507Z
+- Luxman L-509Z
+- Luxman SQ-N150
+- Marantz Cinema 50
+- Marantz Cinema 60
+- Marantz Cinema 70s
+- Marantz MODEL 30
+- Marantz MODEL 40n
+- Marantz MODEL 50
+- Marantz NR1200
+- Marantz PM6007
+- Marantz PM7000N
+- Mark Levinson No. 5805
+- McIntosh MA12000
+- McIntosh MA252
+- McIntosh MA352
+- McIntosh MA5300
+- McIntosh MA8950
+- McIntosh MA9500
+- McIntosh MC152
+- McIntosh MC275
+- McIntosh MC312
+- McIntosh MC462
+- NAD C 3050
+- NAD C 316BEE V2
+- NAD C 328
+- NAD C 338
+- NAD C 368
+- NAD M10
+- Naim Nait 5si
+- Naim Uniti Atom
+- Onkyo TX-NR6100
+- Pass Labs INT-25
+- Pass Labs INT-250
+- Pass Labs INT-60
+- Pioneer A-10AE
+- Pioneer VSX-935
+- PrimaLuna EVO 300
+- PrimaLuna EVO 300 Hybrid
+- Rega Aethos
+- Rega Brio
+- Rega Elex Mk4
+- Rega Elicit Mk5
+- Rega io
+- Rogue Audio Cronus Magnum III
+- Rogue Audio Sphinx V3
+- Rotel A11 MKII
+- Rotel A12 MKII
+- Rotel A14 MKII
+- Rotel A8
+- Rotel RA-1572 MKII
+- Sonos Amp
+- Technics SU-G700M2
+- Topping PA5 II
+- Unison Research Simply Italy
+- Unison Research Sinfonia
+- Unison Research Triode 25
+- WiiM Amp
+- WiiM Amp Ultra
+- Yamaha A-S1200
+- Yamaha A-S201
+- Yamaha RX-A2A
+- Yamaha RX-A4A
+- Yamaha RX-V4A
+- Yamaha RX-V6A

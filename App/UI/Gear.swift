@@ -325,7 +325,7 @@ struct RackCard: View {
                     HStack { Text(l[k].title).font(.title3.weight(.bold)).foregroundStyle(Theme.ink); Spacer(); Text(L("\(k + 1) di \(l.count)")).font(.subheadline).monospacedDigit().foregroundStyle(Theme.soft) }
                     Text(l[k].say).font(.body).foregroundStyle(Theme.ink)
                     CordRow(wire: l[k])
-                    if k == 0 { Text(Retro.of(p.amp.model)?.seen == true ? L("Il retro di \(p.amp.model?.name ?? "") è preso dalle foto di quello vero.") : L("Attacchi tipici: sul tuo possono stare in un altro punto.")).font(.footnote).foregroundStyle(Theme.soft) }
+                    if k == 0 { Text(Retro.documented.contains(p.amp.model?.full ?? "") ? L("Disposizione da manuale. Distanze stimate.") : L("Forma tipica. Le prese possono cambiare posizione.")).font(.footnote).foregroundStyle(Theme.soft) }
                 }.fixedSize(horizontal: false, vertical: true)
             } else { Text(L("Metti un apparecchio sul rack per vedere i suoi cavi.")).font(.body).foregroundStyle(Theme.soft) }
         } foot: {

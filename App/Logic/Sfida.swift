@@ -181,6 +181,12 @@ struct Gara: Codable, Equatable {
         if let c = g.left, c < p { return .soldi }; var n = Acquisto(art: a.id, paid: p, used: u, dove: dove?.rawValue); if u { n.guasto = g.fault(a) }
         if let no = g.install(a, &n, dove) { return no }; g.buys.append(n); g.project.tidy(); self = g; return nil
     }
+    func tradeIn(_ a: Articolo) -> Int {
+        buys.reduce(0) { total, purchase in
+            guard let item = purchase.item, Self.swaps(item.cosa, a.cosa) else { return total }
+            return total + refund(purchase)
+        }
+    }
     private static func swaps(_ a: Articolo.Cosa, _ b: Articolo.Cosa) -> Bool { switch (a, b) { case (.casse, .casse), (.sub, .sub), (.ampli, .ampli), (.deck, .deck), (.cavo, .cavo), (.stativi, .stativi), (.rack, .rack), (.bluetooth, .bluetooth), (.tappeto, .tappeto), (.tende, .tende): true; case (.unit(let x), .unit(let y)): x.gear == y.gear; default: false } }
     private mutating func install(_ a: Articolo, _ n: inout Acquisto, _ dove: Dove?) -> No? {
         switch a.cosa {

@@ -71,11 +71,11 @@ final class GameView: StageView {
         case (.radio, _): Rumori.shared.loop("nave", 0.5); Rumori.shared.loop("fruscio", 0)
         case (.singolo, 0): give(bits["adatta"]!, to: SCNVector3(-0.045, 0.002, 0), within: 0.03); halo(0.02, SCNVector3(-0.045, 0.006, 0))
         case (.singolo, 1): give(bits["disco"]!, to: SCNVector3(-0.045, 0.002, 0), within: 0.045); halo(0.088, SCNVector3(-0.045, 0.004, 0))
-        case (.singolo, 2): for k in ["disco", "adatta"] { bits[k]?.runAction(.repeatForever(.rotateBy(x: 0, y: -2 * .pi, z: 0, duration: 60 / 45))) }; halo(0.012, SCNVector3(-0.012, 0.012, 0.077))
-        case (.singolo, _): Rumori.shared.loop("solco", 0.8)
+        case (.singolo, 2): halo(0.012, SCNVector3(-0.012, 0.012, 0.077))
+        case (.singolo, _): for k in ["disco", "adatta"] { bits[k]?.runAction(Objects3D.transport(period: 60 / 45.0), forKey: "giro") }; Rumori.shared.loop("solco", 0.8)
         case (.bobina, 0): give(bits["vuota"]!, to: SCNVector3(0.1, 0, -0.062), within: 0.05); halo(0.088, SCNVector3(0.1, 0.004, -0.062))
         case (.bobina, 1): path = [SIMD3(-0.176, 0.015, -0.045)]; halo(0.010, SCNVector3(-0.150, 0.016, 0.060)); thread(SIMD3(-0.150, 0.015, 0.060)); target(0)
-        case (.bobina, _): thread(nil); for k in ["piena", "vuota"] { bits[k]?.runAction(.repeatForever(.rotateBy(x: 0, y: -2 * .pi, z: 0, duration: 2.4))) }; bits["vuota"]?.addChildNode(pack(0.03)); Rumori.shared.loop("nastro", 0.8)
+        case (.bobina, _): thread(nil); for k in ["piena", "vuota"] { bits[k]?.runAction(Objects3D.transport(period: k == "piena" ? 2.4 : 2.4 * 0.03 / 0.078), forKey: "giro") }; bits["vuota"]?.addChildNode(pack(0.03)); Rumori.shared.loop("nastro", 0.8)
         case (.matita, 0): give(bits["matita"]!, to: SCNVector3(-0.0215, 0.002, 0), within: 0.03); halo(0.013, SCNVector3(-0.0215, 0.013, 0))
         case (.matita, 1): break
         case (.vhs, 0): give(bits["vhs"]!, to: SCNVector3(-0.055, 0.044, 0.075), within: 0.055); halo(0.018, SCNVector3(-0.055, 0.058, 0.006), up: true)
@@ -114,7 +114,7 @@ final class GameView: StageView {
         after(0.34) { [weak self] in Rumori.shared.click(); self?.next() }
     }
     private func needle(_ a: Double, _ s: SCNNode) { s.eulerAngles.y = Float(max(-0.80, min(0, a))) }
-    private func drop45() { guard let a = bits["braccio"] else { return }; a.removeAllActions(); let r = SCNAction.rotateTo(x: 0, y: -0.665, z: 0, duration: 0.3); a.runAction(.sequence([r, .moveBy(x: 0, y: -0.012, z: 0, duration: 0.5)])); after(0.85) { [weak self] in Rumori.shared.thump(); self?.next() } }
+    private func drop45() { guard let a = bits["braccio"] else { return }; a.removeAllActions(); let r = SCNAction.rotateTo(x: 0, y: -0.665, z: 0, duration: 0.3); r.timingMode = .easeInEaseOut; let lower = SCNAction.moveBy(x: 0, y: -0.012, z: 0, duration: 0.5); lower.timingMode = .easeInEaseOut; a.runAction(.sequence([r, lower])); after(0.85) { [weak self] in guard let self, self.step == 2 else { return }; Rumori.shared.thump(); self.next() } }
     /// Il polso che gira: conta gli angoli intorno al mozzo.
     private func wind(_ d: Double) {
         turns += abs(d) / (2 * .pi); for k in ["sinistra", "matita"] { bits[k]?.eulerAngles.y += Float(d) }; if Int(turns * 6) != Int((turns - abs(d) / (2 * .pi)) * 6) { Rumori.shared.click(); UISelectionFeedbackGenerator().selectionChanged() }
