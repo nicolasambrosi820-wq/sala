@@ -3,7 +3,6 @@
 name: TestFlight
 on:
   workflow_dispatch:
-  push: { branches: [main] }
 permissions: { contents: write, actions: write }
 concurrency: { group: testflight, cancel-in-progress: false }
 jobs:
@@ -11,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix: { os: [macos-26, macos-15, macos-15-intel] }
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event.before == 'ba6c92128dd539c4b6024fc874c418b575a6f5ad' && github.event.head_commit.message == 'Sala 17.1 - retro, vinile e banco di lavoro per TestFlight'))
+    if: github.ref == 'refs/heads/main'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     env: { GH_TOKEN: "${{ github.token }}" }
